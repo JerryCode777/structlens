@@ -1,6 +1,7 @@
 package io.github.jerrycode777.structlens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
@@ -19,6 +20,7 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import io.github.jerrycode777.structlens.core.demo.DemoAssessments
@@ -32,14 +34,14 @@ import io.github.jerrycode777.structlens.features.assessments.AssessmentsScreen
 import io.github.jerrycode777.structlens.features.findings.FindingsScreen
 import io.github.jerrycode777.structlens.features.profile.ProfileScreen
 import io.github.jerrycode777.structlens.features.report.ReportScreen
-import io.github.jerrycode777.structlens.features.settings.AppLanguage
 import io.github.jerrycode777.structlens.features.settings.AppSettings
 import io.github.jerrycode777.structlens.features.settings.LocalizedContent
 import io.github.jerrycode777.structlens.features.settings.SettingsScreen
-import io.github.jerrycode777.structlens.features.settings.systemLanguageTag
+import io.github.jerrycode777.structlens.features.settings.rememberAppSettings
 import io.github.jerrycode777.structlens.features.shell.NavigationRail
 import io.github.jerrycode777.structlens.features.shell.RailItem
 import io.github.jerrycode777.structlens.features.shell.SystemBackHandler
+import io.github.jerrycode777.structlens.features.shell.SystemBarAppearance
 import io.github.jerrycode777.structlens.features.welcome.WelcomeScreen
 import io.github.jerrycode777.structlens.resources.Res
 import io.github.jerrycode777.structlens.resources.nav_assessments
@@ -102,7 +104,8 @@ private class Navigator {
 }
 
 /**
- * Single entry point shared by every platform. The platform only says where files may be stored.
+ * Single entry point shared by every platform. The platform says where files may be stored and, if
+ * it has system bars, applies the icon color the current screen needs.
  *
  * [settings] holds the chosen language; pass a shared instance when another component (for example
  * the AI agent) must answer in the same language.
@@ -110,7 +113,8 @@ private class Navigator {
 @Composable
 fun App(
     dataDirectory: String,
-    settings: AppSettings = remember { AppSettings(AppLanguage.fromTag(systemLanguageTag())) },
+    settings: AppSettings = rememberAppSettings(dataDirectory),
+    onSystemBarAppearanceChange: (SystemBarAppearance) -> Unit = {},
 ) {
     val store = remember(dataDirectory) { AssessmentStore(FileAssessmentRepository(Path(dataDirectory))) }
     val assessments by store.assessments.collectAsState()
@@ -134,6 +138,16 @@ fun App(
             BoxWithConstraints(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
                 val wide = maxWidth >= WideLayoutMinWidth
                 val current = navigator.current
+
+                // The welcome screen is ink in every theme; elsewhere the bars sit on the theme background.
+                val appearance =
+                    if (current == Screen.Welcome || isSystemInDarkTheme()) {
+                        SystemBarAppearance.LIGHT_ICONS
+                    } else {
+                        SystemBarAppearance.DARK_ICONS
+                    }
+                val currentOnAppearanceChange by rememberUpdatedState(onSystemBarAppearanceChange)
+                LaunchedEffect(appearance) { currentOnAppearanceChange(appearance) }
                 val assessment = current.assessmentId?.let { id -> assessments.firstOrNull { it.id == id } }
 
                 @Composable
@@ -274,12 +288,14 @@ fun App(
                                     }
                                 },
                                 onLanguageChange = settings::selectLanguage,
-                                // Ink runs edge to edge; only the rail's content keeps clear of the system bars.
+                                // Ink runs to the side and bottom edges. The strip under the status bar stays
+                                // light, so the dark status icons remain readable above the rail too.
                                 modifier =
                                     Modifier
+                                        .windowInsetsPadding(insets.only(WindowInsetsSides.Top))
                                         .background(StructLensColors.Ink)
                                         .windowInsetsPadding(
-                                            insets.only(WindowInsetsSides.Start + WindowInsetsSides.Vertical),
+                                            insets.only(WindowInsetsSides.Start + WindowInsetsSides.Bottom),
                                         ),
                             )
                             Box(
