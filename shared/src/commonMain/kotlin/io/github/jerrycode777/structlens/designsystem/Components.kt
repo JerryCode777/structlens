@@ -28,6 +28,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -205,29 +206,30 @@ fun ChoicePill(
     }
 }
 
-/** The single main action of a screen. */
+/** The single main action of a screen. Colors can be overridden for use on an ink surface. */
 @Composable
 fun PrimaryButton(
     text: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    containerColor: Color = MaterialTheme.colorScheme.primary,
+    contentColor: Color = MaterialTheme.colorScheme.onPrimary,
 ) {
-    val colors = MaterialTheme.colorScheme
     Box(
         contentAlignment = Alignment.Center,
         modifier =
             modifier
                 .height(Dimens.PrimaryButtonHeight)
                 .clip(StructLensShapes.Card)
-                .background(colors.primary.copy(alpha = if (enabled) 1f else DISABLED_ALPHA))
+                .background(containerColor.copy(alpha = if (enabled) 1f else DISABLED_ALPHA))
                 .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
                 .padding(horizontal = Spacing.Xl),
     ) {
         Text(
             text = text,
             style = MaterialTheme.typography.labelLarge,
-            color = colors.onPrimary,
+            color = contentColor,
             textAlign = TextAlign.Center,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -242,22 +244,23 @@ fun SecondaryButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    contentColor: Color = MaterialTheme.colorScheme.onSurface,
+    borderColor: Color = StructLensTheme.palette.controlBorder,
 ) {
-    val colors = MaterialTheme.colorScheme
     Box(
         contentAlignment = Alignment.Center,
         modifier =
             modifier
                 .height(Dimens.SecondaryButtonHeight)
                 .clip(StructLensShapes.Card)
-                .border(Dimens.Hairline, StructLensTheme.palette.controlBorder, StructLensShapes.Card)
+                .border(Dimens.Hairline, borderColor, StructLensShapes.Card)
                 .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
                 .padding(horizontal = Spacing.Xl),
     ) {
         Text(
             text = text,
             style = MaterialTheme.typography.titleSmall,
-            color = colors.onSurface.copy(alpha = if (enabled) 1f else DISABLED_ALPHA),
+            color = contentColor.copy(alpha = if (enabled) 1f else DISABLED_ALPHA),
             textAlign = TextAlign.Center,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -265,12 +268,13 @@ fun SecondaryButton(
     }
 }
 
-/** Square 44 dp back button with a drawn chevron, so no icon dependency is needed. */
+/** Square 44 dp button holding a drawn icon, so no icon dependency is needed. */
 @Composable
-fun BackButton(
+fun SquareIconButton(
     contentDescription: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    icon: DrawScope.(Color) -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
     Box(
@@ -285,11 +289,39 @@ fun BackButton(
                 .semantics { this.contentDescription = contentDescription },
     ) {
         val stroke = colors.onSurface
-        Canvas(Modifier.size(20.dp)) {
-            val width = 1.8.dp.toPx()
-            val tip = Offset(size.width * 0.3f, size.height * 0.5f)
-            drawLine(stroke, Offset(size.width * 0.6f, size.height * 0.2f), tip, width, StrokeCap.Round)
-            drawLine(stroke, tip, Offset(size.width * 0.6f, size.height * 0.8f), width, StrokeCap.Round)
+        Canvas(Modifier.size(20.dp)) { icon(stroke) }
+    }
+}
+
+@Composable
+fun BackButton(
+    contentDescription: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    SquareIconButton(contentDescription, onClick, modifier) { color ->
+        val width = 1.8.dp.toPx()
+        val tip = Offset(size.width * 0.3f, size.height * 0.5f)
+        drawLine(color, Offset(size.width * 0.6f, size.height * 0.2f), tip, width, StrokeCap.Round)
+        drawLine(color, tip, Offset(size.width * 0.6f, size.height * 0.8f), width, StrokeCap.Round)
+    }
+}
+
+/** Settings glyph: two sliders. */
+@Composable
+fun SettingsButton(
+    contentDescription: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    SquareIconButton(contentDescription, onClick, modifier) { color ->
+        val width = 1.6.dp.toPx()
+        val unit = size.width / 20f
+        val knob = 2f * unit
+        listOf(6f to 14f, 14f to 6f).forEach { (y, knobX) ->
+            drawLine(color, Offset(3f * unit, y * unit), Offset((knobX - 2f) * unit, y * unit), width, StrokeCap.Round)
+            drawLine(color, Offset((knobX + 2f) * unit, y * unit), Offset(17f * unit, y * unit), width, StrokeCap.Round)
+            drawCircle(color, knob, Offset(knobX * unit, y * unit), style = Stroke(width))
         }
     }
 }

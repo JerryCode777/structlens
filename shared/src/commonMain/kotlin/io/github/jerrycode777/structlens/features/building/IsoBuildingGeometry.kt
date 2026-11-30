@@ -3,6 +3,7 @@ package io.github.jerrycode777.structlens.features.building
 import io.github.jerrycode777.structlens.core.domain.AssessmentFinding
 import io.github.jerrycode777.structlens.core.domain.ElementType
 import io.github.jerrycode777.structlens.core.domain.InspectionPriority
+import kotlin.math.hypot
 
 /** A point in drawing units. Kept free of Compose types so the geometry can be unit-tested anywhere. */
 internal data class IsoPoint(
@@ -13,6 +14,8 @@ internal data class IsoPoint(
         dx: Float,
         dy: Float,
     ) = IsoPoint(x + dx, y + dy)
+
+    fun distanceTo(other: IsoPoint): Float = hypot(x - other.x, y - other.y)
 }
 
 /** A finding pinned on the drawing. [number] is the finding's position in the list, starting at 1. */
@@ -79,28 +82,41 @@ internal class IsoBuildingGeometry(
 
     /**
      * Pins every finding, numbered in list order so a number means the same finding on every screen.
-     * Findings about the same element step sideways along the face instead of hiding each other.
+     * A marker that would cover an earlier one steps sideways along its face until it is clear, so
+     * the sketch stays readable when several findings concern the same or neighbouring elements.
      */
     fun placeMarkers(findings: List<AssessmentFinding>): List<BuildingMarker> {
-        val usedPerElement = mutableMapOf<ElementType, Int>()
+        val placed = mutableListOf<IsoPoint>()
         return findings.mapIndexed { index, finding ->
             val anchor = anchorOf(finding.element)
-            val repeat = usedPerElement.getOrElse(finding.element) { 0 }
-            usedPerElement[finding.element] = repeat + 1
-            val step = stackStep(repeat)
+            val position =
+                (0 until MAX_STACK_STEPS)
+                    .asSequence()
+                    .map { anchor.stepped(stackStep(it)) }
+                    .filter(::isInsideView)
+                    .firstOrNull { candidate -> placed.none { it.distanceTo(candidate) < MARKER_SPACING } }
+                    ?: anchor.point
+            placed += position
             BuildingMarker(
                 number = index + 1,
                 findingId = finding.id,
                 priority = finding.priority,
-                position = anchor.point.movedBy(step * STACK_DX, step * STACK_DX * anchor.slope.rise),
+                position = position,
             )
         }
     }
 
+    private fun isInsideView(point: IsoPoint): Boolean =
+        point.x in viewLeft + MARKER_RADIUS..viewLeft + viewWidth - MARKER_RADIUS &&
+            point.y in viewTop + MARKER_RADIUS..viewTop + viewHeight - MARKER_RADIUS
+
     private class Anchor(
         val point: IsoPoint,
         val slope: Slope,
-    )
+    ) {
+        /** The anchor moved [steps] marker widths along its face; negative steps go left. */
+        fun stepped(steps: Float) = point.movedBy(steps * STACK_DX, steps * STACK_DX * slope.rise)
+    }
 
     /** Vertical change per horizontal unit when moving right along a face of the box. */
     private enum class Slope(
@@ -133,6 +149,10 @@ internal class IsoBuildingGeometry(
         /** 30° isometric projection: the faces rise 50 units over 86.6. */
         private const val ISO_RISE = 0.577f
         private const val STACK_DX = 21f
+        private const val MAX_STACK_STEPS = 9
+
+        /** Minimum distance between marker centres: two radii plus room for the pulsing one. */
+        const val MARKER_SPACING = 2 * MARKER_RADIUS + 4f
         private const val ROOF_OFFSET = 12f
 
         /** 0, 1, -1, 2, -2: repeated markers alternate to both sides of the anchor. */

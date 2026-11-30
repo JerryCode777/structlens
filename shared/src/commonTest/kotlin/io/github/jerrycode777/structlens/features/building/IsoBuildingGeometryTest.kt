@@ -45,9 +45,27 @@ class IsoBuildingGeometryTest {
     fun findingsOnTheSameElementDoNotHideEachOther() {
         val findings = (1..4).map { finding("wall-$it", ElementType.WALL) }
 
-        val positions = IsoBuildingGeometry(storeys = 2).placeMarkers(findings).map { it.position }
+        assertNoOverlap(IsoBuildingGeometry(storeys = 2).placeMarkers(findings))
+    }
 
-        assertEquals(positions.size, positions.toSet().size)
+    @Test
+    fun aFindingOnEveryElementStaysReadable() {
+        val findings = ElementType.entries.map { finding(it.name, it) }
+
+        for (storeys in 1..IsoBuildingGeometry.MAX_DRAWN_STOREYS) {
+            assertNoOverlap(IsoBuildingGeometry(storeys).placeMarkers(findings))
+        }
+    }
+
+    private fun assertNoOverlap(markers: List<BuildingMarker>) {
+        markers.forEachIndexed { index, marker ->
+            markers.drop(index + 1).forEach { other ->
+                assertTrue(
+                    marker.position.distanceTo(other.position) >= IsoBuildingGeometry.MARKER_SPACING,
+                    "markers ${marker.number} and ${other.number} overlap",
+                )
+            }
+        }
     }
 
     @Test
