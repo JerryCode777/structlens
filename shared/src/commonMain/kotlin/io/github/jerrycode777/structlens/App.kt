@@ -136,6 +136,7 @@ fun App(
                                 onImport = fileTransfer::importAssessment,
                                 importNotice = fileTransfer.importNotice,
                                 isTransferring = fileTransfer.isBusy,
+                                thumbnailLoader = services.thumbnailImages,
                             )
                         }
 

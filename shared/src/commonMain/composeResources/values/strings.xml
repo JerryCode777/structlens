@@ -233,6 +233,7 @@
     <string name="transfer_failure_too_large">The assessment and its photos are too large for one file.</string>
     <string name="transfer_failure_demo">The demo case is built in and is not exported or imported.</string>
     <string name="transfer_failure_storage">The file could not be read or written on this device.</string>
+    <string name="assessments_no_photos">No photos yet</string>
     <plurals name="count_photos">
         <item quantity="one">%1$d photo</item>
         <item quantity="other">%1$d photos</item>
