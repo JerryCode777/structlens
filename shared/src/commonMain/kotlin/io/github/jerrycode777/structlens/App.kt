@@ -57,6 +57,7 @@ import io.github.jerrycode777.structlens.features.inspection.InspectionScreen
 import io.github.jerrycode777.structlens.features.inspection.SafetyInterruptScreen
 import io.github.jerrycode777.structlens.features.inspection.rememberInspectionSession
 import io.github.jerrycode777.structlens.features.profile.ProfileScreen
+import io.github.jerrycode777.structlens.features.profile.saveProfileForm
 import io.github.jerrycode777.structlens.features.report.ReportExport
 import io.github.jerrycode777.structlens.features.report.ReportScreen
 import io.github.jerrycode777.structlens.features.settings.AppSettings
@@ -66,6 +67,7 @@ import io.github.jerrycode777.structlens.features.settings.rememberAppSettings
 import io.github.jerrycode777.structlens.features.shell.NavigationRail
 import io.github.jerrycode777.structlens.features.shell.SystemBackHandler
 import io.github.jerrycode777.structlens.features.shell.SystemBarAppearance
+import io.github.jerrycode777.structlens.features.transfer.AssessmentFileTransfer
 import io.github.jerrycode777.structlens.features.transfer.rememberAssessmentFileTransfer
 import io.github.jerrycode777.structlens.features.welcome.WelcomeScreen
 import io.github.jerrycode777.structlens.resources.Res
@@ -99,6 +101,10 @@ fun App(
     // so they survive Android recreating the activity (rotation, or the camera taking over).
     val navigator = rememberSaveable(saver = Navigator.Saver) { Navigator() }
     var profileDraft by rememberSaveable(stateSaver = AssessmentDraftSaver) { mutableStateOf(null) }
+    // True when the open profile form is creating an assessment rather than editing a stored one.
+    var profileDraftIsNew by rememberSaveable { mutableStateOf(false) }
+    // Owned here so an import or export, and what it reported, survive a language switch.
+    val fileTransferState = remember { AssessmentFileTransfer() }
     val inspectionMemories = rememberSaveable(saver = InspectionMemories.Saver) { InspectionMemories() }
 
     // Saved assessments arrive a moment after start; until then a restored screen must wait for its
@@ -127,8 +133,12 @@ fun App(
         LaunchedEffect(navigator.current, storeLoaded) { if (storeLoaded) navigator.back() }
     }
 
-    fun openProfile(assessment: BuildingAssessment) {
+    fun openProfile(
+        assessment: BuildingAssessment,
+        isNew: Boolean = false,
+    ) {
         profileDraft = assessment
+        profileDraftIsNew = isNew
         navigator.open(Screen.Profile(assessment.id))
     }
 
@@ -137,6 +147,8 @@ fun App(
             SystemBackHandler(enabled = navigator.canGoBack, onBack = navigator::back)
             val fileTransfer =
                 rememberAssessmentFileTransfer(
+                    state = fileTransferState,
+                    scope = scope,
                     transfer = services.transfer,
                     staging = services.exportStaging,
                     save = store::save,
@@ -172,7 +184,7 @@ fun App(
                                 resultOf = store::evaluate,
                                 wide = wide,
                                 onOpen = { navigator.openFindings(it.id) },
-                                onNew = { openProfile(store.newAssessment()) },
+                                onNew = { openProfile(store.newAssessment(), isNew = true) },
                                 onOpenSettings = { navigator.open(Screen.Settings) },
                                 onImport = fileTransfer::importAssessment,
                                 importNotice = fileTransfer.importNotice,
@@ -188,12 +200,15 @@ fun App(
                                 // The owner agreed to share answers under the earlier key, model and data policy.
                                 onAgentSettingsChange = inspectionMemories::withdrawAgreements,
                                 savedAssessments = assessments.count { !it.isDemo },
+                                deletingBlocked = inspectionMemories.isAnyBusy,
                                 wide = wide,
                                 onLanguageChange = settings::selectLanguage,
                                 onDeleteAll = {
                                     // One file that cannot be deleted does not stop the others.
                                     scope.launch {
                                         assessments.filterNot { it.isDemo }.forEach { guarded { store.delete(it.id) } }
+                                        // A staged export holds the same answers and photos.
+                                        guarded { services.exportStaging.clear() }
                                     }
                                 },
                                 onBack = navigator::back,
@@ -209,12 +224,33 @@ fun App(
                                     draft = draft,
                                     wide = wide,
                                     onDraftChange = { profileDraft = it },
+                                    readOnly = inspectionMemories.isBusy(draft.id),
                                     onBack = navigator::back,
                                     onSave = { saved ->
                                         scope.launch {
                                             // On failure the form stays open with everything typed.
-                                            if (guarded { store.save(saved) }) {
-                                                navigator.jumpTo(Screen.Assessments, Screen.Inspection(saved.id))
+                                            var stored: BuildingAssessment? = null
+                                            val written =
+                                                guarded {
+                                                    stored =
+                                                        saveProfileForm(store, saved, profileDraftIsNew)
+                                                }
+                                            when {
+                                                !written -> {
+                                                    // The form stays open with everything typed.
+                                                }
+
+                                                // Deleted while the form was open: it is not brought back.
+                                                stored == null -> {
+                                                    navigator.jumpTo(Screen.Assessments)
+                                                }
+
+                                                else -> {
+                                                    navigator.jumpTo(
+                                                        Screen.Assessments,
+                                                        Screen.Inspection(saved.id),
+                                                    )
+                                                }
                                             }
                                         }
                                     },

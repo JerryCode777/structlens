@@ -1,11 +1,10 @@
 package io.github.jerrycode777.structlens.features.transfer
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import io.github.jerrycode777.structlens.core.bundle.AssessmentBundleCodec
@@ -24,6 +23,7 @@ import io.github.vinceglb.filekit.size
 import io.github.vinceglb.filekit.writeString
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -63,7 +63,7 @@ sealed interface TransferNotice {
  * file goes or comes from and reports the outcome.
  */
 @Stable
-class AssessmentFileTransfer internal constructor() {
+class AssessmentFileTransfer {
     /** True while a file is being built, written or read. */
     var isBusy by mutableStateOf(false)
         internal set
@@ -157,6 +157,8 @@ internal suspend fun importBundle(
 /**
  * Remembers the file transfer bound to this composition's dialogs.
  *
+ * @param state the transfer's progress and outcome, owned by the app so they survive a language switch.
+ * @param scope a scope that outlives the screens, so a transfer is not cancelled by leaving one.
  * @param staging where an export waits while the save dialog is open.
  * @param save stores an imported assessment; it is called only after the bundle was read and its
  *   photos were stored.
@@ -164,15 +166,19 @@ internal suspend fun importBundle(
  */
 @Composable
 fun rememberAssessmentFileTransfer(
+    state: AssessmentFileTransfer,
+    scope: CoroutineScope,
     transfer: AssessmentTransfer,
     staging: ExportStaging,
     save: suspend (BuildingAssessment) -> Unit,
     discardPhotos: suspend (assessmentId: String) -> Unit,
 ): AssessmentFileTransfer {
-    val scope = rememberCoroutineScope()
-    val state = remember { AssessmentFileTransfer() }
     // What to report once the staged file is written; small enough to survive an activity recreation.
     var pendingKind by rememberSaveable { mutableStateOf<String?>(null) }
+
+    // A staged export nobody is waiting for (the dialog never answered, the app was closed) holds the
+    // owner's answers and photos: it is removed as soon as the app is back.
+    LaunchedEffect(staging) { if (pendingKind == null) staging.clear() }
 
     /** Runs [block] as the single transfer in progress; a failure to read or write is a storage failure. */
     fun transferring(

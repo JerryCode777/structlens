@@ -34,6 +34,12 @@ sealed interface InspectionNotice {
     /** The device storage could not be read or written; nothing was changed. */
     data object StorageFailed : InspectionNotice
 
+    /** Something unexpected went wrong; nothing was changed. */
+    data object UnexpectedFailure : InspectionNotice
+
+    /** The assessment was deleted while the action was running; its result was discarded. */
+    data object AssessmentGone : InspectionNotice
+
     /** The assistant's reply read as a conclusion about the building and was not shown or logged. */
     data object ReplyWithheld : InspectionNotice
 
@@ -65,12 +71,18 @@ data class InspectionOutcome(
  *
  * Nothing is sent to a live provider unless the owner agreed in the call that sends it.
  *
+ * A turn can take a while, and other things may be saved meanwhile. So a turn's result is never
+ * written as a whole: only what the turn changed is applied, through [update], to the assessment
+ * as stored at that moment, and an assessment deleted in the meantime is not brought back.
+ *
  * @param agent the AI model port, or null when none is set up: photos are then stored unreviewed.
+ * @param update applies a change to the stored assessment with that id and returns the result, or
+ *   null when the assessment no longer exists.
  */
 class InspectionController(
     agent: VisionAgent?,
     private val photoStore: EvidencePhotoStore,
-    private val save: suspend (BuildingAssessment) -> Unit,
+    private val update: suspend (id: String, change: (BuildingAssessment) -> BuildingAssessment) -> BuildingAssessment?,
     loadPhoto: suspend (Evidence) -> AgentPhoto? = AgentPhotoLoader(photoStore)::load,
 ) {
     private val assistant = agent?.let { InspectionAssistant(it, InspectionToolbox(), loadPhoto) }
@@ -94,39 +106,46 @@ class InspectionController(
     ): InspectionOutcome {
         // Storing the file and recording it in the assessment are one step for the owner: it is not
         // interrupted half-way, and a photo that cannot be recorded is removed again.
-        val withPhoto =
+        val (notice, recorded, evidence) =
             withContext(NonCancellable) {
                 val evidence =
                     when (val imported = photoStore.import(assessment.id, subject, photo)) {
-                        is PhotoImportResult.Imported -> {
-                            imported.evidence
-                        }
+                        is PhotoImportResult.Imported -> imported.evidence
 
-                        PhotoImportResult.UnsupportedImage -> {
-                            return@withContext null to
-                                InspectionNotice.UnsupportedImage
-                        }
+                        PhotoImportResult.UnsupportedImage -> return@withContext Stored(
+                            InspectionNotice.UnsupportedImage,
+                        )
 
-                        PhotoImportResult.TooLarge -> {
-                            return@withContext null to InspectionNotice.PhotoTooLarge
-                        }
+                        PhotoImportResult.TooLarge -> return@withContext Stored(InspectionNotice.PhotoTooLarge)
                     }
-                val recorded = assessment.copy(evidence = assessment.evidence + evidence)
-                try {
-                    save(recorded)
-                } catch (failure: Exception) {
+                val recorded =
+                    try {
+                        update(assessment.id) { latest -> latest.copy(evidence = latest.evidence + evidence) }
+                    } catch (failure: Exception) {
+                        photoStore.delete(evidence, assessment.id)
+                        throw failure
+                    }
+                if (recorded == null) {
                     photoStore.delete(evidence, assessment.id)
-                    throw failure
+                    Stored(InspectionNotice.AssessmentGone)
+                } else {
+                    Stored(null, recorded, evidence)
                 }
-                recorded to null
-            }.let { (recorded, notice) -> recorded ?: return InspectionOutcome(assessment, notice) }
-        val evidence = withPhoto.evidence.last()
+            }
+        if (recorded == null || evidence == null) return InspectionOutcome(assessment, notice)
         return when {
-            !hasAssistant -> InspectionOutcome(withPhoto, InspectionNotice.NoAssistant)
-            requiresConsent -> InspectionOutcome(withPhoto)
-            else -> analysePhoto(withPhoto, evidence.id, ownerAgreedToSend = false)
+            !hasAssistant -> InspectionOutcome(recorded, InspectionNotice.NoAssistant)
+            requiresConsent -> InspectionOutcome(recorded)
+            else -> analysePhoto(recorded, evidence.id, ownerAgreedToSend = false)
         }
     }
+
+    /** Result of storing a photo: the notice when it was not stored, else the new state and the evidence. */
+    private data class Stored(
+        val notice: InspectionNotice?,
+        val recorded: BuildingAssessment? = null,
+        val evidence: Evidence? = null,
+    )
 
     /**
      * Has the agent describe one stored photo. [ownerAgreedToSend] must come from an explicit action
@@ -140,14 +159,10 @@ class InspectionController(
         val assistant = assistant ?: return InspectionOutcome(assessment, InspectionNotice.NoAssistant)
         val consent = if (ownerAgreedToSend) PhotoConsent.givenByOwnerFor(evidenceId) else null
         val turn = assistant.analysePhoto(assessment, evidenceId, consent)
-        save(turn.assessment)
+        val stored = applied(assessment, turn) ?: return InspectionOutcome(assessment, InspectionNotice.AssessmentGone)
         // A withheld reply is announced in the owner's language; the core's English placeholder is not shown.
-        if (turn.messageWithheld) return InspectionOutcome(turn.assessment, InspectionNotice.ReplyWithheld)
-        return InspectionOutcome(
-            turn.assessment,
-            turn.notice(),
-            turn.message?.let { AssistantNote(it, turn.isSynthetic) },
-        )
+        if (turn.messageWithheld) return InspectionOutcome(stored, InspectionNotice.ReplyWithheld)
+        return InspectionOutcome(stored, turn.notice(), turn.message?.let { AssistantNote(it, turn.isSynthetic) })
     }
 
     /** Lets the assistant open the interview or ask its next question. */
@@ -182,9 +197,9 @@ class InspectionController(
     ): InspectionOutcome {
         val assistant = assistant ?: return InspectionOutcome(assessment, InspectionNotice.NoAssistant)
         val turn = assistant.explainFinding(assessment, finding, ownerQuestion, ownerAgreedToShare, replyLanguage)
-        if (turn.assessment != assessment) save(turn.assessment)
+        val stored = applied(assessment, turn) ?: return InspectionOutcome(assessment, InspectionNotice.AssessmentGone)
         val notice = if (turn.messageWithheld) InspectionNotice.ReplyWithheld else turn.notice()
-        return InspectionOutcome(turn.assessment, notice)
+        return InspectionOutcome(stored, notice)
     }
 
     private suspend fun interviewTurn(
@@ -194,9 +209,22 @@ class InspectionController(
     ): InspectionOutcome {
         val assistant = assistant ?: return InspectionOutcome(assessment, InspectionNotice.NoAssistant)
         val turn = assistant.continueInterview(assessment, ownerMessage, ownerAgreedToShare)
-        save(turn.assessment)
+        val stored = applied(assessment, turn) ?: return InspectionOutcome(assessment, InspectionNotice.AssessmentGone)
         val notice = if (turn.messageWithheld) InspectionNotice.ReplyWithheld else turn.notice()
-        return InspectionOutcome(turn.assessment, notice)
+        return InspectionOutcome(stored, notice)
+    }
+
+    /**
+     * Applies what [turn] changed since [before] to the assessment as it is stored now. Returns the
+     * stored result, or null when the assessment was deleted meanwhile and the turn is discarded.
+     * A turn that changed nothing writes nothing.
+     */
+    private suspend fun applied(
+        before: BuildingAssessment,
+        turn: AgentTurn,
+    ): BuildingAssessment? {
+        if (turn.assessment == before) return before
+        return update(before.id) { latest -> applyChanges(before, turn.assessment, latest) }
     }
 
     private fun AgentTurn.notice(): InspectionNotice? =

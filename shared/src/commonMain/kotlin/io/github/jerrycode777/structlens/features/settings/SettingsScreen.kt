@@ -54,6 +54,7 @@ import io.github.jerrycode777.structlens.resources.settings_data
 import io.github.jerrycode777.structlens.resources.settings_data_note
 import io.github.jerrycode777.structlens.resources.settings_delete_all
 import io.github.jerrycode777.structlens.resources.settings_delete_body
+import io.github.jerrycode777.structlens.resources.settings_delete_busy
 import io.github.jerrycode777.structlens.resources.settings_delete_confirm
 import io.github.jerrycode777.structlens.resources.settings_delete_title
 import io.github.jerrycode777.structlens.resources.settings_deny_note
@@ -81,6 +82,7 @@ import org.jetbrains.compose.resources.stringResource
  * device. The key is typed in and stored by [agentSettings]; it is never shown again.
  *
  * @param onAgentSettingsChange called after the key, the model or the data policy was changed.
+ * @param deletingBlocked true while an analysis is running; assessments cannot be deleted under it.
  */
 @Composable
 fun SettingsScreen(
@@ -88,6 +90,7 @@ fun SettingsScreen(
     agentSettings: AgentSettingsRepository,
     onAgentSettingsChange: () -> Unit,
     savedAssessments: Int,
+    deletingBlocked: Boolean,
     wide: Boolean,
     onLanguageChange: (AppLanguage) -> Unit,
     onDeleteAll: () -> Unit,
@@ -135,10 +138,13 @@ fun SettingsScreen(
                     SecondaryButton(
                         text = stringResource(Res.string.settings_delete_all),
                         onClick = { confirmingDelete = true },
+                        // An analysis in flight would write into an assessment that is being deleted.
+                        enabled = !deletingBlocked,
                         contentColor = MaterialTheme.colorScheme.error,
                         borderColor = MaterialTheme.colorScheme.error.copy(alpha = 0.4f),
                         modifier = Modifier.fillMaxWidth(),
                     )
+                    if (deletingBlocked) Note(stringResource(Res.string.settings_delete_busy))
                 } else {
                     Note(stringResource(Res.string.settings_nothing_to_delete))
                 }

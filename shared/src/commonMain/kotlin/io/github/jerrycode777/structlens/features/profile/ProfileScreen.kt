@@ -36,6 +36,7 @@ import io.github.jerrycode777.structlens.features.shell.FlowStep
 import io.github.jerrycode777.structlens.resources.Res
 import io.github.jerrycode777.structlens.resources.answer_unknown
 import io.github.jerrycode777.structlens.resources.back
+import io.github.jerrycode777.structlens.resources.profile_busy
 import io.github.jerrycode777.structlens.resources.profile_continue
 import io.github.jerrycode777.structlens.resources.profile_foundation_unknown
 import io.github.jerrycode777.structlens.resources.profile_name
@@ -69,6 +70,8 @@ private val MATERIAL_CHOICES =
  *
  * The form is stateless: [draft] lives in the caller so it survives a language switch, which
  * recreates the whole screen.
+ *
+ * @param readOnly true while an analysis of this assessment is running; nothing can be changed or saved.
  */
 @Composable
 fun ProfileScreen(
@@ -77,8 +80,11 @@ fun ProfileScreen(
     onDraftChange: (BuildingAssessment) -> Unit,
     onBack: () -> Unit,
     onSave: (BuildingAssessment) -> Unit,
+    readOnly: Boolean = false,
 ) {
     val profile = draft.profile
+    // While an analysis of this assessment runs, nothing here changes: its result is about to be saved.
+    val onDraftChange: (BuildingAssessment) -> Unit = { if (!readOnly) onDraftChange(it) }
 
     fun update(change: BuildingProfile.() -> BuildingProfile) = onDraftChange(draft.copy(profile = profile.change()))
 
@@ -168,9 +174,17 @@ fun ProfileScreen(
                 }
             }
 
+            if (readOnly) {
+                Text(
+                    text = stringResource(Res.string.profile_busy),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
             PrimaryButton(
                 text = stringResource(Res.string.profile_continue),
                 onClick = { onSave(draft.copy(title = draft.title.trim(), profile = profile.normalized())) },
+                enabled = !readOnly,
                 modifier = Modifier.fillMaxWidth(),
             )
         }

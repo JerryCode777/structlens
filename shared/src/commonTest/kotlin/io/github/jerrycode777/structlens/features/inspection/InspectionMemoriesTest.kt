@@ -71,4 +71,16 @@ class InspectionMemoriesTest {
         assertFalse(memories.of("a-1").hasAgreedToShareAnswers)
         assertFalse(memories.of("a-2").hasAgreedToShareAnswers)
     }
+
+    @Test
+    fun aRunningActionBlocksOnlyItsOwnAssessmentAndIsVisibleOverall() {
+        val memories = InspectionMemories()
+        assertFalse(memories.isAnyBusy)
+
+        memories.of("a-1").isBusy = true
+
+        assertTrue(memories.isBusy("a-1"))
+        assertFalse(memories.isBusy("a-2"))
+        assertTrue(memories.isAnyBusy)
+    }
 }

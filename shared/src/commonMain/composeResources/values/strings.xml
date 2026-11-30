@@ -252,6 +252,10 @@
     <string name="dismiss">OK</string>
     <string name="settings_save_failed">The setting could not be saved on this device. Nothing was changed.</string>
     <string name="transfer_photos_scaled">The photos were reduced in size to fit in one file; the originals stay on this device.</string>
+    <string name="notice_unexpected_failure">Something went wrong and nothing was changed. Please try again.</string>
+    <string name="notice_assessment_gone">This assessment was deleted while that was running, so its result was discarded.</string>
+    <string name="profile_busy">An analysis of this assessment is in progress. You can change the profile when it finishes.</string>
+    <string name="settings_delete_busy">An analysis is in progress. You can delete assessments when it finishes.</string>
     <plurals name="count_photos">
         <item quantity="one">%1$d photo</item>
         <item quantity="other">%1$d photos</item>

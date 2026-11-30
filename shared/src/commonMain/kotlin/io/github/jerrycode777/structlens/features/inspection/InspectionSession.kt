@@ -17,6 +17,7 @@ import io.github.jerrycode777.structlens.core.evidence.rememberPhotoPicker
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+import kotlinx.io.IOException
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
@@ -73,7 +74,13 @@ class InspectionMemory internal constructor(
 class InspectionMemories internal constructor(
     restored: Map<String, InspectionMemory> = emptyMap(),
 ) {
-    private val byAssessment = restored.toMutableMap()
+    private val byAssessment = mutableStateMapOf<String, InspectionMemory>().apply { putAll(restored) }
+
+    /** True while an action of [assessmentId] is running: its profile must not be edited or deleted under it. */
+    fun isBusy(assessmentId: String): Boolean = byAssessment[assessmentId]?.isBusy == true
+
+    /** True while any assessment has an action running. */
+    val isAnyBusy: Boolean get() = byAssessment.values.any { it.isBusy }
 
     /** The memory of [assessmentId], created on first use. */
     fun of(assessmentId: String): InspectionMemory = byAssessment.getOrPut(assessmentId) { InspectionMemory() }
@@ -290,7 +297,7 @@ class InspectionSession internal constructor(
         }
     }
 
-    /** Runs one action. A failure to read or write the device storage is reported, never thrown. */
+    /** Runs one action. A failure is reported, never thrown; only cancellation passes through. */
     private suspend fun perform(action: suspend () -> InspectionOutcome) {
         try {
             val outcome = action()
@@ -298,8 +305,11 @@ class InspectionSession internal constructor(
             if (outcome.note != null) memory.note = outcome.note
         } catch (cancellation: CancellationException) {
             throw cancellation
-        } catch (_: Exception) {
+        } catch (_: IOException) {
             memory.notice = InspectionNotice.StorageFailed
+        } catch (_: Exception) {
+            // Not a storage problem: say so honestly instead of sending the owner to check free space.
+            memory.notice = InspectionNotice.UnexpectedFailure
         }
     }
 }
