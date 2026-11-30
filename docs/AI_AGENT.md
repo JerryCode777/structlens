@@ -273,6 +273,8 @@ What happened:
   posiblemente una grieta diagonal"), did not say that anything was detected, and contained no
   Markdown marks. That confirms both changes once. An instruction to a model cannot be guaranteed
   in general; only the removal of Markdown marks is enforced in code.
+- **Rerun after the code review fixes** (fourth run the same day, same model and settings): the
+  photo, interview and explanation turns all completed with the same tool outcomes as before.
 
 One real run from the Android app on an emulator, also on 2026-11-30: the key was entered in
 Settings and stored through the Android Keystore store, the consent card appeared, and "Send this
