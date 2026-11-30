@@ -15,6 +15,7 @@ data class AssessmentFile(
     val assessment: BuildingAssessment,
 )
 
+/** Reads and writes [AssessmentFile] as JSON. Unknown keys are ignored when reading. */
 object AssessmentCodec {
     const val FORMAT_VERSION = 1
     const val FILE_EXTENSION = ".structlens.json"
@@ -26,6 +27,7 @@ object AssessmentCodec {
             ignoreUnknownKeys = true
         }
 
+    /** The assessment as a pretty-printed [AssessmentFile] document. */
     fun encode(assessment: BuildingAssessment): String =
         json.encodeToString(AssessmentFile.serializer(), AssessmentFile(assessment = assessment))
 

@@ -15,6 +15,7 @@ enum class InspectionPriority {
     NO_CONCERNING_INDICATORS,
 }
 
+/** A published document offered as background reading, identified by title and publisher only. */
 @Serializable
 data class EngineeringReference(
     val title: String,

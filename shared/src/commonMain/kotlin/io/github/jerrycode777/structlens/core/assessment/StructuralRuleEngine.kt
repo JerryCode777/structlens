@@ -4,6 +4,7 @@ import io.github.jerrycode777.structlens.core.domain.AssessmentFinding
 import io.github.jerrycode777.structlens.core.domain.BuildingAssessment
 import io.github.jerrycode777.structlens.core.domain.InspectionPriority
 
+/** Output of one evaluation: findings ordered by priority, and the most urgent priority among them. */
 data class AssessmentResult(
     val findings: List<AssessmentFinding>,
     val overallPriority: InspectionPriority,
@@ -13,6 +14,10 @@ data class AssessmentResult(
         get() = overallPriority == InspectionPriority.IMMEDIATE_PROFESSIONAL_ATTENTION
 }
 
+/**
+ * Evaluates every rule against an assessment and orders the findings. It is the only source of
+ * findings and priorities, and it is deterministic: the same assessment gives the same result.
+ */
 class StructuralRuleEngine(
     private val rules: List<AssessmentRule> = PreliminaryRules.all,
     private val regionalStrategies: List<RegionalAssessmentStrategy> = listOf(GenericRegionalStrategy),

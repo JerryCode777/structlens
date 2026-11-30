@@ -5,7 +5,7 @@ import io.github.jerrycode777.structlens.core.domain.Evidence
 import io.github.jerrycode777.structlens.core.domain.EvidenceQuality
 
 /** Subjects the inspection plan can ask for. */
-internal val plannedPhotoSubjects =
+internal val PLANNED_PHOTO_SUBJECTS =
     listOf(
         ElementType.FACADE,
         ElementType.COLUMN,
@@ -18,7 +18,7 @@ internal val plannedPhotoSubjects =
 
 /** One sufficient photograph per planned subject, so evidence rules stay silent. The wall photo is "p1". */
 internal fun fullCoverageEvidence(): List<Evidence> =
-    plannedPhotoSubjects.map { subject ->
+    PLANNED_PHOTO_SUBJECTS.map { subject ->
         val id = if (subject == ElementType.WALL) "p1" else "p-${subject.name.lowercase()}"
         Evidence(id = id, subject = subject, uri = "test://$id", quality = EvidenceQuality.SUFFICIENT)
     }

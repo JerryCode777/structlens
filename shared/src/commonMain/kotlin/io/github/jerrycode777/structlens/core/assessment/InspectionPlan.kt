@@ -6,6 +6,7 @@ import io.github.jerrycode777.structlens.core.domain.ElementType
 import io.github.jerrycode777.structlens.core.domain.EvidenceQuality
 import kotlinx.serialization.Serializable
 
+/** Why the inspection plan asks for a photograph. */
 @Serializable
 enum class PhotoRequestReason {
     /** No photograph of this subject exists yet. */
@@ -53,14 +54,14 @@ fun inspectionPlanFor(assessment: BuildingAssessment): InspectionPlan {
     }
     val photosBySubject = assessment.evidence.groupBy { it.subject }
     val requests =
-        plannedSubjects
+        PLANNED_SUBJECTS
             .filter { it.subject != ElementType.EXPANSION || assessment.profile.hasVerticalExpansion != Answer.NO }
             .mapNotNull { planned ->
                 val photos = photosBySubject[planned.subject].orEmpty()
                 val reason =
                     when {
                         photos.isEmpty() -> PhotoRequestReason.NOT_PHOTOGRAPHED
-                        photos.all { it.quality in lowEvidenceQualities } -> PhotoRequestReason.RETAKE_NEEDED
+                        photos.all { it.quality in LOW_EVIDENCE_QUALITIES } -> PhotoRequestReason.RETAKE_NEEDED
                         else -> null
                     }
                 reason?.let { PhotoRequest(planned.subject, it, planned.purpose, planned.guidance) }
@@ -76,7 +77,7 @@ private data class PlannedSubject(
 
 private const val SAFE_PLACE = "Take it from a safe, accessible place"
 
-private val plannedSubjects =
+private val PLANNED_SUBJECTS =
     listOf(
         PlannedSubject(
             subject = ElementType.FACADE,

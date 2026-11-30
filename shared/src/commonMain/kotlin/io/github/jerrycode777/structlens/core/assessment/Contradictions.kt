@@ -10,6 +10,7 @@ import io.github.jerrycode777.structlens.core.domain.StructuralIndicator
 import io.github.jerrycode777.structlens.core.domain.StructuralObservation
 import kotlinx.serialization.Serializable
 
+/** Which two kinds of information disagree. */
 @Serializable
 enum class ContradictionKind {
     /** Two things the owner declared do not fit together. */
@@ -92,8 +93,8 @@ fun detectContradictions(assessment: BuildingAssessment): List<Contradiction> {
                 )
             },
         observations
-            .filter { it.indicator in concreteIndicators }
-            .takeIf { it.isNotEmpty() && profile.primaryMaterial in materialsWithoutConcreteFrame }
+            .filter { it.indicator in CONCRETE_INDICATORS }
+            .takeIf { it.isNotEmpty() && profile.primaryMaterial in MATERIALS_WITHOUT_CONCRETE_FRAME }
             ?.let { onConcrete ->
                 Contradiction(
                     id = "concrete-sign-declared-other-material",
@@ -109,10 +110,10 @@ fun detectContradictions(assessment: BuildingAssessment): List<Contradiction> {
     )
 }
 
-private val concreteIndicators =
+private val CONCRETE_INDICATORS =
     setOf(StructuralIndicator.CONCRETE_DETERIORATION, StructuralIndicator.EXPOSED_REINFORCEMENT)
 
-private val materialsWithoutConcreteFrame =
+private val MATERIALS_WITHOUT_CONCRETE_FRAME =
     setOf(
         ConstructionMaterial.UNREINFORCED_MASONRY,
         ConstructionMaterial.ADOBE,
