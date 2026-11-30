@@ -17,6 +17,7 @@ import kotlin.uuid.Uuid
 class AssessmentStore(
     private val repository: AssessmentRepository,
     private val engine: StructuralRuleEngine = StructuralRuleEngine(),
+    private val newId: () -> String = ::randomAssessmentId,
 ) {
     private val saved = MutableStateFlow<List<BuildingAssessment>>(emptyList())
     private val all = MutableStateFlow(listOf(DemoAssessments.unverifiedExpansion))
@@ -42,11 +43,13 @@ class AssessmentStore(
 
     fun evaluate(assessment: BuildingAssessment): AssessmentResult = engine.evaluate(assessment)
 
-    @OptIn(ExperimentalUuidApi::class)
-    fun newAssessment(): BuildingAssessment = BuildingAssessment(id = Uuid.random().toString(), title = "")
+    fun newAssessment(): BuildingAssessment = BuildingAssessment(id = newId(), title = "")
 
     private fun publish(savedAssessments: List<BuildingAssessment>) {
         saved.value = savedAssessments
         all.value = listOf(DemoAssessments.unverifiedExpansion) + savedAssessments
     }
 }
+
+@OptIn(ExperimentalUuidApi::class)
+private fun randomAssessmentId(): String = Uuid.random().toString()
