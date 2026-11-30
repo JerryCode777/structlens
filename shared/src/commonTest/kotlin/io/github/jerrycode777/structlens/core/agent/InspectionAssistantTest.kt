@@ -147,6 +147,27 @@ class InspectionAssistantTest {
         }
 
     @Test
+    fun aMessageThatDeclaresTheBuildingSafeIsWithheld() =
+        runTest {
+            val verdict =
+                ScriptedVisionAgent.replaying(
+                    AgentReply.Proposal(message = "Good news: your house is completely safe."),
+                )
+            val neutral =
+                ScriptedVisionAgent.replaying(
+                    AgentReply.Proposal(message = "Could you photograph the column base?"),
+                )
+
+            val withheld = assistant(verdict).continueInterview(assessment, emptyList(), ownerMessage = "Is it fine?")
+            val shown = assistant(neutral).continueInterview(assessment, emptyList(), ownerMessage = "Is it fine?")
+
+            assertTrue(withheld.messageWithheld)
+            assertEquals(InspectionAssistant.WITHHELD_MESSAGE, withheld.message)
+            assertEquals(false, shown.messageWithheld)
+            assertEquals("Could you photograph the column base?", shown.message)
+        }
+
+    @Test
     fun interviewPassesTheTranscriptAndMarksWhetherTheOwnerAnswered() =
         runTest {
             val agent =

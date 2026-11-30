@@ -20,6 +20,8 @@ sealed interface TurnEnd {
 data class AgentTurn(
     val assessment: BuildingAssessment,
     val message: String?,
+    /** True when the model's message read as a safety verdict and was replaced by [WITHHELD_MESSAGE]. */
+    val messageWithheld: Boolean,
     val photoRequests: List<AdditionalPhotoRequest>,
     val outcomes: List<ToolOutcome>,
     val end: TurnEnd,
@@ -76,17 +78,19 @@ class InspectionAssistant(
     ): AgentTurn {
         var assessment = initial
         var message: String? = null
+        var withheld = false
         val steps = mutableListOf<AgentStep>()
         val photoRequests = mutableListOf<AdditionalPhotoRequest>()
 
         fun turn(end: TurnEnd) =
             AgentTurn(
-                assessment,
-                message,
-                photoRequests.toList(),
-                steps.flatMap { it.outcomes },
-                end,
-                agent.isSynthetic,
+                assessment = assessment,
+                message = message,
+                messageWithheld = withheld,
+                photoRequests = photoRequests.toList(),
+                outcomes = steps.flatMap { it.outcomes },
+                end = end,
+                isSynthetic = agent.isSynthetic,
             )
 
         repeat(maxSteps) {
@@ -95,7 +99,10 @@ class InspectionAssistant(
                     is AgentReply.Failure -> return turn(TurnEnd.Failed(reply.kind, reply.detail))
                     is AgentReply.Proposal -> reply
                 }
-            proposal.message?.takeIf { it.isNotBlank() }?.let { message = it.trim() }
+            proposal.message?.takeIf { it.isNotBlank() }?.let { text ->
+                withheld = VerdictLanguage.containsVerdict(text)
+                message = if (withheld) WITHHELD_MESSAGE else text.trim()
+            }
             if (proposal.toolCalls.isEmpty()) return turn(TurnEnd.Completed)
 
             var callsSoFar = steps.sumOf { it.outcomes.size }
@@ -123,9 +130,13 @@ class InspectionAssistant(
     private fun failed(
         assessment: BuildingAssessment,
         kind: AgentFailure,
-    ) = AgentTurn(assessment, null, emptyList(), emptyList(), TurnEnd.Failed(kind), agent.isSynthetic)
+    ) = AgentTurn(assessment, null, false, emptyList(), emptyList(), TurnEnd.Failed(kind), agent.isSynthetic)
 
     companion object {
+        /** Shown instead of a model message that stated a conclusion about the building. */
+        const val WITHHELD_MESSAGE =
+            "The assistant's reply was withheld because it stated a conclusion about the building. " +
+                "Conclusions come only from the rule-based findings and from a qualified professional."
         const val DEFAULT_MAX_STEPS = 6
         const val DEFAULT_MAX_TOOL_CALLS = 24
     }
