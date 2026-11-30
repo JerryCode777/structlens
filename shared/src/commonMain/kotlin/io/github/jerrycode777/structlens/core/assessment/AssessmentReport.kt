@@ -92,7 +92,7 @@ internal const val DEMO_LIMITATION =
 
 private fun BuildingProfile.unknownFacts(): List<String> =
     listOfNotNull(
-        "Location of the building (country and region).".takeIf { country == null || region == null },
+        "Location of the building (country and region).".takeIf { country.isNullOrBlank() || region.isNullOrBlank() },
         "Number of storeys.".takeIf { storeys == null },
         "Approximate age of the building.".takeIf { approximateAgeYears == null },
         "Primary construction material.".takeIf { primaryMaterial == ConstructionMaterial.UNKNOWN },
