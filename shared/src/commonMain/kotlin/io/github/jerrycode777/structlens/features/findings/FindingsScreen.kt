@@ -47,6 +47,7 @@ import io.github.jerrycode777.structlens.designsystem.StructLensColors
 import io.github.jerrycode777.structlens.designsystem.StructLensShapes
 import io.github.jerrycode777.structlens.designsystem.StructLensTheme
 import io.github.jerrycode777.structlens.features.building.BuildingOverview
+import io.github.jerrycode777.structlens.features.shell.FlowStep
 import io.github.jerrycode777.structlens.resources.Res
 import io.github.jerrycode777.structlens.resources.assessment_untitled
 import io.github.jerrycode777.structlens.resources.back
@@ -70,7 +71,6 @@ private val ListPaneWidth = 360.dp
 private val OverviewPaneWidth = 320.dp
 private val TwoPaneMinWidth = 760.dp
 private val ThreePaneMinWidth = 1080.dp
-private const val FLOW_STEPS = 2
 
 /**
  * Findings of one assessment. The layout follows the space this screen actually gets: one column
@@ -78,6 +78,7 @@ private const val FLOW_STEPS = 2
  * the building overview side by side.
  *
  * @param showBack false when a navigation rail is on screen and already offers the way back.
+ * @param initialFindingId the finding to show first, when arriving from a photo.
  */
 @Composable
 fun FindingsScreen(
@@ -86,8 +87,11 @@ fun FindingsScreen(
     showBack: Boolean,
     onBack: () -> Unit,
     onOpenReport: () -> Unit,
+    initialFindingId: String? = null,
 ) {
-    var selectedId by rememberSaveable(assessment.id) { mutableStateOf(result.findings.firstOrNull()?.id) }
+    var selectedId by rememberSaveable(assessment.id, initialFindingId) {
+        mutableStateOf(initialFindingId ?: result.findings.firstOrNull()?.id)
+    }
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
         if (maxWidth >= TwoPaneMinWidth) {
@@ -131,8 +135,8 @@ private fun CompactFindings(
                 overline =
                     stringResource(
                         Res.string.step_label,
-                        FLOW_STEPS,
-                        FLOW_STEPS,
+                        FlowStep.FINDINGS.number,
+                        FlowStep.COUNT,
                         stringResource(Res.string.step_findings),
                     ),
                 title = assessment.title.ifBlank { stringResource(Res.string.assessment_untitled) },

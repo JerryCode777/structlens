@@ -30,7 +30,9 @@ import kotlin.test.assertTrue
  */
 @OptIn(ExperimentalTestApi::class)
 class AppFlowUiTest {
-    private val dataDirectory = Path(SystemTemporaryDirectory, "structlens-ui-test-${Random.nextLong().toString(16)}")
+    // Settings and secrets are kept beside the assessments folder, so each test gets its own parent.
+    private val dataDirectory =
+        Path(SystemTemporaryDirectory, "structlens-ui-test-${Random.nextLong().toString(16)}", "assessments")
 
     private fun ComposeUiTest.launchApp() {
         setContent { App(dataDirectory = dataDirectory.toString(), settings = AppSettings(AppLanguage.ENGLISH)) }
@@ -114,22 +116,42 @@ class AppFlowUiTest {
             awaitText("Limits of this report")
         }
 
-    @Test
-    fun profileWithAnUnassessedExpansionLandsOnFindingsWithTheHighPriorityFinding() =
-        runComposeUiTest {
-            launchApp()
-            awaitText(WELCOME_TITLE)
-            click("Start an assessment")
-            click("New assessment")
-            awaitText("Tell us about the building")
+    private fun ComposeUiTest.fillProfileWithUnassessedExpansion() {
+        launchApp()
+        awaitText(WELCOME_TITLE)
+        click("Start an assessment")
+        click("New assessment")
+        awaitText("Tell us about the building")
 
-            onAllNodes(hasSetTextAction()).onFirst().performTextInput("UI test house")
-            // "Yes" and "No" repeat per question: the expansion question comes first, and answering
-            // it with "Yes" reveals the engineer question right below it.
-            click("Yes", index = 0)
-            awaitText("Did an engineer check the original structure before adding them?")
-            click("No", index = 1)
-            click("Save and see findings")
+        onAllNodes(hasSetTextAction()).onFirst().performTextInput("UI test house")
+        // "Yes" and "No" repeat per question: the expansion question comes first, and answering
+        // it with "Yes" reveals the engineer question right below it.
+        click("Yes", index = 0)
+        awaitText("Did an engineer check the original structure before adding them?")
+        click("No", index = 1)
+        click("Continue to photos")
+    }
+
+    @Test
+    fun profileLeadsToTheInspectionWithTheFirstPhotoToTake() =
+        runComposeUiTest {
+            fillProfileWithUnassessedExpansion()
+
+            awaitText("STEP 2 OF 3 · INSPECTION")
+            awaitText("NEXT PHOTO · FACADE")
+            awaitText("STILL NEEDED")
+            // No provider key in a test: the screen must say that nothing reviews the photos.
+            awaitText("No AI assistant is set up")
+            awaitNoText("Demo data. This case is synthetic")
+        }
+
+    @Test
+    fun profileWithAnUnassessedExpansionReachesFindingsWithTheHighPriorityFinding() =
+        runComposeUiTest {
+            fillProfileWithUnassessedExpansion()
+            awaitText("STEP 2 OF 3 · INSPECTION")
+
+            click("Findings")
 
             awaitText("OVERALL REVIEW PRIORITY")
             awaitText("Vertical expansion without a documented structural assessment")

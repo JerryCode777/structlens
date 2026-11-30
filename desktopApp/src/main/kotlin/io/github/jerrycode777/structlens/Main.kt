@@ -9,10 +9,9 @@ import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
 import java.io.File
 
-private val dataDirectory: String =
-    File(System.getProperty("user.home"), ".structlens/assessments").absolutePath
-
+/** Desktop launcher: opens the window, sets its icon and tells the shared app where files live. */
 fun main() {
+    val dataDirectory = File(System.getProperty("user.home"), ".structlens/assessments").absolutePath
     val appIcon = createAppIcon()
     applyTaskbarIcon(appIcon)
 

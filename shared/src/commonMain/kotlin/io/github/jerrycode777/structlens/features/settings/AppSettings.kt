@@ -29,8 +29,10 @@ class AppSettings(
 ) {
     private val selectedLanguage = MutableStateFlow(initialLanguage)
 
+    /** The language the interface is shown in right now. */
     val language: StateFlow<AppLanguage> = selectedLanguage.asStateFlow()
 
+    /** Switches the interface, and whoever observes [language], to another language. */
     fun selectLanguage(language: AppLanguage) {
         selectedLanguage.value = language
     }

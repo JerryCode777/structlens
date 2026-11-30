@@ -40,6 +40,10 @@ object Dimens {
     val Hairline = 1.dp
 }
 
+/**
+ * Applies the StructLens colors, type scale and palette to [content]. Pass [darkTheme] explicitly
+ * for surfaces that are ink in every system theme, such as the welcome screen.
+ */
 @Composable
 fun StructLensTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),

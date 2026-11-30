@@ -1,0 +1,362 @@
+package io.github.jerrycode777.structlens.features.inspection
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import io.github.jerrycode777.structlens.core.agent.AgentFailure
+import io.github.jerrycode777.structlens.core.assessment.InspectionPlan
+import io.github.jerrycode777.structlens.core.domain.BuildingAssessment
+import io.github.jerrycode777.structlens.core.domain.ElementType
+import io.github.jerrycode777.structlens.core.domain.Evidence
+import io.github.jerrycode777.structlens.core.domain.EvidenceQuality
+import io.github.jerrycode777.structlens.designsystem.Dimens
+import io.github.jerrycode777.structlens.designsystem.MonoLabel
+import io.github.jerrycode777.structlens.designsystem.PrimaryButton
+import io.github.jerrycode777.structlens.designsystem.ScreenHeader
+import io.github.jerrycode777.structlens.designsystem.Spacing
+import io.github.jerrycode777.structlens.designsystem.StepProgress
+import io.github.jerrycode777.structlens.designsystem.StructLensCard
+import io.github.jerrycode777.structlens.designsystem.StructLensShapes
+import io.github.jerrycode777.structlens.features.findings.DemoNotice
+import io.github.jerrycode777.structlens.features.findings.Disclaimer
+import io.github.jerrycode777.structlens.features.shell.FlowStep
+import io.github.jerrycode777.structlens.resources.Res
+import io.github.jerrycode777.structlens.resources.assessment_untitled
+import io.github.jerrycode777.structlens.resources.back
+import io.github.jerrycode777.structlens.resources.consent_interview_agree
+import io.github.jerrycode777.structlens.resources.consent_interview_body
+import io.github.jerrycode777.structlens.resources.consent_photo_body
+import io.github.jerrycode777.structlens.resources.consent_photo_send
+import io.github.jerrycode777.structlens.resources.consent_photo_title
+import io.github.jerrycode777.structlens.resources.failure_consent_required
+import io.github.jerrycode777.structlens.resources.failure_invalid_response
+import io.github.jerrycode777.structlens.resources.failure_network
+import io.github.jerrycode777.structlens.resources.failure_not_configured
+import io.github.jerrycode777.structlens.resources.failure_payment_required
+import io.github.jerrycode777.structlens.resources.failure_photo_unavailable
+import io.github.jerrycode777.structlens.resources.failure_provider_unavailable
+import io.github.jerrycode777.structlens.resources.failure_rate_limited
+import io.github.jerrycode777.structlens.resources.failure_request_rejected
+import io.github.jerrycode777.structlens.resources.failure_unauthorized
+import io.github.jerrycode777.structlens.resources.inspection_answer_hint
+import io.github.jerrycode777.structlens.resources.inspection_ask_next
+import io.github.jerrycode777.structlens.resources.inspection_busy
+import io.github.jerrycode777.structlens.resources.inspection_demo_read_only
+import io.github.jerrycode777.structlens.resources.inspection_interview
+import io.github.jerrycode777.structlens.resources.inspection_no_assistant
+import io.github.jerrycode777.structlens.resources.inspection_note_label
+import io.github.jerrycode777.structlens.resources.inspection_photos_complete
+import io.github.jerrycode777.structlens.resources.inspection_send_short
+import io.github.jerrycode777.structlens.resources.inspection_synthetic
+import io.github.jerrycode777.structlens.resources.inspection_view_findings
+import io.github.jerrycode777.structlens.resources.notice_analysis_not_set_up
+import io.github.jerrycode777.structlens.resources.notice_photo_too_large
+import io.github.jerrycode777.structlens.resources.notice_picker_failed
+import io.github.jerrycode777.structlens.resources.notice_unsupported_image
+import io.github.jerrycode777.structlens.resources.step_inspection
+import io.github.jerrycode777.structlens.resources.step_label
+import org.jetbrains.compose.resources.stringResource
+
+private val TwoPaneMinWidth = 820.dp
+private val InterviewPaneWidth = 380.dp
+
+/**
+ * Guided inspection: the photos taken so far, the next photo the plan asks for, and the interview.
+ * Everything shown comes from [assessment] and [plan]; [session] carries the actions. A null
+ * [session] makes the screen read-only, as for the synthetic demo case.
+ *
+ * @param showBack false when a navigation rail is on screen and already offers the way back.
+ */
+@Composable
+fun InspectionScreen(
+    assessment: BuildingAssessment,
+    plan: InspectionPlan,
+    session: InspectionSession?,
+    imageLoader: EvidenceImageLoader?,
+    showBack: Boolean,
+    onBack: () -> Unit,
+    onOpenEvidence: (Evidence) -> Unit,
+    onOpenFindings: () -> Unit,
+) {
+    var selectedSubject by rememberSaveable(assessment.id) { mutableStateOf<ElementType?>(null) }
+    val nextRequest = plan.requests.firstOrNull { it.subject == selectedSubject } ?: plan.requests.firstOrNull()
+
+    val photos: @Composable () -> Unit = {
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.Lg)) {
+            if (assessment.evidence.isNotEmpty() || plan.requests.isNotEmpty()) {
+                EvidenceStrip(assessment.evidence, plan, imageLoader, onOpenEvidence)
+            }
+            if (assessment.isDemo) {
+                DemoNotice()
+                Note(stringResource(Res.string.inspection_demo_read_only))
+            }
+            session?.let { PhotoConsentCard(assessment, it) }
+            if (nextRequest != null) {
+                NextPhotoCard(nextRequest, session)
+                StillNeeded(plan.requests - nextRequest, onSelect = { selectedSubject = it.subject })
+            } else if (plan.isComplete) {
+                Note(stringResource(Res.string.inspection_photos_complete))
+            }
+            session?.let { SessionStatus(it) }
+        }
+    }
+    val interview: @Composable () -> Unit = {
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.Md)) {
+            MonoLabel(stringResource(Res.string.inspection_interview))
+            if (session?.isSynthetic == true) MonoLabel(stringResource(Res.string.inspection_synthetic))
+            InterviewLog(assessment.interview)
+        }
+    }
+    val header: @Composable () -> Unit = {
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.Md)) {
+            ScreenHeader(
+                overline =
+                    stringResource(
+                        Res.string.step_label,
+                        FlowStep.INSPECTION.number,
+                        FlowStep.COUNT,
+                        stringResource(Res.string.step_inspection),
+                    ),
+                title = assessment.title.ifBlank { stringResource(Res.string.assessment_untitled) },
+                backDescription = stringResource(Res.string.back),
+                onBack = onBack.takeIf { showBack },
+                trailing = {
+                    PrimaryButton(
+                        text = stringResource(Res.string.inspection_view_findings),
+                        onClick = onOpenFindings,
+                        containerColor = MaterialTheme.colorScheme.secondary,
+                        contentColor = MaterialTheme.colorScheme.onSecondary,
+                        modifier = Modifier.height(Dimens.TouchTarget),
+                    )
+                },
+            )
+            StepProgress(current = FlowStep.INSPECTION.number, total = FlowStep.COUNT)
+        }
+    }
+
+    BoxWithConstraints(Modifier.fillMaxSize().imePadding()) {
+        if (maxWidth >= TwoPaneMinWidth) {
+            Row(Modifier.fillMaxSize()) {
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(Spacing.Xl),
+                    modifier =
+                        Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                            .verticalScroll(rememberScrollState())
+                            .padding(horizontal = Spacing.Section, vertical = 28.dp),
+                ) {
+                    header()
+                    photos()
+                    Disclaimer()
+                }
+                val divider = MaterialTheme.colorScheme.outlineVariant
+                Box(Modifier.width(Dimens.Hairline).fillMaxHeight().background(divider))
+                Column(
+                    Modifier.width(InterviewPaneWidth).fillMaxHeight().background(MaterialTheme.colorScheme.surface),
+                ) {
+                    Box(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(Spacing.Xl)) { interview() }
+                    InterviewControls(assessment, session)
+                }
+            }
+        } else {
+            Column(Modifier.fillMaxSize()) {
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(Spacing.Xl),
+                    modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(Spacing.Xl),
+                ) {
+                    header()
+                    photos()
+                    interview()
+                    Disclaimer()
+                }
+                InterviewControls(assessment, session)
+            }
+        }
+    }
+}
+
+/**
+ * Per-photo consent for a live provider: the first photo nobody has reviewed yet, what would be
+ * sent, and the one button that sends it. Not shown for scripted agents, which send nothing.
+ */
+@Composable
+private fun PhotoConsentCard(
+    assessment: BuildingAssessment,
+    session: InspectionSession,
+) {
+    if (!session.requiresConsent) return
+    val unreviewed = assessment.evidence.firstOrNull { it.quality == EvidenceQuality.NOT_REVIEWED } ?: return
+    StructLensCard(Modifier.fillMaxWidth()) {
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(14.dp)) {
+            MonoLabel(stringResource(Res.string.consent_photo_title, unreviewed.subject.label().uppercase()))
+            Note(stringResource(Res.string.consent_photo_body))
+            PrimaryButton(
+                text = stringResource(Res.string.consent_photo_send),
+                onClick = { session.sendPhotoForAnalysis(unreviewed.id) },
+                enabled = !session.isBusy,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+    }
+}
+
+/** Progress, the assistant's remark on the last photo and the result of the last action. */
+@Composable
+private fun SessionStatus(session: InspectionSession) {
+    if (session.isBusy) MonoLabel(stringResource(Res.string.inspection_busy).uppercase())
+    session.note?.let { note ->
+        StructLensCard(Modifier.fillMaxWidth()) {
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.Xs), modifier = Modifier.padding(14.dp)) {
+                MonoLabel(stringResource(Res.string.inspection_note_label))
+                if (note.isSynthetic) MonoLabel(stringResource(Res.string.inspection_synthetic))
+                Text(
+                    text = note.text,
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+            }
+        }
+    }
+    session.notice?.let { Note(it.text()) }
+    // Said once: the notice after adding a photo already explains that nothing reviews it.
+    if (!session.hasAssistant && session.notice != InspectionNotice.NoAssistant) {
+        Note(stringResource(Res.string.inspection_no_assistant))
+    }
+}
+
+/** The bottom bar of the interview: agreement first if needed, then "ask me" or the answer field. */
+@Composable
+private fun InterviewControls(
+    assessment: BuildingAssessment,
+    session: InspectionSession?,
+) {
+    if (session == null || !session.hasAssistant) return
+    val scheme = MaterialTheme.colorScheme
+    val openQuestion = assessment.interview.lastOrNull()?.takeUnless { it.isAnswered }
+    Column(Modifier.fillMaxWidth().background(scheme.surface)) {
+        Box(Modifier.fillMaxWidth().height(Dimens.Hairline).background(scheme.outlineVariant))
+        Column(
+            verticalArrangement = Arrangement.spacedBy(Spacing.Sm),
+            modifier = Modifier.padding(horizontal = Spacing.Xl, vertical = Spacing.Md),
+        ) {
+            when {
+                !session.canInterview -> {
+                    Note(stringResource(Res.string.consent_interview_body))
+                    PrimaryButton(
+                        text = stringResource(Res.string.consent_interview_agree),
+                        onClick = session::agreeToShareAnswersAndStart,
+                        enabled = !session.isBusy,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+
+                openQuestion == null -> {
+                    PrimaryButton(
+                        text = stringResource(Res.string.inspection_ask_next),
+                        onClick = session::askNextQuestion,
+                        enabled = !session.isBusy,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+
+                else -> {
+                    AnswerField(enabled = !session.isBusy, onSend = session::answer)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun AnswerField(
+    enabled: Boolean,
+    onSend: (String) -> Unit,
+) {
+    var draft by remember { mutableStateOf("") }
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.Sm)) {
+        OutlinedTextField(
+            value = draft,
+            onValueChange = { draft = it },
+            placeholder = { Text(stringResource(Res.string.inspection_answer_hint)) },
+            shape = StructLensShapes.Control,
+            maxLines = 4,
+            modifier = Modifier.weight(1f),
+        )
+        PrimaryButton(
+            text = stringResource(Res.string.inspection_send_short),
+            onClick = {
+                onSend(draft)
+                draft = ""
+            },
+            enabled = enabled && draft.isNotBlank(),
+        )
+    }
+}
+
+@Composable
+private fun Note(text: String) {
+    Text(text = text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+}
+
+/** Plain words for what went wrong, without provider jargon or anything that sounds like a verdict. */
+@Composable
+private fun InspectionNotice.text(): String =
+    stringResource(
+        when (this) {
+            InspectionNotice.UnsupportedImage -> {
+                Res.string.notice_unsupported_image
+            }
+
+            InspectionNotice.PhotoTooLarge -> {
+                Res.string.notice_photo_too_large
+            }
+
+            InspectionNotice.PickerFailed -> {
+                Res.string.notice_picker_failed
+            }
+
+            InspectionNotice.NoAssistant -> {
+                Res.string.notice_analysis_not_set_up
+            }
+
+            is InspectionNotice.AssistantFailed -> {
+                when (failure) {
+                    AgentFailure.NOT_CONFIGURED -> Res.string.failure_not_configured
+                    AgentFailure.CONSENT_REQUIRED -> Res.string.failure_consent_required
+                    AgentFailure.PHOTO_UNAVAILABLE -> Res.string.failure_photo_unavailable
+                    AgentFailure.UNAUTHORIZED -> Res.string.failure_unauthorized
+                    AgentFailure.PAYMENT_REQUIRED -> Res.string.failure_payment_required
+                    AgentFailure.RATE_LIMITED -> Res.string.failure_rate_limited
+                    AgentFailure.REQUEST_REJECTED -> Res.string.failure_request_rejected
+                    AgentFailure.PROVIDER_UNAVAILABLE -> Res.string.failure_provider_unavailable
+                    AgentFailure.NETWORK -> Res.string.failure_network
+                    AgentFailure.INVALID_RESPONSE -> Res.string.failure_invalid_response
+                }
+            }
+        },
+    )

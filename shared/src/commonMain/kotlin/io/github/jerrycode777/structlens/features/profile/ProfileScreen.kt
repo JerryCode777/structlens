@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.dp
 import io.github.jerrycode777.structlens.core.domain.Answer
 import io.github.jerrycode777.structlens.core.domain.BuildingAssessment
 import io.github.jerrycode777.structlens.core.domain.BuildingProfile
+import io.github.jerrycode777.structlens.core.domain.BuildingProfile.Companion.STOREYS_RANGE
 import io.github.jerrycode777.structlens.core.domain.ConstructionMaterial
 import io.github.jerrycode777.structlens.designsystem.ChoicePill
 import io.github.jerrycode777.structlens.designsystem.NumberStepper
@@ -31,9 +32,11 @@ import io.github.jerrycode777.structlens.designsystem.Spacing
 import io.github.jerrycode777.structlens.designsystem.StepProgress
 import io.github.jerrycode777.structlens.designsystem.StructLensShapes
 import io.github.jerrycode777.structlens.features.findings.label
+import io.github.jerrycode777.structlens.features.shell.FlowStep
 import io.github.jerrycode777.structlens.resources.Res
 import io.github.jerrycode777.structlens.resources.answer_unknown
 import io.github.jerrycode777.structlens.resources.back
+import io.github.jerrycode777.structlens.resources.profile_continue
 import io.github.jerrycode777.structlens.resources.profile_foundation_unknown
 import io.github.jerrycode777.structlens.resources.profile_name
 import io.github.jerrycode777.structlens.resources.profile_q_engineer
@@ -41,7 +44,6 @@ import io.github.jerrycode777.structlens.resources.profile_q_expansion
 import io.github.jerrycode777.structlens.resources.profile_q_foundation
 import io.github.jerrycode777.structlens.resources.profile_q_material
 import io.github.jerrycode777.structlens.resources.profile_q_storeys
-import io.github.jerrycode777.structlens.resources.profile_save
 import io.github.jerrycode777.structlens.resources.profile_storey_less
 import io.github.jerrycode777.structlens.resources.profile_storey_more
 import io.github.jerrycode777.structlens.resources.profile_subtitle
@@ -50,10 +52,8 @@ import io.github.jerrycode777.structlens.resources.step_label
 import io.github.jerrycode777.structlens.resources.step_profile
 import org.jetbrains.compose.resources.stringResource
 
-private const val MAX_STOREYS = 10
-private const val FLOW_STEPS = 2
-
-private val materialChoices =
+/** Materials offered in the form; the rarer ones can still be recorded by the interview. */
+private val MATERIAL_CHOICES =
     listOf(
         ConstructionMaterial.CONFINED_MASONRY,
         ConstructionMaterial.REINFORCED_CONCRETE,
@@ -92,14 +92,14 @@ fun ProfileScreen(
                     overline =
                         stringResource(
                             Res.string.step_label,
-                            1,
-                            FLOW_STEPS,
+                            FlowStep.PROFILE.number,
+                            FlowStep.COUNT,
                             stringResource(Res.string.step_profile),
                         ),
                     backDescription = stringResource(Res.string.back),
                     onBack = onBack.takeUnless { wide },
                 )
-                StepProgress(current = 1, total = FLOW_STEPS)
+                StepProgress(current = FlowStep.PROFILE.number, total = FlowStep.COUNT)
             }
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.Xs)) {
                 Text(
@@ -129,9 +129,16 @@ fun ProfileScreen(
                     unknownLabel = stringResource(Res.string.answer_unknown),
                     decreaseDescription = stringResource(Res.string.profile_storey_less),
                     increaseDescription = stringResource(Res.string.profile_storey_more),
-                    // Going below one storey returns to "not sure" rather than inventing a value.
-                    onDecrease = { update { copy(storeys = storeys?.minus(1)?.takeIf { it >= 1 }) } },
-                    onIncrease = { update { copy(storeys = ((storeys ?: 0) + 1).coerceAtMost(MAX_STOREYS)) } },
+                    // Going below the range returns to "not sure" rather than inventing a value.
+                    onDecrease = { update { copy(storeys = storeys?.minus(1)?.takeIf { it in STOREYS_RANGE }) } },
+                    onIncrease = {
+                        update {
+                            copy(
+                                storeys =
+                                    storeys?.plus(1)?.coerceAtMost(STOREYS_RANGE.last) ?: STOREYS_RANGE.first,
+                            )
+                        }
+                    },
                 )
             }
             Question(stringResource(Res.string.profile_q_material)) {
@@ -159,7 +166,7 @@ fun ProfileScreen(
             }
 
             PrimaryButton(
-                text = stringResource(Res.string.profile_save),
+                text = stringResource(Res.string.profile_continue),
                 onClick = { onSave(draft.copy(title = draft.title.trim(), profile = profile.normalized())) },
                 modifier = Modifier.fillMaxWidth(),
             )
@@ -197,7 +204,7 @@ private fun MaterialChoices(
         verticalArrangement = Arrangement.spacedBy(Spacing.Sm),
         modifier = Modifier.selectableGroup(),
     ) {
-        materialChoices.forEach { material ->
+        MATERIAL_CHOICES.forEach { material ->
             ChoicePill(label = material.label(), selected = material == selected, onClick = { onSelect(material) })
         }
     }

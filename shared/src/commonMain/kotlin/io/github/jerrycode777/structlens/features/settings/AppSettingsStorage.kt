@@ -32,6 +32,7 @@ class AppSettingsStorage(
         return AppLanguage.entries.firstOrNull { it.tag == stored.language }
     }
 
+    /** Writes [language] to the preferences file, creating the folder if needed. */
     fun saveLanguage(language: AppLanguage) {
         fileSystem.createDirectories(directory)
         fileSystem.sink(file).buffered().use { it.writeString(json.encodeToString(StoredSettings(language.tag))) }

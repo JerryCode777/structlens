@@ -1,0 +1,52 @@
+package io.github.jerrycode777.structlens
+
+import io.github.jerrycode777.structlens.core.agent.openrouter.OpenRouterAgent
+import io.github.jerrycode777.structlens.core.agent.settings.AgentSettingsRepository
+import io.github.jerrycode777.structlens.core.agent.settings.createSecretStore
+import io.github.jerrycode777.structlens.core.evidence.EvidencePhotoStore
+import io.github.jerrycode777.structlens.core.storage.AssessmentStore
+import io.github.jerrycode777.structlens.core.storage.FileAssessmentRepository
+import io.github.jerrycode777.structlens.features.inspection.InspectionController
+import kotlinx.io.files.Path
+
+/**
+ * The long-lived objects behind the screens, built once from the data directory the platform
+ * supplies. Everything here is shared code; the platform contributes only that one path.
+ */
+internal class AppServices(
+    dataDirectory: String,
+) {
+    private val assessmentsDirectory = Path(dataDirectory)
+
+    val photoStore = EvidencePhotoStore(assessmentsDirectory)
+
+    val store =
+        AssessmentStore(
+            repository = FileAssessmentRepository(assessmentsDirectory),
+            attachments = photoStore::deleteAll,
+        )
+
+    /** The user's provider key, model and data policy. Kept beside the assessments, never inside them. */
+    val agentSettings =
+        AgentSettingsRepository(
+            createSecretStore(Path(assessmentsDirectory.parent ?: assessmentsDirectory, SECRETS_FOLDER).toString()),
+        )
+
+    // Created on first use, so no HTTP client exists until the user has set a key.
+    private val liveAgent by lazy { OpenRouterAgent(OpenRouterAgent.createHttpClient()) { agentSettings.current() } }
+
+    /**
+     * The inspection use cases for the current configuration. Without a key there is no agent:
+     * photos are stored unreviewed and the screen says so, instead of showing canned analysis.
+     */
+    fun inspectionController(hasKey: Boolean): InspectionController =
+        InspectionController(
+            agent = if (hasKey) liveAgent else null,
+            photoStore = photoStore,
+            save = store::save,
+        )
+
+    private companion object {
+        const val SECRETS_FOLDER = "secrets"
+    }
+}
