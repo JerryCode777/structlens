@@ -7,6 +7,7 @@ import androidx.compose.ui.Modifier
 import io.github.jerrycode777.structlens.core.bundle.BundleFailure
 import io.github.jerrycode777.structlens.resources.Res
 import io.github.jerrycode777.structlens.resources.assessment_untitled
+import io.github.jerrycode777.structlens.resources.report_exported
 import io.github.jerrycode777.structlens.resources.transfer_exported
 import io.github.jerrycode777.structlens.resources.transfer_failure_demo
 import io.github.jerrycode777.structlens.resources.transfer_failure_newer
@@ -47,6 +48,10 @@ internal fun TransferNotice.text(): String =
                         photosNotRestored,
                     ),
             )
+        }
+
+        TransferNotice.ReportSaved -> {
+            stringResource(Res.string.report_exported)
         }
 
         is TransferNotice.Failed -> {
