@@ -18,35 +18,73 @@ Three Gradle modules plus an Xcode project; boundaries inside `shared` are packa
 
 | Module | Role |
 | --- | --- |
-| `shared` | Domain, rule engine, agent orchestration, persistence, shared Compose UI |
-| `androidApp` | Launcher, camera and permissions |
-| `desktopApp` | Launcher, file picker |
-| `iosApp` | Xcode project that hosts the shared `App()` through `MainViewController` |
+| `shared` | Domain, rule engine, AI agent, persistence, shared Compose UI, and the small platform pieces behind ports |
+| `androidApp` | `MainActivity`: says where files live and applies the system bar style |
+| `desktopApp` | `main()`: the window and its icon |
+| `iosApp` | Xcode project that hosts the shared `App()` through `MainViewController`, plus a UI test target |
 
 Targets of `shared`: android, jvm, iosArm64, iosSimulatorArm64. The iOS targets produce the
 `Shared` framework used by `iosApp`, which also proves that shared code has no JVM-only dependency.
 
 ## Packages in `shared`
 
-- `core/domain` — `BuildingAssessment` aggregate, profile, evidence, observations, findings.
-- `core/assessment` — `AssessmentRule`, `StructuralRuleEngine` and the preliminary rules, plus three
-  pure functions built on them: `inspectionPlanFor` (which photos are still needed),
-  `buildAssessmentReport` (counts, ordered actions, unknowns, limitations) and the
-  `RegionalAssessmentStrategy` seam for region-specific rules.
-- `core/knowledge` — small catalogue of published references, cited by title and publisher only.
-- `core/storage` — one JSON file per assessment, plus `AssessmentStore`, the observable app state.
-- `core/evidence` — photo import next to the assessment file, metadata stripping in pure Kotlin, and
-  the photo picker port (the only part with platform code).
-- `core/agent` — provider-agnostic `VisionAgent` port, the `InspectionAssistant` turn loop, and a
-  validated tool set. Tool calls that set a priority or declare the building safe are rejected.
-- `features/*`, `designsystem` — shared UI.
+Core, with no user interface:
 
-Platform-specific code is limited to ports: photo capture/picking, audio, file locations, key storage.
+- `core/domain` — `BuildingAssessment` aggregate: profile, evidence, observations, interview log,
+  findings. Immutable and serializable. It also owns the shared input rules, such as the storey and
+  age ranges and what reads as a place name.
+- `core/assessment` — `AssessmentRule`, `StructuralRuleEngine` and the preliminary rules, plus pure
+  functions built on them: `inspectionPlanFor` (which photos are still needed),
+  `buildAssessmentReport` (counts, ordered actions, unknowns, limitations), `detectContradictions`
+  (things to ask about, never resolved here) and the `RegionalAssessmentStrategy` seam.
+- `core/knowledge` — small catalogue of published references, cited by title and publisher only.
+- `core/storage` — one JSON file per assessment (`AssessmentCodec`, `FileAssessmentRepository`, with
+  atomic saves) and `AssessmentStore`, the observable app state. `AssessmentStore.update` applies a
+  change to the latest stored assessment under a lock and never recreates a deleted one.
+- `core/evidence` — photo import next to the assessment file, metadata stripping in pure Kotlin
+  (`ImageMetadataStripper`), thumbnails, and the photo picker port.
+- `core/bundle` — `AssessmentTransfer` and its codec: a whole assessment with its photos as one file,
+  for moving it between devices.
+- `core/agent` — the provider-agnostic `VisionAgent` port, the `InspectionAssistant` turn loop, the
+  validated tool set (`InspectionToolbox`), the `OpenRouterAgent` adapter on Ktor, and the key
+  settings behind a `SecretStore` port. Tool calls that set a priority or declare the building safe
+  are rejected. See [AI_AGENT.md](AI_AGENT.md).
+- `core/voice` — `SpeechInput` and `SpeechOutput` ports for dictation and read-aloud.
+- `core/demo` — the labelled synthetic case.
+
+Shared user interface:
+
+- `designsystem` — theme, colours, type, layout thresholds and reusable components.
+- `features/welcome`, `features/assessments` — entry screen and the list, with import.
+- `features/profile` — the profile form and `saveProfileForm`, which writes only what the owner changed.
+- `features/inspection` — the guided inspection: photos, the interview, the evidence viewer, "Ask about
+  this finding", the safety interrupt, and the controller and session that run one action at a time.
+  `applyChanges` merges what a turn changed into the latest stored assessment.
+- `features/findings`, `features/building` — findings with their trace, and the isometric sketch.
+- `features/report` — the report screen and its export as an HTML page.
+- `features/settings` — language, provider key, model, privacy option, delete all.
+- `features/transfer` — the file dialogs for import and export, and the staged export file.
+- `features/shell` — navigation rail, flow steps, system back and system bar appearance.
+
+At the root of the package:
+
+- `App.kt` — composes the screens for the current destination and the wide or narrow layout.
+- `Navigation.kt` — `Screen`, the `Navigator` back stack (saveable) and the rail sections.
+- `AppServices.kt` — the composition root: builds the store, the photo store, the agent and the
+  other long-lived objects from the one directory the platform supplies.
+
+Platform-specific code is limited to ports: photo capture and picking, voice, the default locale,
+key storage and the HTTP engine dependency.
+
+Dependencies point inwards. Nothing under `core` imports `features` or `designsystem`. Within `core`:
+`agent` uses `assessment`, `evidence` and `domain`; `bundle` uses `evidence` and `domain`; `storage`
+uses `assessment` and `domain`; `assessment` uses `knowledge` and `domain`; `domain` and `voice` use
+nothing else. Nothing in `core/domain` imports Compose, I/O or networking.
 
 ## Decision log
 
-1. **Few modules, clear packages.** Seven days and one developer; extra modules cost build time and
-   give nothing a package boundary does not.
+1. **Few modules, clear packages.** One developer and a short schedule; extra modules cost build
+   time and give nothing a package boundary does not.
 2. **Deterministic rule engine separate from the model.** Explainability, testability, safety.
 3. **Ordered priorities with "no concerning indicators" last.** Missing information always outranks a
    favourable result.
@@ -55,19 +93,32 @@ Platform-specific code is limited to ports: photo capture/picking, audio, file l
 5. **User-supplied provider key plus labelled demo case.** No secret in the repo or the binaries, no
    hosted backend to keep alive, and judges can still run the full flow.
 6. **AGP 9 KMP library plugin with separate app modules.** Follows the current official project shape.
+7. **The explanation turn is read-only.** "Ask about this finding" gives the model no tools: it can
+   only put the engine's finding into plain words. The priority is not even in the request, and the
+   only thing stored is the question and the explanation in the interview log.
+8. **Metadata is removed with an allowlist.** Only the parts of a JPEG, PNG or WebP that a decoder
+   needs to show the picture are kept. A list of known metadata blocks would silently keep every
+   block it had never heard of; an allowlist fails the safe way. Pixels are never re-encoded.
+9. **An imported assessment file gets fresh ids.** Import assigns a new assessment id and new evidence
+   ids and rebuilds every photo location, so a file from someone else can neither overwrite an
+   existing assessment nor point outside its own folder.
+10. **The Android activity handles configuration changes itself.** Rotation, resizing and a dark-mode
+    switch no longer recreate the activity, so an analysis in progress is not cancelled by turning the
+    phone. Saved-state paths remain for when the system ends the process.
+11. **Changes are merged, not written as whole copies.** An analysis can take a while and keeps
+    running when the owner leaves the screen. Each writer applies only what it changed, through
+    `AssessmentStore.update`, to the assessment as stored at that moment, and a late writer never
+    brings back an assessment that was deleted meanwhile.
 
 ## SOLID in this codebase
 
 | Principle | Where it shows | Known gap |
 | --- | --- | --- |
-| Single responsibility | Each rule is one object with one concern; `AssessmentCodec` only maps to and from JSON; `FileAssessmentRepository` only does file I/O | `AssessmentStore` holds state, creates ids and runs the engine; split if it grows |
-| Open/closed | A new rule is a new `AssessmentRule` object; `StructuralRuleEngine` is not edited | The rule list in `PreliminaryRules.all` is edited by hand |
-| Liskov substitution | Any `AssessmentRule` or `AssessmentRepository` can replace another; tests rely on it | None known |
-| Interface segregation | Ports are small: `AssessmentRule` has one function, `AssessmentRepository` three | None known |
-| Dependency inversion | `AssessmentStore` depends on the `AssessmentRepository` interface; platforms pass in only a directory path | `App.kt` is both the composition root and the navigation host |
-
-Dependencies point inwards: `features` → `core/storage` → `core/assessment` → `core/domain`. Nothing in
-`core/domain` imports Compose, I/O or networking.
+| Single responsibility | Each rule is one object with one concern; `AssessmentCodec` only maps to and from JSON; `FileAssessmentRepository` only does file I/O; `Navigation.kt` only knows where "back" leads; `AppServices.kt` only builds objects | `App.kt` still wires every destination and is the largest file; `InspectionController` both stores photos and runs turns |
+| Open/closed | A new rule is a new `AssessmentRule` object and a new provider is a new `VisionAgent`; neither the engine nor the turn loop is edited. Regional rules plug in through `RegionalAssessmentStrategy` | The rule list in `PreliminaryRules.all` and the tool list in `InspectionToolbox` are edited by hand |
+| Liskov substitution | `ScriptedVisionAgent` stands in for `OpenRouterAgent` in tests and in the UI tests that need a turn in progress; any `AssessmentRepository`, `SecretStore` or speech port can replace another | None known |
+| Interface segregation | Ports are small: `AssessmentRule` has one function, `AssessmentAttachments` one, `AssessmentRepository` three, `VisionAgent` one per kind of turn; speech input and output are separate ports | None known |
+| Dependency inversion | `AssessmentStore` depends on the `AssessmentRepository` and `AssessmentAttachments` interfaces; `InspectionController` receives the agent port and an `update` function instead of the store; platforms supply implementations through `expect`/`actual` factories and one directory path | The change-merging logic (`applyChanges`) lives under `features/inspection` although it is not user-interface code |
 
 ## Phases
 
@@ -75,7 +126,7 @@ Dependencies point inwards: `features` → `core/storage` → `core/assessment` 
 | --- | --- | --- |
 | 1. Requirements | Contest rules, product specification, MVP scope | Done |
 | 2. Design | Architecture, domain model, visual design | Done |
-| 3. Construction | Core rules, shared UI, AI agent and platform ports, built in parallel | In progress |
-| 4. Integration | Merge the parallel work, wire inspection with photos and the agent | Pending |
-| 5. Verification | Acceptance cases, cross-platform testing, convention review | Pending |
+| 3. Construction | Core rules, shared UI, AI agent and platform ports, built in parallel | Done |
+| 4. Integration | Merge the parallel work, wire inspection with photos and the agent | Done |
+| 5. Verification | Acceptance cases, cross-platform testing, code review, convention review | In progress |
 | 6. Delivery | README, essay, screencast, public repository, submission | Pending |
