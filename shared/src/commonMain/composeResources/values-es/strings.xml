@@ -211,6 +211,7 @@
     <string name="settings_deny_note">Pide a OpenRouter usar solo proveedores que no almacenen ni entrenen con lo enviado.</string>
     <string name="settings_consent_note">Una foto sale de este dispositivo solo cuando eliges enviar esa foto para análisis. La ubicación y otros metadatos se eliminan al agregar una foto.</string>
     <string name="inspection_send_short">Enviar</string>
+    <string name="inspection_evidence">EVIDENCIA · %1$d DE %2$d</string>
     <plurals name="count_photos">
         <item quantity="one">%1$d foto</item>
         <item quantity="other">%1$d fotos</item>

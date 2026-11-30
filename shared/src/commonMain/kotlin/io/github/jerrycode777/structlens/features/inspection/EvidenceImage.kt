@@ -10,7 +10,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
@@ -22,9 +21,9 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.jerrycode777.structlens.core.domain.Evidence
-import io.github.jerrycode777.structlens.core.evidence.EvidencePhotoStore
 import io.github.jerrycode777.structlens.designsystem.Spacing
 import io.github.jerrycode777.structlens.designsystem.StructLensShapes
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.decodeToImageBitmap
@@ -35,22 +34,19 @@ fun interface EvidenceImageLoader {
 }
 
 /**
- * Loader backed by the evidence photo store. Decoded photos are kept for as long as the screen that
- * remembers the loader is shown, so scrolling the evidence strip does not decode them again.
+ * A loader that decodes whatever [read] returns: the stored photo for the viewer, or a small preview
+ * for lists. A file the platform decoder cannot read is shown as a missing photo.
  */
-@Composable
-fun rememberEvidenceImageLoader(photoStore: EvidencePhotoStore): EvidenceImageLoader =
-    remember(photoStore) {
-        val decoded = mutableMapOf<String, ImageBitmap>()
-        EvidenceImageLoader { evidence ->
-            decoded[evidence.id] ?: withContext(Dispatchers.Default) {
-                try {
-                    photoStore.read(evidence)?.decodeToImageBitmap()
-                } catch (_: Exception) {
-                    // A file the platform decoder cannot read is shown as a missing photo.
-                    null
-                }
-            }?.also { decoded[evidence.id] = it }
+fun evidenceImageLoader(read: suspend (Evidence) -> ByteArray?): EvidenceImageLoader =
+    EvidenceImageLoader { evidence ->
+        withContext(Dispatchers.Default) {
+            try {
+                read(evidence)?.decodeToImageBitmap()
+            } catch (cancellation: CancellationException) {
+                throw cancellation
+            } catch (_: Exception) {
+                null
+            }
         }
     }
 
@@ -78,6 +74,8 @@ internal fun Modifier.hatched(
 /**
  * A stored photo, or a hatched placeholder with [placeholderLabel] when its pixels are not available.
  * The placeholder never imitates a photo: synthetic demo evidence stays visibly empty.
+ *
+ * @param contentScale thumbnails crop to fill their cell; the viewer passes Fit to show the whole photo.
  */
 @Composable
 internal fun EvidenceImage(
@@ -86,6 +84,7 @@ internal fun EvidenceImage(
     contentDescription: String,
     modifier: Modifier = Modifier,
     placeholderLabel: String? = null,
+    contentScale: ContentScale = ContentScale.Crop,
 ) {
     val bitmap by produceState<ImageBitmap?>(initialValue = null, evidence, imageLoader) {
         value = imageLoader?.load(evidence)
@@ -96,7 +95,7 @@ internal fun EvidenceImage(
         Image(
             bitmap = loaded,
             contentDescription = contentDescription,
-            contentScale = ContentScale.Crop,
+            contentScale = contentScale,
             modifier = modifier,
         )
     } else {

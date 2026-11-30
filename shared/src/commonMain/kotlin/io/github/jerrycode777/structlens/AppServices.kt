@@ -4,9 +4,11 @@ import io.github.jerrycode777.structlens.core.agent.openrouter.OpenRouterAgent
 import io.github.jerrycode777.structlens.core.agent.settings.AgentSettingsRepository
 import io.github.jerrycode777.structlens.core.agent.settings.createSecretStore
 import io.github.jerrycode777.structlens.core.evidence.EvidencePhotoStore
+import io.github.jerrycode777.structlens.core.evidence.ThumbnailLoader
 import io.github.jerrycode777.structlens.core.storage.AssessmentStore
 import io.github.jerrycode777.structlens.core.storage.FileAssessmentRepository
 import io.github.jerrycode777.structlens.features.inspection.InspectionController
+import io.github.jerrycode777.structlens.features.inspection.evidenceImageLoader
 import kotlinx.io.files.Path
 
 /**
@@ -19,6 +21,12 @@ internal class AppServices(
     private val assessmentsDirectory = Path(dataDirectory)
 
     val photoStore = EvidencePhotoStore(assessmentsDirectory)
+
+    /** Full-size photos, for the viewer. */
+    val photoImages = evidenceImageLoader(photoStore::read)
+
+    /** Small previews, scaled once and cached by [ThumbnailLoader], for strips and lists. */
+    val thumbnailImages = evidenceImageLoader(ThumbnailLoader(photoStore)::load)
 
     val store =
         AssessmentStore(

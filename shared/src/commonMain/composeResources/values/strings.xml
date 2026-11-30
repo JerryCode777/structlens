@@ -211,6 +211,7 @@
     <string name="settings_deny_note">Asks OpenRouter to route only to providers that do not store or train on what is sent.</string>
     <string name="settings_consent_note">A photo leaves this device only when you choose to send that photo for analysis. Location and other metadata are removed when a photo is added.</string>
     <string name="inspection_send_short">Send</string>
+    <string name="inspection_evidence">EVIDENCE · %1$d OF %2$d</string>
     <plurals name="count_photos">
         <item quantity="one">%1$d photo</item>
         <item quantity="other">%1$d photos</item>

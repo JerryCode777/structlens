@@ -2,6 +2,8 @@ package io.github.jerrycode777.structlens
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.listSaver
 import io.github.jerrycode777.structlens.core.domain.BuildingAssessment
 import io.github.jerrycode777.structlens.features.shell.RailItem
 import io.github.jerrycode777.structlens.resources.Res
@@ -48,12 +50,63 @@ internal sealed interface Screen {
     ) : Screen
 }
 
+/** One line of text per screen, so the back stack can be kept in saved instance state. */
+internal fun Screen.encode(): String =
+    when (this) {
+        Screen.Welcome -> listOf(WELCOME)
+        Screen.Assessments -> listOf(ASSESSMENTS)
+        Screen.Settings -> listOf(SETTINGS)
+        is Screen.Profile -> listOf(PROFILE, assessmentId)
+        is Screen.Inspection -> listOf(INSPECTION, assessmentId)
+        is Screen.Evidence -> listOf(EVIDENCE, assessmentId, evidenceId)
+        is Screen.Findings -> listOfNotNull(FINDINGS, assessmentId, findingId)
+        is Screen.Report -> listOf(REPORT, assessmentId)
+    }.joinToString(SEPARATOR)
+
+/** The screen [text] stands for, or null when it is not something [encode] produced. */
+internal fun decodeScreen(text: String): Screen? {
+    val parts = text.split(SEPARATOR)
+    val id = parts.getOrNull(1)
+    return when (parts.first()) {
+        WELCOME -> Screen.Welcome
+        ASSESSMENTS -> Screen.Assessments
+        SETTINGS -> Screen.Settings
+        PROFILE -> id?.let(Screen::Profile)
+        INSPECTION -> id?.let(Screen::Inspection)
+        EVIDENCE -> parts.getOrNull(2)?.let { evidenceId -> id?.let { Screen.Evidence(it, evidenceId) } }
+        FINDINGS -> id?.let { Screen.Findings(it, parts.getOrNull(2)) }
+        REPORT -> id?.let(Screen::Report)
+        else -> null
+    }
+}
+
+// Ids are UUIDs and rule ids: letters, digits, hyphens and colons, never this separator.
+private const val SEPARATOR = "|"
+private const val WELCOME = "welcome"
+private const val ASSESSMENTS = "assessments"
+private const val SETTINGS = "settings"
+private const val PROFILE = "profile"
+private const val INSPECTION = "inspection"
+private const val EVIDENCE = "evidence"
+private const val FINDINGS = "findings"
+private const val REPORT = "report"
+
 /**
  * Back stack of [Screen]s. The on-screen back button, the Android system back gesture and the
  * navigation rail all go through it, so they can never disagree about where "back" leads.
+ *
+ * It can be saved and restored, so the app comes back on the same screen after Android recreates
+ * the activity: on rotation, or while the camera is open to take an evidence photo.
  */
-internal class Navigator {
-    private val stack = mutableStateListOf<Screen>(Screen.Welcome)
+internal class Navigator(
+    initial: List<Screen> = listOf(Screen.Welcome),
+) {
+    // The welcome screen is always the root, even if a restored stack lost it.
+    private val stack =
+        mutableStateListOf<Screen>().apply {
+            add(Screen.Welcome)
+            addAll(initial.filterNot { it == Screen.Welcome })
+        }
 
     val current: Screen get() = stack.last()
 
@@ -77,6 +130,16 @@ internal class Navigator {
     fun jumpTo(vararg screens: Screen) {
         while (stack.size > 1) stack.removeAt(stack.lastIndex)
         stack.addAll(screens)
+    }
+
+    /** The stack from the root to the current screen, as text. */
+    fun snapshot(): List<String> = stack.map { it.encode() }
+
+    companion object {
+        /** Rebuilds a navigator from [snapshot]; entries that cannot be read are skipped. */
+        fun restore(snapshot: List<String>): Navigator = Navigator(snapshot.mapNotNull(::decodeScreen))
+
+        val Saver: Saver<Navigator, Any> = listSaver(save = { it.snapshot() }, restore = ::restore)
     }
 }
 

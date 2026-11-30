@@ -7,6 +7,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.setValue
 import io.github.jerrycode777.structlens.core.domain.BuildingAssessment
 import io.github.jerrycode777.structlens.core.domain.ElementType
@@ -19,21 +21,65 @@ import kotlinx.coroutines.launch
 /**
  * What an inspection has to remember for longer than one screen composition: switching the language
  * rebuilds every screen, and that must not withdraw the owner's agreement, drop what the assistant
- * just said or forget which photo was being taken. Kept by the app, one per assessment, for as long
- * as the app runs; nothing here is written to disk.
+ * just said or forget which photo was being taken. Kept by the app, one per assessment; nothing here
+ * is written to the app's files.
  */
 @Stable
-class InspectionMemory {
+class InspectionMemory internal constructor(
+    agreedToShareAnswers: Boolean = false,
+    /** The subject of the photo the picker or camera is currently open for. */
+    internal var pendingSubject: ElementType? = null,
+) {
     /** True once the owner agreed to send interview answers to the live provider. */
-    var hasAgreedToShareAnswers by mutableStateOf(false)
+    var hasAgreedToShareAnswers by mutableStateOf(agreedToShareAnswers)
         internal set
 
     /** What the assistant said about the last photo. */
     var note by mutableStateOf<AssistantNote?>(null)
         internal set
+}
 
-    /** The subject of the photo the picker or camera is currently open for. */
-    internal var pendingSubject: ElementType? = null
+/**
+ * The [InspectionMemory] of every assessment opened in this run of the app. It can be saved, so
+ * that when Android recreates the activity while the camera is open, the photo that comes back is
+ * still filed under the subject it was taken for. The assistant's note is not saved.
+ */
+@Stable
+class InspectionMemories internal constructor(
+    restored: Map<String, InspectionMemory> = emptyMap(),
+) {
+    private val byAssessment = restored.toMutableMap()
+
+    /** The memory of [assessmentId], created on first use. */
+    fun of(assessmentId: String): InspectionMemory = byAssessment.getOrPut(assessmentId) { InspectionMemory() }
+
+    /** One line per assessment: id, agreement and pending subject. */
+    internal fun snapshot(): List<String> =
+        byAssessment.map { (id, memory) ->
+            listOf(
+                id,
+                memory.hasAgreedToShareAnswers.toString(),
+                memory.pendingSubject?.name.orEmpty(),
+            ).joinToString(SEPARATOR)
+        }
+
+    companion object {
+        private const val SEPARATOR = "|"
+        private const val FIELDS = 3
+
+        internal fun restore(snapshot: List<String>): InspectionMemories =
+            InspectionMemories(
+                snapshot
+                    .map { it.split(SEPARATOR) }
+                    .filter { it.size == FIELDS }
+                    .associate { (id, agreed, subject) ->
+                        id to
+                            InspectionMemory(agreed.toBoolean(), ElementType.entries.firstOrNull { it.name == subject })
+                    },
+            )
+
+        val Saver: Saver<InspectionMemories, Any> = listSaver(save = { it.snapshot() }, restore = ::restore)
+    }
 }
 
 /**

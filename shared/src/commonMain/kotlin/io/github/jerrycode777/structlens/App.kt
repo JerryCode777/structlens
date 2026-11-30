@@ -20,22 +20,25 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import io.github.jerrycode777.structlens.core.assessment.ImmediateDangerRule
 import io.github.jerrycode777.structlens.core.assessment.inspectionPlanFor
 import io.github.jerrycode777.structlens.core.demo.DemoAssessments
 import io.github.jerrycode777.structlens.core.domain.BuildingAssessment
+import io.github.jerrycode777.structlens.core.storage.AssessmentCodec
 import io.github.jerrycode777.structlens.designsystem.StructLensColors
 import io.github.jerrycode777.structlens.designsystem.StructLensTheme
 import io.github.jerrycode777.structlens.designsystem.WideLayoutMinWidth
 import io.github.jerrycode777.structlens.features.assessments.AssessmentsScreen
 import io.github.jerrycode777.structlens.features.findings.FindingsScreen
 import io.github.jerrycode777.structlens.features.inspection.EvidenceScreen
+import io.github.jerrycode777.structlens.features.inspection.InspectionMemories
 import io.github.jerrycode777.structlens.features.inspection.InspectionMemory
 import io.github.jerrycode777.structlens.features.inspection.InspectionScreen
 import io.github.jerrycode777.structlens.features.inspection.SafetyInterruptScreen
-import io.github.jerrycode777.structlens.features.inspection.rememberEvidenceImageLoader
 import io.github.jerrycode777.structlens.features.inspection.rememberInspectionSession
 import io.github.jerrycode777.structlens.features.profile.ProfileScreen
 import io.github.jerrycode777.structlens.features.report.ReportScreen
@@ -68,15 +71,22 @@ fun App(
     val assessments by store.assessments.collectAsState()
     val language by settings.language.collectAsState()
     val scope = rememberCoroutineScope()
-    val navigator = remember { Navigator() }
-    // Lives above LocalizedContent so a half-filled form survives a language switch.
-    var profileDraft by remember { mutableStateOf<BuildingAssessment?>(null) }
-    // Same reason: agreements and assistant notes of each inspection outlive a language switch.
-    val inspectionMemories = remember { mutableMapOf<String, InspectionMemory>() }
+    // These three live above LocalizedContent, so they survive a language switch, and are saveable,
+    // so they survive Android recreating the activity (rotation, or the camera taking over).
+    val navigator = rememberSaveable(saver = Navigator.Saver) { Navigator() }
+    var profileDraft by rememberSaveable(stateSaver = AssessmentDraftSaver) { mutableStateOf(null) }
+    val inspectionMemories = rememberSaveable(saver = InspectionMemories.Saver) { InspectionMemories() }
 
+    // Saved assessments arrive a moment after start; until then a restored screen must wait for its
+    // assessment instead of concluding that it was deleted.
+    var storeLoaded by remember(services) { mutableStateOf(false) }
     LaunchedEffect(services) {
         store.load()
+        storeLoaded = true
         services.agentSettings.load()
+    }
+    val leaveIfGone: @Composable () -> Unit = {
+        LaunchedEffect(navigator.current, storeLoaded) { if (storeLoaded) navigator.back() }
     }
 
     fun openProfile(assessment: BuildingAssessment) {
@@ -157,12 +167,12 @@ fun App(
 
                         is Screen.Inspection -> {
                             if (assessment == null) {
-                                LaunchedEffect(current) { navigator.back() }
+                                leaveIfGone()
                             } else {
                                 InspectionDestination(
                                     assessment = assessment,
                                     services = services,
-                                    memory = inspectionMemories.getOrPut(assessment.id) { InspectionMemory() },
+                                    memory = inspectionMemories.of(assessment.id),
                                     hasKey = agentConfiguration.hasKey,
                                     showBack = !wide,
                                     navigator = navigator,
@@ -173,13 +183,14 @@ fun App(
                         is Screen.Evidence -> {
                             val evidence = assessment?.evidence?.firstOrNull { it.id == current.evidenceId }
                             if (assessment == null || evidence == null) {
-                                LaunchedEffect(current) { navigator.back() }
+                                leaveIfGone()
                             } else {
                                 EvidenceScreen(
                                     assessment = assessment,
                                     evidence = evidence,
                                     findings = remember(assessment) { store.evaluate(assessment).findings },
-                                    imageLoader = rememberEvidenceImageLoader(services.photoStore),
+                                    thumbnailLoader = services.thumbnailImages,
+                                    imageLoader = services.photoImages,
                                     showBack = true,
                                     onBack = navigator::back,
                                     onSelectEvidence = { navigator.replace(Screen.Evidence(assessment.id, it.id)) },
@@ -190,7 +201,7 @@ fun App(
 
                         is Screen.Findings -> {
                             if (assessment == null) {
-                                LaunchedEffect(current) { navigator.back() }
+                                leaveIfGone()
                             } else {
                                 FindingsScreen(
                                     assessment = assessment,
@@ -205,7 +216,7 @@ fun App(
 
                         is Screen.Report -> {
                             if (assessment == null) {
-                                LaunchedEffect(current) { navigator.back() }
+                                leaveIfGone()
                             } else {
                                 ReportScreen(
                                     assessment = assessment,
@@ -306,11 +317,21 @@ private fun InspectionDestination(
     InspectionScreen(
         assessment = assessment,
         plan = plan,
+        findings = remember(assessment) { services.store.evaluate(assessment).findings },
         session = if (assessment.isDemo) null else rememberInspectionSession(assessment, controller, memory),
-        imageLoader = rememberEvidenceImageLoader(services.photoStore),
+        thumbnailLoader = services.thumbnailImages,
+        imageLoader = services.photoImages,
         showBack = showBack,
         onBack = navigator::back,
         onOpenEvidence = { navigator.open(Screen.Evidence(assessment.id, it.id)) },
+        onOpenFinding = { navigator.open(Screen.Findings(assessment.id, it.id)) },
         onOpenFindings = openFindings,
     )
 }
+
+/** Saves a half-filled profile as the same JSON the repository writes. */
+private val AssessmentDraftSaver: Saver<BuildingAssessment?, String> =
+    Saver(
+        save = { draft -> draft?.let(AssessmentCodec::encode).orEmpty() },
+        restore = { text -> AssessmentCodec.decodeOrNull(text) },
+    )
