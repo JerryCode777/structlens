@@ -4,8 +4,8 @@ StructLens is a preliminary screening aid. It helps a home owner collect photogr
 it tells them what a qualified professional should look at first. It does not inspect, measure, calculate
 or certify anything.
 
-**The rules described here are a prototype. They were written by a student, not by a licensed structural
-engineer, and they have not been validated by qualified professionals or tested against real buildings.**
+**The rules described here are a prototype built for a student competition. They have not been validated
+by independent qualified professionals or tested against real buildings.**
 Treat every output as a reason to ask a professional, never as an answer.
 
 ## What StructLens never does
