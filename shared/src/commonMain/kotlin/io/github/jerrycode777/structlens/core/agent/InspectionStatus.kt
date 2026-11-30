@@ -12,8 +12,10 @@ import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.putJsonObject
 
 /**
- * What the model may read. It contains recorded facts and the photo plan, never findings or
- * priorities: the model has no use for them and must not repeat them as its own conclusion.
+ * What the model may read during a photo or interview turn. It contains recorded facts and the
+ * photo plan, never findings or priorities: in the turns that can change the assessment the model
+ * must not see the rule engine's output, so that output can never feed back into its own input.
+ * (Explaining a finding is a separate turn that shows one finding and offers no tools.)
  */
 internal fun inspectionStatus(assessment: BuildingAssessment): JsonObject =
     buildJsonObject {

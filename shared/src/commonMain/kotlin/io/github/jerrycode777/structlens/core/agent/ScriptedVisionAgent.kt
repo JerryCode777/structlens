@@ -7,7 +7,13 @@ package io.github.jerrycode777.structlens.core.agent
 class ScriptedVisionAgent(
     private val photoScript: (PhotoAnalysisRequest) -> AgentReply = { AgentReply.Proposal() },
     private val interviewScript: (InterviewRequest) -> AgentReply = { AgentReply.Proposal() },
+    private val explanationScript: (FindingExplanationRequest) -> AgentReply = { AgentReply.Proposal() },
 ) : VisionAgent {
+    private val explanationLog = mutableListOf<FindingExplanationRequest>()
+
+    /** Every finding explanation request received so far. */
+    val explanationRequests: List<FindingExplanationRequest> get() = explanationLog
+
     private val photoLog = mutableListOf<PhotoAnalysisRequest>()
     private val interviewLog = mutableListOf<InterviewRequest>()
 
@@ -29,15 +35,20 @@ class ScriptedVisionAgent(
         return interviewScript(request)
     }
 
+    override suspend fun explainFinding(request: FindingExplanationRequest): AgentReply {
+        explanationLog += request
+        return explanationScript(request)
+    }
+
     companion object {
         /**
-         * Replays [replies] in order, one per model step, for both kinds of request. When the list
+         * Replays [replies] in order, one per model step, for every kind of request. When the list
          * runs out the agent stops calling tools, which ends the turn.
          */
         fun replaying(vararg replies: AgentReply): ScriptedVisionAgent {
             val remaining = ArrayDeque(replies.toList())
             val next = { remaining.removeFirstOrNull() ?: AgentReply.Proposal() }
-            return ScriptedVisionAgent(photoScript = { next() }, interviewScript = { next() })
+            return ScriptedVisionAgent({ next() }, { next() }, { next() })
         }
     }
 }

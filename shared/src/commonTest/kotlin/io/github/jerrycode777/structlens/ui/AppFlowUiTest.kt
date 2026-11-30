@@ -1,18 +1,32 @@
 package io.github.jerrycode777.structlens.ui
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import io.github.jerrycode777.structlens.App
 import io.github.jerrycode777.structlens.core.domain.Answer
+import io.github.jerrycode777.structlens.core.domain.BuildingAssessment
+import io.github.jerrycode777.structlens.core.domain.ElementType
+import io.github.jerrycode777.structlens.core.domain.EvidenceConfidence
+import io.github.jerrycode777.structlens.core.domain.InformationSource
+import io.github.jerrycode777.structlens.core.domain.StructuralIndicator
+import io.github.jerrycode777.structlens.core.domain.StructuralObservation
 import io.github.jerrycode777.structlens.core.storage.FileAssessmentRepository
 import io.github.jerrycode777.structlens.features.settings.AppLanguage
 import io.github.jerrycode777.structlens.features.settings.AppSettings
@@ -34,8 +48,16 @@ class AppFlowUiTest {
     private val dataDirectory =
         Path(SystemTemporaryDirectory, "structlens-ui-test-${Random.nextLong().toString(16)}", "assessments")
 
-    private fun ComposeUiTest.launchApp() {
-        setContent { App(dataDirectory = dataDirectory.toString(), settings = AppSettings(AppLanguage.ENGLISH)) }
+    /**
+     * Shows the app in a box of a fixed size, so each test decides which layout it exercises. The
+     * default is wide enough for the navigation rail; [NARROW_WIDTH] gives the phone layout.
+     */
+    private fun ComposeUiTest.launchApp(width: Dp = WIDE_WIDTH) {
+        setContent {
+            Box(Modifier.requiredSize(width, HEIGHT)) {
+                App(dataDirectory = dataDirectory.toString(), settings = AppSettings(AppLanguage.ENGLISH))
+            }
+        }
     }
 
     private fun ComposeUiTest.count(matcher: SemanticsMatcher): Int = onAllNodes(matcher).fetchSemanticsNodes().size
@@ -43,6 +65,15 @@ class AppFlowUiTest {
     /** Waits until [text] is on screen; resources and stored assessments load asynchronously. */
     private fun ComposeUiTest.awaitText(text: String) {
         waitUntil("text \"$text\" to appear", TIMEOUT_MILLIS) { count(hasText(text, substring = true)) > 0 }
+    }
+
+    /** Like [awaitText], for content further down a lazy list, which is not composed until scrolled to. */
+    private fun ComposeUiTest.scrollToText(text: String) {
+        val target = hasText(text, substring = true)
+        repeat(count(hasScrollToNodeAction())) { index ->
+            runCatching { onAllNodes(hasScrollToNodeAction())[index].performScrollToNode(target) }
+        }
+        awaitText(text)
     }
 
     private fun ComposeUiTest.awaitNoText(text: String) {
@@ -61,8 +92,8 @@ class AppFlowUiTest {
         node.performClick()
     }
 
-    private fun ComposeUiTest.openDemoFromWelcome() {
-        launchApp()
+    private fun ComposeUiTest.openDemoFromWelcome(width: Dp = WIDE_WIDTH) {
+        launchApp(width)
         awaitText(WELCOME_TITLE)
         click("Explore the demo case")
         awaitText("OVERALL REVIEW PRIORITY")
@@ -192,6 +223,126 @@ class AppFlowUiTest {
             assertTrue(count(hasText("DEMO DATA")) == 0)
         }
 
+    @Test
+    fun demoInspectionShowsThePlanAndTheInterviewLog() =
+        runComposeUiTest {
+            openDemoFromWelcome()
+
+            click("Inspection")
+
+            awaitText("The demo case is read-only: its photos and answers are synthetic.")
+            awaitText("STILL NEEDED")
+            awaitText("INTERVIEW")
+            awaitText("Were storeys added after the original construction?")
+            awaitText("Yes, we built the second floor some years later.")
+            scrollToText("WAITING FOR YOUR ANSWER")
+        }
+
+    @Test
+    fun demoEvidenceViewerOpensFromTheInspection() =
+        runComposeUiTest {
+            openDemoFromWelcome()
+            click("Inspection")
+            awaitText("STILL NEEDED")
+
+            click("Wall")
+
+            awaitText("WHAT WAS OBSERVED · NOT A DIAGNOSIS")
+            awaitText("SYNTHETIC DEMO · NO REAL PHOTO")
+            awaitText("A diagonal crack runs from the window corner towards the floor.")
+        }
+
+    @Test
+    fun settingsShowTheKeyModelAndPrivacyControls() =
+        runComposeUiTest {
+            launchApp()
+            awaitText(WELCOME_TITLE)
+            click("Start an assessment")
+
+            click("Settings")
+
+            awaitText("Your AI provider key")
+            awaitText("No key saved · demo case only")
+            awaitText("Model")
+            awaitText("PRIVACY")
+            awaitText("Only use providers that do not keep my data")
+            awaitText("A photo leaves this device only when you choose to send that photo for analysis.")
+        }
+
+    @Test
+    fun wideLayoutShowsTheNavigationRail() =
+        runComposeUiTest {
+            openDemoFromWelcome(WIDE_WIDTH)
+
+            // The rail offers the steps of the open case, and settings. The read-only demo has no profile step.
+            for (destination in listOf("Assessments", "Inspection", "Findings", "Report", "Settings")) {
+                assertTrue(count(hasText(destination) and hasClickAction()) > 0, destination)
+            }
+            assertEquals(0, count(hasContentDescription("Back")))
+        }
+
+    @Test
+    fun narrowLayoutHasNoRailAndBackFollowsTheFlow() =
+        runComposeUiTest {
+            openDemoFromWelcome(NARROW_WIDTH)
+
+            assertEquals(0, count(hasText("Settings") and hasClickAction()))
+            assertEquals(0, count(hasText("Inspection") and hasClickAction()))
+            assertTrue(count(hasContentDescription("Back")) > 0)
+            // One column: the findings sit below the summary and are reached by scrolling.
+            scrollToText("Vertical expansion without a documented structural assessment")
+
+            awaitNoText("OVERALL REVIEW PRIORITY")
+            scrollToText("OVERALL REVIEW PRIORITY")
+            // Back follows the flow: findings, then the inspection underneath, then the list.
+            onAllNodes(hasContentDescription("Back")).onFirst().performClick()
+            awaitText("The demo case is read-only: its photos and answers are synthetic.")
+            onAllNodes(hasContentDescription("Back")).onFirst().performClick()
+
+            awaitText("New assessment")
+            assertTrue(count(hasContentDescription("Settings")) > 0)
+        }
+
+    @Test
+    fun reportedImmediateDangerShowsTheSafetyInterruptInsteadOfPhotoRequests() =
+        runComposeUiTest {
+            saveBeforeLaunch(
+                BuildingAssessment(
+                    id = "leaning-house",
+                    title = "Leaning house",
+                    observations =
+                        listOf(
+                            StructuralObservation(
+                                id = "o-leaning",
+                                indicator = StructuralIndicator.VISIBLE_LEANING,
+                                element = ElementType.WHOLE_BUILDING,
+                                description = "The owner says the house leans towards the street.",
+                                source = InformationSource.OWNER_DECLARED,
+                                confidence = EvidenceConfidence.MEDIUM,
+                            ),
+                        ),
+                ),
+            )
+            launchApp()
+            awaitText(WELCOME_TITLE)
+            click("Start an assessment")
+            click("Leaning house")
+            awaitText("Immediate professional attention")
+
+            click("Inspection")
+
+            awaitText("Please put your safety first")
+            awaitText("INSPECTION PAUSED · IMMEDIATE ATTENTION")
+            awaitText("Do not go back inside to take more photos.")
+            for (photoRequest in listOf("NEXT PHOTO", "STILL NEEDED", "Take photo", "Choose a photo")) {
+                assertEquals(0, count(hasText(photoRequest, substring = true)), photoRequest)
+            }
+        }
+
+    private fun saveBeforeLaunch(assessment: BuildingAssessment) {
+        runTest { FileAssessmentRepository(dataDirectory).save(assessment) }
+    }
+
     private fun runSavedAssessments() =
         buildList {
             runTest { addAll(FileAssessmentRepository(dataDirectory).loadAll()) }
@@ -199,6 +350,11 @@ class AppFlowUiTest {
 
     private companion object {
         const val TIMEOUT_MILLIS = 10_000L
+
+        /** Above the 840 dp threshold of the wide layout and inside the default test surface. */
+        val WIDE_WIDTH = 1000.dp
+        val NARROW_WIDTH = 400.dp
+        val HEIGHT = 740.dp
         const val WELCOME_TITLE = "A first look at the structure of your home"
         const val DEMO_TITLE = "Two-storey family home (synthetic demo)"
     }

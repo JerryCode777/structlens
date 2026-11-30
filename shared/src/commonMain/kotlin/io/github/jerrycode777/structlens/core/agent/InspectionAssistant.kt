@@ -1,5 +1,6 @@
 package io.github.jerrycode777.structlens.core.agent
 
+import io.github.jerrycode777.structlens.core.domain.AssessmentFinding
 import io.github.jerrycode777.structlens.core.domain.BuildingAssessment
 import io.github.jerrycode777.structlens.core.domain.Evidence
 import io.github.jerrycode777.structlens.core.domain.InformationSource
@@ -127,21 +128,90 @@ class InspectionAssistant(
         return turn.copy(assessment = turn.assessment.copy(interview = log))
     }
 
+    /**
+     * Explains one [finding] in plain words, optionally answering [ownerQuestion] about it.
+     *
+     * This turn is read-only. The model is shown the finding's text without its priority and is
+     * offered no tools; anything it tries to call is refused without reaching the toolbox, so
+     * seeing a finding can never change the assessment the rule engine works from. The only change
+     * to the returned assessment is the log entry holding the question and the explanation.
+     * Consent works as in the interview.
+     */
+    suspend fun explainFinding(
+        assessment: BuildingAssessment,
+        finding: AssessmentFinding,
+        ownerQuestion: String? = null,
+        ownerAgreedToShare: Boolean = false,
+        replyLanguage: String? = null,
+    ): AgentTurn {
+        if (!agent.isSynthetic && !ownerAgreedToShare) return notStarted(assessment, AgentFailure.CONSENT_REQUIRED)
+        val question = ownerQuestion?.trim()?.take(MAX_OWNER_MESSAGE)?.takeIf { it.isNotEmpty() }
+        val request =
+            FindingExplanationRequest(
+                title = finding.title,
+                technicalBasis = finding.technicalBasis,
+                hypotheses = finding.hypotheses,
+                missingInformation = finding.missingInformation,
+                limitations = finding.limitations,
+                recommendedVerification = finding.recommendedVerification,
+                ownerQuestion = question,
+                replyLanguage = replyLanguage,
+            )
+        val proposal =
+            when (val reply = agent.explainFinding(request)) {
+                is AgentReply.Failure -> return notStarted(assessment, reply.kind, reply.detail)
+                is AgentReply.Proposal -> reply
+            }
+        val outcomes =
+            proposal.toolCalls.map { call ->
+                ToolOutcome.Rejected(
+                    call.id,
+                    call.name,
+                    ToolRejection.NOT_ALLOWED_IN_THIS_TURN,
+                    "No tools are available here.",
+                )
+            }
+        val text = proposal.message?.trim()?.takeIf { it.isNotEmpty() }
+        val withheld = text != null && VerdictLanguage.containsVerdict(text)
+        val entry =
+            text?.takeIf { !withheld }?.let {
+                InterviewEntry(
+                    id = newId(),
+                    askedBy = Interviewer.APP,
+                    question = question ?: GENERAL_EXPLANATION_QUESTION,
+                    answer = it,
+                    answerSource = InformationSource.AI_INFERENCE,
+                    findingId = finding.id,
+                )
+            }
+        return AgentTurn(
+            assessment = assessment.copy(interview = assessment.interview + listOfNotNull(entry)),
+            message = if (withheld) WITHHELD_MESSAGE else text,
+            messageWithheld = withheld,
+            photoRequests = emptyList(),
+            outcomes = outcomes,
+            end = TurnEnd.Completed,
+            isSynthetic = agent.isSynthetic,
+        )
+    }
+
     private fun notStarted(
         assessment: BuildingAssessment,
         failure: AgentFailure,
+        detail: String? = null,
     ) = AgentTurn(
         assessment = assessment,
         message = null,
         messageWithheld = false,
         photoRequests = emptyList(),
         outcomes = emptyList(),
-        end = TurnEnd.Failed(failure),
+        end = TurnEnd.Failed(failure, detail),
         isSynthetic = agent.isSynthetic,
     )
 
+    /** The interview as a model sees it. Explanations of findings are left out: see [explainFinding]. */
     private fun transcriptOf(log: List<InterviewEntry>): List<InterviewMessage> =
-        log.flatMap { entry ->
+        log.filter { it.findingId == null }.flatMap { entry ->
             listOfNotNull(
                 InterviewMessage(Speaker.ASSISTANT, entry.question),
                 entry.answer?.let { InterviewMessage(Speaker.OWNER, it) },
@@ -154,7 +224,8 @@ class InspectionAssistant(
         profileFields: Set<ProfileField>,
         observationIds: List<String>,
     ): List<InterviewEntry> {
-        val open = lastOrNull()?.takeIf { it.askedBy == Interviewer.AI_AGENT && !it.isAnswered }
+        val open =
+            lastOrNull { it.findingId == null }?.takeIf { it.askedBy == Interviewer.AI_AGENT && !it.isAnswered }
         val answered =
             (open ?: InterviewEntry(id = newId(), askedBy = Interviewer.AI_AGENT, question = UNPROMPTED_QUESTION)).copy(
                 answer = answer,
@@ -162,7 +233,7 @@ class InspectionAssistant(
                 changedProfileFields = profileFields,
                 changedObservationIds = observationIds,
             )
-        return if (open == null) this + answered else dropLast(1) + answered
+        return if (open == null) this + answered else map { if (it.id == open.id) answered else it }
     }
 
     private class TurnResult(
@@ -240,6 +311,9 @@ class InspectionAssistant(
         const val WITHHELD_MESSAGE =
             "The assistant's reply was withheld because it stated a conclusion about the building. " +
                 "Conclusions come only from the rule-based findings and from a qualified professional."
+
+        /** Logged as the question when the owner asks for an explanation without typing one. */
+        const val GENERAL_EXPLANATION_QUESTION = "What does this finding mean?"
 
         /** Logged as the question when the owner writes something the assistant did not ask for. */
         const val UNPROMPTED_QUESTION = "(The owner added this without being asked.)"

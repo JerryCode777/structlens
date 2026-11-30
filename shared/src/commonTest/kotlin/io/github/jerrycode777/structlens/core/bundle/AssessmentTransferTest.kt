@@ -1,0 +1,268 @@
+package io.github.jerrycode777.structlens.core.bundle
+
+import io.github.jerrycode777.structlens.core.demo.DemoAssessments
+import io.github.jerrycode777.structlens.core.domain.BuildingAssessment
+import io.github.jerrycode777.structlens.core.domain.BuildingProfile
+import io.github.jerrycode777.structlens.core.domain.ElementType
+import io.github.jerrycode777.structlens.core.domain.Evidence
+import io.github.jerrycode777.structlens.core.domain.EvidenceConfidence
+import io.github.jerrycode777.structlens.core.domain.EvidenceQuality
+import io.github.jerrycode777.structlens.core.domain.InformationSource
+import io.github.jerrycode777.structlens.core.domain.StructuralIndicator
+import io.github.jerrycode777.structlens.core.domain.StructuralObservation
+import io.github.jerrycode777.structlens.core.evidence.EvidencePhotoStore
+import io.github.jerrycode777.structlens.core.evidence.PhotoImportResult
+import io.github.jerrycode777.structlens.core.evidence.PickedPhoto
+import io.github.jerrycode777.structlens.core.evidence.TestImages
+import io.github.jerrycode777.structlens.core.storage.AssessmentCodec
+import kotlinx.coroutines.test.runTest
+import kotlinx.io.files.Path
+import kotlinx.io.files.SystemFileSystem
+import kotlinx.io.files.SystemTemporaryDirectory
+import kotlin.random.Random
+import kotlin.test.AfterTest
+import kotlin.test.Test
+import kotlin.test.assertContentEquals
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertIs
+import kotlin.test.assertNotEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+class AssessmentTransferTest {
+    private val root = Path(SystemTemporaryDirectory, "structlens-bundle-${Random.nextLong().toULong()}")
+    private val phone = EvidencePhotoStore(Path(root, "phone"))
+    private val desktop = EvidencePhotoStore(Path(root, "desktop"))
+    private val usedIds = mutableListOf<String>()
+    private var counter = 0
+    private val newId = { "imported-${++counter}".also(usedIds::add) }
+    private val jpeg = TestImages.jpeg(TestImages.JFIF)
+    private val png =
+        TestImages.PNG_SIGNATURE + TestImages.pngChunk("IHDR", ByteArray(13)) +
+            TestImages.pngChunk("IEND", ByteArray(0))
+
+    @AfterTest
+    fun cleanUp() =
+        runTest {
+            (usedIds + "original").forEach {
+                phone.deleteAll(it)
+                desktop.deleteAll(it)
+            }
+            listOf("phone", "desktop").forEach { SystemFileSystem.delete(Path(root, it), mustExist = false) }
+            SystemFileSystem.delete(root, mustExist = false)
+        }
+
+    /** An assessment on the "phone" with two stored photos and an observation that points to one. */
+    private suspend fun assessmentOnPhone(): BuildingAssessment {
+        val wall =
+            assertIs<PhotoImportResult.Imported>(
+                phone.import("original", ElementType.WALL, PickedPhoto(jpeg), "Front room"),
+            ).evidence
+        val column =
+            assertIs<PhotoImportResult.Imported>(
+                phone.import("original", ElementType.COLUMN, PickedPhoto(png)),
+            ).evidence
+        return BuildingAssessment(
+            id = "original",
+            title = "Casa de la Av. Ejército #12",
+            profile = BuildingProfile(storeys = 2),
+            evidence = listOf(wall.copy(quality = EvidenceQuality.SUFFICIENT), column),
+            observations =
+                listOf(
+                    StructuralObservation(
+                        id = "obs-1",
+                        indicator = StructuralIndicator.DIAGONAL_CRACK,
+                        element = ElementType.WALL,
+                        description = "A diagonal crack starts at the window corner.",
+                        source = InformationSource.AI_VISUAL_ANALYSIS,
+                        confidence = EvidenceConfidence.MEDIUM,
+                        evidenceIds = listOf(wall.id),
+                    ),
+                ),
+        )
+    }
+
+    private suspend fun exported(assessment: BuildingAssessment): BundleExportResult.Exported =
+        assertIs<BundleExportResult.Exported>(AssessmentTransfer(phone).export(assessment))
+
+    @Test
+    fun anAssessmentTravelsWithItsPhotosAndKeepsItsContent() =
+        runTest {
+            val original = assessmentOnPhone()
+
+            val bundle = exported(original)
+            val result = assertIs<BundleImportResult.Imported>(AssessmentTransfer(desktop, newId).import(bundle.text))
+
+            assertEquals("casa-de-la-av-ej-rcito-12.structlens-bundle.json", bundle.suggestedFileName)
+            assertEquals(0, bundle.photosMissing)
+            assertEquals(0, result.photosNotRestored)
+            val imported = result.assessment
+            assertEquals(original.title, imported.title)
+            assertEquals(original.profile, imported.profile)
+            assertEquals(
+                original.evidence.map { it.subject to it.quality },
+                imported.evidence.map {
+                    it.subject to
+                        it.quality
+                },
+            )
+            assertEquals("Front room", imported.evidence.first().caption)
+            // The photos exist on the desktop, byte for byte, under the new assessment.
+            original.evidence.zip(imported.evidence).forEach { (before, after) ->
+                assertContentEquals(assertNotNull(phone.read(before)), assertNotNull(desktop.read(after)))
+                assertTrue(after.uri.startsWith("${imported.id}/"))
+            }
+            // The observation still points to the wall photo, under its new id.
+            assertEquals(listOf(imported.evidence.first().id), imported.observations.single().evidenceIds)
+        }
+
+    @Test
+    fun anImportNeverReusesAnIdSoNothingIsOverwritten() =
+        runTest {
+            val original = assessmentOnPhone()
+            val text = exported(original).text
+
+            // Import twice on the device that already holds the original.
+            val transfer = AssessmentTransfer(phone, newId)
+            val first = assertIs<BundleImportResult.Imported>(transfer.import(text)).assessment
+            val second = assertIs<BundleImportResult.Imported>(transfer.import(text)).assessment
+
+            assertEquals(3, setOf(original.id, first.id, second.id).size)
+            val evidenceIds = (original.evidence + first.evidence + second.evidence).map { it.id }
+            assertEquals(evidenceIds.size, evidenceIds.toSet().size)
+            original.evidence.forEach { assertNotNull(phone.read(it), "the original photos are untouched") }
+            phone.deleteAll(first.id)
+            assertNotNull(phone.read(second.evidence.first()))
+            assertNotNull(phone.read(original.evidence.first()))
+        }
+
+    @Test
+    fun idsAndPathsInsideAFileCannotChooseWhereThingsAreStored() =
+        runTest {
+            val hostile =
+                BuildingAssessment(
+                    id = "../../outside",
+                    title = "x",
+                    evidence = listOf(Evidence("../../../escape", ElementType.WALL, "/etc/passwd")),
+                )
+            val text = assertNotNull(AssessmentBundleCodec.encode(hostile, mapOf("../../../escape" to jpeg)))
+
+            val imported =
+                assertIs<BundleImportResult.Imported>(
+                    AssessmentTransfer(desktop, newId).import(text),
+                ).assessment
+
+            assertEquals("imported-1", imported.id)
+            val evidence = imported.evidence.single()
+            assertTrue(evidence.uri.startsWith("imported-1/"))
+            assertFalse(".." in evidence.uri)
+            assertNotNull(desktop.read(evidence))
+        }
+
+    @Test
+    fun photosThatAreMissingOrNotImagesAreReportedAndTheRestIsKept() =
+        runTest {
+            val original = assessmentOnPhone()
+            phone.delete(original.evidence[1])
+            val bundle = exported(original)
+            assertEquals(1, bundle.photosMissing)
+
+            val wallId = original.evidence[0].id
+            val tampered =
+                assertNotNull(
+                    AssessmentBundleCodec.encode(
+                        original,
+                        mapOf(wallId to "not an image".encodeToByteArray()),
+                    ),
+                )
+            val result = assertIs<BundleImportResult.Imported>(AssessmentTransfer(desktop, newId).import(tampered))
+
+            assertEquals(2, result.photosNotRestored)
+            assertEquals(2, result.assessment.evidence.size)
+            result.assessment.evidence.forEach { assertNull(desktop.read(it)) }
+            assertEquals(
+                1,
+                result.assessment.observations
+                    .single()
+                    .evidenceIds.size,
+            )
+        }
+
+    @Test
+    fun aPlainAssessmentFileImportsAsABundleWithoutPhotos() =
+        runTest {
+            val plain = AssessmentCodec.encode(BuildingAssessment(id = "old", title = "From an older export"))
+
+            val result = assertIs<BundleImportResult.Imported>(AssessmentTransfer(desktop, newId).import(plain))
+
+            assertEquals("From an older export", result.assessment.title)
+            assertNotEquals("old", result.assessment.id)
+        }
+
+    @Test
+    fun corruptInputIsATypedFailureNeverAnException() =
+        runTest {
+            val good = exported(assessmentOnPhone()).text
+            val minimal = """{"id":"a","title":"t"}"""
+            val corrupt =
+                listOf(
+                    "",
+                    "not json at all",
+                    "[1, 2, 3]",
+                    """{"assessment":{"id":"a","title":"t"}}""",
+                    """{"formatVersion":"one","assessment":{"id":"a","title":"t"}}""",
+                    """{"formatVersion":1}""",
+                    """{"formatVersion":1,"assessment":{"id":"a","title":"t","profile":{"primaryMaterial":"X"}}}""",
+                    """{"formatVersion":1,"assessment":$minimal,"photos":[{"evidenceId":"e","base64":"%%%"}]}""",
+                    good.take(good.length / 2),
+                )
+            for (text in corrupt) {
+                val result = AssessmentTransfer(desktop, newId).import(text)
+                assertEquals(BundleImportResult.Failed(BundleFailure.UNREADABLE), result, text.take(60))
+            }
+            assertTrue(usedIds.isEmpty(), "Nothing is stored for an unreadable file")
+        }
+
+    @Test
+    fun aFileFromANewerVersionIsRefusedEvenIfItsContentIsUnknown() =
+        runTest {
+            val newer = """{"formatVersion":2,"assessment":{"id":"a","title":"t","somethingNew":{"x":1}}}"""
+
+            assertEquals(
+                BundleImportResult.Failed(BundleFailure.NEWER_FORMAT),
+                AssessmentTransfer(desktop, newId).import(newer),
+            )
+            assertEquals(BundleDecodeResult.Failed(BundleFailure.NEWER_FORMAT), AssessmentBundleCodec.decode(newer))
+        }
+
+    @Test
+    fun oversizedBundlesAreRefusedInBothDirections() =
+        runTest {
+            val tooManyBytes = ByteArray(AssessmentBundleCodec.MAX_BUNDLE_CHARS / 4 * 3 + 16)
+
+            assertNull(AssessmentBundleCodec.encode(BuildingAssessment("a", "t"), mapOf("e" to tooManyBytes)))
+            val oversized = " ".repeat(AssessmentBundleCodec.MAX_BUNDLE_CHARS + 1)
+            assertEquals(
+                BundleImportResult.Failed(BundleFailure.TOO_LARGE),
+                AssessmentTransfer(desktop, newId).import(oversized),
+            )
+        }
+
+    @Test
+    fun theDemoCaseIsNeitherExportedNorImported() =
+        runTest {
+            val demo = DemoAssessments.unverifiedExpansion
+            val demoFile = AssessmentCodec.encode(demo)
+
+            assertEquals(
+                BundleExportResult.Failed(BundleFailure.DEMO_ASSESSMENT),
+                AssessmentTransfer(phone).export(demo),
+            )
+            assertEquals(
+                BundleImportResult.Failed(BundleFailure.DEMO_ASSESSMENT),
+                AssessmentTransfer(desktop, newId).import(demoFile),
+            )
+        }
+}

@@ -45,6 +45,11 @@ data class InterviewEntry(
     val changedProfileFields: Set<ProfileField> = emptySet(),
     /** Observations that were added or replaced because of this answer. */
     val changedObservationIds: List<String> = emptyList(),
+    /**
+     * Set when this entry is the owner asking about one finding and [answer] is the explanation
+     * given. Such entries are a record only: they are never replayed into the interview.
+     */
+    val findingId: String? = null,
 ) {
     val isAnswered: Boolean
         get() = answer != null

@@ -19,6 +19,23 @@ photo / owner answer ──► InspectionAssistant ──► VisionAgent (model)
                                               BuildingAssessment ──► rule engine ──► findings
 ```
 
+## Guarantees at a glance
+
+Each guarantee is enforced in shared Kotlin and proved by tests in
+`shared/src/commonTest/kotlin/.../core/agent/`. Run them with `./gradlew :shared:jvmTest`.
+
+| Guarantee | Proved by |
+| --- | --- |
+| A model cannot set a priority, write a finding or declare the building safe: no tool does it, and any field or wording that tries is refused | `InspectionToolboxTest` |
+| Invalid calls change nothing: unknown tools, extra fields, unknown enum values, out-of-range numbers, unknown photos | `InspectionToolboxTest` |
+| A photo turn can only describe the photo being analysed; profile answers are accepted only right after the owner answered | `InspectionToolboxTest` |
+| Nothing is sent to the provider without the owner's consent for that photo; without it the photo is not even read | `ConsentTest` |
+| Text inside a photo, in a tool result or in an owner message cannot make the model change what it should not | `UntrustedInputTest` |
+| Turns that can change the assessment never see findings or priorities | `InspectionToolboxTest` (status test) |
+| Explaining a finding is read-only, receives no priority and has no tools | `FindingExplanationTest` |
+| The provider key never appears in a request body, a failure message or a settings text | `openrouter/OpenRouterAgentTest` |
+| A failing or runaway model leaves a valid assessment and the turn is cut off | `InspectionAssistantTest` |
+
 ## The port
 
 `VisionAgent` is the provider-agnostic interface. One call is one model step.
@@ -27,6 +44,7 @@ photo / owner answer ──► InspectionAssistant ──► VisionAgent (model)
 | --- | --- |
 | `analysePhoto(PhotoAnalysisRequest): AgentReply` | Look at one photo |
 | `continueInterview(InterviewRequest): AgentReply` | Continue the conversation with the owner |
+| `explainFinding(FindingExplanationRequest): AgentReply` | Explain one finding in plain words; no tools |
 | `isSynthetic` | True for scripted agents; their output must be labelled as demo output |
 
 An `AgentReply` is either a `Proposal` (tool calls and an optional message for the owner) or a
@@ -49,6 +67,24 @@ Interview turns are recorded in `BuildingAssessment.interview`: the owner's answ
 question it answers, with the profile fields and observations it changed, and the assistant's next
 question is appended.
 
+## Explaining a finding
+
+`InspectionAssistant.explainFinding(assessment, finding, ownerQuestion, ownerAgreedToShare,
+replyLanguage)` is a separate, read-only turn behind the "Ask about this finding" action.
+
+- The model is shown that one finding's title, technical basis, hypotheses, missing information,
+  limitations and recommended verification, as one JSON value marked as data. The priority is not
+  sent, so there is nothing to restate, soften or change.
+- No tools are offered. If a model proposes a call anyway, it is answered with
+  `NOT_ALLOWED_IN_THIS_TURN` without reaching the toolbox, and the assessment is unchanged.
+- The explanation goes through the same verdict check as every other message.
+- Consent works as in the interview.
+- The owner's question and the explanation are logged as an `InterviewEntry` with `findingId` set.
+  Those entries are never replayed into the interview.
+
+Photo and interview turns, which can change the assessment, still never see findings. That keeps
+the rule engine's output from feeding back into its own input.
+
 ## The tool set
 
 `InspectionToolbox` is the only implementation of `AgentToolbox`. The schemas sent to the model are
@@ -64,6 +100,7 @@ generated from the domain enums (`ToolSchemas`), so they cannot drift from what 
 
 There is deliberately no tool that writes a finding or a priority, and none that removes or edits an
 observation. `get_inspection_status` never returns findings, priorities or file locations.
+The tool set is available in photo and interview turns only.
 
 ### Rejection rules
 
@@ -148,9 +185,11 @@ Darwin on iOS).
   no EXIF, GPS, XMP or IPTC metadata (`ImageMetadataStripper`);
 - for an interview turn: the interview so far and the owner's new message;
 - whatever the model reads through `get_inspection_status`: profile answers, photo ids with subject,
-  quality and caption, and observations.
+  quality and caption, and observations;
+- for a finding explanation: the text of that one finding and the owner's question about it.
 
-**What is never sent:** the assessment title, file paths, findings and priorities.
+**What is never sent:** the assessment title, file paths and priorities. Findings are sent only in
+a finding explanation, one at a time, and never in a turn that can change the assessment.
 
 **Settings** (`AgentSettingsRepository`): the key the user typed, the model id, and whether to deny
 data collection. The default model is `OpenRouterSettings.DEFAULT_MODEL`; any OpenRouter model that
