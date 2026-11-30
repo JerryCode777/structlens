@@ -31,7 +31,7 @@ that shared code has no JVM-only dependency.
 - `core/assessment` — `AssessmentRule`, `StructuralRuleEngine`, `PreliminaryRules`.
 - `core/knowledge` (planned) — small curated catalogue of verified references.
 - `core/agent` (planned) — provider-agnostic `VisionAgent` port, tool definitions, validation.
-- `core/storage` (planned) — one JSON file per assessment.
+- `core/storage` — one JSON file per assessment, plus `AssessmentStore`, the observable app state.
 - `features/*`, `designsystem` — shared UI.
 
 Platform-specific code is limited to ports: photo capture/picking, audio, file locations, key storage.
@@ -49,15 +49,26 @@ Platform-specific code is limited to ports: photo capture/picking, audio, file l
    hosted backend to keep alive, and judges can still run the full flow.
 6. **AGP 9 KMP library plugin with separate app modules.** Follows the current official project shape.
 
-## Plan
+## SOLID in this codebase
 
-| Day | Goal |
-| --- | --- |
-| Nov 30 | Project, domain, rule engine, first shared screen on Android and Desktop |
-| Dec 1 | Persistence, assessment list, profile form, navigation |
-| Dec 2 | Photo capture/picking, evidence viewer, vision analysis into observations |
-| Dec 3 | Adaptive interview with tool calling |
-| Dec 4 | Report, building schematic, voice if the core flow is stable |
-| Dec 5 | Cross-platform testing, error handling, polish |
-| Dec 6 | README, essay, screencast |
-| Dec 7 | Final checks and submission |
+| Principle | Where it shows | Known gap |
+| --- | --- | --- |
+| Single responsibility | Each rule is one object with one concern; `AssessmentCodec` only maps to and from JSON; `FileAssessmentRepository` only does file I/O | `AssessmentStore` holds state, creates ids and runs the engine; split if it grows |
+| Open/closed | A new rule is a new `AssessmentRule` object; `StructuralRuleEngine` is not edited | The rule list in `PreliminaryRules.all` is edited by hand |
+| Liskov substitution | Any `AssessmentRule` or `AssessmentRepository` can replace another; tests rely on it | None known |
+| Interface segregation | Ports are small: `AssessmentRule` has one function, `AssessmentRepository` three | None known |
+| Dependency inversion | `AssessmentStore` depends on the `AssessmentRepository` interface; platforms pass in only a directory path | `App.kt` is both the composition root and the navigation host |
+
+Dependencies point inwards: `features` → `core/storage` → `core/assessment` → `core/domain`. Nothing in
+`core/domain` imports Compose, I/O or networking.
+
+## Phases
+
+| Phase | Scope | Status |
+| --- | --- | --- |
+| 1. Requirements | Contest rules, product specification, MVP scope | Done |
+| 2. Design | Architecture, domain model, visual design | Done |
+| 3. Construction | Core rules, shared UI, AI agent and platform ports, built in parallel | In progress |
+| 4. Integration | Merge the parallel work, wire inspection with photos and the agent | Pending |
+| 5. Verification | Acceptance cases, cross-platform testing, convention review | Pending |
+| 6. Delivery | README, essay, screencast, public repository, submission | Pending |

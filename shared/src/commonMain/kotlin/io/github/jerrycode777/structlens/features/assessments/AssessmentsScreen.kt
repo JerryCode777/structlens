@@ -1,19 +1,15 @@
 package io.github.jerrycode777.structlens.features.assessments
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -23,8 +19,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import io.github.jerrycode777.structlens.core.domain.BuildingAssessment
 import io.github.jerrycode777.structlens.core.domain.InspectionPriority
-import io.github.jerrycode777.structlens.features.findings.Card
-import io.github.jerrycode777.structlens.features.findings.PriorityChip
+import io.github.jerrycode777.structlens.designsystem.MonoLabel
+import io.github.jerrycode777.structlens.designsystem.PrimaryButton
+import io.github.jerrycode777.structlens.designsystem.PriorityChip
+import io.github.jerrycode777.structlens.designsystem.StructLensCard
 import io.github.jerrycode777.structlens.features.findings.label
 
 /** Home screen: every saved assessment plus the labelled demo case, as an adaptive grid. */
@@ -49,13 +47,7 @@ fun AssessmentsScreen(
             }
             item(span = { GridItemSpan(maxLineSpan) }) {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.padding(top = 8.dp)) {
-                    Button(
-                        onClick = onNew,
-                        shape = RoundedCornerShape(14.dp),
-                        modifier = Modifier.fillMaxWidth().height(52.dp),
-                    ) {
-                        Text("New assessment")
-                    }
+                    PrimaryButton(text = "New assessment", onClick = onNew, modifier = Modifier.fillMaxWidth())
                     Text(
                         text = "Preliminary screening and guidance. Not a safety certificate.",
                         style = MaterialTheme.typography.bodySmall,
@@ -96,14 +88,10 @@ private fun AssessmentCard(
     priority: InspectionPriority,
     onClick: () -> Unit,
 ) {
-    Card(modifier = Modifier.fillMaxWidth().clickable(onClick = onClick)) {
+    StructLensCard(modifier = Modifier.fillMaxWidth(), onClick = onClick) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(16.dp)) {
             if (assessment.isDemo) {
-                Text(
-                    text = "DEMO DATA",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                MonoLabel("DEMO DATA")
             }
             Text(
                 text = assessment.title.ifBlank { "Untitled building" },
@@ -116,7 +104,7 @@ private fun AssessmentCard(
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            PriorityChip(priority)
+            PriorityChip(priority, priority.label)
         }
     }
 }
