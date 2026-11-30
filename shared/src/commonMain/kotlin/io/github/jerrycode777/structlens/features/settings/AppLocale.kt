@@ -14,6 +14,13 @@ import kotlinx.coroutines.withContext
 internal expect fun systemLanguageTag(): String
 
 /**
+ * Something that changes whenever the platform's configuration does (orientation, dark mode, font
+ * scale on Android); a constant where the platform never resets the process locale.
+ */
+@Composable
+internal expect fun platformConfiguration(): Any
+
+/**
  * Makes [tag] the default locale of the process. Compose string resources resolve against the
  * platform default locale, and each platform has its own way of setting it.
  */
@@ -50,8 +57,11 @@ internal fun LocalizedContent(
     content: @Composable () -> Unit,
 ) {
     key(language) {
-        // Applied during composition, before any string below is read.
-        remember { applyDefaultLocale(language.tag) }
+        // Applied during composition, before any string below is read, and again after every
+        // configuration change: on Android a rotation or a dark-mode switch resets the process
+        // locale to the system's, and the activity is no longer recreated to set it back.
+        val configuration = platformConfiguration()
+        remember(configuration) { applyDefaultLocale(language.tag) }
         CompositionLocalProvider(LocalAppLanguage provides language, content = content)
     }
 }
