@@ -27,6 +27,17 @@ compose.desktop {
             targetFormats(TargetFormat.Dmg, TargetFormat.Msi, TargetFormat.Deb)
             packageName = "StructLens"
             packageVersion = "1.0.0"
+
+            // Installer and app icons: the StructLens mark, rendered from createAppIcon() in AppIcon.kt.
+            macOS {
+                iconFile.set(project.file("packaging/icon.icns"))
+            }
+            windows {
+                iconFile.set(project.file("packaging/icon.ico"))
+            }
+            linux {
+                iconFile.set(project.file("packaging/icon.png"))
+            }
         }
     }
 }
