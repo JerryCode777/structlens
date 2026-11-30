@@ -3,7 +3,6 @@ package io.github.jerrycode777.structlens.core.assessment
 import io.github.jerrycode777.structlens.core.domain.Answer
 import io.github.jerrycode777.structlens.core.domain.BuildingAssessment
 import io.github.jerrycode777.structlens.core.domain.ElementType
-import io.github.jerrycode777.structlens.core.domain.EvidenceQuality
 import kotlinx.serialization.Serializable
 
 /** Why the inspection plan asks for a photograph. */
