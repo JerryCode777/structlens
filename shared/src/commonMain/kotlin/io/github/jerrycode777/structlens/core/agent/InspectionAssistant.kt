@@ -282,9 +282,10 @@ class InspectionAssistant(
                     is AgentReply.Failure -> return result(TurnEnd.Failed(reply.kind, reply.detail))
                     is AgentReply.Proposal -> reply
                 }
-            proposal.message?.takeIf { it.isNotBlank() }?.let { text ->
+            // Strip Markdown first: the check must see the text exactly as the owner would.
+            proposal.message?.let(::plainText)?.takeIf { it.isNotEmpty() }?.let { text ->
                 withheld = VerdictLanguage.containsVerdict(text)
-                message = if (withheld) WITHHELD_MESSAGE else plainText(text)
+                message = if (withheld) WITHHELD_MESSAGE else text
             }
             if (proposal.toolCalls.isEmpty()) return result(TurnEnd.Completed)
 

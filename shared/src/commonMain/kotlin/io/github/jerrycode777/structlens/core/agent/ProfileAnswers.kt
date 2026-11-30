@@ -66,17 +66,23 @@ internal fun BuildingProfile.withAnswer(
         }
     }
 
+/** A country or region: letters only, never blank, and never wording that reads as a verdict. */
 private fun placeName(value: String): String? {
-    if (value.equals(InspectionToolbox.UNKNOWN, ignoreCase = true)) return null
-    if (value.length > InspectionToolbox.MAX_PLACE_NAME ||
-        value.any { !it.isLetter() && it !in PLACE_NAME_PUNCTUATION }
+    val name = value.trim()
+    if (name.equals(InspectionToolbox.UNKNOWN, ignoreCase = true)) return null
+    if (name.isEmpty()) reject(ToolRejection.MISSING_ARGUMENT, "The place name is empty. Use UNKNOWN to clear it.")
+    if (name.length > InspectionToolbox.MAX_PLACE_NAME ||
+        name.any { !it.isLetter() && it !in PLACE_NAME_PUNCTUATION }
     ) {
         reject(
             ToolRejection.INVALID_VALUE,
-            "A place name has letters only, up to $InspectionToolbox.MAX_PLACE_NAME characters.",
+            "A place name has letters only, up to ${InspectionToolbox.MAX_PLACE_NAME} characters.",
         )
     }
-    return value
+    if (VerdictLanguage.containsVerdict(name)) {
+        reject(ToolRejection.VERDICT_NOT_ALLOWED, "A place name cannot state a conclusion about the building.")
+    }
+    return name
 }
 
 private fun number(

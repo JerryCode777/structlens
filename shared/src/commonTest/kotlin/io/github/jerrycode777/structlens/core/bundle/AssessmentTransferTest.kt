@@ -15,6 +15,8 @@ import io.github.jerrycode777.structlens.core.evidence.PhotoImportResult
 import io.github.jerrycode777.structlens.core.evidence.PickedPhoto
 import io.github.jerrycode777.structlens.core.evidence.TestImages
 import io.github.jerrycode777.structlens.core.storage.AssessmentCodec
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import kotlinx.io.files.Path
 import kotlinx.io.files.SystemFileSystem
@@ -188,6 +190,47 @@ class AssessmentTransferTest {
                     .single()
                     .evidenceIds.size,
             )
+        }
+
+    /** Three photo records; the middle one has no photo in the file, so the import asks for a new id there. */
+    private fun bundleWithAGapInTheMiddle(): String {
+        val records = listOf("first", "gap", "third").map { Evidence(it, ElementType.WALL, "x/$it.jpg") }
+        val assessment = BuildingAssessment(id = "source", title = "Three photos", evidence = records)
+        return assertNotNull(AssessmentBundleCodec.encode(assessment, mapOf("first" to jpeg, "third" to jpeg)))
+    }
+
+    @Test
+    fun aCancelledImportLeavesNoHalfImportedFolderBehind() =
+        runTest {
+            lateinit var job: Job
+            var calls = 0
+            // The first id is the assessment's; the second is asked for at the gap, after one photo was stored.
+            val cancelling = {
+                if (++calls == 2) job.cancel()
+                "cancelled-$calls".also(usedIds::add)
+            }
+            val text = bundleWithAGapInTheMiddle()
+
+            job = launch { AssessmentTransfer(desktop, cancelling).import(text) }
+            job.join()
+
+            assertTrue(job.isCancelled)
+            assertFalse(SystemFileSystem.exists(Path(root, "desktop", "cancelled-1")))
+        }
+
+    @Test
+    fun anUnexpectedFailureDuringImportIsTypedAndCleansUp() =
+        runTest {
+            var calls = 0
+            val failing = {
+                if (++calls == 2) error("id source broke")
+                "failing-$calls".also(usedIds::add)
+            }
+
+            val result = AssessmentTransfer(desktop, failing).import(bundleWithAGapInTheMiddle())
+
+            assertEquals(BundleImportResult.Failed(BundleFailure.STORAGE), result)
+            assertFalse(SystemFileSystem.exists(Path(root, "desktop", "failing-1")))
         }
 
     @Test

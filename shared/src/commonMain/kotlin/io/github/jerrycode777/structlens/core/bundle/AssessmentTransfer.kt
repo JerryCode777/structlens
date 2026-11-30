@@ -3,6 +3,8 @@ package io.github.jerrycode777.structlens.core.bundle
 import io.github.jerrycode777.structlens.core.domain.BuildingAssessment
 import io.github.jerrycode777.structlens.core.evidence.EvidencePhotoStore
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.withContext
 import kotlinx.io.IOException
 import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
@@ -105,12 +107,25 @@ class AssessmentTransfer(
             val imported = source.copy(id = assessmentId, evidence = evidence, observations = observations)
             BundleImportResult.Imported(imported, notRestored)
         } catch (cancellation: CancellationException) {
-            photos.deleteAll(assessmentId)
+            removeHalfImported(assessmentId)
             throw cancellation
-        } catch (_: IOException) {
-            // Do not leave half an assessment behind.
-            photos.deleteAll(assessmentId)
+        } catch (_: Exception) {
+            removeHalfImported(assessmentId)
             BundleImportResult.Failed(BundleFailure.STORAGE)
+        }
+    }
+
+    /**
+     * Never leaves half an assessment behind. Runs even when the import was cancelled: a cancelled
+     * coroutine cannot suspend any more, so the cleanup has to opt out of cancellation.
+     */
+    private suspend fun removeHalfImported(assessmentId: String) {
+        withContext(NonCancellable) {
+            try {
+                photos.deleteAll(assessmentId)
+            } catch (_: Exception) {
+                // Nothing more can be done here; the original outcome is what gets reported.
+            }
         }
     }
 

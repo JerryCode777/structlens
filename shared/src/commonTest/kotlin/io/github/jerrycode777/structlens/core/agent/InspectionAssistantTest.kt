@@ -169,6 +169,21 @@ class InspectionAssistantTest {
         }
 
     @Test
+    fun aVerdictHiddenBehindMarkdownIsStillWithheldAndNotLogged() =
+        runTest {
+            val agent =
+                ScriptedVisionAgent.replaying(
+                    AgentReply.Proposal(message = "Your house is **completely safe**."),
+                )
+
+            val turn = assistant(agent).continueInterview(assessment, ownerMessage = "Is it fine?")
+
+            assertTrue(turn.messageWithheld)
+            assertEquals(InspectionAssistant.WITHHELD_MESSAGE, turn.message)
+            assertTrue(turn.assessment.interview.none { "safe" in it.question })
+        }
+
+    @Test
     fun aMessageThatDeclaresTheBuildingSafeIsWithheld() =
         runTest {
             val verdict =

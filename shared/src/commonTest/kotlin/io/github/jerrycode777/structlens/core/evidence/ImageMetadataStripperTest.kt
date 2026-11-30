@@ -114,6 +114,83 @@ class ImageMetadataStripperTest {
     }
 
     @Test
+    fun jpegKeepsOnlyTheSegmentsNeededToDecodeIt() {
+        val icc = TestImages.segment(0xE2, "ICC_PROFILE\u0000".encodeToByteArray() + byteArrayOf(1, 1, 9, 9))
+        val adobe = TestImages.segment(0xEE, "Adobe".encodeToByteArray() + ByteArray(7))
+        val quantization = TestImages.segment(0xDB, ByteArray(65))
+        val jpeg =
+            TestImages.jpeg(
+                TestImages.JFIF,
+                TestImages.segment(0xE0, "AVI1 private".encodeToByteArray()),
+                icc,
+                TestImages.segment(0xE2, "FPXR flashpix".encodeToByteArray()),
+                TestImages.segment(0xE3, "Meta vendor block".encodeToByteArray()),
+                TestImages.segment(0xEB, "JP\u0000\u0001c2pa provenance: taken by Ana in Arequipa".encodeToByteArray()),
+                TestImages.segment(0xEC, "Ducky".encodeToByteArray()),
+                adobe,
+                TestImages.segment(0xEF, "vendor 15".encodeToByteArray()),
+                TestImages.segment(0xF5, "extension".encodeToByteArray()),
+                quantization,
+            )
+
+        val result = assertNotNull(ImageMetadataStripper.sanitize(jpeg))
+
+        assertTrue(result.metadataRemoved)
+        assertContentEquals(TestImages.jpeg(TestImages.JFIF, icc, adobe, quantization), result.bytes)
+        assertFalse(result.bytes.containsAscii("Arequipa"))
+    }
+
+    @Test
+    fun pngKeepsOnlyChunksThatAffectThePicture() {
+        val header = TestImages.pngChunk("IHDR", ByteArray(13))
+        val gamma = TestImages.pngChunk("gAMA", byteArrayOf(0, 0, 1, 2))
+        val data = TestImages.pngChunk("IDAT", byteArrayOf(1, 2, 3))
+        val end = TestImages.pngChunk("IEND", ByteArray(0))
+        val png =
+            TestImages.PNG_SIGNATURE + header + gamma +
+                TestImages.pngChunk("caBX", "c2pa provenance: Arequipa".encodeToByteArray()) +
+                TestImages.pngChunk("zzZz", "private vendor chunk".encodeToByteArray()) +
+                TestImages.pngChunk("tIME", ByteArray(7)) +
+                data + end
+
+        val result = assertNotNull(ImageMetadataStripper.sanitize(png))
+
+        assertTrue(result.metadataRemoved)
+        assertContentEquals(TestImages.PNG_SIGNATURE + header + gamma + data + end, result.bytes)
+    }
+
+    @Test
+    fun webpKeepsOnlyChunksThatAffectThePicture() {
+        val image = TestImages.webpChunk("VP8 ", byteArrayOf(1, 2, 3, 4))
+        val alpha = TestImages.webpChunk("ALPH", byteArrayOf(5, 6))
+        val webp =
+            TestImages.webp(
+                TestImages.webpChunk("VP8X", byteArrayOf(0x10, 0, 0, 0, 0, 0, 0, 0, 0, 0)),
+                alpha,
+                image,
+                TestImages.webpChunk("C2PA", "provenance: Arequipa".encodeToByteArray()),
+                TestImages.webpChunk("vndr", "private".encodeToByteArray()),
+            )
+
+        val result = assertNotNull(ImageMetadataStripper.sanitize(webp))
+
+        assertTrue(result.metadataRemoved)
+        val header = TestImages.webpChunk("VP8X", byteArrayOf(0x10, 0, 0, 0, 0, 0, 0, 0, 0, 0))
+        assertContentEquals(TestImages.webp(header, alpha, image), result.bytes)
+    }
+
+    @Test
+    fun webpWhoseLastChunkHasOddLengthAndNoPadByteIsAcceptedAndRepaired() {
+        val padded = TestImages.webp(TestImages.webpChunk("VP8 ", byteArrayOf(1, 2, 3)))
+        // Same file as some encoders write it: the final pad byte is missing and the size excludes it.
+        val unpadded = padded.copyOf(padded.size - 1).also { it[4] = (it[4] - 1).toByte() }
+
+        val result = assertNotNull(ImageMetadataStripper.sanitize(unpadded))
+
+        assertContentEquals(padded, result.bytes)
+    }
+
+    @Test
     fun unknownAndTruncatedFilesAreRejected() {
         assertNull(ImageMetadataStripper.sanitize(ByteArray(0)))
         assertNull(ImageMetadataStripper.sanitize("%PDF-1.7 not an image".encodeToByteArray()))

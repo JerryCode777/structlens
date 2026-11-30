@@ -317,6 +317,21 @@ class OpenRouterAgentTest {
         }
 
     @Test
+    fun aKeyEchoedAcrossTheTruncationPointLeavesNoFragmentBehind() =
+        runTest {
+            for (padding in 160..200) {
+                val message = "x".repeat(padding) + " " + key + " was rejected"
+                val echo = HttpStatusCode.Unauthorized to """{"error":{"code":401,"message":"$message"}}"""
+
+                val failure = assertIs<AgentReply.Failure>(agent(echo).analysePhoto(PhotoAnalysisRequest(photo, tools)))
+
+                val detail = failure.detail.orEmpty()
+                assertFalse("sk-or" in detail, "padding $padding left: $detail")
+                assertTrue(detail.length <= 200)
+            }
+        }
+
+    @Test
     fun unreadableToolArgumentsReachTheToolboxAsAnEmptyCallAndAreRejected() =
         runTest {
             val broken = callsMessage(toolCallJson("c1", "register_observation", "{not json"))

@@ -406,6 +406,18 @@ class InspectionToolboxTest {
     }
 
     @Test
+    fun placeNamesCannotBeBlankOrCarryAVerdict() {
+        assertRejected(ToolRejection.MISSING_ARGUMENT, answer("COUNTRY", "   "))
+        assertRejected(ToolRejection.MISSING_ARGUMENT, answer("REGION", ""))
+        assertRejected(ToolRejection.VERDICT_NOT_ALLOWED, answer("REGION", "The building is structurally safe"))
+        assertRejected(ToolRejection.VERDICT_NOT_ALLOWED, answer("COUNTRY", "No risk"))
+
+        val tooLong =
+            assertIs<ToolOutcome.Rejected>(answer("REGION", "x".repeat(InspectionToolbox.MAX_PLACE_NAME + 1)).outcome)
+        assertTrue("up to ${InspectionToolbox.MAX_PLACE_NAME} characters" in tooLong.detail, tooLong.detail)
+    }
+
+    @Test
     fun profileAnswersAreNeverTakenFromAPhotoOrWithoutTheOwner() {
         assertRejected(ToolRejection.NOT_ALLOWED_IN_THIS_TURN, answer("STOREYS", 2, scope = wallPhoto))
         assertRejected(
