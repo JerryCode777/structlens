@@ -45,6 +45,31 @@ can trace where each statement came from.
 Unknown information is never read as good news. An unanswered question is not treated as "no", and a part
 of the building that was not photographed is not treated as free of problems.
 
+## The interview log
+
+Every question put to the owner is kept in an ordered log on the assessment: who asked it (a fixed
+question of the app, or a follow-up chosen by the AI agent), the answer in the owner's words, the source
+of the answer, and which profile fields or observations were set from it. A question that was not
+answered stays in the log as unanswered.
+
+The log exists for traceability. It shows how each piece of the assessment was obtained. The rule engine
+does not read it: rules only see the profile, the photographs and the observations.
+
+## Contradictions
+
+Sometimes two pieces of information do not fit together. StructLens looks for a small set of such cases:
+
+- a building declared to have one storey and also to have had storeys added;
+- an engineering assessment of added storeys declared for a building declared to have none;
+- an observation that refers to an added part of a building declared to have no added storeys;
+- an observation of masonry that may lack confining elements in a building declared as confined masonry;
+- an observation of a sign in reinforced concrete in a building whose declared material has none.
+
+For each case it produces a short description and a question that could clear it up, for the AI agent to
+put to the owner. It takes no side. It does not change the profile, does not discard the observation and
+does not decide which statement is right; the rule engine keeps working with the information exactly as
+it was recorded until the owner answers. An unanswered question contradicts nothing.
+
 ## Priority scale
 
 Findings are ordered from most to least urgent. The priority of the whole screening is the most urgent
