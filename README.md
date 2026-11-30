@@ -151,7 +151,7 @@ path. You can also open `iosApp/iosApp.xcodeproj` in Xcode and press Run.
 
 | Step | Status |
 | --- | --- |
-| `:shared:jvmTest` | Verified: all 201 tests pass, including the headless UI tests for every screen in both layouts. The same task also passed in CI on `ubuntu-latest`, without a display. |
+| `:shared:jvmTest` | Verified: all 201 tests pass, including the headless UI tests, which reach every screen and exercise both the wide and the narrow layout. The same task also passed in CI on `ubuntu-latest`, without a display. |
 | Desktop | Compiles (`:desktopApp:compileKotlin`). The shared UI is exercised by the headless tests; launching the window with `:desktopApp:run` was not re-checked for this README. |
 | Android | The debug APK builds (`:androidApp:assembleDebug`). Installing and launching on a device was not re-checked for this README. |
 | iOS simulator | Verified on an iPhone 18 Pro Max simulator (iOS 27.0): builds, installs and launches with the commands above. A temporary XCUITest then tapped through the app: welcome, the demo case's findings and inspection, a new assessment through the profile to the inspection, "Choose a photo" opening the system photo picker, picking a library photo, the photo counted and marked as not reviewed, and the evidence viewer showing it. Not exercised on iOS: the camera (the simulator has none), settings and saving a key, the report, Spanish, and the wide layout. That XCUITest is not part of the repository. |
