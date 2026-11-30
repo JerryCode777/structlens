@@ -3,6 +3,7 @@ package io.github.jerrycode777.structlens.features.inspection
 import io.github.jerrycode777.structlens.core.agent.AgentFailure
 import io.github.jerrycode777.structlens.core.agent.AgentPhoto
 import io.github.jerrycode777.structlens.core.agent.AgentReply
+import io.github.jerrycode777.structlens.core.agent.FindingExplanationRequest
 import io.github.jerrycode777.structlens.core.agent.InspectionToolbox
 import io.github.jerrycode777.structlens.core.agent.InterviewRequest
 import io.github.jerrycode777.structlens.core.agent.PhotoAnalysisRequest
@@ -50,6 +51,9 @@ class InspectionControllerTest {
             interviewCalls++
             return AgentReply.Proposal(message = "How many storeys are there?")
         }
+
+        override suspend fun explainFinding(request: FindingExplanationRequest): AgentReply =
+            AgentReply.Proposal(message = "It describes a sign that needs a closer look.")
     }
 
     private fun controller(vararg replies: AgentReply) = controller(ScriptedVisionAgent.replaying(*replies))

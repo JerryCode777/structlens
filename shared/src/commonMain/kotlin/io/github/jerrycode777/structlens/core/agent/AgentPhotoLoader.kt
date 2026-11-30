@@ -2,9 +2,7 @@ package io.github.jerrycode777.structlens.core.agent
 
 import io.github.jerrycode777.structlens.core.domain.Evidence
 import io.github.jerrycode777.structlens.core.evidence.EvidencePhotoStore
-import io.github.vinceglb.filekit.FileKit
-import io.github.vinceglb.filekit.ImageFormat
-import io.github.vinceglb.filekit.compressImage
+import io.github.jerrycode777.structlens.core.evidence.scaleToJpeg
 import kotlinx.coroutines.CancellationException
 
 /**
@@ -14,7 +12,7 @@ import kotlinx.coroutines.CancellationException
  */
 class AgentPhotoLoader(
     private val store: EvidencePhotoStore,
-    private val shrink: suspend (ByteArray) -> ByteArray = ::shrinkToJpeg,
+    private val shrink: suspend (ByteArray) -> ByteArray = { scaleToJpeg(it, MAX_SIDE, JPEG_QUALITY) },
 ) {
     /** Returns null when the photo is missing, or cannot be scaled down and is too large to send as it is. */
     suspend fun load(evidence: Evidence): AgentPhoto? {
@@ -42,14 +40,5 @@ class AgentPhotoLoader(
         const val JPEG_QUALITY = 85
         const val MAX_UNSCALED_BYTES = 4 * 1024 * 1024
         private const val JPEG_MIME_TYPE = "image/jpeg"
-
-        private suspend fun shrinkToJpeg(bytes: ByteArray): ByteArray =
-            FileKit.compressImage(
-                bytes = bytes,
-                imageFormat = ImageFormat.JPEG,
-                quality = JPEG_QUALITY,
-                maxWidth = MAX_SIDE,
-                maxHeight = MAX_SIDE,
-            )
     }
 }

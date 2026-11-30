@@ -77,6 +77,22 @@ class EvidencePhotoStore(
         }
 
     /**
+     * Stores the photo of an [evidence] record that came from another device, for example out of an
+     * assessment bundle. The bytes are checked and stripped like a newly picked photo, and the record
+     * gets a fresh id so nothing from the source can choose a file name here. Returns null, storing
+     * nothing, when the bytes are not an acceptable image.
+     */
+    suspend fun restore(
+        assessmentId: String,
+        evidence: Evidence,
+        bytes: ByteArray,
+    ): Evidence? =
+        when (val result = import(assessmentId, evidence.subject, PickedPhoto(bytes), evidence.caption)) {
+            is PhotoImportResult.Imported -> result.evidence.copy(quality = evidence.quality)
+            PhotoImportResult.UnsupportedImage, PhotoImportResult.TooLarge -> null
+        }
+
+    /**
      * The stored file of [evidence], or null when its uri does not point inside this store
      * (demo placeholders, or a hand-edited assessment file trying to reach outside the folder).
      */
