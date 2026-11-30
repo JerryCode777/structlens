@@ -8,6 +8,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import io.github.jerrycode777.structlens.features.shell.SystemBarAppearance
 
+/** Android launcher: says where files live and applies the system bar icons the shared UI asks for. */
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)

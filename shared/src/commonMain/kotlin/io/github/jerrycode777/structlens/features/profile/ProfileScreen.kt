@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.dp
 import io.github.jerrycode777.structlens.core.domain.Answer
 import io.github.jerrycode777.structlens.core.domain.BuildingAssessment
 import io.github.jerrycode777.structlens.core.domain.BuildingProfile
+import io.github.jerrycode777.structlens.core.domain.BuildingProfile.Companion.STOREYS_RANGE
 import io.github.jerrycode777.structlens.core.domain.ConstructionMaterial
 import io.github.jerrycode777.structlens.designsystem.ChoicePill
 import io.github.jerrycode777.structlens.designsystem.NumberStepper
@@ -50,10 +51,10 @@ import io.github.jerrycode777.structlens.resources.step_label
 import io.github.jerrycode777.structlens.resources.step_profile
 import org.jetbrains.compose.resources.stringResource
 
-private const val MAX_STOREYS = 10
 private const val FLOW_STEPS = 2
 
-private val materialChoices =
+/** Materials offered in the form; the rarer ones can still be recorded by the interview. */
+private val MATERIAL_CHOICES =
     listOf(
         ConstructionMaterial.CONFINED_MASONRY,
         ConstructionMaterial.REINFORCED_CONCRETE,
@@ -129,9 +130,16 @@ fun ProfileScreen(
                     unknownLabel = stringResource(Res.string.answer_unknown),
                     decreaseDescription = stringResource(Res.string.profile_storey_less),
                     increaseDescription = stringResource(Res.string.profile_storey_more),
-                    // Going below one storey returns to "not sure" rather than inventing a value.
-                    onDecrease = { update { copy(storeys = storeys?.minus(1)?.takeIf { it >= 1 }) } },
-                    onIncrease = { update { copy(storeys = ((storeys ?: 0) + 1).coerceAtMost(MAX_STOREYS)) } },
+                    // Going below the range returns to "not sure" rather than inventing a value.
+                    onDecrease = { update { copy(storeys = storeys?.minus(1)?.takeIf { it in STOREYS_RANGE }) } },
+                    onIncrease = {
+                        update {
+                            copy(
+                                storeys =
+                                    storeys?.plus(1)?.coerceAtMost(STOREYS_RANGE.last) ?: STOREYS_RANGE.first,
+                            )
+                        }
+                    },
                 )
             }
             Question(stringResource(Res.string.profile_q_material)) {
@@ -197,7 +205,7 @@ private fun MaterialChoices(
         verticalArrangement = Arrangement.spacedBy(Spacing.Sm),
         modifier = Modifier.selectableGroup(),
     ) {
-        materialChoices.forEach { material ->
+        MATERIAL_CHOICES.forEach { material ->
             ChoicePill(label = material.label(), selected = material == selected, onClick = { onSelect(material) })
         }
     }

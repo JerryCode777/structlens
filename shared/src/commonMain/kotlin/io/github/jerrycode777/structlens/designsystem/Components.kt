@@ -293,6 +293,7 @@ fun SquareIconButton(
     }
 }
 
+/** Back chevron in a 44 dp square. [contentDescription] says where it leads, for screen readers. */
 @Composable
 fun BackButton(
     contentDescription: String,
