@@ -5,9 +5,7 @@ import io.github.jerrycode777.structlens.core.domain.AssessmentFinding
 import io.github.jerrycode777.structlens.core.domain.BuildingAssessment
 import io.github.jerrycode777.structlens.core.domain.BuildingProfile
 import io.github.jerrycode777.structlens.core.domain.ElementType
-import io.github.jerrycode777.structlens.core.domain.Evidence
 import io.github.jerrycode777.structlens.core.domain.EvidenceConfidence
-import io.github.jerrycode777.structlens.core.domain.EvidenceQuality
 import io.github.jerrycode777.structlens.core.domain.InformationSource
 import io.github.jerrycode777.structlens.core.domain.InspectionPriority
 import io.github.jerrycode777.structlens.core.domain.StructuralIndicator
@@ -83,7 +81,7 @@ class IndicatorRulesTest {
             id = "a1",
             title = "Test",
             profile = BuildingProfile(hasFoundationInformation = Answer.YES),
-            evidence = listOf(Evidence("p1", ElementType.WALL, "test://p1", EvidenceQuality.SUFFICIENT)),
+            evidence = fullCoverageEvidence(),
             observations = observations.toList(),
         )
 

@@ -4,6 +4,10 @@ import io.github.jerrycode777.structlens.core.demo.DemoAssessments
 import io.github.jerrycode777.structlens.core.domain.Answer
 import io.github.jerrycode777.structlens.core.domain.BuildingAssessment
 import io.github.jerrycode777.structlens.core.domain.BuildingProfile
+import io.github.jerrycode777.structlens.core.domain.InformationSource
+import io.github.jerrycode777.structlens.core.domain.InterviewEntry
+import io.github.jerrycode777.structlens.core.domain.Interviewer
+import io.github.jerrycode777.structlens.core.domain.ProfileField
 import kotlinx.coroutines.test.runTest
 import kotlinx.io.files.Path
 import kotlinx.io.files.SystemFileSystem
@@ -84,4 +88,61 @@ class AssessmentStorageTest {
             )
             assertEquals(listOf(sample), FileAssessmentRepository(directory).loadAll())
         }
+
+    @Test
+    fun fileWrittenBeforeTheInterviewLogExistedStillLoads() {
+        val legacy =
+            """
+            {
+                "formatVersion": 1,
+                "assessment": {
+                    "id": "legacy-1",
+                    "title": "Old file",
+                    "profile": { "storeys": 2, "hasVerticalExpansion": "YES" },
+                    "evidence": [
+                        { "id": "p1", "subject": "FACADE", "uri": "file://p1.jpg", "quality": "SUFFICIENT" }
+                    ],
+                    "observations": [],
+                    "isDemo": false
+                }
+            }
+            """.trimIndent()
+
+        val loaded = AssessmentCodec.decodeOrNull(legacy)
+
+        assertEquals(sample.copy(id = "legacy-1", title = "Old file").profile, loaded?.profile)
+        assertEquals("p1", loaded?.evidence?.single()?.id)
+        assertEquals(emptyList(), loaded?.interview)
+    }
+
+    @Test
+    fun interviewLogRoundTripsIncludingUnansweredQuestions() {
+        val entries =
+            listOf(
+                InterviewEntry(
+                    id = "q1",
+                    askedBy = Interviewer.AI_AGENT,
+                    question = "Were storeys added later?",
+                    answer = "Yes.",
+                    answerSource = InformationSource.OWNER_DECLARED,
+                    changedProfileFields = setOf(ProfileField.HAS_VERTICAL_EXPANSION),
+                    changedObservationIds = listOf("o1"),
+                ),
+                InterviewEntry(id = "q2", askedBy = Interviewer.APP, question = "How old is the building?"),
+            )
+        val original = sample.copy(interview = entries)
+
+        val loaded = AssessmentCodec.decodeOrNull(AssessmentCodec.encode(original))
+
+        assertEquals(original, loaded)
+        assertEquals(listOf(true, false), loaded?.interview?.map { it.isAnswered })
+    }
+
+    @Test
+    fun storeCreatesAssessmentsWithTheInjectedIdSource() {
+        var next = 0
+        val store = AssessmentStore(FileAssessmentRepository(temporaryDirectory()), newId = { "id-${++next}" })
+
+        assertEquals(listOf("id-1", "id-2"), listOf(store.newAssessment().id, store.newAssessment().id))
+    }
 }

@@ -31,6 +31,8 @@ object PreliminaryRules {
             UnknownFoundationRule,
             MissingEvidenceRule,
             EvidenceQualityRule,
+            UnreviewedEvidenceRule,
+            IncompletePhotoCoverageRule,
         )
 }
 

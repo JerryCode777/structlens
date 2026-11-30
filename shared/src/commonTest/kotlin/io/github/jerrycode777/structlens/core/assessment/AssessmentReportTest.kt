@@ -7,9 +7,7 @@ import io.github.jerrycode777.structlens.core.domain.BuildingProfile
 import io.github.jerrycode777.structlens.core.domain.BuildingUse
 import io.github.jerrycode777.structlens.core.domain.ConstructionMaterial
 import io.github.jerrycode777.structlens.core.domain.ElementType
-import io.github.jerrycode777.structlens.core.domain.Evidence
 import io.github.jerrycode777.structlens.core.domain.EvidenceConfidence
-import io.github.jerrycode777.structlens.core.domain.EvidenceQuality
 import io.github.jerrycode777.structlens.core.domain.InformationSource
 import io.github.jerrycode777.structlens.core.domain.InspectionPriority
 import io.github.jerrycode777.structlens.core.domain.StructuralIndicator
@@ -39,8 +37,6 @@ class AssessmentReportTest {
             hasFoundationInformation = Answer.YES,
         )
 
-    private val goodPhoto = Evidence("p1", ElementType.WALL, "test://p1", EvidenceQuality.SUFFICIENT)
-
     private fun crack(id: String) =
         StructuralObservation(
             id = id,
@@ -64,7 +60,7 @@ class AssessmentReportTest {
                 InspectionPriority.IMMEDIATE_PROFESSIONAL_ATTENTION to 0,
                 InspectionPriority.HIGH_INSPECTION_PRIORITY to 2,
                 InspectionPriority.FURTHER_INVESTIGATION_REQUIRED to 1,
-                InspectionPriority.INSUFFICIENT_INFORMATION to 2,
+                InspectionPriority.INSUFFICIENT_INFORMATION to 3,
             ),
             report.findingCounts,
         )
@@ -91,7 +87,7 @@ class AssessmentReportTest {
                     id = "a1",
                     title = "Test",
                     profile = fullyAnsweredProfile,
-                    evidence = listOf(goodPhoto),
+                    evidence = fullCoverageEvidence(),
                     observations = listOf(crack("o1"), crack("o2")),
                 ),
             )
@@ -103,9 +99,17 @@ class AssessmentReportTest {
 
     @Test
     fun unansweredProfileQuestionsAreListedAsUnknowns() {
-        val report = reportOf(BuildingAssessment(id = "a1", title = "Test", evidence = listOf(goodPhoto)))
+        val report = reportOf(BuildingAssessment(id = "a1", title = "Test", evidence = fullCoverageEvidence()))
 
-        assertEquals(10, report.unknowns.count { !it.startsWith("Foundation") && !it.startsWith("Soil") })
+        assertEquals(
+            10,
+            report.unknowns.count {
+                it.startsWith("Whether") || it.endsWith("building.") ||
+                    it.endsWith("region).") ||
+                    it.endsWith("storeys.") ||
+                    it.endsWith("material.")
+            },
+        )
         assertTrue("Number of storeys." in report.unknowns)
         assertTrue("Whether an engineer assessed the added storeys." in report.unknowns)
         assertEquals(report.unknowns.distinct(), report.unknowns)
@@ -119,7 +123,7 @@ class AssessmentReportTest {
                     id = "a1",
                     title = "Test",
                     profile = fullyAnsweredProfile,
-                    evidence = listOf(goodPhoto),
+                    evidence = fullCoverageEvidence(),
                 ),
             )
 
@@ -142,7 +146,7 @@ class AssessmentReportTest {
                     id = "a1",
                     title = "Test",
                     profile = fullyAnsweredProfile,
-                    evidence = listOf(goodPhoto),
+                    evidence = fullCoverageEvidence(),
                 ),
             )
 

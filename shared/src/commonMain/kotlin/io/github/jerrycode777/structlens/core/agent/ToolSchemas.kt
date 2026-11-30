@@ -1,0 +1,126 @@
+package io.github.jerrycode777.structlens.core.agent
+
+import io.github.jerrycode777.structlens.core.domain.BuildingUse
+import io.github.jerrycode777.structlens.core.domain.ConstructionMaterial
+import io.github.jerrycode777.structlens.core.domain.ElementType
+import io.github.jerrycode777.structlens.core.domain.EvidenceConfidence
+import io.github.jerrycode777.structlens.core.domain.EvidenceQuality
+import io.github.jerrycode777.structlens.core.domain.StructuralIndicator
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonArray
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonObject
+
+/**
+ * Tool descriptions sent to a model. Allowed values are generated from the domain enums, so the
+ * schema can never drift from what [InspectionToolbox] accepts.
+ */
+internal object ToolSchemas {
+    private const val MAX_DESCRIPTION = InspectionToolbox.MAX_DESCRIPTION
+    private const val MAX_REASON = InspectionToolbox.MAX_REASON
+
+    val all: List<ToolDefinition> =
+        listOf(
+            ToolDefinition(
+                name = InspectionToolbox.REGISTER_OBSERVATION,
+                description =
+                    "Record one visible or reported sign. Describe only what can be seen or what the owner said. " +
+                        "Never state whether the building is safe and never assign a priority.",
+                parameters =
+                    objectSchema(
+                        required = listOf("indicator", "element", "description", "confidence"),
+                        "indicator" to enumSchema<StructuralIndicator>(),
+                        "element" to enumSchema<ElementType>(),
+                        "description" to
+                            stringSchema("One or two neutral sentences, at most $MAX_DESCRIPTION characters."),
+                        "confidence" to enumSchema<EvidenceConfidence>(),
+                        "evidence_ids" to
+                            buildJsonObject {
+                                put("type", "array")
+                                putJsonObject("items") { put("type", "string") }
+                                put("description", "Ids of the photos that show it. Leave out while analysing a photo.")
+                            },
+                    ),
+            ),
+            ToolDefinition(
+                name = InspectionToolbox.SET_EVIDENCE_QUALITY,
+                description =
+                    "Say whether the photo being analysed is clear enough to screen its subject. " +
+                        "Use UNCLEAR or INSUFFICIENT when it is blurred, dark, too distant or partly hidden.",
+                parameters =
+                    objectSchema(
+                        required = listOf("evidence_id", "quality"),
+                        "evidence_id" to stringSchema("Id of the photo being analysed."),
+                        "quality" to
+                            enumSchema((EvidenceQuality.entries - EvidenceQuality.NOT_REVIEWED).map { it.name }),
+                    ),
+            ),
+            ToolDefinition(
+                name = InspectionToolbox.UPDATE_PROFILE_ANSWER,
+                description =
+                    "Record an answer the owner has just given about the building. Never guess: if the owner " +
+                        "does not know, use UNKNOWN.",
+                parameters =
+                    objectSchema(
+                        required = listOf("field", "value"),
+                        "field" to enumSchema<ProfileField>(),
+                        "value" to
+                            stringSchema(
+                                "COUNTRY, REGION: the name. STOREYS: ${InspectionToolbox.STOREYS_RANGE.first} to " +
+                                    "${InspectionToolbox.STOREYS_RANGE.last}. APPROXIMATE_AGE_YEARS: " +
+                                    "${InspectionToolbox.AGE_RANGE.first} to ${InspectionToolbox.AGE_RANGE.last}. " +
+                                    "PRIMARY_MATERIAL: ${names<ConstructionMaterial>()}. " +
+                                    "USE: ${names<BuildingUse>()}. " +
+                                    "Every other field: YES or NO. Any field: UNKNOWN.",
+                            ),
+                    ),
+            ),
+            ToolDefinition(
+                name = InspectionToolbox.REQUEST_ADDITIONAL_PHOTO,
+                description =
+                    "Ask the owner for one more photo, to be taken only from a safe, accessible place. " +
+                        "Not available once a sign of possible immediate danger has been reported.",
+                parameters =
+                    objectSchema(
+                        required = listOf("subject", "reason"),
+                        "subject" to enumSchema<ElementType>(),
+                        "reason" to stringSchema("What the photo should show, at most $MAX_REASON characters."),
+                    ),
+            ),
+            ToolDefinition(
+                name = InspectionToolbox.GET_INSPECTION_STATUS,
+                description = "Read what is recorded so far: profile, photos, observations and photos still needed.",
+                parameters = objectSchema(required = emptyList()),
+            ),
+        )
+
+    private inline fun <reified E : Enum<E>> names(): String =
+        enumValues<E>().map { it.name }.filter { it != InspectionToolbox.UNKNOWN }.joinToString()
+
+    private fun objectSchema(
+        required: List<String>,
+        vararg properties: Pair<String, JsonObject>,
+    ): JsonObject =
+        buildJsonObject {
+            put("type", "object")
+            put("properties", JsonObject(properties.toMap()))
+            put("required", buildJsonArray { required.forEach { add(JsonPrimitive(it)) } })
+            put("additionalProperties", false)
+        }
+
+    private fun stringSchema(description: String): JsonObject =
+        buildJsonObject {
+            put("type", "string")
+            put("description", description)
+        }
+
+    private inline fun <reified E : Enum<E>> enumSchema(): JsonObject = enumSchema(enumValues<E>().map { it.name })
+
+    private fun enumSchema(values: List<String>): JsonObject =
+        buildJsonObject {
+            put("type", "string")
+            put("enum", buildJsonArray { values.forEach { add(JsonPrimitive(it)) } })
+        }
+}
