@@ -70,7 +70,7 @@ internal class AppServices(
         InspectionController(
             agent = if (hasKey) liveAgent else null,
             photoStore = photoStore,
-            save = store::save,
+            update = store::update,
         )
 
     private companion object {

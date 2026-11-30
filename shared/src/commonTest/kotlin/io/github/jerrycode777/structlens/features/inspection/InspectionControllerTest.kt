@@ -36,6 +36,7 @@ import kotlin.test.assertTrue
 class InspectionControllerTest {
     private val assessment = BuildingAssessment(id = "a-1", title = "Test home")
     private val saved = mutableListOf<BuildingAssessment>()
+    private var stored = assessment
     private val validPhoto = PickedPhoto(TestImages.jpeg(TestImages.JFIF))
 
     /** Stands in for a live provider: not synthetic, and it records whether it was ever called. */
@@ -69,7 +70,13 @@ class InspectionControllerTest {
         return InspectionController(
             agent = agent,
             photoStore = store,
-            save = { saved += it },
+            // Plays the store: applies the change to what is stored now and records every write.
+            update = { _, change ->
+                change(stored).also {
+                    stored = it
+                    saved += it
+                }
+            },
             // The test images have no decodable pixels, so they are passed on as stored.
             loadPhoto = { evidence ->
                 store.read(evidence)?.let { AgentPhoto(evidence.id, evidence.subject, "image/jpeg", it) }

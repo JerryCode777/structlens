@@ -252,6 +252,10 @@
     <string name="dismiss">Entendido</string>
     <string name="settings_save_failed">No se pudo guardar el ajuste en este dispositivo. No se cambió nada.</string>
     <string name="transfer_photos_scaled">Las fotos se redujeron de tamaño para caber en un solo archivo; las originales quedan en este dispositivo.</string>
+    <string name="notice_unexpected_failure">Algo salió mal y no se cambió nada. Inténtalo de nuevo.</string>
+    <string name="notice_assessment_gone">Esta evaluación se borró mientras eso estaba en curso, así que su resultado se descartó.</string>
+    <string name="profile_busy">Hay un análisis de esta evaluación en curso. Podrás cambiar el perfil cuando termine.</string>
+    <string name="settings_delete_busy">Hay un análisis en curso. Podrás borrar evaluaciones cuando termine.</string>
     <plurals name="count_photos">
         <item quantity="one">%1$d foto</item>
         <item quantity="other">%1$d fotos</item>

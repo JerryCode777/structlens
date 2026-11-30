@@ -48,10 +48,10 @@ class InspectionSessionTest {
             InspectionController(
                 agent = ScriptedVisionAgent.replaying(*replies),
                 photoStore = photoStore,
-                save = {
+                update = { _, change ->
                     beforeSave()
                     if (saveFails) throw IOException("disk full")
-                    stored = it
+                    change(stored).also { stored = it }
                 },
                 loadPhoto = { evidence ->
                     photoStore.read(evidence)?.let { AgentPhoto(evidence.id, evidence.subject, "image/jpeg", it) }
@@ -175,5 +175,18 @@ class InspectionSessionTest {
 
             assertEquals(1, stored.evidence.size)
             assertEquals(1, storedPhotoFiles())
+        }
+
+    @Test
+    fun aFailureThatIsNotAboutStorageIsNotBlamedOnFreeSpace() =
+        runTest {
+            val session = session(AgentReply.Proposal(message = "First question?"))
+            beforeSave = { error("a bug, not a full disk") }
+
+            session.askNextQuestion()
+            advanceUntilIdle()
+
+            assertEquals(InspectionNotice.UnexpectedFailure, session.notice)
+            assertFalse(session.isBusy)
         }
 }
