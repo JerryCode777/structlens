@@ -35,8 +35,13 @@ kotlin {
     }
 
     // Native targets keep commonMain honest: nothing JVM-only can leak into shared code.
-    iosArm64()
-    iosSimulatorArm64()
+    // The framework is what the Xcode project in iosApp links against.
+    listOf(iosArm64(), iosSimulatorArm64()).forEach { target ->
+        target.binaries.framework {
+            baseName = "Shared"
+            isStatic = true
+        }
+    }
 
     sourceSets {
         commonMain.dependencies {

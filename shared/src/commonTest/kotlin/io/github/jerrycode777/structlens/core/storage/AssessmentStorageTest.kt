@@ -8,6 +8,7 @@ import io.github.jerrycode777.structlens.core.domain.InformationSource
 import io.github.jerrycode777.structlens.core.domain.InterviewEntry
 import io.github.jerrycode777.structlens.core.domain.Interviewer
 import io.github.jerrycode777.structlens.core.domain.ProfileField
+import io.github.jerrycode777.structlens.core.evidence.EvidencePhotoStore
 import kotlinx.coroutines.test.runTest
 import kotlinx.io.files.Path
 import kotlinx.io.files.SystemFileSystem
@@ -15,6 +16,7 @@ import kotlinx.io.files.SystemTemporaryDirectory
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -145,4 +147,36 @@ class AssessmentStorageTest {
 
         assertEquals(listOf("id-1", "id-2"), listOf(store.newAssessment().id, store.newAssessment().id))
     }
+
+    @Test
+    fun deletingAnAssessmentAlsoDeletesItsAttachments() =
+        runTest {
+            val directory = temporaryDirectory()
+            val photos = EvidencePhotoStore(directory)
+            val store = AssessmentStore(FileAssessmentRepository(directory), attachments = photos::deleteAll)
+            val photoFolder = Path(directory, sample.id)
+            store.save(sample)
+            SystemFileSystem.createDirectories(photoFolder)
+            SystemFileSystem.sink(Path(photoFolder, "photo.jpg")).close()
+
+            store.delete(sample.id)
+
+            assertFalse(SystemFileSystem.exists(photoFolder))
+            assertEquals(emptyList(), FileAssessmentRepository(directory).loadAll())
+            assertFalse(store.assessments.value.any { it.id == sample.id })
+        }
+
+    @Test
+    fun deletingOnlyRemovesTheAttachmentsOfThatAssessment() =
+        runTest {
+            val deleted = mutableListOf<String>()
+            val store = AssessmentStore(FileAssessmentRepository(temporaryDirectory()), attachments = { deleted += it })
+            store.save(sample)
+            store.save(sample.copy(id = "test-2"))
+
+            store.delete("test-2")
+
+            assertEquals(listOf("test-2"), deleted)
+            assertTrue(store.assessments.value.any { it.id == sample.id })
+        }
 }

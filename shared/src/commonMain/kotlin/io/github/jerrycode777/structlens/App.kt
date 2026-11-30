@@ -23,6 +23,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import io.github.jerrycode777.structlens.core.demo.DemoAssessments
 import io.github.jerrycode777.structlens.core.domain.BuildingAssessment
+import io.github.jerrycode777.structlens.core.evidence.EvidencePhotoStore
 import io.github.jerrycode777.structlens.core.storage.AssessmentStore
 import io.github.jerrycode777.structlens.core.storage.FileAssessmentRepository
 import io.github.jerrycode777.structlens.designsystem.StructLensColors
@@ -112,7 +113,14 @@ fun App(
     dataDirectory: String,
     settings: AppSettings = remember { AppSettings(AppLanguage.fromTag(systemLanguageTag())) },
 ) {
-    val store = remember(dataDirectory) { AssessmentStore(FileAssessmentRepository(Path(dataDirectory))) }
+    val store =
+        remember(dataDirectory) {
+            val directory = Path(dataDirectory)
+            AssessmentStore(
+                repository = FileAssessmentRepository(directory),
+                attachments = EvidencePhotoStore(directory)::deleteAll,
+            )
+        }
     val assessments by store.assessments.collectAsState()
     val language by settings.language.collectAsState()
     val scope = rememberCoroutineScope()
