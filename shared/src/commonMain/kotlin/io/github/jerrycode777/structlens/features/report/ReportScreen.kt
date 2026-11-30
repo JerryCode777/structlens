@@ -40,6 +40,8 @@ import io.github.jerrycode777.structlens.designsystem.Spacing
 import io.github.jerrycode777.structlens.designsystem.StructLensCard
 import io.github.jerrycode777.structlens.designsystem.StructLensShapes
 import io.github.jerrycode777.structlens.designsystem.StructLensTheme
+import io.github.jerrycode777.structlens.designsystem.StructLensType.screenTitle
+import io.github.jerrycode777.structlens.designsystem.StructLensType.sectionTitle
 import io.github.jerrycode777.structlens.features.building.BuildingOverview
 import io.github.jerrycode777.structlens.features.findings.DemoNotice
 import io.github.jerrycode777.structlens.features.findings.Disclaimer
@@ -161,7 +163,7 @@ private fun ReportHeading(
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.Xs)) {
             Text(
                 text = stringResource(Res.string.report_title),
-                style = if (wide) MaterialTheme.typography.displaySmall else MaterialTheme.typography.headlineSmall,
+                style = if (wide) MaterialTheme.typography.displaySmall else MaterialTheme.typography.screenTitle,
                 color = MaterialTheme.colorScheme.onSurface,
             )
             val facts = declaredFacts(assessment)
@@ -307,7 +309,7 @@ private fun DashedPanel(
         verticalArrangement = Arrangement.spacedBy(Spacing.Xs),
         modifier = Modifier.fillMaxWidth().dashedBorder(unknownLine).padding(horizontal = Spacing.Lg, vertical = 14.dp),
     ) {
-        Text(text = title, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurface)
+        Text(text = title, style = MaterialTheme.typography.sectionTitle, color = MaterialTheme.colorScheme.onSurface)
         lines.forEach { line ->
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.Sm)) {
                 if (marker != null) Text(text = marker, style = MaterialTheme.typography.bodySmall, color = unknownLine)

@@ -31,6 +31,8 @@ import io.github.jerrycode777.structlens.designsystem.PrimaryButton
 import io.github.jerrycode777.structlens.designsystem.Spacing
 import io.github.jerrycode777.structlens.designsystem.StructLensShapes
 import io.github.jerrycode777.structlens.designsystem.StructLensTheme
+import io.github.jerrycode777.structlens.designsystem.StructLensType.lead
+import io.github.jerrycode777.structlens.designsystem.StructLensType.sectionTitle
 import io.github.jerrycode777.structlens.features.findings.Disclaimer
 import io.github.jerrycode777.structlens.features.findings.dashedBorder
 import io.github.jerrycode777.structlens.features.findings.label
@@ -78,7 +80,7 @@ fun SafetyInterruptScreen(
                 )
                 Text(
                     text = stringResource(Res.string.safety_body),
-                    style = MaterialTheme.typography.bodyLarge,
+                    style = MaterialTheme.typography.lead,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
             }
@@ -120,7 +122,7 @@ fun SafetyInterruptScreen(
             ) {
                 Text(
                     text = stringResource(Res.string.safety_why_title),
-                    style = MaterialTheme.typography.labelMedium,
+                    style = MaterialTheme.typography.sectionTitle,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
                 Text(

@@ -8,9 +8,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -107,9 +109,10 @@ fun App(
                 val wide = maxWidth >= WideLayoutMinWidth
                 val current = navigator.current
 
-                // The welcome screen is ink in every theme; elsewhere the bars sit on the theme background.
+                // Welcome and the evidence viewer are ink in every theme; elsewhere the bars sit on a light or
+                // dark page according to the theme.
                 val appearance =
-                    if (current == Screen.Welcome || isSystemInDarkTheme()) {
+                    if (current == Screen.Welcome || current is Screen.Evidence || isSystemInDarkTheme()) {
                         SystemBarAppearance.LIGHT_ICONS
                     } else {
                         SystemBarAppearance.DARK_ICONS
@@ -279,6 +282,23 @@ fun App(
                     }
                 }
 
+                // Full-colour screens continue under the status bar instead of leaving a band of page color.
+                val statusBarColor =
+                    when {
+                        current is Screen.Evidence -> {
+                            StructLensColors.Ink
+                        }
+
+                        current is Screen.Inspection && assessment != null &&
+                            remember(assessment) { inspectionPlanFor(assessment).isSuspendedForSafety } -> {
+                            StructLensTheme.palette.attention.container
+                        }
+
+                        else -> {
+                            null
+                        }
+                    }
+
                 when {
                     current == Screen.Welcome -> {
                         val demo = DemoAssessments.unverifiedExpansion
@@ -334,6 +354,14 @@ fun App(
                     else -> {
                         Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) { Destination() }
                     }
+                }
+                if (statusBarColor != null) {
+                    Box(
+                        Modifier
+                            .fillMaxWidth()
+                            .windowInsetsTopHeight(WindowInsets.safeDrawing)
+                            .background(statusBarColor),
+                    )
                 }
             }
         }

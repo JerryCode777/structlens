@@ -86,3 +86,29 @@ internal fun structLensTypography(): Typography {
             ),
     )
 }
+
+/**
+ * Styles of the design that Material has no slot for, derived from the nearest slot so they keep
+ * the same font family.
+ */
+object StructLensType {
+    /** Screen titles one step below a headline: "Settings", the report title on phones. 26 / 32. */
+    val Typography.screenTitle: TextStyle
+        get() = headlineSmall.copy(fontSize = 26.sp, lineHeight = 32.sp)
+
+    /** Heading of a section inside a card: "Why it matters". Inter 600, 13. */
+    val Typography.sectionTitle: TextStyle
+        get() = labelMedium.copy(fontWeight = FontWeight.SemiBold)
+
+    /** Disclaimers and footnotes. 12 / 18. */
+    val Typography.footnote: TextStyle
+        get() = bodySmall.copy(fontSize = 12.sp, lineHeight = 18.sp)
+
+    /** Lead paragraph under a headline on the safety screen. 16 / 24. */
+    val Typography.lead: TextStyle
+        get() = bodyLarge.copy(fontSize = 16.sp, lineHeight = 24.sp)
+
+    /** The overall priority on its ink card. Space Grotesk 600, 22. */
+    val Typography.priorityHeadline: TextStyle
+        get() = titleLarge.copy(fontSize = 22.sp, lineHeight = 28.sp, letterSpacing = (-0.3).sp)
+}
