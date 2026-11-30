@@ -33,6 +33,7 @@ import io.github.jerrycode777.structlens.core.domain.BuildingAssessment
 import io.github.jerrycode777.structlens.core.domain.InspectionPriority
 import io.github.jerrycode777.structlens.designsystem.PriorityChip
 import io.github.jerrycode777.structlens.designsystem.StructLensCard
+import io.github.jerrycode777.structlens.features.building.IsoBuilding
 
 private val TwoPaneMinWidth = 840.dp
 
@@ -105,6 +106,18 @@ private fun FindingList(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item { AssessmentHeader(assessment, result.overallPriority, onBack) }
+        item {
+            StructLensCard(Modifier.fillMaxWidth()) {
+                IsoBuilding(
+                    profile = assessment.profile,
+                    findings = result.findings,
+                    contentDescription = "Sketch of the building with one numbered marker per finding",
+                    selectedFindingId = selectedId,
+                    onFindingClick = onSelect,
+                    modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
+                )
+            }
+        }
         items(result.findings, key = { it.id }) { finding ->
             val isSelected = finding.id == selectedId
             StructLensCard(
