@@ -73,8 +73,21 @@ enum class AgentFailure {
 
     /** The photo file is missing or unreadable. */
     PHOTO_UNAVAILABLE,
+
+    /** The provider did not accept the key. */
     UNAUTHORIZED,
+
+    /** The provider account has no credit left. */
+    PAYMENT_REQUIRED,
     RATE_LIMITED,
+
+    /** The provider refused the request: unknown model, blocked content or invalid parameters. */
+    REQUEST_REJECTED,
+
+    /** The provider or the chosen model is down or timed out. Trying again later can help. */
+    PROVIDER_UNAVAILABLE,
+
+    /** The provider could not be reached. */
     NETWORK,
 
     /** The provider answered with something that is not a valid reply. */

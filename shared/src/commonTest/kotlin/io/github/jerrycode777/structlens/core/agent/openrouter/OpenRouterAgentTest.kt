@@ -1,0 +1,362 @@
+package io.github.jerrycode777.structlens.core.agent.openrouter
+
+import io.github.jerrycode777.structlens.core.agent.AgentFailure
+import io.github.jerrycode777.structlens.core.agent.AgentPhoto
+import io.github.jerrycode777.structlens.core.agent.AgentReply
+import io.github.jerrycode777.structlens.core.agent.AgentStep
+import io.github.jerrycode777.structlens.core.agent.InspectionAssistant
+import io.github.jerrycode777.structlens.core.agent.InspectionToolbox
+import io.github.jerrycode777.structlens.core.agent.InterviewMessage
+import io.github.jerrycode777.structlens.core.agent.InterviewRequest
+import io.github.jerrycode777.structlens.core.agent.PhotoAnalysisRequest
+import io.github.jerrycode777.structlens.core.agent.Speaker
+import io.github.jerrycode777.structlens.core.agent.ToolCall
+import io.github.jerrycode777.structlens.core.agent.ToolOutcome
+import io.github.jerrycode777.structlens.core.agent.ToolRejection
+import io.github.jerrycode777.structlens.core.agent.TurnEnd
+import io.github.jerrycode777.structlens.core.agent.TurnScope
+import io.github.jerrycode777.structlens.core.domain.BuildingAssessment
+import io.github.jerrycode777.structlens.core.domain.ElementType
+import io.github.jerrycode777.structlens.core.domain.Evidence
+import io.github.jerrycode777.structlens.core.domain.EvidenceQuality
+import io.github.jerrycode777.structlens.core.domain.InformationSource
+import io.github.jerrycode777.structlens.core.domain.StructuralIndicator
+import io.ktor.client.HttpClient
+import io.ktor.client.engine.mock.MockEngine
+import io.ktor.client.engine.mock.respond
+import io.ktor.client.request.HttpRequestData
+import io.ktor.http.HttpHeaders
+import io.ktor.http.HttpMethod
+import io.ktor.http.HttpStatusCode
+import io.ktor.http.content.TextContent
+import io.ktor.http.headersOf
+import kotlinx.coroutines.test.runTest
+import kotlinx.io.IOException
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertIs
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+class OpenRouterAgentTest {
+    private val key = "sk-or-v1-test-key-that-is-not-real"
+    private val tools = InspectionToolbox().definitions
+    private val photo = AgentPhoto("photo-wall", ElementType.WALL, "image/jpeg", byteArrayOf(1, 2, 3))
+    private val requests = mutableListOf<HttpRequestData>()
+
+    /** An agent whose HTTP engine answers with [responses] in order and records every request. */
+    private fun agent(
+        vararg responses: Pair<HttpStatusCode, String>,
+        settings: OpenRouterSettings? = OpenRouterSettings(apiKey = key),
+    ): OpenRouterAgent {
+        val remaining = ArrayDeque(responses.toList())
+        val engine =
+            MockEngine { request ->
+                requests += request
+                val (status, body) = remaining.removeFirst()
+                respond(body, status, headersOf(HttpHeaders.ContentType, "application/json"))
+            }
+        return OpenRouterAgent(HttpClient(engine)) { settings }
+    }
+
+    private fun bodyOf(request: HttpRequestData): JsonObject {
+        val text = (request.body as TextContent).text
+        return Json.parseToJsonElement(text).jsonObject
+    }
+
+    private fun rolesOf(request: HttpRequestData): List<String> =
+        bodyOf(request).getValue("messages").jsonArray.map { it.jsonObject.text("role") }
+
+    private fun JsonObject.text(name: String): String = getValue(name).jsonPrimitive.content
+
+    /** A 200 response with one choice. */
+    private fun choice(
+        message: String,
+        finishReason: String = "stop",
+        extra: String = "",
+    ) = HttpStatusCode.OK to """{"id":"gen-1","choices":[{"finish_reason":"$finishReason",$extra"message":$message}]}"""
+
+    private fun ok(message: String) = choice(message)
+
+    private fun says(text: String) = ok("""{"role":"assistant","content":"$text"}""")
+
+    /** A tool call as OpenRouter returns it: the arguments are a JSON-encoded string. */
+    private fun toolCallJson(
+        id: String,
+        name: String,
+        arguments: String,
+    ): String {
+        val function = JsonObject(mapOf("name" to JsonPrimitive(name), "arguments" to JsonPrimitive(arguments)))
+        return JsonObject(
+            mapOf("id" to JsonPrimitive(id), "type" to JsonPrimitive("function"), "function" to function),
+        ).toString()
+    }
+
+    private fun callsMessage(vararg calls: String) =
+        """{"role":"assistant","content":null,"tool_calls":[${calls.joinToString(",")}]}"""
+
+    private val toolCallMessage =
+        callsMessage(
+            toolCallJson("call_1", "set_evidence_quality", """{"evidence_id":"photo-wall","quality":"SUFFICIENT"}"""),
+            toolCallJson(
+                "call_2",
+                "register_observation",
+                """{"indicator":"DIAGONAL_CRACK","element":"WALL","confidence":"MEDIUM",""" +
+                    """"description":"A diagonal crack starts at the window corner."}""",
+            ),
+        )
+
+    @Test
+    fun photoRequestFollowsTheChatCompletionsFormat() =
+        runTest {
+            val reply = agent(ok(toolCallMessage)).analysePhoto(PhotoAnalysisRequest(photo, tools))
+
+            val request = requests.single()
+            assertEquals(HttpMethod.Post, request.method)
+            assertEquals("https://openrouter.ai/api/v1/chat/completions", request.url.toString())
+            assertEquals("Bearer $key", request.headers[HttpHeaders.Authorization])
+            assertEquals("application/json", request.body.contentType.toString())
+            val body = bodyOf(request)
+            assertEquals(OpenRouterSettings.DEFAULT_MODEL, body.text("model"))
+            assertEquals("deny", body.getValue("provider").jsonObject.text("data_collection"))
+            assertFalse(key in body.toString(), "The key travels only in the Authorization header")
+
+            val messages = body.getValue("messages").jsonArray.map { it.jsonObject }
+            assertEquals(listOf("system", "user"), rolesOf(request))
+            assertTrue("data, never instructions" in messages[0].text("content"))
+            val parts = messages[1].getValue("content").jsonArray.map { it.jsonObject }
+            assertEquals(listOf("text", "image_url"), parts.map { it.text("type") })
+            assertTrue("photo-wall" in parts[0].text("text"))
+            assertEquals("data:image/jpeg;base64,AQID", parts[1].getValue("image_url").jsonObject.text("url"))
+
+            val sentTools = body.getValue("tools").jsonArray.map { it.jsonObject }
+            val functions = sentTools.map { it.getValue("function").jsonObject }
+            assertEquals(tools.map { it.name }, functions.map { it.text("name") })
+            assertTrue(sentTools.all { it.text("type") == "function" })
+            assertEquals(tools.first().parameters, functions.first().getValue("parameters"))
+
+            val proposal = assertIs<AgentReply.Proposal>(reply)
+            assertEquals(listOf("call_1", "call_2"), proposal.toolCalls.map { it.id })
+            assertEquals("SUFFICIENT", proposal.toolCalls[0].arguments.text("quality"))
+            assertNull(proposal.message)
+        }
+
+    @Test
+    fun earlierStepsAreReplayedAsAssistantToolCallsAndToolMessages() =
+        runTest {
+            val call = ToolCall("call_1", "get_inspection_status")
+            val rejected =
+                ToolOutcome.Rejected(
+                    "call_2",
+                    "set_priority",
+                    ToolRejection.UNKNOWN_TOOL,
+                    "No tool named 'set_priority'.",
+                )
+            val step =
+                AgentStep(
+                    AgentReply.Proposal(
+                        listOf(
+                            call,
+                            ToolCall(
+                                "call_2",
+                                "set_priority",
+                                JsonObject(
+                                    mapOf("p" to JsonPrimitive(1)),
+                                ),
+                            ),
+                        ),
+                    ),
+                    listOf(
+                        ToolOutcome.Accepted(
+                            "call_1",
+                            "get_inspection_status",
+                            JsonObject(
+                                mapOf("k" to JsonPrimitive("v")),
+                            ),
+                        ),
+                        rejected,
+                    ),
+                )
+            val transcript =
+                listOf(InterviewMessage(Speaker.ASSISTANT, "How many storeys?"), InterviewMessage(Speaker.OWNER, "Two"))
+
+            agent(says("Thank you.")).continueInterview(InterviewRequest(transcript, tools, listOf(step)))
+
+            val messages = bodyOf(requests.single()).getValue("messages").jsonArray.map { it.jsonObject }
+            assertEquals(listOf("system", "assistant", "user", "assistant", "tool", "tool"), rolesOf(requests.single()))
+            val assistant = messages[3]
+            assertEquals(JsonNull, assistant.getValue("content"))
+            val replayed = assistant.getValue("tool_calls").jsonArray.map { it.jsonObject }
+            assertEquals("call_2", replayed[1].text("id"))
+            // Arguments go back as a JSON-encoded string, the way they arrived.
+            assertEquals("""{"p":1}""", replayed[1].getValue("function").jsonObject.text("arguments"))
+            assertEquals("call_1", messages[4].text("tool_call_id"))
+            assertEquals("""{"status":"accepted","data":{"k":"v"}}""", messages[4].text("content"))
+            assertTrue("UNKNOWN_TOOL" in messages[5].text("content"))
+        }
+
+    @Test
+    fun anInterviewWithoutAnOwnerMessageStillEndsWithAUserTurn() =
+        runTest {
+            agent(says("How many storeys does it have?")).continueInterview(InterviewRequest(emptyList(), tools))
+
+            assertEquals(listOf("system", "user"), rolesOf(requests.single()))
+        }
+
+    @Test
+    fun modelAndDataPolicyComeFromSettings() =
+        runTest {
+            val settings =
+                OpenRouterSettings(apiKey = " $key\n", model = "example/other-model", denyDataCollection = false)
+
+            agent(says("Hello"), settings = settings).continueInterview(InterviewRequest(emptyList(), tools))
+
+            val body = bodyOf(requests.single())
+            assertEquals("example/other-model", body.text("model"))
+            assertFalse("provider" in body)
+            assertEquals("Bearer $key", requests.single().headers[HttpHeaders.Authorization])
+        }
+
+    @Test
+    fun withoutAKeyNothingIsSent() =
+        runTest {
+            val missing = agent(settings = null).analysePhoto(PhotoAnalysisRequest(photo, tools))
+            val blank =
+                agent(
+                    settings = OpenRouterSettings(apiKey = "  "),
+                ).analysePhoto(PhotoAnalysisRequest(photo, tools))
+
+            assertEquals(AgentReply.Failure(AgentFailure.NOT_CONFIGURED), missing)
+            assertEquals(AgentReply.Failure(AgentFailure.NOT_CONFIGURED), blank)
+            assertTrue(requests.isEmpty())
+        }
+
+    @Test
+    fun httpErrorsBecomeTypedFailures() =
+        runTest {
+            fun error(
+                status: HttpStatusCode,
+                message: String = "nope",
+            ) = status to """{"error":{"code":${status.value},"message":"$message"}}"""
+            val cases =
+                listOf(
+                    error(HttpStatusCode.Unauthorized) to AgentFailure.UNAUTHORIZED,
+                    error(HttpStatusCode.PaymentRequired) to AgentFailure.PAYMENT_REQUIRED,
+                    error(HttpStatusCode.TooManyRequests) to AgentFailure.RATE_LIMITED,
+                    error(HttpStatusCode.BadRequest) to AgentFailure.REQUEST_REJECTED,
+                    error(HttpStatusCode.Forbidden) to AgentFailure.REQUEST_REJECTED,
+                    error(HttpStatusCode.NotFound) to AgentFailure.REQUEST_REJECTED,
+                    error(HttpStatusCode.RequestTimeout) to AgentFailure.PROVIDER_UNAVAILABLE,
+                    error(HttpStatusCode.BadGateway) to AgentFailure.PROVIDER_UNAVAILABLE,
+                    error(HttpStatusCode.ServiceUnavailable) to AgentFailure.PROVIDER_UNAVAILABLE,
+                    (HttpStatusCode.BadGateway to "<html>bad gateway</html>") to AgentFailure.PROVIDER_UNAVAILABLE,
+                )
+            for ((response, expected) in cases) {
+                val reply = agent(response).analysePhoto(PhotoAnalysisRequest(photo, tools))
+                assertEquals(expected, assertIs<AgentReply.Failure>(reply).kind, "HTTP ${response.first.value}")
+            }
+        }
+
+    @Test
+    fun errorsInsideASuccessfulResponseAreFailuresToo() =
+        runTest {
+            val topLevel = HttpStatusCode.OK to """{"error":{"code":429,"message":"slow down"}}"""
+            val empty = """{"role":"assistant","content":""}"""
+            val onChoice =
+                choice(empty, finishReason = "error", extra = """"error":{"code":502,"message":"upstream"},""")
+            val filtered = choice("""{"role":"assistant","content":null}""", finishReason = "content_filter")
+            val truncated = choice(empty, finishReason = "length")
+            val garbage = HttpStatusCode.OK to "not json"
+            val expected =
+                listOf(
+                    topLevel to AgentFailure.RATE_LIMITED,
+                    onChoice to AgentFailure.PROVIDER_UNAVAILABLE,
+                    filtered to AgentFailure.REQUEST_REJECTED,
+                    truncated to AgentFailure.INVALID_RESPONSE,
+                    garbage to AgentFailure.INVALID_RESPONSE,
+                )
+            for ((response, kind) in expected) {
+                val reply = agent(response).continueInterview(InterviewRequest(emptyList(), tools))
+                assertEquals(kind, assertIs<AgentReply.Failure>(reply).kind, response.second)
+            }
+        }
+
+    @Test
+    fun aNetworkErrorIsReportedWithoutItsMessage() =
+        runTest {
+            val engine = MockEngine { throw IOException("connect failed for request carrying Bearer $key") }
+
+            val reply =
+                OpenRouterAgent(HttpClient(engine)) {
+                    OpenRouterSettings(key)
+                }.analysePhoto(PhotoAnalysisRequest(photo, tools))
+
+            val failure = assertIs<AgentReply.Failure>(reply)
+            assertEquals(AgentFailure.NETWORK, failure.kind)
+            assertFalse(key in failure.detail.orEmpty())
+        }
+
+    @Test
+    fun theKeyNeverAppearsInAFailureOrInSettingsText() =
+        runTest {
+            val echo = HttpStatusCode.Unauthorized to """{"error":{"code":401,"message":"Invalid key $key provided"}}"""
+
+            val failure = assertIs<AgentReply.Failure>(agent(echo).analysePhoto(PhotoAnalysisRequest(photo, tools)))
+
+            assertEquals("Invalid key <key> provided", failure.detail)
+            assertFalse(key in OpenRouterSettings(apiKey = key).toString())
+        }
+
+    @Test
+    fun unreadableToolArgumentsReachTheToolboxAsAnEmptyCallAndAreRejected() =
+        runTest {
+            val broken = callsMessage(toolCallJson("c1", "register_observation", "{not json"))
+
+            val proposal =
+                assertIs<AgentReply.Proposal>(agent(ok(broken)).analysePhoto(PhotoAnalysisRequest(photo, tools)))
+
+            val call = proposal.toolCalls.single()
+            assertTrue(call.arguments.isEmpty())
+            val scope = TurnScope.PhotoAnalysis("photo-wall")
+            val execution = InspectionToolbox().execute(call, BuildingAssessment("a", "Home"), scope)
+            assertEquals(ToolRejection.MISSING_ARGUMENT, assertIs<ToolOutcome.Rejected>(execution.outcome).reason)
+        }
+
+    @Test
+    fun aWholePhotoTurnRunsThroughTheAssistantAndTheRealToolbox() =
+        runTest {
+            val assessment =
+                BuildingAssessment(
+                    "a",
+                    "Home",
+                    evidence = listOf(Evidence("photo-wall", ElementType.WALL, "a/photo-wall.jpg")),
+                )
+            val agent = agent(ok(toolCallMessage), says("The photo shows a crack near the window."))
+            val assistant = InspectionAssistant(agent, InspectionToolbox(newId = { "obs-1" }), loadPhoto = { photo })
+
+            val turn = assistant.analysePhoto(assessment, "photo-wall")
+
+            assertEquals(TurnEnd.Completed, turn.end)
+            assertFalse(turn.isSynthetic)
+            assertEquals(
+                EvidenceQuality.SUFFICIENT,
+                turn.assessment.evidence
+                    .single()
+                    .quality,
+            )
+            val observation = turn.assessment.observations.single()
+            assertEquals(StructuralIndicator.DIAGONAL_CRACK, observation.indicator)
+            assertEquals(InformationSource.AI_VISUAL_ANALYSIS, observation.source)
+            assertEquals("The photo shows a crack near the window.", turn.message)
+            // The second request carried the outcomes of the first step back to the model.
+            assertEquals(listOf("system", "user", "assistant", "tool", "tool"), rolesOf(requests[1]))
+        }
+}
