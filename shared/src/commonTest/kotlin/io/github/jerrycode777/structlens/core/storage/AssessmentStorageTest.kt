@@ -237,4 +237,67 @@ class AssessmentStorageTest {
 
             assertEquals(listOf(sample), repository.loadAll())
         }
+
+    @Test
+    fun updateAppliesAChangeToTheLatestStoredStateSoALateWriterDoesNotOverwriteAnother() =
+        runTest {
+            val directory = temporaryDirectory()
+            val store = AssessmentStore(FileAssessmentRepository(directory))
+            store.save(sample)
+            // Two writers both started from `sample`: one renames it, the other changes the profile.
+            store.update(sample.id) { it.copy(title = "Renamed") }
+
+            val result = store.update(sample.id) { it.copy(profile = it.profile.copy(storeys = 3)) }
+
+            assertEquals("Renamed", result?.title)
+            assertEquals(3, result?.profile?.storeys)
+            assertEquals(listOf(result), FileAssessmentRepository(directory).loadAll())
+        }
+
+    @Test
+    fun updateDoesNotBringBackAnAssessmentDeletedInTheMeantime() =
+        runTest {
+            val directory = temporaryDirectory()
+            val store = AssessmentStore(FileAssessmentRepository(directory))
+            store.save(sample)
+            store.delete(sample.id)
+
+            val result = store.update(sample.id) { it.copy(title = "Late writer") }
+
+            assertNull(result)
+            assertEquals(emptyList(), FileAssessmentRepository(directory).loadAll())
+            assertFalse(store.assessments.value.any { it.id == sample.id })
+        }
+
+    @Test
+    fun updateCannotChangeTheIdentityOrTouchTheDemoCase() =
+        runTest {
+            val directory = temporaryDirectory()
+            val store = AssessmentStore(FileAssessmentRepository(directory))
+            store.save(sample)
+
+            val result = store.update(sample.id) { it.copy(id = "other", isDemo = true) }
+
+            assertEquals(sample.id, result?.id)
+            assertEquals(false, result?.isDemo)
+            assertNull(store.update(DemoAssessments.unverifiedExpansion.id) { it.copy(title = "Edited demo") })
+            assertEquals(listOf(sample.id), FileAssessmentRepository(directory).loadAll().map { it.id })
+        }
+
+    @Test
+    fun anAssessmentLeavesTheListEvenWhenItsAttachmentsCannotBeRemoved() =
+        runTest {
+            val directory = temporaryDirectory()
+            val store =
+                AssessmentStore(
+                    FileAssessmentRepository(directory),
+                    attachments = { throw kotlinx.io.IOException("locked") },
+                )
+            store.save(sample)
+
+            assertTrue(runCatching { store.delete(sample.id) }.isFailure)
+
+            assertFalse(store.assessments.value.any { it.id == sample.id })
+            assertEquals(emptyList(), FileAssessmentRepository(directory).loadAll())
+        }
 }

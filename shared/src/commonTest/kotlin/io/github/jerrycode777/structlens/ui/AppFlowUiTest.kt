@@ -32,8 +32,11 @@ import io.github.jerrycode777.structlens.core.storage.FileAssessmentRepository
 import io.github.jerrycode777.structlens.features.settings.AppLanguage
 import io.github.jerrycode777.structlens.features.settings.AppSettings
 import kotlinx.coroutines.test.runTest
+import kotlinx.io.buffered
 import kotlinx.io.files.Path
+import kotlinx.io.files.SystemFileSystem
 import kotlinx.io.files.SystemTemporaryDirectory
+import kotlinx.io.writeString
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -341,6 +344,114 @@ class AppFlowUiTest {
             }
         }
 
+    @Test
+    fun clickingTheSelectedProfileRailItemKeepsUnsavedEdits() =
+        runComposeUiTest {
+            saveBeforeLaunch(BuildingAssessment(id = "saved-house", title = "Saved house"))
+            launchApp()
+            awaitText(WELCOME_TITLE)
+            click("Start an assessment")
+            click("Saved house")
+            awaitText("OVERALL REVIEW PRIORITY")
+            click("Profile")
+            awaitText("Tell us about the building")
+            onAllNodes(hasSetTextAction()).onFirst().performTextInput("Edited ")
+            awaitText("Edited ")
+
+            click("Profile")
+
+            waitForIdle()
+            awaitText("Tell us about the building")
+            awaitText("Edited ")
+        }
+
+    @Test
+    fun buildingNameIsCappedAtEightyCharacters() =
+        runComposeUiTest {
+            launchApp()
+            awaitText(WELCOME_TITLE)
+            click("Start an assessment")
+            click("New assessment")
+            awaitText("Tell us about the building")
+
+            onAllNodes(hasSetTextAction()).onFirst().performTextInput("a".repeat(100))
+
+            waitUntil("the name to be cut to 80 characters", TIMEOUT_MILLIS) { count(hasText("a".repeat(80))) == 1 }
+            assertEquals(0, count(hasText("a".repeat(81), substring = true)))
+        }
+
+    @Test
+    fun safetyInterruptOffersBackOnTheNarrowLayout() =
+        runComposeUiTest {
+            saveBeforeLaunch(
+                BuildingAssessment(
+                    id = "leaning-house",
+                    title = "Leaning house",
+                    observations =
+                        listOf(
+                            StructuralObservation(
+                                id = "o-leaning",
+                                indicator = StructuralIndicator.VISIBLE_LEANING,
+                                element = ElementType.WHOLE_BUILDING,
+                                description = "The owner says the house leans towards the street.",
+                                source = InformationSource.OWNER_DECLARED,
+                                confidence = EvidenceConfidence.MEDIUM,
+                            ),
+                        ),
+                ),
+            )
+            launchApp(NARROW_WIDTH)
+            awaitText(WELCOME_TITLE)
+            click("Start an assessment")
+            click("Leaning house")
+            awaitText("OVERALL REVIEW PRIORITY")
+            // The inspection sits under the findings; for this case it is the safety interrupt.
+            onAllNodes(hasContentDescription("Back")).onFirst().performClick()
+            awaitText("Please put your safety first")
+
+            assertTrue(count(hasContentDescription("Back")) > 0)
+            onAllNodes(hasContentDescription("Back")).onFirst().performClick()
+
+            awaitText("New assessment")
+        }
+
+    @Test
+    fun unreadableStorageShowsABannerAndTheAppStillStarts() =
+        runComposeUiTest {
+            // A plain file where the assessments folder should be: nothing can be listed or saved there.
+            dataDirectory.parent?.let(SystemFileSystem::createDirectories)
+            SystemFileSystem.sink(dataDirectory).buffered().use { it.writeString("not a folder") }
+            launchApp()
+
+            awaitText(STORAGE_BANNER)
+            awaitText(WELCOME_TITLE)
+
+            click("OK")
+            awaitNoText(STORAGE_BANNER)
+            click("Explore the demo case")
+            awaitText("OVERALL REVIEW PRIORITY")
+        }
+
+    @Test
+    fun aKeyThatCannotBeStoredIsReportedInSettings() =
+        runComposeUiTest {
+            // A plain file where the secrets folder should be, so the key cannot be written.
+            val parent = checkNotNull(dataDirectory.parent)
+            SystemFileSystem.createDirectories(parent)
+            SystemFileSystem.sink(Path(parent, "secrets")).buffered().use { it.writeString("not a folder") }
+            launchApp()
+            awaitText(WELCOME_TITLE)
+            click("Start an assessment")
+            click("Settings")
+            awaitText("Your AI provider key")
+
+            onAllNodes(hasSetTextAction()).onFirst().performTextInput("sk-test-not-a-real-key")
+            click("Save key")
+
+            awaitText("The setting could not be saved on this device.")
+            awaitText("No key saved · demo case only")
+        }
+
     private fun saveBeforeLaunch(assessment: BuildingAssessment) {
         runTest { FileAssessmentRepository(dataDirectory).save(assessment) }
     }
@@ -380,6 +491,7 @@ class AppFlowUiTest {
 
     private companion object {
         const val TIMEOUT_MILLIS = 10_000L
+        const val STORAGE_BANNER = "That could not be saved on this device."
 
         /** Above the 840 dp threshold of the wide layout and inside the default test surface. */
         val WIDE_WIDTH = 1000.dp
