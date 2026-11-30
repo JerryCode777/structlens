@@ -1,32 +1,11 @@
 package io.github.jerrycode777.structlens.core.agent
 
-import io.github.jerrycode777.structlens.core.assessment.detectContradictions
-import io.github.jerrycode777.structlens.core.assessment.inspectionPlanFor
-import io.github.jerrycode777.structlens.core.domain.Answer
-import io.github.jerrycode777.structlens.core.domain.BuildingAssessment
-import io.github.jerrycode777.structlens.core.domain.BuildingProfile
-import io.github.jerrycode777.structlens.core.domain.BuildingUse
-import io.github.jerrycode777.structlens.core.domain.ConstructionMaterial
-import io.github.jerrycode777.structlens.core.domain.ElementType
-import io.github.jerrycode777.structlens.core.domain.EvidenceConfidence
-import io.github.jerrycode777.structlens.core.domain.EvidenceQuality
-import io.github.jerrycode777.structlens.core.domain.InformationSource
-import io.github.jerrycode777.structlens.core.domain.ProfileField
-import io.github.jerrycode777.structlens.core.domain.StructuralIndicator
-import io.github.jerrycode777.structlens.core.domain.StructuralObservation
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.buildJsonArray
-import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.intOrNull
-import kotlinx.serialization.json.put
-import kotlinx.serialization.json.putJsonArray
-import kotlinx.serialization.json.putJsonObject
-import kotlin.uuid.ExperimentalUuidApi
-import kotlin.uuid.Uuid
 
 /** Thrown inside the toolbox to stop a call; never leaves it. */
 internal class Rejection(
