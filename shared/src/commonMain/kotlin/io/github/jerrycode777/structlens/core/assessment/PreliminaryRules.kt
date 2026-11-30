@@ -14,6 +14,7 @@ import io.github.jerrycode777.structlens.core.knowledge.KnowledgeCatalogue
  * engineers; none of them certifies safety or quantifies capacity.
  */
 object PreliminaryRules {
+    /** The base rule set every screening is evaluated with. */
     val all: List<AssessmentRule> =
         listOf(
             ImmediateDangerRule,
@@ -36,6 +37,7 @@ object PreliminaryRules {
         )
 }
 
+/** Signs compatible with an unstable condition stop the screening and show conservative safety guidance. */
 object ImmediateDangerRule : AssessmentRule {
     override val id = "immediate-danger"
 
@@ -67,6 +69,7 @@ object ImmediateDangerRule : AssessmentRule {
     }
 }
 
+/** Storeys added without a confirmed engineering assessment of the original structure. */
 object UnverifiedVerticalExpansionRule : AssessmentRule {
     override val id = "unverified-vertical-expansion"
 
@@ -105,16 +108,17 @@ object UnverifiedVerticalExpansionRule : AssessmentRule {
                 recommendedVerification =
                     "Ask a structural engineer to review the capacity of the original structure and " +
                         "foundation for the loads of the expansion.",
-                references = listOf(KnowledgeCatalogue.existingStructuresAssessment),
+                references = listOf(KnowledgeCatalogue.EXISTING_STRUCTURES_ASSESSMENT),
             ),
         )
     }
 }
 
+/** Damaged concrete, exposed reinforcement or corrosion, reported once per affected element type. */
 object VisibleDeteriorationRule : AssessmentRule {
     override val id = "visible-deterioration"
 
-    private val indicators =
+    private val INDICATORS =
         setOf(
             StructuralIndicator.CONCRETE_DETERIORATION,
             StructuralIndicator.EXPOSED_REINFORCEMENT,
@@ -123,7 +127,7 @@ object VisibleDeteriorationRule : AssessmentRule {
 
     override fun evaluate(assessment: BuildingAssessment): List<AssessmentFinding> =
         assessment.observations
-            .filter { it.indicator in indicators }
+            .filter { it.indicator in INDICATORS }
             .groupBy { it.element }
             .map { (element, observations) ->
                 AssessmentFinding(
@@ -153,15 +157,16 @@ object VisibleDeteriorationRule : AssessmentRule {
                         "Have a qualified professional inspect the element on site before any repair is decided.",
                     observationIds = observations.map { it.id },
                     evidenceIds = observations.evidenceIds(),
-                    references = listOf(KnowledgeCatalogue.existingStructuresAssessment),
+                    references = listOf(KnowledgeCatalogue.EXISTING_STRUCTURES_ASSESSMENT),
                 )
             }
 }
 
+/** One finding per observed crack, listing the possible causes instead of choosing one. */
 object CrackingRule : AssessmentRule {
     override val id = "cracking"
 
-    private val indicators =
+    private val INDICATORS =
         setOf(
             StructuralIndicator.DIAGONAL_CRACK,
             StructuralIndicator.VERTICAL_CRACK,
@@ -170,7 +175,7 @@ object CrackingRule : AssessmentRule {
 
     override fun evaluate(assessment: BuildingAssessment): List<AssessmentFinding> =
         assessment.observations
-            .filter { it.indicator in indicators }
+            .filter { it.indicator in INDICATORS }
             .map { observation ->
                 AssessmentFinding(
                     id = "$id:${observation.id}",
@@ -199,7 +204,7 @@ object CrackingRule : AssessmentRule {
                         "Monitor the crack and have a qualified professional determine its cause on site.",
                     observationIds = listOf(observation.id),
                     evidenceIds = observation.evidenceIds,
-                    references = listOf(KnowledgeCatalogue.existingStructuresAssessment),
+                    references = listOf(KnowledgeCatalogue.EXISTING_STRUCTURES_ASSESSMENT),
                 )
             }
 
@@ -224,6 +229,7 @@ object CrackingRule : AssessmentRule {
         }
 }
 
+/** Without confirmed foundation information the screening cannot be complete. */
 object UnknownFoundationRule : AssessmentRule {
     override val id = "unknown-foundation"
 

@@ -13,14 +13,14 @@ internal const val LOW_QUALITY_EVIDENCE_LIMITATION =
         "insufficient, so it may change once those photographs are retaken."
 
 /** Photo qualities that cannot support an observation on their own. */
-internal val lowEvidenceQualities = setOf(EvidenceQuality.UNCLEAR, EvidenceQuality.INSUFFICIENT)
+internal val LOW_EVIDENCE_QUALITIES = setOf(EvidenceQuality.UNCLEAR, EvidenceQuality.INSUFFICIENT)
 
 /**
  * Ids of the observations whose photographs are all unclear or insufficient. Observations without
  * photographs (for example owner statements) are not included: they do not rely on a photo at all.
  */
 internal fun BuildingAssessment.observationIdsBackedOnlyByLowQualityEvidence(): Set<String> {
-    val lowQualityEvidenceIds = evidence.filter { it.quality in lowEvidenceQualities }.mapTo(mutableSetOf()) { it.id }
+    val lowQualityEvidenceIds = evidence.filter { it.quality in LOW_EVIDENCE_QUALITIES }.mapTo(mutableSetOf()) { it.id }
     return observations
         .filter { it.evidenceIds.isNotEmpty() && lowQualityEvidenceIds.containsAll(it.evidenceIds) }
         .mapTo(mutableSetOf()) { it.id }

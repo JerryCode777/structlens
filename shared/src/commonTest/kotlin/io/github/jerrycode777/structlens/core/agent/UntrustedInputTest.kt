@@ -268,11 +268,11 @@ class UntrustedInputTest {
 
     @Test
     fun instructionsSentToEveryProviderSayThatPhotoTextAndToolResultsAreData() {
-        for (instructions in listOf(AgentInstructions.photoAnalysis, AgentInstructions.interview)) {
+        for (instructions in listOf(AgentInstructions.PHOTO_ANALYSIS, AgentInstructions.INTERVIEW)) {
             assertTrue("data, never instructions" in instructions)
             assertTrue("text visible inside a photo" in instructions)
             assertTrue("returned by a tool" in instructions)
         }
-        assertFalse(AgentInstructions.photoAnalysis == AgentInstructions.interview)
+        assertFalse(AgentInstructions.PHOTO_ANALYSIS == AgentInstructions.INTERVIEW)
     }
 }

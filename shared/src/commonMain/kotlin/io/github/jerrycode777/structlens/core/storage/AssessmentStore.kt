@@ -23,12 +23,15 @@ class AssessmentStore(
     private val saved = MutableStateFlow<List<BuildingAssessment>>(emptyList())
     private val all = MutableStateFlow(listOf(DemoAssessments.unverifiedExpansion))
 
+    /** The demo case followed by the saved assessments. */
     val assessments: StateFlow<List<BuildingAssessment>> = all.asStateFlow()
 
+    /** Reads the saved assessments from the repository. Call once at start-up. */
     suspend fun load() {
         publish(repository.loadAll())
     }
 
+    /** Persists [assessment] and publishes it. The demo case is never saved. */
     suspend fun save(assessment: BuildingAssessment) {
         if (assessment.isDemo) return
         repository.save(assessment)
@@ -42,10 +45,13 @@ class AssessmentStore(
         publish(saved.value.filterNot { it.id == id })
     }
 
+    /** The assessment with [id], including the demo case, or null. */
     fun find(id: String): BuildingAssessment? = all.value.firstOrNull { it.id == id }
 
+    /** Runs the rule engine on [assessment]. */
     fun evaluate(assessment: BuildingAssessment): AssessmentResult = engine.evaluate(assessment)
 
+    /** A blank assessment with a fresh id. It is not stored until [save] is called. */
     fun newAssessment(): BuildingAssessment = BuildingAssessment(id = newId(), title = "")
 
     private fun publish(savedAssessments: List<BuildingAssessment>) {

@@ -9,6 +9,7 @@ import io.github.jerrycode777.structlens.core.knowledge.KnowledgeCatalogue
  * possibility: what looks open, short or interrupted may be solved by elements that are not visible.
  */
 
+/** A storey that looks much more open than the storeys above it. */
 object SoftStoreyRule : AssessmentRule by IndicatorRule(
     id = "soft-storey",
     indicator = StructuralIndicator.SOFT_STOREY,
@@ -34,11 +35,12 @@ object SoftStoreyRule : AssessmentRule by IndicatorRule(
         "Ask a structural engineer to review the lateral system of the open storey on site.",
     references =
         listOf(
-            KnowledgeCatalogue.rapidVisualScreening,
-            KnowledgeCatalogue.seismicEvaluationOfExistingBuildings,
+            KnowledgeCatalogue.RAPID_VISUAL_SCREENING,
+            KnowledgeCatalogue.SEISMIC_EVALUATION_OF_EXISTING_BUILDINGS,
         ),
 )
 
+/** A column that seems restrained over part of its height. */
 object ShortColumnRule : AssessmentRule by IndicatorRule(
     id = "short-column",
     indicator = StructuralIndicator.SHORT_COLUMN,
@@ -64,11 +66,12 @@ object ShortColumnRule : AssessmentRule by IndicatorRule(
         "Have a structural engineer inspect the column and the adjoining wall on site.",
     references =
         listOf(
-            KnowledgeCatalogue.rapidVisualScreening,
-            KnowledgeCatalogue.seismicEvaluationOfExistingBuildings,
+            KnowledgeCatalogue.RAPID_VISUAL_SCREENING,
+            KnowledgeCatalogue.SEISMIC_EVALUATION_OF_EXISTING_BUILDINGS,
         ),
 )
 
+/** A column or structural wall that seems not to continue down to the ground. */
 object VerticalDiscontinuityRule : AssessmentRule by IndicatorRule(
     id = "vertical-discontinuity",
     indicator = StructuralIndicator.VERTICAL_DISCONTINUITY,
@@ -94,11 +97,12 @@ object VerticalDiscontinuityRule : AssessmentRule by IndicatorRule(
         "Ask a structural engineer to trace the load path of the interrupted element on site.",
     references =
         listOf(
-            KnowledgeCatalogue.rapidVisualScreening,
-            KnowledgeCatalogue.seismicEvaluationOfExistingBuildings,
+            KnowledgeCatalogue.RAPID_VISUAL_SCREENING,
+            KnowledgeCatalogue.SEISMIC_EVALUATION_OF_EXISTING_BUILDINGS,
         ),
 )
 
+/** An irregular plan shape or an unbalanced layout of walls. */
 object PlanIrregularityRule : AssessmentRule by IndicatorRule(
     id = "plan-irregularity",
     indicator = StructuralIndicator.PLAN_IRREGULARITY,
@@ -123,11 +127,12 @@ object PlanIrregularityRule : AssessmentRule by IndicatorRule(
         "Sketch the plan with the position of walls and columns and have a professional review it.",
     references =
         listOf(
-            KnowledgeCatalogue.rapidVisualScreening,
-            KnowledgeCatalogue.seismicEvaluationOfExistingBuildings,
+            KnowledgeCatalogue.RAPID_VISUAL_SCREENING,
+            KnowledgeCatalogue.SEISMIC_EVALUATION_OF_EXISTING_BUILDINGS,
         ),
 )
 
+/** Little or no visible separation from a neighbouring building. */
 object PoundingGapRule : AssessmentRule by IndicatorRule(
     id = "pounding-gap",
     indicator = StructuralIndicator.POUNDING_GAP,
@@ -155,7 +160,7 @@ object PoundingGapRule : AssessmentRule by IndicatorRule(
         listOf(PHOTO_LIMITATION, "The neighbouring building is outside this screening and was not assessed."),
     references =
         listOf(
-            KnowledgeCatalogue.rapidVisualScreening,
-            KnowledgeCatalogue.seismicEvaluationOfExistingBuildings,
+            KnowledgeCatalogue.RAPID_VISUAL_SCREENING,
+            KnowledgeCatalogue.SEISMIC_EVALUATION_OF_EXISTING_BUILDINGS,
         ),
 )

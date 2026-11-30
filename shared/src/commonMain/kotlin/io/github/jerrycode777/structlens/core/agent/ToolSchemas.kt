@@ -1,5 +1,6 @@
 package io.github.jerrycode777.structlens.core.agent
 
+import io.github.jerrycode777.structlens.core.domain.BuildingProfile
 import io.github.jerrycode777.structlens.core.domain.BuildingUse
 import io.github.jerrycode777.structlens.core.domain.ConstructionMaterial
 import io.github.jerrycode777.structlens.core.domain.ElementType
@@ -21,8 +22,10 @@ import kotlinx.serialization.json.putJsonObject
 internal object ToolSchemas {
     private const val MAX_DESCRIPTION = InspectionToolbox.MAX_DESCRIPTION
     private const val MAX_REASON = InspectionToolbox.MAX_REASON
+    private val STOREYS = BuildingProfile.STOREYS_RANGE.run { "$first to $last" }
+    private val AGE_YEARS = BuildingProfile.AGE_YEARS_RANGE.run { "$first to $last" }
 
-    val all: List<ToolDefinition> =
+    val ALL: List<ToolDefinition> =
         listOf(
             ToolDefinition(
                 name = InspectionToolbox.REGISTER_OBSERVATION,
@@ -69,9 +72,7 @@ internal object ToolSchemas {
                         "field" to enumSchema<ProfileField>(),
                         "value" to
                             stringSchema(
-                                "COUNTRY, REGION: the name. STOREYS: ${InspectionToolbox.STOREYS_RANGE.first} to " +
-                                    "${InspectionToolbox.STOREYS_RANGE.last}. APPROXIMATE_AGE_YEARS: " +
-                                    "${InspectionToolbox.AGE_RANGE.first} to ${InspectionToolbox.AGE_RANGE.last}. " +
+                                "COUNTRY, REGION: the name. STOREYS: $STOREYS. APPROXIMATE_AGE_YEARS: $AGE_YEARS. " +
                                     "PRIMARY_MATERIAL: ${names<ConstructionMaterial>()}. " +
                                     "USE: ${names<BuildingUse>()}. " +
                                     "Every other field: YES or NO. Any field: UNKNOWN.",

@@ -13,7 +13,6 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
-import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class InspectionAssistantTest {
@@ -32,7 +31,7 @@ class InspectionAssistantTest {
         ): ToolExecution {
             scopes += scope
             return if (call.name == "rename") {
-                ToolExecution(assessment.copy(title = assessment.title + "!"), ToolOutcome.Accepted(call.id, call.name))
+                ToolExecution(assessment.copy(title = assessment.title + "+"), ToolOutcome.Accepted(call.id, call.name))
             } else {
                 ToolExecution(
                     assessment,
@@ -73,7 +72,7 @@ class InspectionAssistantTest {
             val turn = assistant(agent, toolbox).analysePhoto(assessment, "photo-1")
 
             assertEquals(TurnEnd.Completed, turn.end)
-            assertEquals("Home!", turn.assessment.title)
+            assertEquals("Home+", turn.assessment.title)
             assertEquals("Photo reviewed.", turn.message)
             assertIs<ToolOutcome.Accepted>(turn.outcomes[0])
             assertEquals(ToolRejection.UNKNOWN_TOOL, assertIs<ToolOutcome.Rejected>(turn.outcomes[1]).reason)
@@ -116,7 +115,7 @@ class InspectionAssistantTest {
             val turn = assistant(agent).analysePhoto(assessment, "photo-1")
 
             assertEquals(TurnEnd.Failed(AgentFailure.NETWORK, "timeout"), turn.end)
-            assertEquals("Home!", turn.assessment.title)
+            assertEquals("Home+", turn.assessment.title)
             assertEquals(1, turn.outcomes.size)
         }
 
@@ -131,7 +130,7 @@ class InspectionAssistantTest {
 
             assertEquals(TurnEnd.StepLimitReached, turn.end)
             assertEquals(3, agent.photoRequests.size)
-            assertEquals("Home!!!", turn.assessment.title)
+            assertEquals("Home+++", turn.assessment.title)
         }
 
     @Test
@@ -145,7 +144,7 @@ class InspectionAssistantTest {
 
             val turn = assistant(agent, toolbox, maxToolCalls = 2).analysePhoto(assessment, "photo-1")
 
-            assertEquals("Home!!", turn.assessment.title)
+            assertEquals("Home++", turn.assessment.title)
             assertEquals(2, toolbox.scopes.size)
             assertEquals(ToolRejection.LIMIT_REACHED, assertIs<ToolOutcome.Rejected>(turn.outcomes[2]).reason)
         }
