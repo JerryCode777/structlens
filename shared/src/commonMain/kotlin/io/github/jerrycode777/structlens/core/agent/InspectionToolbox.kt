@@ -1,5 +1,6 @@
 package io.github.jerrycode777.structlens.core.agent
 
+import io.github.jerrycode777.structlens.core.assessment.detectContradictions
 import io.github.jerrycode777.structlens.core.assessment.inspectionPlanFor
 import io.github.jerrycode777.structlens.core.domain.Answer
 import io.github.jerrycode777.structlens.core.domain.BuildingAssessment
@@ -10,6 +11,7 @@ import io.github.jerrycode777.structlens.core.domain.ElementType
 import io.github.jerrycode777.structlens.core.domain.EvidenceConfidence
 import io.github.jerrycode777.structlens.core.domain.EvidenceQuality
 import io.github.jerrycode777.structlens.core.domain.InformationSource
+import io.github.jerrycode777.structlens.core.domain.ProfileField
 import io.github.jerrycode777.structlens.core.domain.StructuralIndicator
 import io.github.jerrycode777.structlens.core.domain.StructuralObservation
 import kotlinx.serialization.json.JsonArray
@@ -25,21 +27,6 @@ import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.putJsonObject
 import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
-
-/** Profile answers a model may record, and only right after the owner gave them. */
-enum class ProfileField {
-    COUNTRY,
-    REGION,
-    STOREYS,
-    APPROXIMATE_AGE_YEARS,
-    PRIMARY_MATERIAL,
-    USE,
-    HAS_VERTICAL_EXPANSION,
-    EXPANSION_ASSESSED_BY_ENGINEER,
-    HAS_STRUCTURAL_DRAWINGS,
-    BUILT_WITH_PROFESSIONAL_SUPERVISION,
-    HAS_FOUNDATION_INFORMATION,
-}
 
 /**
  * The real tool set. Each call is checked against the domain before anything changes:
@@ -136,6 +123,7 @@ class InspectionToolbox(
         return ToolExecution(
             assessment.copy(observations = assessment.observations + observation),
             accepted(call, buildJsonObject { put("observation_id", observation.id) }),
+            addedObservationId = observation.id,
         )
     }
 
@@ -175,7 +163,7 @@ class InspectionToolbox(
             )
         }
         val profile = assessment.profile.with(field, value)
-        return ToolExecution(assessment.copy(profile = profile), accepted(call))
+        return ToolExecution(assessment.copy(profile = profile), accepted(call), changedProfileField = field)
     }
 
     private fun BuildingProfile.with(
@@ -322,6 +310,16 @@ class InspectionToolbox(
                                 buildJsonArray { observation.evidenceIds.forEach { add(JsonPrimitive(it)) } },
                             )
                             put("description", observation.description)
+                        },
+                    )
+                }
+            }
+            putJsonArray("open_questions") {
+                detectContradictions(assessment).forEach { contradiction ->
+                    add(
+                        buildJsonObject {
+                            put("what_does_not_fit", contradiction.description)
+                            put("suggested_question", contradiction.suggestedQuestion)
                         },
                     )
                 }

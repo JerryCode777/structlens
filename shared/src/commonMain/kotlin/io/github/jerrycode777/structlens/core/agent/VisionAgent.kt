@@ -68,13 +68,26 @@ enum class AgentFailure {
     /** No provider key or model has been set up. */
     NOT_CONFIGURED,
 
-    /** The owner has not agreed to send this photo to the provider. */
+    /** The owner has not agreed to send this photo, or their answers, to the provider. Nothing was sent. */
     CONSENT_REQUIRED,
 
     /** The photo file is missing or unreadable. */
     PHOTO_UNAVAILABLE,
+
+    /** The provider did not accept the key. */
     UNAUTHORIZED,
+
+    /** The provider account has no credit left. */
+    PAYMENT_REQUIRED,
     RATE_LIMITED,
+
+    /** The provider refused the request: unknown model, blocked content or invalid parameters. */
+    REQUEST_REJECTED,
+
+    /** The provider or the chosen model is down or timed out. Trying again later can help. */
+    PROVIDER_UNAVAILABLE,
+
+    /** The provider could not be reached. */
     NETWORK,
 
     /** The provider answered with something that is not a valid reply. */

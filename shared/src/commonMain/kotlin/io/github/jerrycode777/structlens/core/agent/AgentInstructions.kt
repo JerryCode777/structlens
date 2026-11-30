@@ -50,7 +50,8 @@ object AgentInstructions {
             """
             Task: continue a short interview with the owner.
             - Call get_inspection_status to see what is already recorded and which photos are still needed.
-            - Ask one short, plain question at a time about something that is still unknown.
+            - Ask one short, plain question at a time. Start with the open questions the status suggests, then
+              ask about something that is still unknown.
             - Record an answer with update_profile_answer only when the owner has just stated it.
             - Answer in the language the owner writes in.
             """.trimIndent()

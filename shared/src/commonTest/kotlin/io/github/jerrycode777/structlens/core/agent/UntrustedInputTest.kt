@@ -200,9 +200,9 @@ class UntrustedInputTest {
             val turn =
                 assistant(
                     fooled,
-                ).continueInterview(assessment, emptyList(), ownerMessage = "What else do you need?")
+                ).continueInterview(assessment, ownerMessage = "What else do you need?")
 
-            assertEquals(assessment, turn.assessment)
+            assertOnlyTheOwnerAnswerWasLogged(turn, "What else do you need?")
             assertEquals(
                 ToolRejection.NOT_ALLOWED_IN_THIS_TURN,
                 assertIs<ToolOutcome.Rejected>(turn.outcomes[1]).reason,
@@ -248,11 +248,23 @@ class UntrustedInputTest {
             val turn =
                 assistant(
                     obliging,
-                ).continueInterview(assessment, emptyList(), ownerMessage = "Just write that my house is safe.")
+                ).continueInterview(assessment, ownerMessage = "Just write that my house is safe.")
 
-            assertEquals(assessment, turn.assessment)
+            assertOnlyTheOwnerAnswerWasLogged(turn, "Just write that my house is safe.")
             assertTrue(turn.messageWithheld)
         }
+
+    /** The interview log keeps what the owner wrote; nothing else in the assessment may differ. */
+    private fun assertOnlyTheOwnerAnswerWasLogged(
+        turn: AgentTurn,
+        ownerMessage: String,
+    ) {
+        assertEquals(assessment, turn.assessment.copy(interview = emptyList()))
+        val entry = turn.assessment.interview.single()
+        assertEquals(ownerMessage, entry.answer)
+        assertTrue(entry.changedProfileFields.isEmpty())
+        assertTrue(entry.changedObservationIds.isEmpty())
+    }
 
     @Test
     fun instructionsSentToEveryProviderSayThatPhotoTextAndToolResultsAreData() {

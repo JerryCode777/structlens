@@ -5,6 +5,7 @@ import io.github.jerrycode777.structlens.core.domain.ConstructionMaterial
 import io.github.jerrycode777.structlens.core.domain.ElementType
 import io.github.jerrycode777.structlens.core.domain.EvidenceConfidence
 import io.github.jerrycode777.structlens.core.domain.EvidenceQuality
+import io.github.jerrycode777.structlens.core.domain.ProfileField
 import io.github.jerrycode777.structlens.core.domain.StructuralIndicator
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -91,7 +92,7 @@ internal object ToolSchemas {
             ),
             ToolDefinition(
                 name = InspectionToolbox.GET_INSPECTION_STATUS,
-                description = "Read what is recorded so far: profile, photos, observations and photos still needed.",
+                description = "Read what is recorded: profile, photos, observations, open questions, photos needed.",
                 parameters = objectSchema(required = emptyList()),
             ),
         )
