@@ -234,6 +234,93 @@ class AssessmentTransferTest {
         }
 
     @Test
+    fun manyRecordsPointingAtOnePhotoStoreItOnce() =
+        runTest {
+            val repeated = List(300) { Evidence("same", ElementType.WALL, "x/same.jpg") }
+            val assessment = BuildingAssessment(id = "source", title = "Repeated", evidence = repeated)
+            val text = assertNotNull(AssessmentBundleCodec.encode(assessment, mapOf("same" to jpeg)))
+
+            val imported =
+                assertIs<BundleImportResult.Imported>(
+                    AssessmentTransfer(desktop, newId).import(text),
+                ).assessment
+
+            assertEquals(1, imported.evidence.size)
+            assertEquals(1, SystemFileSystem.list(Path(root, "desktop", imported.id)).size)
+        }
+
+    @Test
+    fun aBundleWithAnAbsurdNumberOfPhotoRecordsIsRefused() =
+        runTest {
+            val many =
+                List(
+                    AssessmentBundleCodec.MAX_EVIDENCE_RECORDS + 1,
+                ) { Evidence("e$it", ElementType.WALL, "x/e$it.jpg") }
+            val text =
+                assertNotNull(
+                    AssessmentBundleCodec.encode(BuildingAssessment("source", "Many", evidence = many), emptyMap()),
+                )
+
+            assertEquals(
+                BundleImportResult.Failed(BundleFailure.TOO_LARGE),
+                AssessmentTransfer(desktop, newId).import(text),
+            )
+            assertTrue(usedIds.isEmpty())
+        }
+
+    @Test
+    fun photosThatDoNotFitAtFullSizeAreExportedSmallerInsteadOfFailing() =
+        runTest {
+            val original = assessmentOnPhone()
+            val fullSize = exported(original).text.length
+            val small = TestImages.jpeg()
+            var shrunk = 0
+            val shrink: suspend (ByteArray) -> ByteArray = {
+                shrunk++
+                small
+            }
+
+            val tight = AssessmentTransfer(phone, maxBundleChars = fullSize - 1, shrink = shrink).export(original)
+            val roomy = AssessmentTransfer(phone, maxBundleChars = fullSize, shrink = shrink).export(original)
+
+            val reduced = assertIs<BundleExportResult.Exported>(tight)
+            assertTrue(reduced.photosScaledDown)
+            assertTrue(reduced.text.length < fullSize)
+            assertEquals(2, shrunk)
+            assertFalse(assertIs<BundleExportResult.Exported>(roomy).photosScaledDown)
+            // The smaller copies import like any other photo.
+            val imported =
+                assertIs<BundleImportResult.Imported>(AssessmentTransfer(desktop, newId).import(reduced.text))
+            assertEquals(0, imported.photosNotRestored)
+            assertContentEquals(small, desktop.read(imported.assessment.evidence.first()))
+        }
+
+    @Test
+    fun exportStillFailsWhenEvenSmallerPhotosDoNotFitAndKeepsPhotosThatCannotBeScaled() =
+        runTest {
+            val original = assessmentOnPhone()
+            val unscalable: suspend (ByteArray) -> ByteArray = { error("unsupported format") }
+
+            val result = AssessmentTransfer(phone, maxBundleChars = 200, shrink = unscalable).export(original)
+
+            assertEquals(BundleExportResult.Failed(BundleFailure.TOO_LARGE), result)
+        }
+
+    @Test
+    fun aRecordPointingIntoAnotherAssessmentsFolderIsNotExported() =
+        runTest {
+            val original = assessmentOnPhone()
+            val foreign = original.evidence.first()
+            val other = BuildingAssessment(id = "other", title = "Other", evidence = listOf(foreign))
+
+            val bundle = exported(other)
+
+            assertEquals(1, bundle.photosMissing)
+            val decoded = assertIs<BundleDecodeResult.Decoded>(AssessmentBundleCodec.decode(bundle.text)).bundle
+            assertTrue(decoded.photos.isEmpty())
+        }
+
+    @Test
     fun aPlainAssessmentFileImportsAsABundleWithoutPhotos() =
         runTest {
             val plain = AssessmentCodec.encode(BuildingAssessment(id = "old", title = "From an older export"))

@@ -11,7 +11,9 @@ import io.github.vinceglb.filekit.dialogs.FileKitType
 import io.github.vinceglb.filekit.dialogs.compose.rememberFilePickerLauncher
 import io.github.vinceglb.filekit.readBytes
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /** Port the inspection screen uses to obtain a photo. Cancelling a dialog produces no callback. */
 interface PhotoPicker {
@@ -45,14 +47,7 @@ fun rememberPhotoPicker(
     ) {
         if (file == null) return
         scope.launch {
-            val bytes =
-                try {
-                    file.readBytes().also { afterRead(file) }
-                } catch (cancellation: CancellationException) {
-                    throw cancellation
-                } catch (_: Exception) {
-                    null
-                }
+            val bytes = readThenDiscard(read = { file.readBytes() }, discard = { afterRead(file) })
             if (bytes == null) currentOnFailure() else currentOnPhoto(PickedPhoto(bytes))
         }
     }
@@ -82,6 +77,32 @@ fun rememberPhotoPicker(
         }
     }
 }
+
+/**
+ * Reads a temporary source and then always discards it, whether or not the read worked and even
+ * when the caller was cancelled: a camera capture still carries its location metadata, so it must
+ * not be left behind. A failing discard never costs the caller what was read. Returns null when
+ * the read failed.
+ */
+internal suspend fun <T : Any> readThenDiscard(
+    read: suspend () -> T,
+    discard: suspend () -> Unit,
+): T? =
+    try {
+        read()
+    } catch (cancellation: CancellationException) {
+        throw cancellation
+    } catch (_: Exception) {
+        null
+    } finally {
+        withContext(NonCancellable) {
+            try {
+                discard()
+            } catch (_: Exception) {
+                // The file may already be gone; what matters is that the read result is kept.
+            }
+        }
+    }
 
 /** Returns a function that opens the camera, or null on platforms without a camera flow. */
 @Composable

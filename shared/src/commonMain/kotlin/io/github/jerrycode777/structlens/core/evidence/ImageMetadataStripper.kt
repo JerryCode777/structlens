@@ -45,7 +45,41 @@ object ImageMetadataStripper {
 
     // region JPEG
 
-    private fun sanitizeJpeg(bytes: ByteArray): SanitizedImage? {
+    /** The orientation tag (2..8) of a JPEG, or null when it has none, is upright, or is not a JPEG. */
+    fun jpegOrientation(bytes: ByteArray): Int? {
+        if (!bytes.startsWith(JPEG_START)) return null
+        var found: Int? = null
+        try {
+            sanitizeJpeg(bytes, onOrientation = { found = it })
+        } catch (_: IndexOutOfBoundsException) {
+            return null
+        }
+        return found
+    }
+
+    /** The same JPEG without its orientation tag (and without any other metadata). Not a JPEG: returned as is. */
+    fun withoutJpegOrientation(bytes: ByteArray): ByteArray =
+        try {
+            bytes.takeIf { it.startsWith(JPEG_START) }?.let { sanitizeJpeg(it, keepOrientation = false)?.bytes }
+                ?: bytes
+        } catch (_: IndexOutOfBoundsException) {
+            bytes
+        }
+
+    /** Adds an orientation tag to a JPEG that has none. Anything else is returned as is. */
+    fun withJpegOrientation(
+        jpeg: ByteArray,
+        orientation: Int,
+    ): ByteArray {
+        if (!jpeg.startsWith(JPEG_START) || orientation !in 2..8) return jpeg
+        return jpeg.copyOfRange(0, 2) + orientationSegment(orientation) + jpeg.copyOfRange(2, jpeg.size)
+    }
+
+    private fun sanitizeJpeg(
+        bytes: ByteArray,
+        keepOrientation: Boolean = true,
+        onOrientation: (Int) -> Unit = {},
+    ): SanitizedImage? {
         val out = ByteSink(bytes.size)
         out.write(bytes, 0, 2)
         var removed = false
@@ -82,7 +116,8 @@ object ImageMetadataStripper {
                         removed = true
                         val orientation = exifOrientation(bytes, position + 4, end)
                         if (orientation != null && !orientationWritten) {
-                            out.write(orientationSegment(orientation))
+                            onOrientation(orientation)
+                            if (keepOrientation) out.write(orientationSegment(orientation))
                             orientationWritten = true
                         }
                     } else {

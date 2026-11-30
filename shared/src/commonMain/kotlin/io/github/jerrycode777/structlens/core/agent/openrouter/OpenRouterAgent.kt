@@ -191,12 +191,14 @@ class OpenRouterAgent(
                 AgentReply.Failure(AgentFailure.REQUEST_REJECTED, "content_filter")
             }
 
-            toolCalls.isEmpty() && content.isNullOrBlank() -> {
-                AgentReply.Failure(AgentFailure.INVALID_RESPONSE, choice.string("finish_reason"))
+            // Cut off by the output limit with nothing usable: retrying the same request will not help.
+            toolCalls.isEmpty() && content.isNullOrBlank() && choice.string("finish_reason") == "length" -> {
+                AgentReply.Failure(AgentFailure.INVALID_RESPONSE, "length")
             }
 
+            // An empty reply without tool calls is a model with nothing to add: it ends the turn.
             else -> {
-                AgentReply.Proposal(toolCalls, content)
+                AgentReply.Proposal(toolCalls, content?.takeIf { it.isNotBlank() })
             }
         }
     }

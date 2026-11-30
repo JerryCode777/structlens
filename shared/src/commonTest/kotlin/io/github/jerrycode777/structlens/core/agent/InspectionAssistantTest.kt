@@ -13,6 +13,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class InspectionAssistantTest {
@@ -104,6 +105,21 @@ class InspectionAssistantTest {
         }
 
     @Test
+    fun aPhotoRecordThatPointsIntoAnotherAssessmentIsNotLoadedOrSent() =
+        runTest {
+            val foreign = assessment.copy(evidence = listOf(photo.copy(uri = "another-assessment/photo-1.jpg")))
+            val agent = ScriptedVisionAgent.replaying(AgentReply.Proposal(toolCalls = listOf(call("1"))))
+            var loaded = 0
+            val assistant = InspectionAssistant(agent, RecordingToolbox(), loadPhoto = { loaded++.let { null } })
+
+            val turn = assistant.analysePhoto(foreign, "photo-1")
+
+            assertEquals(TurnEnd.Failed(AgentFailure.PHOTO_UNAVAILABLE), turn.end)
+            assertEquals(0, loaded)
+            assertTrue(agent.photoRequests.isEmpty())
+        }
+
+    @Test
     fun aProviderFailureKeepsWhatWasAlreadyAccepted() =
         runTest {
             val agent =
@@ -181,6 +197,54 @@ class InspectionAssistantTest {
             assertTrue(turn.messageWithheld)
             assertEquals(InspectionAssistant.WITHHELD_MESSAGE, turn.message)
             assertTrue(turn.assessment.interview.none { "safe" in it.question })
+        }
+
+    @Test
+    fun aRemarkMadeWhileCallingToolsIsNotLoggedAsAQuestionWhenTheTurnDoesNotFinish() =
+        runTest {
+            val preamble =
+                AgentReply.Proposal(
+                    toolCalls = listOf(call("1")),
+                    message = "Let me check what is recorded.",
+                )
+            val failing = ScriptedVisionAgent.replaying(preamble, AgentReply.Failure(AgentFailure.NETWORK))
+            val endless = ScriptedVisionAgent(interviewScript = { preamble })
+
+            val failed = assistant(failing).continueInterview(assessment, ownerMessage = "Two storeys")
+            val cutOff = assistant(endless, maxSteps = 2).continueInterview(assessment, ownerMessage = "Two storeys")
+
+            for (turn in listOf(failed, cutOff)) {
+                assertNull(turn.message)
+                assertTrue(turn.assessment.interview.none { it.question == "Let me check what is recorded." })
+                assertEquals(
+                    "Two storeys",
+                    turn.assessment.interview
+                        .single()
+                        .answer,
+                )
+            }
+            assertEquals(TurnEnd.StepLimitReached, cutOff.end)
+        }
+
+    @Test
+    fun aQuestionAskedTogetherWithTheLastToolCallsIsKeptWhenTheTurnFinishes() =
+        runTest {
+            val agent =
+                ScriptedVisionAgent.replaying(
+                    AgentReply.Proposal(toolCalls = listOf(call("1")), message = "How old is the house?"),
+                    AgentReply.Proposal(),
+                )
+
+            val turn = assistant(agent).continueInterview(assessment, ownerMessage = "Two storeys")
+
+            assertEquals(TurnEnd.Completed, turn.end)
+            assertEquals("How old is the house?", turn.message)
+            assertEquals(
+                "How old is the house?",
+                turn.assessment.interview
+                    .last()
+                    .question,
+            )
         }
 
     @Test

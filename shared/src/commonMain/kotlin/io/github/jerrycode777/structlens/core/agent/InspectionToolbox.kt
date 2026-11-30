@@ -95,14 +95,18 @@ class InspectionToolbox(
             }
         }
         evidenceIds.forEach { requireEvidence(assessment, it) }
+        // The same sign on the same photos is one claim. Without a photo only the wording tells two
+        // reports apart: the owner may describe the same kind of crack in two different walls.
         val sameClaim =
             assessment.observations.any {
-                it.indicator == indicator && it.element == element && it.evidenceIds.toSet() == evidenceIds.toSet()
+                it.indicator == indicator &&
+                    it.element == element &&
+                    it.evidenceIds.toSet() == evidenceIds.toSet() &&
+                    (evidenceIds.isNotEmpty() || it.description.sameWordingAs(description))
             }
         if (sameClaim) reject(ToolRejection.DUPLICATE, "This observation is already registered.")
-        if (assessment.observations.count { it.evidenceIds == evidenceIds && it.source == source } >=
-            MAX_OBSERVATIONS_PER_SOURCE
-        ) {
+        val onSameEvidence = assessment.observations.count { it.evidenceIds == evidenceIds && it.source == source }
+        if (evidenceIds.isNotEmpty() && onSameEvidence >= MAX_OBSERVATIONS_PER_SOURCE) {
             reject(ToolRejection.LIMIT_REACHED, "Too many observations rest on the same evidence.")
         }
         val observation =
@@ -184,6 +188,9 @@ class InspectionToolbox(
         reject(ToolRejection.UNKNOWN_ARGUMENT, "Unknown argument '${unknown.take(MAX_ECHO)}'.")
     }
 
+    private fun String.sameWordingAs(other: String): Boolean =
+        lowercase().filter { it.isLetterOrDigit() } == other.lowercase().filter { it.isLetterOrDigit() }
+
     private fun requireEvidence(
         assessment: BuildingAssessment,
         evidenceId: String,
@@ -210,7 +217,6 @@ class InspectionToolbox(
 
         const val MAX_DESCRIPTION = 400
         const val MAX_REASON = 300
-        const val MAX_PLACE_NAME = 60
         const val MAX_OBSERVATIONS_PER_SOURCE = 8
         internal const val UNKNOWN = "UNKNOWN"
         private const val MAX_ECHO = 40

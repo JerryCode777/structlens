@@ -95,10 +95,16 @@ class EvidencePhotoStore(
     /**
      * The stored file of [evidence], or null when its uri does not point inside this store
      * (demo placeholders, or a hand-edited assessment file trying to reach outside the folder).
+     * Pass [assessmentId] to also refuse a record that points into another assessment's folder.
      */
-    fun pathOf(evidence: Evidence): Path? {
+    fun pathOf(
+        evidence: Evidence,
+        assessmentId: String? = null,
+    ): Path? {
         val segments = evidence.uri.split('/')
         if (segments.size != 2 || !segments.all(::isSafeSegment)) return null
+        // With an owner given, a record may not reach into another assessment's folder.
+        if (assessmentId != null && segments[0] != assessmentId) return null
         return Path(directory, segments[0], segments[1])
     }
 
@@ -109,17 +115,23 @@ class EvidencePhotoStore(
     }
 
     /** Returns the photo bytes, or null when the file is missing or the uri is not a stored photo. */
-    suspend fun read(evidence: Evidence): ByteArray? =
+    suspend fun read(
+        evidence: Evidence,
+        assessmentId: String? = null,
+    ): ByteArray? =
         withContext(dispatcher) {
-            val path = pathOf(evidence) ?: return@withContext null
+            val path = pathOf(evidence, assessmentId) ?: return@withContext null
             if (!fileSystem.exists(path)) return@withContext null
             fileSystem.source(path).buffered().use { it.readByteArray() }
         }
 
     /** Removes the stored file of one photo. Does nothing when it is already gone. */
-    suspend fun delete(evidence: Evidence) {
+    suspend fun delete(
+        evidence: Evidence,
+        assessmentId: String? = null,
+    ) {
         withContext(dispatcher) {
-            pathOf(evidence)?.let { fileSystem.delete(it, mustExist = false) }
+            pathOf(evidence, assessmentId)?.let { fileSystem.delete(it, mustExist = false) }
         }
     }
 

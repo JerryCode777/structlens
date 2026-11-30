@@ -23,6 +23,22 @@ internal suspend fun scaleToJpeg(
     )
 
 /**
+ * Like [scaleToJpeg], but the result is equivalent to the input on every platform: the JPEG
+ * orientation is taken off before scaling, so no platform rotates the pixels, and put back after.
+ * Used where the scaled photo replaces the stored one, as in an exported bundle.
+ */
+internal suspend fun scaleToJpegKeepingOrientation(
+    bytes: ByteArray,
+    maxSide: Int,
+    quality: Int,
+    scale: suspend (ByteArray, Int, Int) -> ByteArray = ::scaleToJpeg,
+): ByteArray {
+    val orientation = ImageMetadataStripper.jpegOrientation(bytes) ?: return scale(bytes, maxSide, quality)
+    val scaled = scale(ImageMetadataStripper.withoutJpegOrientation(bytes), maxSide, quality)
+    return ImageMetadataStripper.withJpegOrientation(scaled, orientation)
+}
+
+/**
  * Small previews of evidence photos for lists and grids. Decoding a full-size phone photo for every
  * cell is slow and memory-hungry, so each photo is scaled down once and the result is kept in memory.
  */
@@ -37,10 +53,15 @@ class ThumbnailLoader(
     /**
      * Encoded image bytes of a preview of [evidence], or null when the photo is missing. When the
      * platform cannot scale the format, the stored photo itself is returned if it is small.
+     * Pass [assessmentId] to refuse a record that points into another assessment's folder.
      */
-    suspend fun load(evidence: Evidence): ByteArray? {
+    suspend fun load(
+        evidence: Evidence,
+        assessmentId: String? = null,
+    ): ByteArray? {
+        if (store.pathOf(evidence, assessmentId) == null) return null
         mutex.withLock { cache[evidence.uri] }?.let { return it }
-        val original = store.read(evidence) ?: return null
+        val original = store.read(evidence, assessmentId) ?: return null
         val thumbnail =
             try {
                 shrink(original)

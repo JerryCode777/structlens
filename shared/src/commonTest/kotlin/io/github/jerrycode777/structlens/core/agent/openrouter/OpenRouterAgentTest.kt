@@ -291,6 +291,25 @@ class OpenRouterAgentTest {
         }
 
     @Test
+    fun anEmptyFinalMessageAfterToolCallsEndsTheTurnInsteadOfFailingIt() =
+        runTest {
+            val assessment =
+                BuildingAssessment(
+                    "a",
+                    "Home",
+                    evidence = listOf(Evidence("photo-wall", ElementType.WALL, "a/photo-wall.jpg")),
+                )
+            val agent = agent(ok(toolCallMessage), choice("""{"role":"assistant","content":""}"""))
+            val assistant = InspectionAssistant(agent, InspectionToolbox(newId = { "obs-1" }), loadPhoto = { photo })
+
+            val turn = assistant.analysePhoto(assessment, "photo-wall", PhotoConsent.givenByOwnerFor("photo-wall"))
+
+            assertEquals(TurnEnd.Completed, turn.end)
+            assertEquals(1, turn.assessment.observations.size)
+            assertNull(turn.message)
+        }
+
+    @Test
     fun aNetworkErrorIsReportedWithoutItsMessage() =
         runTest {
             val engine = MockEngine { throw IOException("connect failed for request carrying Bearer $key") }
