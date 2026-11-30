@@ -126,7 +126,7 @@
     <string name="inspection_view_findings">Hallazgos</string>
     <string name="evidence_overline">FOTO %1$d DE %2$d · %3$s</string>
     <string name="evidence_no_image">FOTO NO DISPONIBLE EN ESTE DISPOSITIVO</string>
-    <string name="evidence_demo_image">DEMO SINTÉTICA · SIN FOTO REAL</string>
+    <string name="evidence_demo_image">ILUSTRACIÓN DE LA DEMO SINTÉTICA · NO ES UNA FOTO</string>
     <string name="evidence_observed">LO OBSERVADO · NO ES UN DIAGNÓSTICO</string>
     <string name="evidence_no_observation">No se ha registrado ninguna observación para esta foto.</string>
     <string name="evidence_open_finding">Abrir hallazgo %1$s</string>

@@ -3,7 +3,9 @@ package io.github.jerrycode777.structlens.features.inspection
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -72,8 +74,9 @@ internal fun Modifier.hatched(
     }
 
 /**
- * A stored photo, or a hatched placeholder with [placeholderLabel] when its pixels are not available.
- * The placeholder never imitates a photo: synthetic demo evidence stays visibly empty.
+ * A stored photo, a drawn illustration for the synthetic demo evidence, or a hatched placeholder when
+ * a photo's pixels are not available. [placeholderLabel] captions the last two, so neither can be
+ * taken for a real photo.
  *
  * @param contentScale thumbnails crop to fill their cell; the viewer passes Fit to show the whole photo.
  */
@@ -86,6 +89,19 @@ internal fun EvidenceImage(
     placeholderLabel: String? = null,
     contentScale: ContentScale = ContentScale.Crop,
 ) {
+    val illustration = DemoIllustration.of(evidence)
+    if (illustration != null) {
+        // Demo evidence has no file: it is drawn, and captioned as a drawing where there is room.
+        // The caption sits under the drawing, never over it.
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            modifier = modifier.background(MaterialTheme.colorScheme.surface),
+        ) {
+            DemoIllustrationImage(illustration, contentScale, Modifier.weight(1f).fillMaxWidth())
+            if (placeholderLabel != null) PlaceholderLabel(placeholderLabel)
+        }
+        return
+    }
     val bitmap by produceState<ImageBitmap?>(initialValue = null, evidence, imageLoader) {
         value = imageLoader?.load(evidence)
     }
@@ -104,19 +120,25 @@ internal fun EvidenceImage(
             modifier = modifier.hatched(base = scheme.surfaceVariant, stripe = scheme.outlineVariant),
         ) {
             if (placeholderLabel != null) {
-                Text(
-                    text = placeholderLabel,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = scheme.onSurface,
-                    modifier =
-                        Modifier
-                            .padding(Spacing.Md)
-                            .background(scheme.surface, StructLensShapes.Inset)
-                            .padding(horizontal = 10.dp, vertical = Spacing.Xxs),
-                )
+                PlaceholderLabel(placeholderLabel)
             } else {
                 Box(Modifier.fillMaxSize())
             }
         }
     }
+}
+
+@Composable
+private fun PlaceholderLabel(text: String) {
+    val scheme = MaterialTheme.colorScheme
+    Text(
+        text = text,
+        style = MaterialTheme.typography.labelSmall,
+        color = scheme.onSurface,
+        modifier =
+            Modifier
+                .padding(Spacing.Sm)
+                .background(scheme.surface, StructLensShapes.Inset)
+                .padding(horizontal = 10.dp, vertical = Spacing.Xxs),
+    )
 }

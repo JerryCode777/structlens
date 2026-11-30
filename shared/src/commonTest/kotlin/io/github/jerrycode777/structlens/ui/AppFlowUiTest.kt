@@ -248,7 +248,8 @@ class AppFlowUiTest {
             click("Wall")
 
             awaitText("WHAT WAS OBSERVED · NOT A DIAGNOSIS")
-            awaitText("SYNTHETIC DEMO · NO REAL PHOTO")
+            // The demo evidence is a drawing and must say so.
+            awaitText("ILLUSTRATION OF THE SYNTHETIC DEMO · NOT A PHOTO")
             awaitText("A diagonal crack runs from the window corner towards the floor.")
         }
 
