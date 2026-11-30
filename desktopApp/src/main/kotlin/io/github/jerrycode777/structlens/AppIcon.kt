@@ -9,7 +9,7 @@ import java.awt.geom.Path2D
 import java.awt.geom.RoundRectangle2D
 import java.awt.image.BufferedImage
 
-private const val ICON_SIZE = 512
+private const val DEFAULT_ICON_SIZE = 512
 private const val MARK_UNITS = 28.0
 private val Ink = Color(0x0B1B33)
 private val FrameBlue = Color(0x8FB0FF)
@@ -17,21 +17,22 @@ private val FrameBlue = Color(0x8FB0FF)
 /**
  * The StructLens mark (a ring holding a two-storey frame) on an ink tile, drawn in code so the
  * desktop launcher needs no image file. Same geometry as `BrandMark` in the shared design system.
+ * The installer icons in `desktopApp/packaging` were rendered from this function.
  */
-internal fun createAppIcon(): BufferedImage {
-    val image = BufferedImage(ICON_SIZE, ICON_SIZE, BufferedImage.TYPE_INT_ARGB)
+internal fun createAppIcon(size: Int = DEFAULT_ICON_SIZE): BufferedImage {
+    val image = BufferedImage(size, size, BufferedImage.TYPE_INT_ARGB)
     val graphics = image.createGraphics()
     graphics.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON)
     graphics.setRenderingHint(RenderingHints.KEY_STROKE_CONTROL, RenderingHints.VALUE_STROKE_PURE)
 
-    val margin = ICON_SIZE * 0.09
-    val tile = ICON_SIZE - 2 * margin
+    val margin = size * 0.09
+    val tile = size - 2 * margin
     graphics.color = Ink
     graphics.fill(RoundRectangle2D.Double(margin, margin, tile, tile, tile * 0.44, tile * 0.44))
 
     // The 28-unit mark is scaled to fill 62 % of the tile and centred.
     val unit = tile * 0.62 / MARK_UNITS
-    val origin = (ICON_SIZE - MARK_UNITS * unit) / 2
+    val origin = (size - MARK_UNITS * unit) / 2
 
     fun at(value: Double) = origin + value * unit
 
