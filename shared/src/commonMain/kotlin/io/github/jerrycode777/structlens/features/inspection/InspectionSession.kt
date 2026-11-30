@@ -10,6 +10,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.setValue
+import io.github.jerrycode777.structlens.core.domain.AssessmentFinding
 import io.github.jerrycode777.structlens.core.domain.BuildingAssessment
 import io.github.jerrycode777.structlens.core.domain.ElementType
 import io.github.jerrycode777.structlens.core.evidence.PhotoPicker
@@ -91,6 +92,7 @@ class InspectionSession internal constructor(
     private val controller: InspectionController,
     private val memory: InspectionMemory,
     private val scope: CoroutineScope,
+    private val replyLanguage: () -> String,
     private val currentAssessment: () -> BuildingAssessment,
 ) {
     internal lateinit var picker: PhotoPicker
@@ -133,11 +135,22 @@ class InspectionSession internal constructor(
     fun sendPhotoForAnalysis(evidenceId: String) =
         run { controller.analysePhoto(currentAssessment(), evidenceId, ownerAgreedToSend = true) }
 
+    /** Called only from the owner's "agree" buttons. */
+    fun agreeToShareAnswers() {
+        memory.hasAgreedToShareAnswers = true
+    }
+
     /** Called only from the owner's "agree and start" button. */
     fun agreeToShareAnswersAndStart() {
-        memory.hasAgreedToShareAnswers = true
+        agreeToShareAnswers()
         askNextQuestion()
     }
+
+    /** Asks the assistant to explain [finding]; a null [question] asks for a general explanation. */
+    fun explainFinding(
+        finding: AssessmentFinding,
+        question: String?,
+    ) = run { controller.explainFinding(currentAssessment(), finding, question, canInterview, replyLanguage()) }
 
     fun askNextQuestion() = run { controller.askNextQuestion(currentAssessment(), canInterview) }
 
@@ -170,17 +183,27 @@ class InspectionSession internal constructor(
     }
 }
 
-/** Remembers the session for [assessment], bound to the platform photo picker and to its [memory]. */
+/**
+ * Remembers the session for [assessment], bound to the platform photo picker and to its [memory].
+ *
+ * @param replyLanguage English name of the app language, so explanations come in that language.
+ */
 @Composable
 fun rememberInspectionSession(
     assessment: BuildingAssessment,
     controller: InspectionController,
     memory: InspectionMemory,
+    replyLanguage: String,
 ): InspectionSession {
     val scope = rememberCoroutineScope()
     val latest by rememberUpdatedState(assessment)
+    val language by rememberUpdatedState(replyLanguage)
     val session =
-        remember(assessment.id, controller, memory) { InspectionSession(controller, memory, scope) { latest } }
+        remember(
+            assessment.id,
+            controller,
+            memory,
+        ) { InspectionSession(controller, memory, scope, { language }) { latest } }
     session.picker = rememberPhotoPicker(onFailure = session::onPickerFailed, onPhoto = session::onPhotoPicked)
     return session
 }

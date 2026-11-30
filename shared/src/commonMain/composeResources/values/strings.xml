@@ -212,6 +212,16 @@
     <string name="settings_consent_note">A photo leaves this device only when you choose to send that photo for analysis. Location and other metadata are removed when a photo is added.</string>
     <string name="inspection_send_short">Send</string>
     <string name="inspection_evidence">EVIDENCE · %1$d OF %2$d</string>
+    <string name="ask_about_finding">Ask about this finding</string>
+    <string name="ask_overline">ABOUT %1$s</string>
+    <string name="ask_intro">The assistant explains what the rule engine recorded for this finding. It cannot change the finding or its priority.</string>
+    <string name="ask_explain">Explain this finding</string>
+    <string name="ask_hint">Ask something about this finding</string>
+    <string name="ask_general_question">What does this finding mean?</string>
+    <string name="ask_empty">Nothing has been asked about this finding yet.</string>
+    <string name="ask_you">YOU</string>
+    <string name="notice_reply_withheld">The assistant's reply was withheld because it stated a conclusion about the building. Conclusions come only from the rule-based findings and from a qualified professional.</string>
+    <string name="consent_agree_continue">Agree and continue</string>
     <plurals name="count_photos">
         <item quantity="one">%1$d photo</item>
         <item quantity="other">%1$d photos</item>

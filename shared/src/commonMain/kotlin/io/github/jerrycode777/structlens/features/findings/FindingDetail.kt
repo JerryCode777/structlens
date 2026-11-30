@@ -28,10 +28,12 @@ import io.github.jerrycode777.structlens.core.domain.InformationSource
 import io.github.jerrycode777.structlens.designsystem.Dimens
 import io.github.jerrycode777.structlens.designsystem.MonoLabel
 import io.github.jerrycode777.structlens.designsystem.PriorityChip
+import io.github.jerrycode777.structlens.designsystem.SecondaryButton
 import io.github.jerrycode777.structlens.designsystem.Spacing
 import io.github.jerrycode777.structlens.designsystem.StructLensShapes
 import io.github.jerrycode777.structlens.designsystem.StructLensTheme
 import io.github.jerrycode777.structlens.resources.Res
+import io.github.jerrycode777.structlens.resources.ask_about_finding
 import io.github.jerrycode777.structlens.resources.count_observations
 import io.github.jerrycode777.structlens.resources.finding_code
 import io.github.jerrycode777.structlens.resources.finding_explanations
@@ -93,6 +95,7 @@ internal fun FindingTitleBlock(
 /**
  * Everything the rule engine recorded for one finding, ending with the trace that shows which
  * inputs led to it. [sideBySide] puts explanations and unknowns in two columns on wide windows.
+ * [onAsk] opens the assistant's explanation of this finding; null hides the button.
  */
 @Composable
 internal fun FindingDetail(
@@ -100,6 +103,7 @@ internal fun FindingDetail(
     number: Int,
     sideBySide: Boolean,
     modifier: Modifier = Modifier,
+    onAsk: (() -> Unit)? = null,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.Xl), modifier = modifier) {
         TextSection(stringResource(Res.string.finding_why), listOf(finding.technicalBasis))
@@ -148,6 +152,13 @@ internal fun FindingDetail(
             finding.references.map { reference -> "${reference.title} · ${reference.publisher}" },
         )
         FindingTrace(finding, number)
+        if (onAsk != null) {
+            SecondaryButton(
+                text = stringResource(Res.string.ask_about_finding),
+                onClick = onAsk,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
     }
 }
 

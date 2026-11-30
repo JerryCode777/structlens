@@ -79,6 +79,7 @@ private val ThreePaneMinWidth = 1080.dp
  *
  * @param showBack false when a navigation rail is on screen and already offers the way back.
  * @param initialFindingId the finding to show first, when arriving from a photo.
+ * @param onAskAboutFinding opens the assistant's explanation of a finding; null hides that action.
  */
 @Composable
 fun FindingsScreen(
@@ -88,6 +89,7 @@ fun FindingsScreen(
     onBack: () -> Unit,
     onOpenReport: () -> Unit,
     initialFindingId: String? = null,
+    onAskAboutFinding: ((AssessmentFinding) -> Unit)? = null,
 ) {
     var selectedId by rememberSaveable(assessment.id, initialFindingId) {
         mutableStateOf(initialFindingId ?: result.findings.firstOrNull()?.id)
@@ -102,6 +104,7 @@ fun FindingsScreen(
                 showOverviewPane = maxWidth >= ThreePaneMinWidth,
                 onSelect = { selectedId = it },
                 onOpenReport = onOpenReport,
+                onAsk = onAskAboutFinding,
             )
         } else {
             CompactFindings(
@@ -111,6 +114,7 @@ fun FindingsScreen(
                 onSelect = { selectedId = if (selectedId == it) null else it },
                 onBack = onBack.takeIf { showBack },
                 onOpenReport = onOpenReport,
+                onAsk = onAskAboutFinding,
             )
         }
     }
@@ -124,6 +128,7 @@ private fun CompactFindings(
     onSelect: (String) -> Unit,
     onBack: (() -> Unit)?,
     onOpenReport: () -> Unit,
+    onAsk: ((AssessmentFinding) -> Unit)?,
 ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -158,7 +163,7 @@ private fun CompactFindings(
                 )
             }
         }
-        findingCards(result.findings, selectedId, expandSelected = true, onSelect = onSelect)
+        findingCards(result.findings, selectedId, expandSelected = true, onSelect = onSelect, onAsk = onAsk)
         item { Disclaimer() }
     }
 }
@@ -171,6 +176,7 @@ private fun WideFindings(
     showOverviewPane: Boolean,
     onSelect: (String) -> Unit,
     onOpenReport: () -> Unit,
+    onAsk: ((AssessmentFinding) -> Unit)?,
 ) {
     val selectedIndex = result.findings.indexOfFirst { it.id == selectedId }
     val selected = result.findings.getOrNull(selectedIndex)
@@ -192,7 +198,7 @@ private fun WideFindings(
             }
             item { OverallPriorityCard(assessment, result) }
             if (assessment.isDemo) item { DemoNotice() }
-            findingCards(result.findings, selectedId, expandSelected = false, onSelect = onSelect)
+            findingCards(result.findings, selectedId, expandSelected = false, onSelect = onSelect, onAsk = onAsk)
             item { PrimaryButton(stringResource(Res.string.nav_report), onOpenReport, Modifier.fillMaxWidth()) }
             item { Disclaimer() }
         }
@@ -221,7 +227,12 @@ private fun WideFindings(
                     modifier = Modifier.widthIn(max = 760.dp),
                 ) {
                     FindingTitleBlock(selected, selectedIndex + 1, large = true)
-                    FindingDetail(selected, selectedIndex + 1, sideBySide = true)
+                    FindingDetail(
+                        finding = selected,
+                        number = selectedIndex + 1,
+                        sideBySide = true,
+                        onAsk = onAsk?.let { ask -> { ask(selected) } },
+                    )
                 }
             }
             if (!showOverviewPane) {
@@ -260,6 +271,7 @@ private fun LazyListScope.findingCards(
     selectedId: String?,
     expandSelected: Boolean,
     onSelect: (String) -> Unit,
+    onAsk: ((AssessmentFinding) -> Unit)?,
 ) {
     if (findings.isEmpty()) {
         item {
@@ -283,7 +295,12 @@ private fun LazyListScope.findingCards(
                     modifier = Modifier.padding(Spacing.Lg),
                 ) {
                     FindingTitleBlock(finding, index + 1, large = false)
-                    FindingDetail(finding, index + 1, sideBySide = false)
+                    FindingDetail(
+                        finding = finding,
+                        number = index + 1,
+                        sideBySide = false,
+                        onAsk = onAsk?.let { ask -> { ask(finding) } },
+                    )
                 }
             } else {
                 FindingRow(finding, index + 1)
