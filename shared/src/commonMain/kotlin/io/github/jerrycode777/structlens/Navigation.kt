@@ -129,17 +129,45 @@ internal fun railItems(
         add(RailItem(RailSection.SETTINGS.name, stringResource(Res.string.nav_settings)))
     }
 
+/**
+ * Opens the findings of an assessment with its inspection underneath, so "back" from the findings
+ * returns to the photos and the interview, as in the three-step flow.
+ */
+internal fun Navigator.openFindings(assessmentId: String) {
+    jumpTo(Screen.Assessments, Screen.Inspection(assessmentId), Screen.Findings(assessmentId))
+}
+
 /** Where a rail section leads for [assessmentId]. Every assessment section sits above the list. */
 internal fun Navigator.jumpToSection(
     section: RailSection,
     assessmentId: String?,
 ) {
     when (section) {
-        RailSection.ASSESSMENTS -> jumpTo(Screen.Assessments)
-        RailSection.SETTINGS -> jumpTo(Screen.Assessments, Screen.Settings)
-        RailSection.PROFILE -> assessmentId?.let { jumpTo(Screen.Assessments, Screen.Profile(it)) }
-        RailSection.INSPECTION -> assessmentId?.let { jumpTo(Screen.Assessments, Screen.Inspection(it)) }
-        RailSection.FINDINGS -> assessmentId?.let { jumpTo(Screen.Assessments, Screen.Findings(it)) }
-        RailSection.REPORT -> assessmentId?.let { jumpTo(Screen.Assessments, Screen.Findings(it), Screen.Report(it)) }
+        RailSection.ASSESSMENTS -> {
+            jumpTo(Screen.Assessments)
+        }
+
+        RailSection.SETTINGS -> {
+            jumpTo(Screen.Assessments, Screen.Settings)
+        }
+
+        RailSection.PROFILE -> {
+            assessmentId?.let { jumpTo(Screen.Assessments, Screen.Profile(it)) }
+        }
+
+        RailSection.INSPECTION -> {
+            assessmentId?.let { jumpTo(Screen.Assessments, Screen.Inspection(it)) }
+        }
+
+        RailSection.FINDINGS -> {
+            assessmentId?.let(::openFindings)
+        }
+
+        RailSection.REPORT -> {
+            assessmentId?.let {
+                openFindings(it)
+                open(Screen.Report(it))
+            }
+        }
     }
 }

@@ -57,7 +57,7 @@ import io.github.jerrycode777.structlens.resources.inspection_take_photo
 import io.github.jerrycode777.structlens.resources.inspection_waiting_answer
 import org.jetbrains.compose.resources.stringResource
 
-private val ThumbnailSize = 64.dp
+private val ThumbnailSize = 72.dp
 private val QuestionBubble = RoundedCornerShape(topStart = 4.dp, topEnd = 14.dp, bottomEnd = 14.dp, bottomStart = 14.dp)
 private val AnswerBubble = RoundedCornerShape(topStart = 14.dp, topEnd = 4.dp, bottomEnd = 14.dp, bottomStart = 14.dp)
 private val BubbleMaxWidth = 320.dp

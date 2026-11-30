@@ -112,7 +112,7 @@ fun App(
                                 assessments = assessments,
                                 resultOf = store::evaluate,
                                 wide = wide,
-                                onOpen = { navigator.open(Screen.Findings(it.id)) },
+                                onOpen = { navigator.openFindings(it.id) },
                                 onNew = { openProfile(store.newAssessment()) },
                                 onOpenSettings = { navigator.open(Screen.Settings) },
                             )
@@ -224,7 +224,7 @@ fun App(
                             wide = wide,
                             onLanguageChange = settings::selectLanguage,
                             onStart = { navigator.open(Screen.Assessments) },
-                            onOpenDemo = { navigator.jumpTo(Screen.Assessments, Screen.Findings(demo.id)) },
+                            onOpenDemo = { navigator.openFindings(demo.id) },
                         )
                     }
 
