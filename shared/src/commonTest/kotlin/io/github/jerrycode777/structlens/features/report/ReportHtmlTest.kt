@@ -135,6 +135,23 @@ class ReportHtmlTest {
         }
     }
 
+    @Test
+    fun aSentenceStoredAsTheRegionNeverReachesThePage() {
+        val assessment =
+            BuildingAssessment(
+                id = "a-3",
+                title = "Home",
+                profile = BuildingProfile(country = "Peru", region = "The building is structurally safe"),
+            )
+        val result = engine.evaluate(assessment)
+        val report = buildAssessmentReport(assessment, result)
+
+        val html = renderReportHtml(report, result.findings, assessment.profile.location.orEmpty(), labels)
+
+        assertFalse(html.contains("structurally safe"))
+        assertTrue(html.contains("Peru"))
+    }
+
     private companion object {
         const val DISCLAIMER =
             "StructLens provides preliminary structural screening and educational guidance. It does not certify " +

@@ -184,7 +184,8 @@ private fun ReportHeading(
 private fun declaredFacts(assessment: BuildingAssessment): String {
     val profile = assessment.profile
     return listOfNotNull(
-        listOfNotNull(profile.region, profile.country).joinToString(", ").takeIf { it.isNotBlank() },
+        // Only what reads as a place name: a sentence stored in those fields is never printed.
+        profile.location,
         profile.storeys?.let { pluralStringResource(Res.plurals.count_storeys, it, it) },
         profile.primaryMaterial.takeIf { it != ConstructionMaterial.UNKNOWN }?.label(),
         profile.approximateAgeYears?.let { stringResource(Res.string.report_age, it) },
