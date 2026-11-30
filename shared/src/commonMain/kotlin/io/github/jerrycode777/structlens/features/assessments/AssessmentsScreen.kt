@@ -71,7 +71,10 @@ import org.jetbrains.compose.resources.stringResource
 
 private val HeroShape = RoundedCornerShape(20.dp)
 
-/** Home screen: every saved assessment plus the labelled demo case, as an adaptive grid. */
+/**
+ * Home screen: every saved assessment plus the labelled demo case, as an adaptive grid. On narrow
+ * windows "New assessment" and "Import" are pinned under the list, so they are always in reach.
+ */
 @Composable
 fun AssessmentsScreen(
     assessments: List<BuildingAssessment>,
@@ -85,58 +88,70 @@ fun AssessmentsScreen(
     isTransferring: Boolean,
 ) {
     val edge = if (wide) Spacing.Section else Spacing.Xl
-    LazyVerticalGrid(
-        columns = GridCells.Adaptive(minSize = 320.dp),
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(horizontal = edge, vertical = if (wide) 28.dp else Spacing.Xl),
-        horizontalArrangement = Arrangement.spacedBy(Spacing.Xl),
-        verticalArrangement = Arrangement.spacedBy(if (wide) Spacing.Lg else Spacing.Md),
-    ) {
-        item(span = { GridItemSpan(maxLineSpan) }) {
-            if (wide) Hero(onNew, onImport, importNotice, isTransferring) else CompactHeader(onOpenSettings)
-        }
-        if (wide) {
+    val list: @Composable (Modifier) -> Unit = { modifier ->
+        LazyVerticalGrid(
+            columns = GridCells.Adaptive(minSize = 320.dp),
+            modifier = modifier,
+            contentPadding = PaddingValues(horizontal = edge, vertical = if (wide) 28.dp else Spacing.Xl),
+            horizontalArrangement = Arrangement.spacedBy(Spacing.Xl),
+            verticalArrangement = Arrangement.spacedBy(if (wide) Spacing.Lg else Spacing.Md),
+        ) {
             item(span = { GridItemSpan(maxLineSpan) }) {
-                MonoLabel(
-                    text = stringResource(Res.string.assessments_count, assessments.size),
-                    modifier = Modifier.padding(top = Spacing.Md),
+                if (wide) Hero(onNew, onImport, importNotice, isTransferring) else CompactHeader(onOpenSettings)
+            }
+            if (wide) {
+                item(span = { GridItemSpan(maxLineSpan) }) {
+                    MonoLabel(
+                        text = stringResource(Res.string.assessments_count, assessments.size),
+                        modifier = Modifier.padding(top = Spacing.Md),
+                    )
+                }
+            }
+            itemsIndexed(assessments, key = { _, assessment -> assessment.id }) { index, assessment ->
+                AssessmentCard(
+                    assessment = assessment,
+                    position = index + 1,
+                    result = remember(assessment) { resultOf(assessment) },
+                    onClick = { onOpen(assessment) },
                 )
             }
         }
-        itemsIndexed(assessments, key = { _, assessment -> assessment.id }) { index, assessment ->
-            AssessmentCard(
-                assessment = assessment,
-                position = index + 1,
-                result = remember(assessment) { resultOf(assessment) },
-                onClick = { onOpen(assessment) },
-            )
-        }
-        if (!wide) {
-            item(span = { GridItemSpan(maxLineSpan) }) {
-                Column(
-                    verticalArrangement = Arrangement.spacedBy(Spacing.Md),
-                    modifier = Modifier.padding(top = Spacing.Sm),
-                ) {
-                    PrimaryButton(
-                        text = stringResource(Res.string.assessments_new),
-                        onClick = onNew,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                    SecondaryButton(
-                        text = stringResource(Res.string.transfer_import),
-                        onClick = onImport,
-                        enabled = !isTransferring,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                    TransferStatus(importNotice, isTransferring)
-                    Text(
-                        text = stringResource(Res.string.disclaimer_short),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
+    }
+
+    if (wide) {
+        list(Modifier.fillMaxSize())
+    } else {
+        // The actions stay on screen however long the list is; only the cards scroll.
+        Column(Modifier.fillMaxSize()) {
+            list(Modifier.weight(1f))
+            Column(
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(
+                            horizontal = edge,
+                        ).padding(top = Spacing.Md, bottom = Spacing.Xl),
+            ) {
+                PrimaryButton(
+                    text = stringResource(Res.string.assessments_new),
+                    onClick = onNew,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                SecondaryButton(
+                    text = stringResource(Res.string.transfer_import),
+                    onClick = onImport,
+                    enabled = !isTransferring,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                TransferStatus(importNotice, isTransferring)
+                Text(
+                    text = stringResource(Res.string.disclaimer_short),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth(),
+                )
             }
         }
     }
