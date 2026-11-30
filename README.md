@@ -12,7 +12,7 @@ preliminary structural screening and explains what a professional should verify 
 
 One codebase runs on Android, Desktop (JVM) and iOS. The domain model, the rule engine, persistence and
 the whole user interface are shared Kotlin. Platform code is limited to the launchers, the camera and
-photo picker, the locale switch and the storage of the provider key.
+photo picker, the locale switch, voice and the storage of the provider key.
 
 ## Screens
 
@@ -25,6 +25,7 @@ draws these screens on Android and Desktop.
 | ![Welcome screen on iOS](docs/images/ios-welcome.png) | ![Findings of the demo case on iOS](docs/images/ios-findings.png) | ![Inspection of the demo case on iOS](docs/images/ios-inspection.png) | ![Evidence viewer on iOS](docs/images/ios-evidence.png) | ![Report on iOS](docs/images/ios-report.png) |
 | The demo sketch and the two ways in. | A review priority, never a safety score, and the building sketch. | Photos taken, the next photo the plan asks for, and the interview. | An illustration of the synthetic demo, labelled as not a photo, with what was observed. | Counts per priority and the ordered next steps. |
 
+## Why
 
 A homeowner who sees a crack, or who added a storey years ago, usually has two options: ignore it or pay
 for an inspection without knowing whether it is needed. StructLens sits before that decision. It never
@@ -136,6 +137,7 @@ These are limits of the current design, not bugs waiting for a fix.
 - **Live AI analysis is lightly exercised.** See "What works today"; no photo of a real building has been
   analysed.
 
+## Run it
 
 All commands are run from the repository root after a clean clone.
 
@@ -167,8 +169,9 @@ Later builds are much faster.
 ./gradlew :shared:jvmTest
 ```
 
-Runs the shared test suite on the JVM: 332 tests at the time of writing. It includes 22 user-interface
-tests that drive the real app without a window, so they also run on a machine with no display.
+Runs the shared test suite on the JVM: 336 tests at the time of writing. It includes 24 user-interface
+tests that drive the real app without a window, so they also run on a machine with no display. Two of
+them run with an analysis in progress, using a scripted agent in place of the provider.
 
 ### Desktop
 
@@ -233,7 +236,9 @@ Each run leaves assessments named "Untitled building" in the simulator app.
 ### What was verified, and what was not
 
 Every command in this section was run once from a fresh clone in an empty directory with an empty Gradle
-cache, on macOS with an Apple M5, JDK 17 and Xcode 27.2.
+cache, on macOS with an Apple M5, JDK 17 and Xcode 27.2. That pass was made on an earlier commit; since
+then the checks repeated on every change are the test suite, the desktop and Android builds, and the iOS
+compilation.
 
 | Step | Status |
 | --- | --- |
@@ -297,23 +302,27 @@ cat iosApp/iosApp/*.swift | wc -l          # the iOS launcher
 cat iosApp/iosAppUITests/*.swift | wc -l   # the iOS UI tests
 ```
 
-Result at commit `240eea7` (lines include blank lines and comments):
+Result at commit `e094d5a` (lines include blank lines and comments):
 
 | Source set | Kotlin lines | Files | What it contains |
 | --- | ---: | ---: | --- |
-| `shared/src/commonMain` | 13,101 | 91 | Domain, rule engine, agent, provider client, storage, evidence, all UI |
-| `shared/src/androidMain` | 240 | 4 | Camera launcher, locale switch, key storage in the Android Keystore, voice |
-| `shared/src/jvmMain` | 103 | 4 | Camera launcher (none on desktop), locale switch, key storage in a user-only file, voice (unavailable) |
-| `shared/src/iosMain` | 95 | 5 | Camera launcher, locale switch, in-memory key storage, read-aloud, `MainViewController` |
+| `shared/src/commonMain` | 14,199 | 94 | Domain, rule engine, agent, provider client, storage, evidence, all UI |
+| `shared/src/androidMain` | 248 | 4 | Camera launcher, locale switch, key storage in the Android Keystore, voice |
+| `shared/src/jvmMain` | 117 | 4 | Camera launcher (none on desktop), locale switch, key storage in a user-only file, voice (unavailable) |
+| `shared/src/iosMain` | 134 | 5 | Camera launcher, locale switch, in-memory key storage, read-aloud, `MainViewController` |
 | `androidApp` | 33 | 1 | `MainActivity` |
 | `desktopApp` | 92 | 2 | `main()`, the window and its icon |
-| **Production Kotlin** | **13,664** | **107** | |
-| `shared/src/commonTest` | 5,771 | 35 | Shared tests, including the UI tests |
-| `shared/src/jvmTest` | 341 | 4 | JVM-only tests |
+| **Production Kotlin** | **14,823** | **110** | |
+| `shared/src/commonTest` | 7,432 | 41 | Shared tests, including the UI tests |
+| `shared/src/jvmTest` | 408 | 5 | JVM-only tests |
 
-`commonMain` holds 13,101 of the 13,664 production Kotlin lines: **95.9%**. The iOS launcher adds 30 lines
-of Swift, and its UI tests 121 more. Of the 6,112 lines of Kotlin tests, 5,771 (94.4%) are in `commonTest`
+`commonMain` holds 14,199 of the 14,823 production Kotlin lines: **95.8%**. The iOS launcher adds 30 lines
+of Swift, and its UI tests 121 more. Of the 7,840 lines of Kotlin tests, 7,432 (94.8%) are in `commonTest`
 and run against the same shared code.
+
+The code was also scanned for the Kotlin coding conventions (public declarations without KDoc, constant
+naming, wildcard imports, non-null assertions, over-long lines, leftover TODOs): across 156 Kotlin files
+the only hit is the size of `App.kt`, at 575 lines. Formatting is enforced by ktlint through Spotless.
 
 ## Project layout
 
@@ -326,9 +335,10 @@ and run against the same shared code.
   - `core/agent` — AI agent port, turn loop, validated tools, the OpenRouter client and key settings.
   - `core/bundle` — one-file export and import of an assessment with its photos.
   - `core/voice` — ports for dictation and read-aloud, with per-platform implementations.
-  - `designsystem`, `features/*` — shared Compose Multiplatform UI.
+  - `designsystem`, `features/*` — shared Compose Multiplatform UI. `App.kt` composes the screens,
+    `Navigation.kt` holds the back stack and `AppServices.kt` builds the long-lived objects.
 - `androidApp/`, `desktopApp/`, `iosApp/` — launchers that call the shared `App()`.
-- `docs/` — architecture, methodology and the AI agent.
+- `docs/` — architecture, methodology, the AI agent and the screencast script.
 
 ## Development
 
