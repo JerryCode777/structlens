@@ -250,6 +250,7 @@
     <string name="building_storeys_unknown">número de pisos desconocido</string>
     <string name="notice_storage_failed">No se pudo guardar en este dispositivo. Revisa el espacio libre e inténtalo de nuevo.</string>
     <string name="dismiss">Entendido</string>
+    <string name="settings_save_failed">No se pudo guardar el ajuste en este dispositivo. No se cambió nada.</string>
     <plurals name="count_photos">
         <item quantity="one">%1$d foto</item>
         <item quantity="other">%1$d fotos</item>

@@ -70,18 +70,23 @@ import io.github.jerrycode777.structlens.resources.settings_model_note
 import io.github.jerrycode777.structlens.resources.settings_model_save
 import io.github.jerrycode777.structlens.resources.settings_nothing_to_delete
 import io.github.jerrycode777.structlens.resources.settings_privacy
+import io.github.jerrycode777.structlens.resources.settings_save_failed
 import io.github.jerrycode777.structlens.resources.settings_title
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
 /**
  * Settings: language, the AI provider key with its model and data policy, and the data kept on this
  * device. The key is typed in and stored by [agentSettings]; it is never shown again.
+ *
+ * @param onAgentSettingsChange called after the key, the model or the data policy was changed.
  */
 @Composable
 fun SettingsScreen(
     language: AppLanguage,
     agentSettings: AgentSettingsRepository,
+    onAgentSettingsChange: () -> Unit,
     savedAssessments: Int,
     wide: Boolean,
     onLanguageChange: (AppLanguage) -> Unit,
@@ -122,7 +127,7 @@ fun SettingsScreen(
                 Note(stringResource(Res.string.language_engine_note))
             }
 
-            AiSettings(agentSettings)
+            AiSettings(agentSettings, onAgentSettingsChange)
 
             Section(stringResource(Res.string.settings_data)) {
                 Note(stringResource(Res.string.settings_data_note))
@@ -165,11 +170,34 @@ fun SettingsScreen(
     }
 }
 
+// Generous bounds: real keys and model ids are far shorter, and nothing unbounded reaches storage.
+private const val MAX_KEY_LENGTH = 512
+private const val MAX_MODEL_LENGTH = 200
+
 /** Provider key, model and privacy. Only whether a key exists is ever read back, never the key. */
 @Composable
-private fun AiSettings(agentSettings: AgentSettingsRepository) {
+private fun AiSettings(
+    agentSettings: AgentSettingsRepository,
+    onChange: () -> Unit,
+) {
     val configuration by agentSettings.configuration.collectAsState()
     val scope = rememberCoroutineScope()
+    var saveFailed by remember { mutableStateOf(false) }
+
+    /** Applies one change to the stored settings; a storage failure is shown, never thrown. */
+    fun change(block: suspend () -> Unit) {
+        scope.launch {
+            try {
+                block()
+                saveFailed = false
+                onChange()
+            } catch (cancellation: CancellationException) {
+                throw cancellation
+            } catch (_: Exception) {
+                saveFailed = true
+            }
+        }
+    }
     var keyDraft by remember { mutableStateOf("") }
     var keyRejected by remember { mutableStateOf(false) }
     var modelDraft by remember(configuration.model) { mutableStateOf(configuration.model) }
@@ -181,7 +209,7 @@ private fun AiSettings(agentSettings: AgentSettingsRepository) {
                 OutlinedTextField(
                     value = keyDraft,
                     onValueChange = {
-                        keyDraft = it
+                        keyDraft = it.take(MAX_KEY_LENGTH)
                         keyRejected = false
                     },
                     label = { Text(stringResource(Res.string.settings_key_label)) },
@@ -200,7 +228,7 @@ private fun AiSettings(agentSettings: AgentSettingsRepository) {
                         text = stringResource(Res.string.settings_key_save),
                         enabled = keyDraft.isNotBlank(),
                         onClick = {
-                            scope.launch {
+                            change {
                                 // The draft is cleared as soon as it is stored, so the key does not stay on screen.
                                 if (agentSettings.saveKey(keyDraft)) keyDraft = "" else keyRejected = true
                             }
@@ -210,7 +238,7 @@ private fun AiSettings(agentSettings: AgentSettingsRepository) {
                     if (configuration.hasKey) {
                         SecondaryButton(
                             text = stringResource(Res.string.settings_key_remove),
-                            onClick = { scope.launch { agentSettings.clearKey() } },
+                            onClick = { change { agentSettings.clearKey() } },
                             modifier = Modifier.fillMaxWidth(),
                         )
                     }
@@ -225,7 +253,7 @@ private fun AiSettings(agentSettings: AgentSettingsRepository) {
 
                 OutlinedTextField(
                     value = modelDraft,
-                    onValueChange = { modelDraft = it },
+                    onValueChange = { modelDraft = it.take(MAX_MODEL_LENGTH) },
                     label = { Text(stringResource(Res.string.settings_model_label)) },
                     singleLine = true,
                     shape = StructLensShapes.Control,
@@ -235,7 +263,7 @@ private fun AiSettings(agentSettings: AgentSettingsRepository) {
                 if (modelDraft.trim() != configuration.model) {
                     SecondaryButton(
                         text = stringResource(Res.string.settings_model_save),
-                        onClick = { scope.launch { agentSettings.saveModel(modelDraft) } },
+                        onClick = { change { agentSettings.saveModel(modelDraft) } },
                         modifier = Modifier.fillMaxWidth(),
                     )
                 }
@@ -253,7 +281,7 @@ private fun AiSettings(agentSettings: AgentSettingsRepository) {
                         .toggleable(
                             value = configuration.denyDataCollection,
                             role = Role.Switch,
-                            onValueChange = { deny -> scope.launch { agentSettings.saveDenyDataCollection(deny) } },
+                            onValueChange = { deny -> change { agentSettings.saveDenyDataCollection(deny) } },
                         ).padding(Spacing.Lg),
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp), modifier = Modifier.weight(1f)) {
@@ -269,6 +297,7 @@ private fun AiSettings(agentSettings: AgentSettingsRepository) {
             }
         }
         Note(stringResource(Res.string.settings_consent_note))
+        if (saveFailed) Note(stringResource(Res.string.settings_save_failed))
     }
 }
 

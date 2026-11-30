@@ -250,6 +250,7 @@
     <string name="building_storeys_unknown">number of storeys unknown</string>
     <string name="notice_storage_failed">That could not be saved on this device. Check the free space and try again.</string>
     <string name="dismiss">OK</string>
+    <string name="settings_save_failed">The setting could not be saved on this device. Nothing was changed.</string>
     <plurals name="count_photos">
         <item quantity="one">%1$d photo</item>
         <item quantity="other">%1$d photos</item>

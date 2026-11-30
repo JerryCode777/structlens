@@ -10,6 +10,7 @@ import io.github.jerrycode777.structlens.core.storage.AssessmentStore
 import io.github.jerrycode777.structlens.core.storage.FileAssessmentRepository
 import io.github.jerrycode777.structlens.features.inspection.InspectionController
 import io.github.jerrycode777.structlens.features.inspection.evidenceImageLoader
+import io.github.jerrycode777.structlens.features.transfer.ExportStaging
 import kotlinx.io.files.Path
 
 /**
@@ -37,6 +38,10 @@ internal class AppServices(
 
     /** Turns an assessment and its photos into one portable file, and back. */
     val transfer = AssessmentTransfer(photoStore)
+
+    /** Holds a file being exported while the save dialog is open. Beside the assessments, never inside them. */
+    val exportStaging =
+        ExportStaging(Path(assessmentsDirectory.parent ?: assessmentsDirectory, ExportStaging.FILE_NAME))
 
     /** The user's provider key, model and data policy. Kept beside the assessments, never inside them. */
     val agentSettings =
