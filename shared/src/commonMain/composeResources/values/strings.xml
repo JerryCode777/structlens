@@ -126,7 +126,7 @@
     <string name="inspection_view_findings">Findings</string>
     <string name="evidence_overline">PHOTO %1$d OF %2$d · %3$s</string>
     <string name="evidence_no_image">PHOTO NOT AVAILABLE ON THIS DEVICE</string>
-    <string name="evidence_demo_image">SYNTHETIC DEMO · NO REAL PHOTO</string>
+    <string name="evidence_demo_image">ILLUSTRATION OF THE SYNTHETIC DEMO · NOT A PHOTO</string>
     <string name="evidence_observed">WHAT WAS OBSERVED · NOT A DIAGNOSIS</string>
     <string name="evidence_no_observation">No observation has been recorded for this photo.</string>
     <string name="evidence_open_finding">Open finding %1$s</string>
