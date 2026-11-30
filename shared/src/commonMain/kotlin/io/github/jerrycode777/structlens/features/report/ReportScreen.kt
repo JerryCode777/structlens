@@ -25,12 +25,15 @@ import io.github.jerrycode777.structlens.core.assessment.AssessmentReport
 import io.github.jerrycode777.structlens.core.assessment.AssessmentResult
 import io.github.jerrycode777.structlens.core.assessment.ReportAction
 import io.github.jerrycode777.structlens.core.assessment.buildAssessmentReport
+import io.github.jerrycode777.structlens.core.domain.AssessmentFinding
 import io.github.jerrycode777.structlens.core.domain.BuildingAssessment
 import io.github.jerrycode777.structlens.core.domain.ConstructionMaterial
+import io.github.jerrycode777.structlens.core.domain.InformationSource
 import io.github.jerrycode777.structlens.core.domain.InspectionPriority
 import io.github.jerrycode777.structlens.designsystem.Dimens
 import io.github.jerrycode777.structlens.designsystem.MonoLabel
 import io.github.jerrycode777.structlens.designsystem.NumberBadge
+import io.github.jerrycode777.structlens.designsystem.PrimaryButton
 import io.github.jerrycode777.structlens.designsystem.ScreenHeader
 import io.github.jerrycode777.structlens.designsystem.SecondaryButton
 import io.github.jerrycode777.structlens.designsystem.Spacing
@@ -44,6 +47,7 @@ import io.github.jerrycode777.structlens.features.findings.dashedBorder
 import io.github.jerrycode777.structlens.features.findings.label
 import io.github.jerrycode777.structlens.features.findings.ordinalCode
 import io.github.jerrycode777.structlens.features.findings.shortLabel
+import io.github.jerrycode777.structlens.features.settings.LocalAppLanguage
 import io.github.jerrycode777.structlens.features.transfer.TransferNotice
 import io.github.jerrycode777.structlens.features.transfer.TransferStatus
 import io.github.jerrycode777.structlens.resources.Res
@@ -51,10 +55,23 @@ import io.github.jerrycode777.structlens.resources.assessment_untitled
 import io.github.jerrycode777.structlens.resources.back
 import io.github.jerrycode777.structlens.resources.count_storeys
 import io.github.jerrycode777.structlens.resources.demo_data
+import io.github.jerrycode777.structlens.resources.demo_notice
+import io.github.jerrycode777.structlens.resources.disclaimer_full
+import io.github.jerrycode777.structlens.resources.finding_based_on
 import io.github.jerrycode777.structlens.resources.finding_code
+import io.github.jerrycode777.structlens.resources.finding_explanations
+import io.github.jerrycode777.structlens.resources.finding_limits
+import io.github.jerrycode777.structlens.resources.finding_next
+import io.github.jerrycode777.structlens.resources.finding_unknown
+import io.github.jerrycode777.structlens.resources.finding_why
 import io.github.jerrycode777.structlens.resources.report_age
+import io.github.jerrycode777.structlens.resources.report_export
+import io.github.jerrycode777.structlens.resources.report_export_note
+import io.github.jerrycode777.structlens.resources.report_findings_heading
+import io.github.jerrycode777.structlens.resources.report_generated_by
 import io.github.jerrycode777.structlens.resources.report_limits
 import io.github.jerrycode777.structlens.resources.report_next_steps
+import io.github.jerrycode777.structlens.resources.report_overall
 import io.github.jerrycode777.structlens.resources.report_overline
 import io.github.jerrycode777.structlens.resources.report_title
 import io.github.jerrycode777.structlens.resources.report_unknowns
@@ -71,7 +88,7 @@ private const val TILES_PER_ROW_COMPACT = 2
  * Preliminary screening report. It only lays out what `buildAssessmentReport` produced from the
  * rule engine result: counts, ordered next steps, unknowns and limits. Nothing is recomputed here.
  *
- * @param export saving the assessment as a portable file; null where that is not offered (the demo case).
+ * @param export saving the report as a page and the assessment as a portable file; null hides both.
  */
 @Composable
 fun ReportScreen(
@@ -117,7 +134,7 @@ fun ReportScreen(
             }
             ReportBody(report, numberOfFinding, largeTiles = false)
         }
-        if (export != null) ExportSection(export)
+        if (export != null) ExportSection(export, report, result.findings, declaredFacts(assessment))
         Disclaimer()
     }
 }
@@ -305,27 +322,85 @@ private fun DashedPanel(
     }
 }
 
-/** What the report needs to offer "Save assessment file": the action and the state to show for it. */
+/**
+ * The two ways out of the report and the state to show for them.
+ *
+ * @property onExportReport receives the report as a self-contained HTML page to save.
+ * @property onSaveAssessmentFile saves the portable assessment file; null for the built-in demo case.
+ */
 class ReportExport(
-    val onExport: () -> Unit,
+    val onExportReport: (String) -> Unit,
+    val onSaveAssessmentFile: (() -> Unit)?,
     val notice: TransferNotice?,
     val isBusy: Boolean,
 )
 
 @Composable
-private fun ExportSection(export: ReportExport) {
+private fun ExportSection(
+    export: ReportExport,
+    report: AssessmentReport,
+    findings: List<AssessmentFinding>,
+    declaredFacts: String,
+) {
+    val labels = reportHtmlLabels()
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.Sm), modifier = Modifier.widthIn(max = 480.dp)) {
-        SecondaryButton(
-            text = stringResource(Res.string.transfer_export),
-            onClick = export.onExport,
+        PrimaryButton(
+            text = stringResource(Res.string.report_export),
+            // Built on demand, from the same report and findings the screen shows.
+            onClick = { export.onExportReport(renderReportHtml(report, findings, declaredFacts, labels)) },
             enabled = !export.isBusy,
             modifier = Modifier.fillMaxWidth(),
         )
-        Text(
-            text = stringResource(Res.string.transfer_export_note),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        Note(stringResource(Res.string.report_export_note))
+        if (export.onSaveAssessmentFile != null) {
+            SecondaryButton(
+                text = stringResource(Res.string.transfer_export),
+                onClick = export.onSaveAssessmentFile,
+                enabled = !export.isBusy,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Note(stringResource(Res.string.transfer_export_note))
+        }
         TransferStatus(export.notice, export.isBusy)
     }
 }
+
+@Composable
+private fun Note(text: String) {
+    Text(text = text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+}
+
+/** The fixed texts of the exported page, in the language the app is shown in. */
+@Composable
+private fun reportHtmlLabels(): ReportHtmlLabels {
+    val priorities = InspectionPriority.entries.associateWith { it.label() }
+    val sources = InformationSource.entries.associateWith { it.label() }
+    val codePattern = stringResource(Res.string.finding_code, CODE_PLACEHOLDER)
+    return ReportHtmlLabels(
+        languageTag = LocalAppLanguage.current.tag,
+        overline = stringResource(Res.string.report_overline),
+        heading = stringResource(Res.string.report_title),
+        untitled = stringResource(Res.string.assessment_untitled),
+        demoLabel = stringResource(Res.string.demo_data),
+        demoNotice = stringResource(Res.string.demo_notice),
+        overallPriority = stringResource(Res.string.report_overall),
+        findings = stringResource(Res.string.report_findings_heading),
+        whyItMatters = stringResource(Res.string.finding_why),
+        possibleExplanations = stringResource(Res.string.finding_explanations),
+        whatWeDoNotKnow = stringResource(Res.string.finding_unknown),
+        whatToDoNext = stringResource(Res.string.finding_next),
+        limitsOfScreening = stringResource(Res.string.finding_limits),
+        basedOn = stringResource(Res.string.finding_based_on),
+        nextSteps = stringResource(Res.string.report_next_steps),
+        stillUnknown = stringResource(Res.string.report_unknowns),
+        limitsOfReport = stringResource(Res.string.report_limits),
+        disclaimer = stringResource(Res.string.disclaimer_full),
+        generatedBy = stringResource(Res.string.report_generated_by),
+        findingCode = { number -> codePattern.replace(CODE_PLACEHOLDER, ordinalCode(number)) },
+        priority = priorities::getValue,
+        source = sources::getValue,
+    )
+}
+
+// Stands in for the number while the localized code pattern ("F-%s", "H-%s") is resolved once.
+private const val CODE_PLACEHOLDER = "{n}"

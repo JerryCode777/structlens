@@ -240,6 +240,13 @@
     <string name="voice_failed">El dictado no funciona en este dispositivo ahora. Puedes escribir tu respuesta.</string>
     <string name="voice_read_aloud">Leer en voz alta</string>
     <string name="voice_stop">Dejar de leer</string>
+    <string name="report_export">Exportar informe</string>
+    <string name="report_export_note">Una página que puedes abrir en cualquier navegador, imprimir o guardar como PDF. No incluye las fotos.</string>
+    <string name="report_exported">El informe se guardó.</string>
+    <string name="report_overall">Prioridad general de revisión</string>
+    <string name="report_findings_heading">Hallazgos</string>
+    <string name="report_generated_by">Generado por StructLens</string>
+    <string name="finding_based_on">BASADO EN</string>
     <plurals name="count_photos">
         <item quantity="one">%1$d foto</item>
         <item quantity="other">%1$d fotos</item>

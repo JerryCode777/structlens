@@ -259,18 +259,20 @@ fun App(
                             if (assessment == null) {
                                 leaveIfGone()
                             } else {
+                                val saveAssessmentFile = { fileTransfer.exportAssessment(assessment) }
                                 ReportScreen(
                                     assessment = assessment,
                                     result = remember(assessment) { store.evaluate(assessment) },
                                     wide = wide,
                                     onBack = navigator::back,
-                                    // The built-in demo case is not exported.
                                     export =
                                         ReportExport(
-                                            onExport = { fileTransfer.exportAssessment(assessment) },
+                                            onExportReport = fileTransfer::exportReport,
+                                            // The built-in demo case has no assessment file to carry to another device.
+                                            onSaveAssessmentFile = saveAssessmentFile.takeUnless { assessment.isDemo },
                                             notice = fileTransfer.exportNotice,
                                             isBusy = fileTransfer.isBusy,
-                                        ).takeUnless { assessment.isDemo },
+                                        ),
                                 )
                             }
                         }

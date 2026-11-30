@@ -36,6 +36,9 @@ sealed interface TransferNotice {
         val photosNotRestored: Int,
     ) : TransferNotice
 
+    /** The report page was written. */
+    data object ReportSaved : TransferNotice
+
     data class Failed(
         val failure: BundleFailure,
     ) : TransferNotice
@@ -62,6 +65,10 @@ class AssessmentFileTransfer internal constructor() {
 
     internal var export: (BuildingAssessment) -> Unit = {}
     internal var import: () -> Unit = {}
+    internal var saveReport: (String) -> Unit = {}
+
+    /** Opens the save dialog for the report page [html]. */
+    fun exportReport(html: String) = saveReport(html)
 
     /** Builds the bundle of [assessment] and opens the save dialog for it. */
     fun exportAssessment(assessment: BuildingAssessment) = export(assessment)
@@ -83,8 +90,8 @@ fun rememberAssessmentFileTransfer(
 ): AssessmentFileTransfer {
     val scope = rememberCoroutineScope()
     val state = remember { AssessmentFileTransfer() }
-    // The bundle is built before the dialog opens; it waits here until a location is chosen.
-    var pendingExport by remember { mutableStateOf<BundleExportResult.Exported?>(null) }
+    // The file is built before the dialog opens; it waits here until a location is chosen.
+    var pendingFile by remember { mutableStateOf<PendingFile?>(null) }
 
     /** Runs [block] as the single transfer in progress; a failure to read or write is a storage failure. */
     fun transferring(
@@ -107,13 +114,13 @@ fun rememberAssessmentFileTransfer(
 
     val saver =
         rememberFileSaverLauncher(dialogSettings = FileKitDialogSettings.createDefault()) { file: PlatformFile? ->
-            val bundle = pendingExport
-            pendingExport = null
+            val pending = pendingFile
+            pendingFile = null
             // A null file means the owner closed the dialog: nothing to report.
-            if (file != null && bundle != null) {
+            if (file != null && pending != null) {
                 transferring({ state.exportNotice = it }) {
-                    file.writeString(bundle.text)
-                    TransferNotice.Exported(bundle.photosMissing)
+                    file.writeString(pending.text)
+                    pending.whenSaved
                 }
             }
         }
@@ -145,7 +152,7 @@ fun rememberAssessmentFileTransfer(
                     }
 
                     is BundleExportResult.Exported -> {
-                        pendingExport = result
+                        pendingFile = PendingFile(result.text, TransferNotice.Exported(result.photosMissing))
                         // The dialog adds the last extension itself, so it is taken off the suggested name.
                         saver.launch(
                             result.suggestedFileName.removeSuffix(".$BUNDLE_DIALOG_EXTENSION"),
@@ -155,6 +162,13 @@ fun rememberAssessmentFileTransfer(
                     }
                 }
             }
+        }
+    }
+    state.saveReport = { html ->
+        if (!state.isBusy) {
+            state.exportNotice = null
+            pendingFile = PendingFile(html, TransferNotice.ReportSaved)
+            saver.launch(REPORT_FILE_NAME, REPORT_EXTENSION)
         }
     }
     state.import = {
@@ -168,3 +182,12 @@ fun rememberAssessmentFileTransfer(
 
 /** File dialogs filter by the last extension only: "json" of ".structlens-bundle.json". */
 private val BUNDLE_DIALOG_EXTENSION = AssessmentBundleCodec.FILE_EXTENSION.substringAfterLast('.')
+
+private const val REPORT_FILE_NAME = "structlens-report"
+private const val REPORT_EXTENSION = "html"
+
+/** Text waiting for the owner to choose where to save it, and what to report once it is written. */
+private class PendingFile(
+    val text: String,
+    val whenSaved: TransferNotice,
+)
