@@ -61,6 +61,11 @@ kotlin {
             implementation(libs.kotlin.test)
             implementation(libs.kotlinx.coroutines.test)
             implementation(libs.ktor.client.mock)
+            implementation(libs.compose.ui.test)
+        }
+        // Desktop Compose runtime, so the shared UI tests run headless on the JVM.
+        jvmTest.dependencies {
+            implementation(compose.desktop.currentOs)
         }
         // HTTP engines are chosen per platform by dependency only; the client code is all shared.
         androidMain.dependencies {
