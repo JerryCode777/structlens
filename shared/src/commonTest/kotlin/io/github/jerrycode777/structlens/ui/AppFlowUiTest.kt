@@ -11,6 +11,8 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isEnabled
+import androidx.compose.ui.test.isNotEnabled
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -20,6 +22,11 @@ import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.jerrycode777.structlens.App
+import io.github.jerrycode777.structlens.core.agent.AgentReply
+import io.github.jerrycode777.structlens.core.agent.FindingExplanationRequest
+import io.github.jerrycode777.structlens.core.agent.InterviewRequest
+import io.github.jerrycode777.structlens.core.agent.PhotoAnalysisRequest
+import io.github.jerrycode777.structlens.core.agent.VisionAgent
 import io.github.jerrycode777.structlens.core.domain.Answer
 import io.github.jerrycode777.structlens.core.domain.BuildingAssessment
 import io.github.jerrycode777.structlens.core.domain.BuildingProfile
@@ -31,6 +38,7 @@ import io.github.jerrycode777.structlens.core.domain.StructuralObservation
 import io.github.jerrycode777.structlens.core.storage.FileAssessmentRepository
 import io.github.jerrycode777.structlens.features.settings.AppLanguage
 import io.github.jerrycode777.structlens.features.settings.AppSettings
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.test.runTest
 import kotlinx.io.buffered
 import kotlinx.io.files.Path
@@ -56,12 +64,64 @@ class AppFlowUiTest {
      * Shows the app in a box of a fixed size, so each test decides which layout it exercises. The
      * default is wide enough for the navigation rail; [NARROW_WIDTH] gives the phone layout.
      */
-    private fun ComposeUiTest.launchApp(width: Dp = WIDE_WIDTH) {
+    private fun ComposeUiTest.launchApp(
+        width: Dp = WIDE_WIDTH,
+        agent: VisionAgent? = null,
+    ) {
         setContent {
             Box(Modifier.requiredSize(width, HEIGHT)) {
-                App(dataDirectory = dataDirectory.toString(), settings = AppSettings(AppLanguage.ENGLISH))
+                App(
+                    dataDirectory = dataDirectory.toString(),
+                    settings = AppSettings(AppLanguage.ENGLISH),
+                    agentOverride = agent,
+                )
             }
         }
+    }
+
+    /**
+     * A scripted agent whose interview turn waits until [release] is called, so a test can look at
+     * the app while an action is really running. It is synthetic: nothing leaves the test.
+     */
+    private class SlowAgent : VisionAgent {
+        private val gate = CompletableDeferred<Unit>()
+
+        override val isSynthetic: Boolean = true
+
+        fun release() {
+            gate.complete(Unit)
+        }
+
+        override suspend fun analysePhoto(request: PhotoAnalysisRequest): AgentReply = AgentReply.Proposal()
+
+        override suspend fun continueInterview(request: InterviewRequest): AgentReply {
+            gate.await()
+            return AgentReply.Proposal(message = "How old is the house?")
+        }
+
+        override suspend fun explainFinding(request: FindingExplanationRequest): AgentReply = AgentReply.Proposal()
+    }
+
+    /** Creates an assessment and starts an interview turn that stays in progress until the agent is released. */
+    private fun ComposeUiTest.startASlowTurn(agent: SlowAgent) {
+        launchApp(agent = agent)
+        awaitText(WELCOME_TITLE)
+        click("Start an assessment")
+        click("New assessment")
+        awaitText("Tell us about the building")
+        onAllNodes(hasSetTextAction()).onFirst().performTextInput("Busy house")
+        click("Continue to photos")
+        awaitText("STEP 2 OF 3 · INSPECTION")
+        click("Ask me the next question")
+        awaitText("WORKING ON IT")
+    }
+
+    private fun ComposeUiTest.awaitEnabled(
+        text: String,
+        enabled: Boolean,
+    ) {
+        val matcher = hasText(text) and if (enabled) isEnabled() else isNotEnabled()
+        waitUntil("\"$text\" to be ${if (enabled) "enabled" else "disabled"}", TIMEOUT_MILLIS) { count(matcher) > 0 }
     }
 
     private fun ComposeUiTest.count(matcher: SemanticsMatcher): Int = onAllNodes(matcher).fetchSemanticsNodes().size
@@ -520,6 +580,53 @@ class AppFlowUiTest {
             awaitText("What to verify with a professional")
             awaitText("Peru")
             assertEquals(0, count(hasText("structurally safe", substring = true)))
+        }
+
+    @Test
+    fun theProfileIsReadOnlyWhileAnActionOfItsAssessmentRuns() =
+        runComposeUiTest {
+            val agent = SlowAgent()
+            startASlowTurn(agent)
+
+            click("Profile")
+
+            awaitText("An analysis of this assessment is in progress")
+            awaitEnabled("Continue to photos", enabled = false)
+            // Edits are ignored too: the stepper still says "Not sure" after pressing plus.
+            onNode(hasContentDescription("One storey more")).performClick()
+            waitForIdle()
+            assertEquals(0, count(hasContentDescription("One storey more").not() and hasText("1")))
+
+            agent.release()
+
+            awaitNoText("An analysis of this assessment is in progress")
+            awaitEnabled("Continue to photos", enabled = true)
+        }
+
+    @Test
+    fun deletingAssessmentsIsDisabledWhileAnActionRuns() =
+        runComposeUiTest {
+            val agent = SlowAgent()
+            startASlowTurn(agent)
+
+            click("Settings")
+
+            scrollToText("An analysis is in progress. You can delete assessments when it finishes.")
+            awaitEnabled("Delete all assessments", enabled = false)
+
+            agent.release()
+
+            awaitNoText("An analysis is in progress")
+            awaitEnabled("Delete all assessments", enabled = true)
+            // The turn finished after the owner left the screen and its question was stored.
+            assertEquals(
+                "How old is the house?",
+                runSavedAssessments()
+                    .single()
+                    .interview
+                    .single()
+                    .question,
+            )
         }
 
     private fun runSavedAssessments() =

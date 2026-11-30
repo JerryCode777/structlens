@@ -5,22 +5,24 @@ import io.github.jerrycode777.structlens.core.storage.AssessmentStore
 import io.github.jerrycode777.structlens.features.inspection.applyProfileForm
 
 /**
- * Saves what the profile form holds. An existing assessment gets only its title and the form's
- * answers changed, on top of whatever is stored at this moment, so photos, observations and the
- * interview recorded while the form was open are kept.
+ * Saves what the owner did in the profile form. For an existing assessment only the title and the
+ * answers changed since the form was opened are written, on top of whatever is stored at this
+ * moment: photos, observations, the interview, and an answer the interview recorded while the form
+ * was open and the owner did not touch, are all kept.
  *
- * @param isNew true for an assessment the form is creating; only then is a whole assessment written.
+ * @param opened the stored assessment as it was when the form opened, or null when the form is
+ *   creating a new assessment; only then is a whole assessment written.
  * @return the stored assessment, or null when it was deleted while the form was open: a late save
  *   never brings it back.
  */
 suspend fun saveProfileForm(
     store: AssessmentStore,
+    opened: BuildingAssessment?,
     form: BuildingAssessment,
-    isNew: Boolean,
 ): BuildingAssessment? =
-    if (isNew) {
+    if (opened == null) {
         store.save(form)
         form
     } else {
-        store.update(form.id) { latest -> applyProfileForm(form, latest) }
+        store.update(form.id) { latest -> applyProfileForm(opened, form, latest) }
     }

@@ -63,7 +63,7 @@ class ConcurrentWritersTest {
             val whenTheTurnStarted = stored()
             // ...the owner saves the profile while it works...
             val form = whenTheTurnStarted.copy(profile = whenTheTurnStarted.profile.copy(storeys = 3))
-            saveProfileForm(store, form, isNew = false)
+            saveProfileForm(store, whenTheTurnStarted, form)
 
             // ...and then the turn ends.
             controller(AgentReply.Proposal(message = "Were floors added later?"))
@@ -78,13 +78,14 @@ class ConcurrentWritersTest {
         runTest {
             store.save(original)
             // The form was opened with this copy and edited.
-            val form = stored().copy(title = "Home, renamed", profile = stored().profile.copy(storeys = 4))
+            val opened = stored()
+            val form = opened.copy(title = "Home, renamed", profile = opened.profile.copy(storeys = 4))
             // Meanwhile a photo is recorded and the assistant asks a question.
             val controller = controller(AgentReply.Proposal(), AgentReply.Proposal(message = "How old is it?"))
             controller.addPhoto(stored(), ElementType.FACADE, validPhoto)
             controller.askNextQuestion(stored(), ownerAgreedToShare = false)
 
-            saveProfileForm(store, form, isNew = false)
+            saveProfileForm(store, opened, form)
 
             assertEquals("Home, renamed", stored().title)
             assertEquals(4, stored().profile.storeys)
@@ -128,15 +129,48 @@ class ConcurrentWritersTest {
     fun aProfileSaveForADeletedAssessmentDoesNotBringItBackButANewOneIsCreated() =
         runTest {
             store.save(original)
-            val form = stored().copy(title = "Edited")
+            val opened = stored()
+            val form = opened.copy(title = "Edited")
             store.delete(original.id)
 
-            assertNull(saveProfileForm(store, form, isNew = false))
+            assertNull(saveProfileForm(store, opened, form))
             assertNull(store.find(original.id))
 
-            val created = saveProfileForm(store, BuildingAssessment(id = "a-2", title = "New home"), isNew = true)
+            val created =
+                saveProfileForm(store, opened = null, form = BuildingAssessment(id = "a-2", title = "New home"))
             assertEquals("New home", created?.title)
             assertNotNull(store.find("a-2"))
+        }
+
+    @Test
+    fun anAnswerTheInterviewRecordedWhileTheFormWasOpenIsNotPutBackByTheForm() =
+        runTest {
+            store.save(original)
+            // The form opens showing two storeys...
+            val opened = stored()
+            // ...the interview then records "it actually has three floors"...
+            store.update(original.id) { it.copy(profile = it.profile.copy(storeys = 3)) }
+            // ...and the owner changes only the foundation answer in the form, which still shows two.
+            val form = opened.copy(profile = opened.profile.copy(hasFoundationInformation = Answer.NO))
+
+            saveProfileForm(store, opened, form)
+
+            assertEquals(3, stored().profile.storeys)
+            assertEquals(Answer.NO, stored().profile.hasFoundationInformation)
+        }
+
+    @Test
+    fun whatTheOwnerChangedInTheFormWinsOverAnEarlierStoredValue() =
+        runTest {
+            store.save(original)
+            val opened = stored()
+            store.update(original.id) { it.copy(profile = it.profile.copy(storeys = 3)) }
+            // Here the owner did change the storeys in the form: that is their explicit answer.
+            val form = opened.copy(profile = opened.profile.copy(storeys = 4))
+
+            saveProfileForm(store, opened, form)
+
+            assertEquals(4, stored().profile.storeys)
         }
 
     @Test

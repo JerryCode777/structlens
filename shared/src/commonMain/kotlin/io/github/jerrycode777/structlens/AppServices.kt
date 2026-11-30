@@ -1,5 +1,6 @@
 package io.github.jerrycode777.structlens
 
+import io.github.jerrycode777.structlens.core.agent.VisionAgent
 import io.github.jerrycode777.structlens.core.agent.openrouter.OpenRouterAgent
 import io.github.jerrycode777.structlens.core.agent.settings.AgentSettingsRepository
 import io.github.jerrycode777.structlens.core.agent.settings.createSecretStore
@@ -17,9 +18,13 @@ import kotlinx.io.files.Path
 /**
  * The long-lived objects behind the screens, built once from the data directory the platform
  * supplies. Everything here is shared code; the platform contributes only that one path.
+ *
+ * @param agentOverride stands in for the configured provider. Tests pass a scripted agent here to
+ *   drive screens that need a turn in progress; the app itself never sets it.
  */
 internal class AppServices(
     dataDirectory: String,
+    private val agentOverride: VisionAgent? = null,
 ) {
     private val assessmentsDirectory = Path(dataDirectory)
 
@@ -68,7 +73,7 @@ internal class AppServices(
      */
     fun inspectionController(hasKey: Boolean): InspectionController =
         InspectionController(
-            agent = if (hasKey) liveAgent else null,
+            agent = agentOverride ?: if (hasKey) liveAgent else null,
             photoStore = photoStore,
             update = store::update,
         )

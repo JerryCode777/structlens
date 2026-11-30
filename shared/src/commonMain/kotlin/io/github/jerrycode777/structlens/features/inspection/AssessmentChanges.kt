@@ -61,11 +61,6 @@ private class ProfileFieldAccess<T>(
         after: BuildingProfile,
         onto: BuildingProfile,
     ): BuildingProfile = if (read(after) != read(before)) write(onto, read(after)) else onto
-
-    fun copy(
-        from: BuildingProfile,
-        onto: BuildingProfile,
-    ): BuildingProfile = write(onto, read(from))
 }
 
 private val STOREYS = ProfileFieldAccess({ it.storeys }) { profile, value -> profile.copy(storeys = value) }
@@ -101,18 +96,24 @@ private val PROFILE_FIELDS: List<ProfileFieldAccess<*>> =
         FOUNDATION,
     )
 
-/** The questions of the profile form. The form saves these and the title, and nothing else. */
+/** The questions of the profile form. The form can change these and the title, and nothing else. */
 private val FORM_FIELDS: List<ProfileFieldAccess<*>> = listOf(STOREYS, MATERIAL, EXPANSION, ENGINEER, FOUNDATION)
 
 /**
- * [latest] with the title and the answers of the profile form taken from [form]. Photos,
- * observations, the interview and the profile fields the form does not ask about stay as stored.
+ * [latest] with what the owner changed in the profile form: the title and those of the form's
+ * answers that differ between [opened], the copy the form started from, and [form]. An answer the
+ * owner did not touch is left as stored, even if an interview changed it while the form was open;
+ * photos, observations, the interview and the fields the form does not ask about are never touched.
  */
 internal fun applyProfileForm(
+    opened: BuildingAssessment,
     form: BuildingAssessment,
     latest: BuildingAssessment,
 ): BuildingAssessment =
     latest.copy(
-        title = form.title,
-        profile = FORM_FIELDS.fold(latest.profile) { profile, field -> field.copy(form.profile, profile) },
+        title = if (form.title != opened.title) form.title else latest.title,
+        profile =
+            FORM_FIELDS.fold(
+                latest.profile,
+            ) { profile, field -> field.carryOver(opened.profile, form.profile, profile) },
     )
