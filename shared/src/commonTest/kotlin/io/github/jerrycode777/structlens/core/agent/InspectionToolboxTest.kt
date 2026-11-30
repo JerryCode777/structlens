@@ -201,13 +201,16 @@ class InspectionToolboxTest {
         assertEquals(2, second.assessment.observations.size)
         assertRejected(ToolRejection.DUPLICATE, repeated, unchanged = second.assessment)
 
-        // Owner-reported signs are not capped for the life of the assessment.
+        // More owner-reported signs fit than the per-photo cap allows, but not an unlimited number.
         var state = assessment
-        repeat(InspectionToolbox.MAX_OBSERVATIONS_PER_SOURCE + 3) {
-            state =
-                reported(state, "Crack number $it in a wall.").assessment
+        repeat(InspectionToolbox.MAX_REPORTED_OBSERVATIONS) {
+            state = reported(state, "Crack number $it in a wall.").assessment
         }
-        assertEquals(InspectionToolbox.MAX_OBSERVATIONS_PER_SOURCE + 3, state.observations.size)
+        assertEquals(InspectionToolbox.MAX_REPORTED_OBSERVATIONS, state.observations.size)
+        assertTrue(InspectionToolbox.MAX_REPORTED_OBSERVATIONS > InspectionToolbox.MAX_OBSERVATIONS_PER_SOURCE)
+        assertRejected(ToolRejection.LIMIT_REACHED, reported(state, "One more crack in a wall."), unchanged = state)
+        // Observations that rest on a photo are counted separately.
+        assertIs<ToolOutcome.Accepted>(observation(state = state).outcome)
     }
 
     // endregion

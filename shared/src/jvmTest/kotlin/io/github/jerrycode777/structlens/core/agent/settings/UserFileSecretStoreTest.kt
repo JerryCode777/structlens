@@ -48,6 +48,25 @@ class UserFileSecretStoreTest {
         }
 
     @Test
+    fun aSaveReplacesTheFileInOneStepAndLeavesNoTemporaryFile() =
+        runTest {
+            store.write("openrouter-key", "first")
+            // What an interrupted earlier save would leave behind: a partial temporary file.
+            File(directory, "settings/openrouter-key.tmp").writeText("par")
+
+            assertEquals("first", store.read("openrouter-key"), "the old key survives an interrupted save")
+            store.write("openrouter-key", "second")
+
+            assertEquals("second", store.read("openrouter-key"))
+            assertEquals(listOf("openrouter-key"), File(directory, "settings").list()?.toList())
+            val file = File(directory, "settings/openrouter-key").toPath()
+            if (Files.getFileStore(file).supportsFileAttributeView("posix")) {
+                val ownerOnly = setOf(PosixFilePermission.OWNER_READ, PosixFilePermission.OWNER_WRITE)
+                assertEquals(ownerOnly, Files.getPosixFilePermissions(file))
+            }
+        }
+
+    @Test
     fun namesCannotPointOutsideTheDirectory() =
         runTest {
             assertFailsWith<IllegalArgumentException> { store.write("../escape", "x") }

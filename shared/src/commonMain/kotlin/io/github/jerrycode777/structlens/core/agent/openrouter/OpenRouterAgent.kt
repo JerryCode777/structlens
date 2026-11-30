@@ -82,7 +82,7 @@ class OpenRouterAgent(
                 }
                 addSteps(request.steps)
             }
-        return complete(messages, request.tools)
+        return complete(messages, request.tools, workDone = request.steps.isNotEmpty())
     }
 
     override suspend fun continueInterview(request: InterviewRequest): AgentReply {
@@ -98,7 +98,7 @@ class OpenRouterAgent(
                 }
                 addSteps(request.steps)
             }
-        return complete(messages, request.tools)
+        return complete(messages, request.tools, workDone = request.steps.isNotEmpty())
     }
 
     override suspend fun explainFinding(request: FindingExplanationRequest): AgentReply {
@@ -124,12 +124,14 @@ class OpenRouterAgent(
                 addMessage("system", AgentInstructions.FINDING_EXPLANATION)
                 addMessage("user", task)
             }
-        return complete(messages, tools = emptyList())
+        return complete(messages, tools = emptyList(), workDone = false)
     }
 
+    /** [workDone] says whether tool calls were already answered in this turn. */
     private suspend fun complete(
         messages: JsonArray,
         tools: List<ToolDefinition>,
+        workDone: Boolean,
     ): AgentReply {
         val current =
             settings()?.takeIf { it.apiKey.isNotBlank() } ?: return AgentReply.Failure(AgentFailure.NOT_CONFIGURED)
@@ -159,7 +161,7 @@ class OpenRouterAgent(
                 // Only the exception type is kept: messages of HTTP failures can echo request data.
                 return AgentReply.Failure(AgentFailure.NETWORK, failure::class.simpleName)
             }
-        return parse(status, text, current.apiKey)
+        return parse(status, text, current.apiKey, workDone)
     }
 
     /** [apiKey] is passed only so that it can be removed from any provider text that echoes it. */
@@ -167,6 +169,7 @@ class OpenRouterAgent(
         status: Int,
         text: String,
         apiKey: String,
+        workDone: Boolean,
     ): AgentReply {
         val root =
             try {
@@ -191,12 +194,21 @@ class OpenRouterAgent(
                 AgentReply.Failure(AgentFailure.REQUEST_REJECTED, "content_filter")
             }
 
-            // Cut off by the output limit with nothing usable: retrying the same request will not help.
-            toolCalls.isEmpty() && content.isNullOrBlank() && choice.string("finish_reason") == "length" -> {
-                AgentReply.Failure(AgentFailure.INVALID_RESPONSE, "length")
+            // Nothing said and nothing asked for. After tool calls that is a model with nothing to
+            // add, which ends the turn. As the first reply it means the request produced nothing at
+            // all (a silent filter, an output limit), and the owner has to be told.
+            toolCalls.isEmpty() && content.isNullOrBlank() -> {
+                val finishReason = choice.string("finish_reason")
+                if (workDone && finishReason != "length") {
+                    AgentReply.Proposal()
+                } else {
+                    AgentReply.Failure(
+                        AgentFailure.INVALID_RESPONSE,
+                        "empty reply (${finishReason ?: "no finish reason"})",
+                    )
+                }
             }
 
-            // An empty reply without tool calls is a model with nothing to add: it ends the turn.
             else -> {
                 AgentReply.Proposal(toolCalls, content?.takeIf { it.isNotBlank() })
             }

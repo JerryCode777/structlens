@@ -4,7 +4,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.IOException
+import java.nio.file.AtomicMoveNotSupportedException
 import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 import java.nio.file.attribute.PosixFilePermission
 
 actual fun createSecretStore(directory: String): SecretStore = UserFileSecretStore(File(directory))
@@ -38,10 +40,22 @@ internal class UserFileSecretStore(
             }
             directory.mkdirs()
             restrictToOwner(directory, OWNER_DIRECTORY)
-            // Create the file empty and restrict it before the secret is written into it.
-            file.writeText("")
-            restrictToOwner(file, OWNER_FILE)
-            file.writeText(value)
+            // Write beside the target and move it into place, so an interrupted save keeps the old
+            // secret. The file is created empty and restricted before the secret goes into it.
+            val temporary = File(directory, "${file.name}.tmp")
+            temporary.writeText("")
+            restrictToOwner(temporary, OWNER_FILE)
+            temporary.writeText(value)
+            try {
+                Files.move(
+                    temporary.toPath(),
+                    file.toPath(),
+                    StandardCopyOption.ATOMIC_MOVE,
+                    StandardCopyOption.REPLACE_EXISTING,
+                )
+            } catch (_: AtomicMoveNotSupportedException) {
+                Files.move(temporary.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING)
+            }
         }
     }
 

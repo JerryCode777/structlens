@@ -109,6 +109,10 @@ class InspectionToolbox(
         if (evidenceIds.isNotEmpty() && onSameEvidence >= MAX_OBSERVATIONS_PER_SOURCE) {
             reject(ToolRejection.LIMIT_REACHED, "Too many observations rest on the same evidence.")
         }
+        // Every observation can become a finding, so reports without a photo are bounded too.
+        if (evidenceIds.isEmpty() && onSameEvidence >= MAX_REPORTED_OBSERVATIONS) {
+            reject(ToolRejection.LIMIT_REACHED, "Too many observations without a photo. Ask for photos instead.")
+        }
         val observation =
             StructuralObservation(newId(), indicator, element, description, source, confidence, evidenceIds)
         return ToolExecution(
@@ -218,6 +222,9 @@ class InspectionToolbox(
         const val MAX_DESCRIPTION = 400
         const val MAX_REASON = 300
         const val MAX_OBSERVATIONS_PER_SOURCE = 8
+
+        /** Most observations an assessment may hold that rest on the owner's words rather than on a photo. */
+        const val MAX_REPORTED_OBSERVATIONS = 30
         internal const val UNKNOWN = "UNKNOWN"
         private const val MAX_ECHO = 40
         private val VERDICT_FIELD_NAMES =
