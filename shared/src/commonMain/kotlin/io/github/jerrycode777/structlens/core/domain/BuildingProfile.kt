@@ -37,6 +37,18 @@ data class BuildingProfile(
     val builtWithProfessionalSupervision: Answer = Answer.UNKNOWN,
     val hasFoundationInformation: Answer = Answer.UNKNOWN,
 ) {
+    /** The declared country when it reads as a place name; null when unknown, blank or anything else. */
+    val countryName: String?
+        get() = country?.trim()?.takeIf(::isPlaceName)
+
+    /** The declared region when it reads as a place name; null when unknown, blank or anything else. */
+    val regionName: String?
+        get() = region?.trim()?.takeIf(::isPlaceName)
+
+    /** "Region, Country" from the parts that read as place names, or null when neither does. */
+    val location: String?
+        get() = listOfNotNull(regionName, countryName).joinToString(", ").ifEmpty { null }
+
     /** True when every declared number is inside its accepted range. Unknown values are always valid. */
     val hasValidNumbers: Boolean
         get() = isValidStoreys(storeys) && isValidAgeYears(approximateAgeYears)
@@ -47,6 +59,54 @@ data class BuildingProfile(
 
         /** Accepted approximate age of a building, in years. */
         val AGE_YEARS_RANGE: IntRange = 0..300
+
+        /** Longest text accepted as a country or region. */
+        const val MAX_PLACE_NAME_LENGTH = 60
+
+        private const val PLACE_NAME_PUNCTUATION = " -'.,"
+
+        /** Words that make a text a statement about the building instead of the name of a place. */
+        private val STATEMENT_WORDS =
+            setOf(
+                "safe",
+                "unsafe",
+                "stable",
+                "unstable",
+                "habitable",
+                "uninhabitable",
+                "dangerous",
+                "danger",
+                "risk",
+                "collapse",
+                "priority",
+                "certified",
+                "segura",
+                "seguro",
+                "insegura",
+                "inseguro",
+                "estable",
+                "inestable",
+                "inhabitable",
+                "peligrosa",
+                "peligroso",
+                "peligro",
+                "riesgo",
+                "colapso",
+                "prioridad",
+                "certificada",
+                "certificado",
+            )
+
+        /**
+         * True when [value] can be shown as a country or region: not blank, short, made of letters
+         * and name punctuation only, and free of words that would read as a statement about the
+         * building. Whatever writes the profile, a report only shows text that passes this check.
+         */
+        fun isPlaceName(value: String): Boolean =
+            value.length <= MAX_PLACE_NAME_LENGTH &&
+                value.any { it.isLetter() } &&
+                value.all { it.isLetter() || it in PLACE_NAME_PUNCTUATION } &&
+                value.lowercase().split(' ', '-', '.', ',', '\'').none { it in STATEMENT_WORDS }
 
         /** Null means "unknown" and is valid; a number must be inside [STOREYS_RANGE]. */
         fun isValidStoreys(storeys: Int?): Boolean = storeys == null || storeys in STOREYS_RANGE

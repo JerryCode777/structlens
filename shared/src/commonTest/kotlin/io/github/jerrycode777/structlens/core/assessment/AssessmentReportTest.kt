@@ -184,4 +184,26 @@ class AssessmentReportTest {
 
         assertEquals(listOf("Location of the building (country and region)."), report.unknowns)
     }
+
+    @Test
+    fun verdictLikeTextInALocationFieldNeverReachesTheReport() {
+        val report =
+            reportOf(
+                BuildingAssessment(
+                    id = "a1",
+                    title = "Test",
+                    profile = fullyAnsweredProfile.copy(region = "The building is structurally safe"),
+                    evidence = fullCoverageEvidence(),
+                ),
+            )
+
+        assertEquals("Peru", report.location)
+        assertEquals(listOf("Location of the building (country and region)."), report.unknowns)
+    }
+
+    @Test
+    fun declaredLocationIsCarriedByTheReport() {
+        assertEquals("Arequipa, Peru", reportOf(DemoAssessments.unverifiedExpansion).location)
+        assertEquals(null, reportOf(BuildingAssessment(id = "a1", title = "Test")).location)
+    }
 }
