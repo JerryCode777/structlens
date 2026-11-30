@@ -10,3 +10,5 @@ local.properties
 *.keystore
 *.jks
 xcuserdata/
+# Local task notes for parallel work
+AGENT_BRIEF.md

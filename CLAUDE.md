@@ -30,8 +30,10 @@ Entry for the Kotlin Student Coding Competition (deadline: 7 Dec 2026, 23:59 CET
   `io.github.jerrycode777.structlens`.
   - `core/domain` — immutable, serializable model.
   - `core/assessment` — deterministic rule engine and rules.
+  - `core/storage` — one JSON file per assessment (`AssessmentCodec`, `FileAssessmentRepository`),
+    plus `AssessmentStore`, the app state every screen observes.
   - `core/demo` — labelled synthetic cases.
-  - `designsystem`, `features/*` — shared Compose UI.
+  - `designsystem`, `features/*` — shared Compose UI. `App.kt` owns navigation (a sealed `Screen`).
 - `androidApp/`, `desktopApp/` — thin launchers that call `App()`.
 - `docs/ARCHITECTURE.md` — architecture, decision log and plan.
 
@@ -48,3 +50,4 @@ Entry for the Kotlin Student Coding Competition (deadline: 7 Dec 2026, 23:59 CET
 - Add a rule only together with its unit test in `commonTest`.
 - No new dependency without a concrete need. No new Gradle module unless a boundary really requires it.
 - Never push, publish or deploy without the owner's explicit approval.
+- Commits carry the owner's git identity only. No co-author trailers or tool attribution.

@@ -25,6 +25,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -51,6 +52,7 @@ private const val DISCLAIMER =
 fun FindingsScreen(
     assessment: BuildingAssessment,
     result: AssessmentResult,
+    onBack: () -> Unit,
 ) {
     var selectedId by rememberSaveable { mutableStateOf(result.findings.firstOrNull()?.id) }
 
@@ -64,6 +66,7 @@ fun FindingsScreen(
                         selectedId = selectedId,
                         expandSelected = false,
                         onSelect = { selectedId = it },
+                        onBack = onBack,
                         modifier = Modifier.width(420.dp).fillMaxHeight(),
                     )
                     val selected = result.findings.firstOrNull { it.id == selectedId }
@@ -85,6 +88,7 @@ fun FindingsScreen(
                     selectedId = selectedId,
                     expandSelected = true,
                     onSelect = { selectedId = if (selectedId == it) null else it },
+                    onBack = onBack,
                     modifier = Modifier.fillMaxSize(),
                 )
             }
@@ -99,6 +103,7 @@ private fun FindingList(
     selectedId: String?,
     expandSelected: Boolean,
     onSelect: (String) -> Unit,
+    onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     LazyColumn(
@@ -106,7 +111,7 @@ private fun FindingList(
         contentPadding = PaddingValues(20.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        item { AssessmentHeader(assessment, result.overallPriority) }
+        item { AssessmentHeader(assessment, result.overallPriority, onBack) }
         items(result.findings, key = { it.id }) { finding ->
             val isSelected = finding.id == selectedId
             Card(
@@ -134,16 +139,14 @@ private fun FindingList(
 private fun AssessmentHeader(
     assessment: BuildingAssessment,
     overallPriority: InspectionPriority,
+    onBack: () -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(bottom = 8.dp)) {
+        TextButton(onClick = onBack, contentPadding = PaddingValues(0.dp)) {
+            Text("‹ Assessments")
+        }
         Text(
-            text = "StructLens",
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.primary,
-            fontWeight = FontWeight.SemiBold,
-        )
-        Text(
-            text = assessment.title,
+            text = assessment.title.ifBlank { "Untitled building" },
             style = MaterialTheme.typography.headlineSmall,
             fontWeight = FontWeight.SemiBold,
             color = MaterialTheme.colorScheme.onSurface,
@@ -213,7 +216,7 @@ private fun Section(
 }
 
 @Composable
-private fun PriorityChip(priority: InspectionPriority) {
+internal fun PriorityChip(priority: InspectionPriority) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -232,7 +235,7 @@ private fun PriorityChip(priority: InspectionPriority) {
 }
 
 @Composable
-private fun Card(
+internal fun Card(
     modifier: Modifier = Modifier,
     highlighted: Boolean = false,
     content: @Composable () -> Unit,
