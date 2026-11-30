@@ -452,6 +452,44 @@ class AppFlowUiTest {
             awaitText("No key saved · demo case only")
         }
 
+    private val stagedExport = Path(checkNotNull(dataDirectory.parent), "export-staging.tmp")
+
+    private fun stageAnExport() {
+        dataDirectory.parent?.let(SystemFileSystem::createDirectories)
+        SystemFileSystem.sink(stagedExport).buffered().use { it.writeString("answers and photos of an export") }
+    }
+
+    @Test
+    fun aStagedExportNobodyIsWaitingForIsRemovedWhenTheAppStarts() =
+        runComposeUiTest {
+            stageAnExport()
+            launchApp()
+            awaitText(WELCOME_TITLE)
+
+            waitUntil("the staged export to be removed", TIMEOUT_MILLIS) { !SystemFileSystem.exists(stagedExport) }
+        }
+
+    @Test
+    fun deletingAllAssessmentsAlsoRemovesAStagedExport() =
+        runComposeUiTest {
+            saveBeforeLaunch(BuildingAssessment(id = "saved-house", title = "Saved house"))
+            launchApp()
+            awaitText(WELCOME_TITLE)
+            click("Start an assessment")
+            awaitText("Saved house")
+            click("Settings")
+            awaitText("Delete all assessments")
+            // Staged only now, after the clean-up that runs when the app starts.
+            waitForIdle()
+            stageAnExport()
+
+            click("Delete all assessments")
+            click("Delete")
+
+            waitUntil("the staged export to be removed", TIMEOUT_MILLIS) { !SystemFileSystem.exists(stagedExport) }
+            waitUntil("the assessment file to be removed", TIMEOUT_MILLIS) { runSavedAssessments().isEmpty() }
+        }
+
     private fun saveBeforeLaunch(assessment: BuildingAssessment) {
         runTest { FileAssessmentRepository(dataDirectory).save(assessment) }
     }
