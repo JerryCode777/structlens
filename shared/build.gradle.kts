@@ -22,6 +22,10 @@ kotlin {
         compilerOptions {
             jvmTarget = JvmTarget.JVM_17
         }
+        // Compose resources (fonts, strings) are packaged as Android assets of this library.
+        androidResources {
+            enable = true
+        }
     }
 
     jvm {
@@ -40,6 +44,7 @@ kotlin {
             implementation(libs.compose.foundation)
             implementation(libs.compose.material3)
             implementation(libs.compose.ui)
+            implementation(libs.compose.components.resources)
             implementation(libs.kotlinx.coroutines.core)
             implementation(libs.kotlinx.io.core)
             implementation(libs.kotlinx.serialization.json)
@@ -49,4 +54,9 @@ kotlin {
             implementation(libs.kotlinx.coroutines.test)
         }
     }
+}
+
+compose.resources {
+    publicResClass = false
+    packageOfResClass = "io.github.jerrycode777.structlens.resources"
 }

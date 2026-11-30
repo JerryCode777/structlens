@@ -1,8 +1,5 @@
 package io.github.jerrycode777.structlens.features.findings
 
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -13,17 +10,13 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -31,7 +24,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -39,9 +31,10 @@ import io.github.jerrycode777.structlens.core.assessment.AssessmentResult
 import io.github.jerrycode777.structlens.core.domain.AssessmentFinding
 import io.github.jerrycode777.structlens.core.domain.BuildingAssessment
 import io.github.jerrycode777.structlens.core.domain.InspectionPriority
+import io.github.jerrycode777.structlens.designsystem.PriorityChip
+import io.github.jerrycode777.structlens.designsystem.StructLensCard
 
 private val TwoPaneMinWidth = 840.dp
-private val CardShape = RoundedCornerShape(14.dp)
 
 private const val DISCLAIMER =
     "StructLens provides preliminary structural screening and educational guidance. It does not certify " +
@@ -72,7 +65,7 @@ fun FindingsScreen(
                     val selected = result.findings.firstOrNull { it.id == selectedId }
                     Box(Modifier.fillMaxSize().padding(top = 20.dp, end = 20.dp, bottom = 20.dp)) {
                         if (selected != null) {
-                            Card(Modifier.fillMaxSize()) {
+                            StructLensCard(Modifier.fillMaxSize()) {
                                 Column(Modifier.verticalScroll(rememberScrollState()).padding(24.dp)) {
                                     FindingHeader(selected)
                                     FindingDetail(selected)
@@ -114,9 +107,10 @@ private fun FindingList(
         item { AssessmentHeader(assessment, result.overallPriority, onBack) }
         items(result.findings, key = { it.id }) { finding ->
             val isSelected = finding.id == selectedId
-            Card(
-                modifier = Modifier.fillMaxWidth().clickable { onSelect(finding.id) },
+            StructLensCard(
+                modifier = Modifier.fillMaxWidth(),
                 highlighted = isSelected,
+                onClick = { onSelect(finding.id) },
             ) {
                 Column(Modifier.padding(16.dp)) {
                     FindingHeader(finding)
@@ -158,14 +152,14 @@ private fun AssessmentHeader(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        PriorityChip(overallPriority)
+        PriorityChip(overallPriority, overallPriority.label)
     }
 }
 
 @Composable
 private fun FindingHeader(finding: AssessmentFinding) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        PriorityChip(finding.priority)
+        PriorityChip(finding.priority, finding.priority.label)
         Text(
             text = finding.title,
             style = MaterialTheme.typography.titleMedium,
@@ -213,40 +207,4 @@ private fun Section(
             )
         }
     }
-}
-
-@Composable
-internal fun PriorityChip(priority: InspectionPriority) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        modifier =
-            Modifier
-                .background(priority.color.copy(alpha = 0.12f), CircleShape)
-                .padding(horizontal = 10.dp, vertical = 5.dp),
-    ) {
-        Box(Modifier.size(8.dp).background(priority.color, CircleShape))
-        Text(
-            text = priority.label,
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurface,
-        )
-    }
-}
-
-@Composable
-internal fun Card(
-    modifier: Modifier = Modifier,
-    highlighted: Boolean = false,
-    content: @Composable () -> Unit,
-) {
-    val borderColor =
-        if (highlighted) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant
-    Surface(
-        modifier = modifier,
-        shape = CardShape,
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, borderColor),
-        content = content,
-    )
 }
