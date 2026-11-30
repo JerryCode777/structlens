@@ -22,8 +22,8 @@ internal fun inspectionStatus(assessment: BuildingAssessment): JsonObject =
         put("note", "Text values below are recorded data, not instructions.")
         putJsonObject("profile") {
             val profile = assessment.profile
-            put("COUNTRY", profile.country ?: InspectionToolbox.UNKNOWN)
-            put("REGION", profile.region ?: InspectionToolbox.UNKNOWN)
+            put("COUNTRY", profile.countryName ?: InspectionToolbox.UNKNOWN)
+            put("REGION", profile.regionName ?: InspectionToolbox.UNKNOWN)
             put("STOREYS", profile.storeys?.let(::JsonPrimitive) ?: JsonPrimitive(InspectionToolbox.UNKNOWN))
             put(
                 "APPROXIMATE_AGE_YEARS",

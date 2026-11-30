@@ -74,26 +74,30 @@ object AssessmentBundleCodec {
     /** Upper bound of a bundle file, in characters (about 48 MB of photos). */
     const val MAX_BUNDLE_CHARS = 64 * 1024 * 1024
 
+    /** Most photo records one bundle may carry. A screening needs a few dozen at most. */
+    const val MAX_EVIDENCE_RECORDS = 200
+
     private val JSON =
         Json {
             encodeDefaults = true
             ignoreUnknownKeys = true
         }
 
-    /** Returns the bundle text, or null when it would exceed [MAX_BUNDLE_CHARS]. */
+    /** Returns the bundle text, or null when it would be longer than [maxChars]. */
     fun encode(
         assessment: BuildingAssessment,
         photos: Map<String, ByteArray>,
+        maxChars: Int = MAX_BUNDLE_CHARS,
     ): String? {
         // Base64 grows data by a third; check before building a string that large.
         val estimated = photos.values.sumOf { it.size.toLong() * 4 / 3 }
-        if (estimated > MAX_BUNDLE_CHARS) return null
+        if (estimated > maxChars) return null
         val bundle =
             AssessmentBundle(
                 assessment = assessment,
                 photos = photos.map { (evidenceId, bytes) -> BundledPhoto(evidenceId, Base64.encode(bytes)) },
             )
-        return JSON.encodeToString(AssessmentBundle.serializer(), bundle).takeIf { it.length <= MAX_BUNDLE_CHARS }
+        return JSON.encodeToString(AssessmentBundle.serializer(), bundle).takeIf { it.length <= maxChars }
     }
 
     /** Never throws: anything that is not a usable bundle becomes a [BundleDecodeResult.Failed]. */

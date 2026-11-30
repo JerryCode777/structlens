@@ -159,12 +159,14 @@ class OpenRouterAgent(
                 // Only the exception type is kept: messages of HTTP failures can echo request data.
                 return AgentReply.Failure(AgentFailure.NETWORK, failure::class.simpleName)
             }
-        return parse(status, text).redacting(current.apiKey)
+        return parse(status, text, current.apiKey)
     }
 
+    /** [apiKey] is passed only so that it can be removed from any provider text that echoes it. */
     private fun parse(
         status: Int,
         text: String,
+        apiKey: String,
     ): AgentReply {
         val root =
             try {
@@ -177,7 +179,9 @@ class OpenRouterAgent(
         val error = (root?.get("error") ?: choice?.get("error")) as? JsonObject
         if (status !in 200..299 || error != null) {
             val code = (error?.get("code") as? JsonPrimitive)?.intOrNull ?: status
-            return AgentReply.Failure(failureFor(code), error.string("message")?.take(MAX_DETAIL))
+            // Redact before truncating: cutting first could leave the start of an echoed key behind.
+            val detail = error.string("message")?.replace(apiKey.trim(), "<key>")?.take(MAX_DETAIL)
+            return AgentReply.Failure(failureFor(code), detail)
         }
         val message = choice?.get("message") as? JsonObject ?: return AgentReply.Failure(AgentFailure.INVALID_RESPONSE)
         val toolCalls = (message["tool_calls"] as? JsonArray).orEmpty().mapNotNull { it.toToolCall() }
@@ -187,12 +191,14 @@ class OpenRouterAgent(
                 AgentReply.Failure(AgentFailure.REQUEST_REJECTED, "content_filter")
             }
 
-            toolCalls.isEmpty() && content.isNullOrBlank() -> {
-                AgentReply.Failure(AgentFailure.INVALID_RESPONSE, choice.string("finish_reason"))
+            // Cut off by the output limit with nothing usable: retrying the same request will not help.
+            toolCalls.isEmpty() && content.isNullOrBlank() && choice.string("finish_reason") == "length" -> {
+                AgentReply.Failure(AgentFailure.INVALID_RESPONSE, "length")
             }
 
+            // An empty reply without tool calls is a model with nothing to add: it ends the turn.
             else -> {
-                AgentReply.Proposal(toolCalls, content)
+                AgentReply.Proposal(toolCalls, content?.takeIf { it.isNotBlank() })
             }
         }
     }
@@ -282,16 +288,6 @@ class OpenRouterAgent(
             ?.takeIf {
                 it.isString
             }?.content
-
-    /** Belt and braces: a provider message is not expected to contain the key, but it must never leave here. */
-    private fun AgentReply.redacting(apiKey: String): AgentReply =
-        if (this is AgentReply.Failure &&
-            detail != null
-        ) {
-            copy(detail = detail.replace(apiKey.trim(), "<key>"))
-        } else {
-            this
-        }
 
     companion object {
         const val ENDPOINT = "https://openrouter.ai/api/v1/chat/completions"

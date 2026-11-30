@@ -87,6 +87,22 @@ class EvidencePhotoStoreTest {
         }
 
     @Test
+    fun withAnOwnerGivenARecordCannotReachIntoAnotherAssessment() =
+        runTest {
+            val evidence =
+                assertIs<PhotoImportResult.Imported>(
+                    store.import(ASSESSMENT_ID, ElementType.WALL, photo),
+                ).evidence
+
+            assertNotNull(store.read(evidence, ASSESSMENT_ID))
+            assertNull(store.pathOf(evidence, "another-assessment"))
+            assertNull(store.read(evidence, "another-assessment"))
+            assertNull(ThumbnailLoader(store, shrink = { it }).load(evidence, "another-assessment"))
+            store.delete(evidence, "another-assessment")
+            assertNotNull(store.read(evidence), "a foreign delete removes nothing")
+        }
+
+    @Test
     fun deletingRemovesThePhotosOfOneAssessment() =
         runTest {
             val first =

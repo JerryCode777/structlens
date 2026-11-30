@@ -86,7 +86,8 @@ class InspectionAssistant(
         ) {
             return notStarted(assessment, AgentFailure.CONSENT_REQUIRED)
         }
-        val evidence = assessment.evidence.firstOrNull { it.id == evidenceId }
+        // A record that points into another assessment's folder is not this assessment's photo.
+        val evidence = assessment.evidence.firstOrNull { it.id == evidenceId && it.uri.startsWith("${assessment.id}/") }
         val photo = evidence?.let { loadPhoto(it) } ?: return notStarted(assessment, AgentFailure.PHOTO_UNAVAILABLE)
         return runTurn(assessment, TurnScope.PhotoAnalysis(evidenceId)) { steps ->
             agent.analysePhoto(PhotoAnalysisRequest(photo, toolbox.definitions, steps))
@@ -261,12 +262,13 @@ class InspectionAssistant(
         val profileFields = mutableSetOf<ProfileField>()
         val observationIds = mutableListOf<String>()
 
+        // A remark made while calling tools is not an answer. It counts only when the turn finishes.
         fun result(end: TurnEnd) =
             TurnResult(
                 AgentTurn(
                     assessment = assessment,
-                    message = message,
-                    messageWithheld = withheld,
+                    message = message.takeIf { end == TurnEnd.Completed },
+                    messageWithheld = withheld && end == TurnEnd.Completed,
                     photoRequests = photoRequests.toList(),
                     outcomes = steps.flatMap { it.outcomes },
                     end = end,
@@ -282,9 +284,10 @@ class InspectionAssistant(
                     is AgentReply.Failure -> return result(TurnEnd.Failed(reply.kind, reply.detail))
                     is AgentReply.Proposal -> reply
                 }
-            proposal.message?.takeIf { it.isNotBlank() }?.let { text ->
+            // Strip Markdown first: the check must see the text exactly as the owner would.
+            proposal.message?.let(::plainText)?.takeIf { it.isNotEmpty() }?.let { text ->
                 withheld = VerdictLanguage.containsVerdict(text)
-                message = if (withheld) WITHHELD_MESSAGE else plainText(text)
+                message = if (withheld) WITHHELD_MESSAGE else text
             }
             if (proposal.toolCalls.isEmpty()) return result(TurnEnd.Completed)
 

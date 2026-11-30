@@ -59,7 +59,7 @@ Implementations:
 
 `InspectionAssistant` runs a turn: it asks the agent, passes each proposed call to the toolbox,
 feeds the outcomes back, and repeats until the model stops calling tools. A turn is cut off after
-6 model steps or 24 tool calls. It returns an `AgentTurn` with the new assessment, the message, the
+6 model steps; within a turn, calls beyond the 24th are rejected with `LIMIT_REACHED`. It returns an `AgentTurn` with the new assessment, the message, the
 photo requests, every tool outcome and how the turn ended. If the provider fails midway, calls
 accepted before the failure are kept, and the assessment is always valid.
 
@@ -115,13 +115,13 @@ reasons. Each rule has a test in `InspectionToolboxTest`.
 | `UNKNOWN_ARGUMENT` | The call has a field the schema does not declare |
 | `VERDICT_NOT_ALLOWED` | An undeclared field whose name contains priority, safe, risk, finding, verdict, score, collapse or capacity; or free text that reads as a safety verdict or a priority |
 | `MISSING_ARGUMENT` | A required field is absent, null or blank |
-| `INVALID_VALUE` | A value is not in its enum, has the wrong JSON type, is not a whole number, is not a plain place name, or tries to set a photo back to `NOT_REVIEWED` |
+| `INVALID_VALUE` | A value is not in its enum, has the wrong JSON type, is not a whole number, is not a place name by `BuildingProfile.isPlaceName`, or tries to set a photo back to `NOT_REVIEWED` |
 | `OUT_OF_RANGE` | Storeys or age outside `BuildingProfile.STOREYS_RANGE` / `AGE_YEARS_RANGE`; text longer than its limit (400 characters for a description, 300 for a reason) |
 | `UNKNOWN_EVIDENCE` | A photo id that is not in the assessment |
-| `DUPLICATE` | The same indicator, element and evidence is already registered |
+| `DUPLICATE` | The same indicator and element on the same photos is already registered; for a sign reported without a photo, only when the description is also the same |
 | `NOT_ALLOWED_IN_THIS_TURN` | See "Turn scope" below |
 | `SUSPENDED_FOR_SAFETY` | `request_additional_photo` after a sign of possible immediate danger was reported (`inspectionPlanFor(...).isSuspendedForSafety`) |
-| `LIMIT_REACHED` | More than 8 observations resting on the same evidence, or more than 24 tool calls in a turn |
+| `LIMIT_REACHED` | More than 8 observations resting on the same photos, or more than 24 tool calls in a turn |
 
 ### Turn scope
 
@@ -136,7 +136,9 @@ What a call may touch depends on what the turn is about:
 
 ### Messages to the owner
 
-The model's message is shown to the owner, so it is checked too. If it reads as a safety verdict,
+The model's message is shown to the owner, so it is checked too, after Markdown marks are removed
+so that emphasis cannot hide wording from the check. A remark the model makes while it is still
+calling tools counts as its message only if the turn finishes. If the message reads as a safety verdict,
 the turn returns a fixed notice instead (`InspectionAssistant.WITHHELD_MESSAGE`), sets
 `messageWithheld`, and the text is not written to the interview log.
 
@@ -186,11 +188,13 @@ Darwin on iOS).
 
 - the system instructions and the tool definitions;
 - for a photo turn: the photo, scaled down to at most 1568 pixels on its longest side and re-encoded
-  as JPEG (`AgentPhotoLoader`), its id and the subject the owner chose. The stored copy already has
-  no EXIF, GPS, XMP or IPTC metadata (`ImageMetadataStripper`);
+  as JPEG (`AgentPhotoLoader`), its id and the subject the owner chose. The stored copy holds only
+  the blocks needed to decode the picture plus the JPEG orientation: `ImageMetadataStripper` works
+  as an allowlist, so EXIF, GPS, XMP, IPTC, comments, provenance records and unknown vendor blocks
+  are all dropped. Only a photo stored in the assessment's own folder is ever loaded;
 - for an interview turn: the interview so far and the owner's new message;
-- whatever the model reads through `get_inspection_status`: profile answers, photo ids with subject,
-  quality and caption, and observations;
+- whatever the model reads through `get_inspection_status`: profile answers (country and region only
+  when they read as place names), photo ids with subject, quality and caption, and observations;
 - for a finding explanation: the text of that one finding and the owner's question about it.
 
 **What is never sent:** the assessment title, file paths and priorities. Findings are sent only in

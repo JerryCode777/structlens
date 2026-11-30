@@ -6,7 +6,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.IOException
-import java.security.GeneralSecurityException
 import java.security.KeyStore
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
@@ -22,26 +21,31 @@ actual fun createSecretStore(directory: String): SecretStore = KeystoreSecretSto
 private class KeystoreSecretStore(
     private val directory: File,
 ) : SecretStore {
+    /**
+     * Anything that prevents reading (a file cut short by an interrupted write, a Keystore key that
+     * is gone after a restore, a provider error) means "no key stored": the app must still start,
+     * and the user can enter the key again.
+     */
     override suspend fun read(name: String): String? =
         withContext(Dispatchers.IO) {
             val file = fileFor(name)
             if (!file.exists()) return@withContext null
             try {
-                val bytes = file.readBytes()
+                val (nonce, ciphertext) = SealedSecret.split(file.readBytes()) ?: return@withContext discard(file)
                 val cipher = Cipher.getInstance(TRANSFORMATION)
-                cipher.init(Cipher.DECRYPT_MODE, key(), GCMParameterSpec(TAG_BITS, bytes, 0, NONCE_BYTES))
-                cipher.doFinal(bytes, NONCE_BYTES, bytes.size - NONCE_BYTES).decodeToString()
-            } catch (_: GeneralSecurityException) {
-                // The Keystore key is gone (for example after a restore): the secret is unreadable.
-                file.delete()
-                null
+                cipher.init(Cipher.DECRYPT_MODE, key(), GCMParameterSpec(TAG_BITS, nonce))
+                cipher.doFinal(ciphertext).decodeToString()
             } catch (_: IOException) {
                 null
-            } catch (_: IndexOutOfBoundsException) {
-                file.delete()
-                null
+            } catch (_: Exception) {
+                discard(file)
             }
         }
+
+    private fun discard(file: File): String? {
+        file.delete()
+        return null
+    }
 
     override suspend fun write(
         name: String,
@@ -56,7 +60,13 @@ private class KeystoreSecretStore(
             val cipher = Cipher.getInstance(TRANSFORMATION)
             cipher.init(Cipher.ENCRYPT_MODE, key())
             directory.mkdirs()
-            file.writeBytes(cipher.iv + cipher.doFinal(value.encodeToByteArray()))
+            // Write beside the target and rename: an interrupted write never leaves a partial secret.
+            val temporary = File(directory, "${file.name}.tmp")
+            temporary.writeBytes(SealedSecret.join(cipher.iv, cipher.doFinal(value.encodeToByteArray())))
+            if (!temporary.renameTo(file)) {
+                temporary.delete()
+                throw IOException("Could not store the secret")
+            }
         }
     }
 
@@ -84,6 +94,5 @@ private class KeystoreSecretStore(
         const val TRANSFORMATION = "AES/GCM/NoPadding"
         const val KEY_BITS = 256
         const val TAG_BITS = 128
-        const val NONCE_BYTES = 12
     }
 }

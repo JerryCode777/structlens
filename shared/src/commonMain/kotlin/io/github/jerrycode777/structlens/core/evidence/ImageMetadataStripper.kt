@@ -19,8 +19,10 @@ class SanitizedImage(
 )
 
 /**
- * Removes embedded metadata (EXIF including GPS position, XMP, IPTC, text chunks) from a photo
- * without decoding the pixels, so it runs identically on every platform.
+ * Removes embedded metadata from a photo without decoding the pixels, so it runs identically on
+ * every platform. It works as an allowlist: only the blocks a decoder needs to show the picture are
+ * kept, so EXIF (with the GPS position), XMP, IPTC, comments, provenance records and any vendor
+ * block this code has never heard of are all dropped.
  *
  * A home photo can carry the exact coordinates of the building. Evidence is later sent to an AI
  * provider and exported with the assessment, so the position is dropped at import time. Only the
@@ -43,7 +45,41 @@ object ImageMetadataStripper {
 
     // region JPEG
 
-    private fun sanitizeJpeg(bytes: ByteArray): SanitizedImage? {
+    /** The orientation tag (2..8) of a JPEG, or null when it has none, is upright, or is not a JPEG. */
+    fun jpegOrientation(bytes: ByteArray): Int? {
+        if (!bytes.startsWith(JPEG_START)) return null
+        var found: Int? = null
+        try {
+            sanitizeJpeg(bytes, onOrientation = { found = it })
+        } catch (_: IndexOutOfBoundsException) {
+            return null
+        }
+        return found
+    }
+
+    /** The same JPEG without its orientation tag (and without any other metadata). Not a JPEG: returned as is. */
+    fun withoutJpegOrientation(bytes: ByteArray): ByteArray =
+        try {
+            bytes.takeIf { it.startsWith(JPEG_START) }?.let { sanitizeJpeg(it, keepOrientation = false)?.bytes }
+                ?: bytes
+        } catch (_: IndexOutOfBoundsException) {
+            bytes
+        }
+
+    /** Adds an orientation tag to a JPEG that has none. Anything else is returned as is. */
+    fun withJpegOrientation(
+        jpeg: ByteArray,
+        orientation: Int,
+    ): ByteArray {
+        if (!jpeg.startsWith(JPEG_START) || orientation !in 2..8) return jpeg
+        return jpeg.copyOfRange(0, 2) + orientationSegment(orientation) + jpeg.copyOfRange(2, jpeg.size)
+    }
+
+    private fun sanitizeJpeg(
+        bytes: ByteArray,
+        keepOrientation: Boolean = true,
+        onOrientation: (Int) -> Unit = {},
+    ): SanitizedImage? {
         val out = ByteSink(bytes.size)
         out.write(bytes, 0, 2)
         var removed = false
@@ -80,7 +116,8 @@ object ImageMetadataStripper {
                         removed = true
                         val orientation = exifOrientation(bytes, position + 4, end)
                         if (orientation != null && !orientationWritten) {
-                            out.write(orientationSegment(orientation))
+                            onOrientation(orientation)
+                            if (keepOrientation) out.write(orientationSegment(orientation))
                             orientationWritten = true
                         }
                     } else {
@@ -97,21 +134,27 @@ object ImageMetadataStripper {
         }
     }
 
+    /**
+     * True for a segment that is not needed to decode the picture. Application segments (APPn),
+     * comments and extension segments are dropped unless they are on the short list of ones a
+     * decoder uses: the JFIF header, the colour profile and Adobe's colour transform. Everything
+     * that is not an application, comment or extension segment is image structure and is kept.
+     */
     private fun isJpegMetadata(
         bytes: ByteArray,
         marker: Int,
         start: Int,
         end: Int,
-    ): Boolean =
-        when (marker) {
-            // APP1: EXIF and XMP. APP13: Photoshop/IPTC. COM: free-text comment.
-            0xE1, 0xED, 0xFE -> true
-
-            // APP2 holds the colour profile (kept) or the index of trailing secondary images.
-            0xE2 -> end - start >= 4 && bytes.hasAscii(start, "MPF")
-
+    ): Boolean {
+        fun startsWith(text: String) = end - start >= text.length && bytes.hasAscii(start, text)
+        return when (marker) {
+            0xE0 -> !startsWith("JFIF\u0000") && !startsWith("JFXX\u0000")
+            0xE2 -> !startsWith("ICC_PROFILE\u0000")
+            0xEE -> !startsWith("Adobe")
+            in APPLICATION_MARKERS, in EXTENSION_MARKERS, MARKER_COMMENT -> true
             else -> false
         }
+    }
 
     /** Entropy-coded data ends at the first marker that is neither a stuffed 0xFF nor a restart. */
     private fun endOfEntropyData(
@@ -211,10 +254,10 @@ object ImageMetadataStripper {
             val end = position + 8 + length + 4
             if (length < 0 || end < position || end > bytes.size) return null
             val type = bytes.decodeToString(position + 4, position + 8)
-            if (type in PNG_METADATA_CHUNKS) {
-                removed = true
-            } else {
+            if (type in PNG_PICTURE_CHUNKS) {
                 out.write(bytes, position, end - position)
+            } else {
+                removed = true
             }
             position = end
             if (type == "IEND") {
@@ -238,25 +281,21 @@ object ImageMetadataStripper {
         while (position < riffEnd) {
             val type = bytes.decodeToString(position, position + 4)
             val length = bytes.uint32(position + 4, bigEndian = false)
-            // Chunk data is padded to an even size.
-            val end = position + 8 + length + (length and 1)
-            if (length < 0 || end < position || end > riffEnd) return null
-            when (type) {
-                "EXIF", "XMP " -> {
-                    removed = true
-                }
-
-                "VP8X" -> {
-                    val flagsAt = out.size + 8
-                    out.write(bytes, position, end - position)
+            val dataEnd = position + 8 + length
+            if (length < 0 || dataEnd < position || dataEnd > riffEnd) return null
+            if (type in WEBP_PICTURE_CHUNKS) {
+                val flagsAt = out.size + 8
+                out.write(bytes, position, dataEnd - position)
+                // Chunk data is padded to an even size. Some encoders leave the pad off the last chunk.
+                if (length and 1 == 1) out.write(byteArrayOf(0))
+                if (type == "VP8X" && length > 0) {
                     out[flagsAt] = (out[flagsAt].unsigned() and WEBP_METADATA_FLAGS.inv()).toByte()
                 }
-
-                else -> {
-                    out.write(bytes, position, end - position)
-                }
+            } else {
+                removed = true
             }
-            position = end
+            // Skip the pad byte when the file has one.
+            position = minOf(dataEnd + (length and 1), riffEnd)
         }
         val result = out.toByteArray()
         val riffSize = result.size - 8
@@ -269,6 +308,9 @@ object ImageMetadataStripper {
     private const val MARKER_PREFIX = 0xFF
     private const val MARKER_END_OF_IMAGE = 0xD9
     private const val MARKER_START_OF_SCAN = 0xDA
+    private const val MARKER_COMMENT = 0xFE
+    private val APPLICATION_MARKERS = 0xE0..0xEF
+    private val EXTENSION_MARKERS = 0xF0..0xFD
     private val RESTART_MARKERS = 0xD0..0xD7
 
     /** Markers without a length field: TEM, restarts and a repeated start of image. */
@@ -284,7 +326,14 @@ object ImageMetadataStripper {
 
     private val JPEG_START = byteArrayOf(0xFF.toByte(), 0xD8.toByte(), 0xFF.toByte())
     private val PNG_SIGNATURE = byteArrayOf(0x89.toByte(), 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A)
-    private val PNG_METADATA_CHUNKS = setOf("eXIf", "tEXt", "zTXt", "iTXt", "tIME")
+
+    /** Image data, palette, transparency, colour description and animation frames. Nothing else is kept. */
+    private val PNG_PICTURE_CHUNKS =
+        setOf("IHDR", "PLTE", "IDAT", "IEND", "tRNS", "gAMA", "cHRM", "sRGB", "iCCP", "sBIT", "cICP", "pHYs") +
+            setOf("acTL", "fcTL", "fdAT")
+
+    /** Image data, alpha, colour profile and animation frames. Nothing else is kept. */
+    private val WEBP_PICTURE_CHUNKS = setOf("VP8 ", "VP8L", "VP8X", "ALPH", "ICCP", "ANIM", "ANMF")
 }
 
 /** A growing byte buffer; kotlinx-io's Buffer has no random-access write, which WebP needs. */

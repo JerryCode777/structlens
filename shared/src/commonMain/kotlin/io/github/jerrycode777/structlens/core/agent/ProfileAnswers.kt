@@ -66,17 +66,21 @@ internal fun BuildingProfile.withAnswer(
         }
     }
 
+/** A country or region. The domain decides what reads as a place name; "UNKNOWN" clears the answer. */
 private fun placeName(value: String): String? {
-    if (value.equals(InspectionToolbox.UNKNOWN, ignoreCase = true)) return null
-    if (value.length > InspectionToolbox.MAX_PLACE_NAME ||
-        value.any { !it.isLetter() && it !in PLACE_NAME_PUNCTUATION }
-    ) {
+    val name = value.trim()
+    if (name.equals(InspectionToolbox.UNKNOWN, ignoreCase = true)) return null
+    if (name.isEmpty()) reject(ToolRejection.MISSING_ARGUMENT, "The place name is empty. Use UNKNOWN to clear it.")
+    if (VerdictLanguage.containsVerdict(name)) {
+        reject(ToolRejection.VERDICT_NOT_ALLOWED, "A place name cannot state a conclusion about the building.")
+    }
+    if (!BuildingProfile.isPlaceName(name)) {
         reject(
             ToolRejection.INVALID_VALUE,
-            "A place name has letters only, up to $InspectionToolbox.MAX_PLACE_NAME characters.",
+            "A place name has letters only, up to ${BuildingProfile.MAX_PLACE_NAME_LENGTH} characters.",
         )
     }
-    return value
+    return name
 }
 
 private fun number(
@@ -92,5 +96,3 @@ private fun number(
     }
     return number
 }
-
-private const val PLACE_NAME_PUNCTUATION = " -'.,"
