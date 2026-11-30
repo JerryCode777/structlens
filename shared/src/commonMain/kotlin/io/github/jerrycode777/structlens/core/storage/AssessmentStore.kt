@@ -18,6 +18,7 @@ class AssessmentStore(
     private val repository: AssessmentRepository,
     private val engine: StructuralRuleEngine = StructuralRuleEngine(),
     private val newId: () -> String = ::randomAssessmentId,
+    private val attachments: AssessmentAttachments = AssessmentAttachments.None,
 ) {
     private val saved = MutableStateFlow<List<BuildingAssessment>>(emptyList())
     private val all = MutableStateFlow(listOf(DemoAssessments.unverifiedExpansion))
@@ -34,8 +35,10 @@ class AssessmentStore(
         publish(saved.value.filterNot { it.id == assessment.id } + assessment)
     }
 
+    /** Deletes the assessment and the files that belong to it, such as its photographs. */
     suspend fun delete(id: String) {
         repository.delete(id)
+        attachments.deleteAll(id)
         publish(saved.value.filterNot { it.id == id })
     }
 

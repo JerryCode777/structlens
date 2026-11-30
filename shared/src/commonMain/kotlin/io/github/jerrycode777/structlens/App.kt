@@ -8,6 +8,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import io.github.jerrycode777.structlens.core.evidence.EvidencePhotoStore
 import io.github.jerrycode777.structlens.core.storage.AssessmentStore
 import io.github.jerrycode777.structlens.core.storage.FileAssessmentRepository
 import io.github.jerrycode777.structlens.designsystem.StructLensTheme
@@ -34,7 +35,14 @@ private sealed interface Screen {
  */
 @Composable
 fun App(dataDirectory: String) {
-    val store = remember(dataDirectory) { AssessmentStore(FileAssessmentRepository(Path(dataDirectory))) }
+    val store =
+        remember(dataDirectory) {
+            val directory = Path(dataDirectory)
+            AssessmentStore(
+                repository = FileAssessmentRepository(directory),
+                attachments = EvidencePhotoStore(directory)::deleteAll,
+            )
+        }
     val assessments by store.assessments.collectAsState()
     val scope = rememberCoroutineScope()
     var screen by remember { mutableStateOf<Screen>(Screen.Assessments) }
