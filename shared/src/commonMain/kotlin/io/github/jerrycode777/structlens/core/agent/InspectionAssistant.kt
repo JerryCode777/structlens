@@ -11,11 +11,13 @@ import kotlin.uuid.Uuid
 
 /** How a turn ended. */
 sealed interface TurnEnd {
+    /** The model finished by itself. */
     data object Completed : TurnEnd
 
     /** The model kept calling tools; the turn was cut off. Accepted calls up to that point still count. */
     data object StepLimitReached : TurnEnd
 
+    /** The turn stopped because of [kind]. */
     data class Failed(
         val kind: AgentFailure,
         val detail: String? = null,
@@ -43,6 +45,7 @@ class PhotoConsent private constructor(
     val evidenceId: String,
 ) {
     companion object {
+        /** Records that the owner agreed to send the photo with this id. */
         fun givenByOwnerFor(evidenceId: String): PhotoConsent = PhotoConsent(evidenceId)
     }
 }

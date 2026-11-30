@@ -25,7 +25,7 @@ internal object ToolSchemas {
     private val STOREYS = BuildingProfile.STOREYS_RANGE.run { "$first to $last" }
     private val AGE_YEARS = BuildingProfile.AGE_YEARS_RANGE.run { "$first to $last" }
 
-    val all: List<ToolDefinition> =
+    val ALL: List<ToolDefinition> =
         listOf(
             ToolDefinition(
                 name = InspectionToolbox.REGISTER_OBSERVATION,

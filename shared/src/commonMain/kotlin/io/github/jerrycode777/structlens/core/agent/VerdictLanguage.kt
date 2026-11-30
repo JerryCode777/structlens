@@ -14,7 +14,7 @@ object VerdictLanguage {
     private const val STATE = "(safe|unsafe|sound|stable|unstable|habitable|uninhabitable|dangerous)"
     private const val STATE_ES = "(segur[ao]|insegur[ao]|estable|inestable|habitable|inhabitable|peligros[ao])"
 
-    private val patterns =
+    private val PATTERNS =
         listOf(
             "$BUILDING (is|are|looks|seems|appears|remains) (\\w+ ){0,2}$STATE\\b",
             "$BUILDING (es|esta|está|parece|se ve) (\\w+ ){0,2}$STATE_ES\\b",
@@ -37,10 +37,11 @@ object VerdictLanguage {
             "\\bpriority (is|should be|must be|to|=|:)",
         ).map(::Regex)
 
+    /** True when [text] contains wording that reads as a verdict, a priority, a score or a forecast. */
     fun containsVerdict(text: String): Boolean {
-        val normalized = text.lowercase().replace('_', ' ').replace(whitespace, " ")
-        return patterns.any { it.containsMatchIn(normalized) }
+        val normalized = text.lowercase().replace('_', ' ').replace(WHITESPACE, " ")
+        return PATTERNS.any { it.containsMatchIn(normalized) }
     }
 
-    private val whitespace = Regex("\\s+")
+    private val WHITESPACE = Regex("\\s+")
 }
