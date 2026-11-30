@@ -169,4 +169,19 @@ class AssessmentReportTest {
     fun reportIsDeterministic() {
         assertEquals(reportOf(DemoAssessments.unverifiedExpansion), reportOf(DemoAssessments.unverifiedExpansion))
     }
+
+    @Test
+    fun blankLocationIsStillListedAsUnknown() {
+        val report =
+            reportOf(
+                BuildingAssessment(
+                    id = "a1",
+                    title = "Test",
+                    profile = fullyAnsweredProfile.copy(country = "", region = "  "),
+                    evidence = fullCoverageEvidence(),
+                ),
+            )
+
+        assertEquals(listOf("Location of the building (country and region)."), report.unknowns)
+    }
 }
