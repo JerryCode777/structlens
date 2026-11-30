@@ -34,4 +34,22 @@ data class BuildingProfile(
     val hasStructuralDrawings: Answer = Answer.UNKNOWN,
     val builtWithProfessionalSupervision: Answer = Answer.UNKNOWN,
     val hasFoundationInformation: Answer = Answer.UNKNOWN,
-)
+) {
+    /** True when every declared number is inside its accepted range. Unknown values are always valid. */
+    val hasValidNumbers: Boolean
+        get() = isValidStoreys(storeys) && isValidAgeYears(approximateAgeYears)
+
+    companion object {
+        /** Storeys a home in scope of this screening can have. Taller buildings are out of scope. */
+        val STOREYS_RANGE: IntRange = 1..10
+
+        /** Accepted approximate age of a building, in years. */
+        val AGE_YEARS_RANGE: IntRange = 0..300
+
+        /** Null means "unknown" and is valid; a number must be inside [STOREYS_RANGE]. */
+        fun isValidStoreys(storeys: Int?): Boolean = storeys == null || storeys in STOREYS_RANGE
+
+        /** Null means "unknown" and is valid; a number must be inside [AGE_YEARS_RANGE]. */
+        fun isValidAgeYears(ageYears: Int?): Boolean = ageYears == null || ageYears in AGE_YEARS_RANGE
+    }
+}
