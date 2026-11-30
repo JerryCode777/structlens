@@ -32,6 +32,7 @@ import io.github.jerrycode777.structlens.designsystem.WideLayoutMinWidth
 import io.github.jerrycode777.structlens.features.assessments.AssessmentsScreen
 import io.github.jerrycode777.structlens.features.findings.FindingsScreen
 import io.github.jerrycode777.structlens.features.inspection.EvidenceScreen
+import io.github.jerrycode777.structlens.features.inspection.InspectionMemory
 import io.github.jerrycode777.structlens.features.inspection.InspectionScreen
 import io.github.jerrycode777.structlens.features.inspection.SafetyInterruptScreen
 import io.github.jerrycode777.structlens.features.inspection.rememberEvidenceImageLoader
@@ -70,6 +71,8 @@ fun App(
     val navigator = remember { Navigator() }
     // Lives above LocalizedContent so a half-filled form survives a language switch.
     var profileDraft by remember { mutableStateOf<BuildingAssessment?>(null) }
+    // Same reason: agreements and assistant notes of each inspection outlive a language switch.
+    val inspectionMemories = remember { mutableMapOf<String, InspectionMemory>() }
 
     LaunchedEffect(services) {
         store.load()
@@ -159,6 +162,7 @@ fun App(
                                 InspectionDestination(
                                     assessment = assessment,
                                     services = services,
+                                    memory = inspectionMemories.getOrPut(assessment.id) { InspectionMemory() },
                                     hasKey = agentConfiguration.hasKey,
                                     showBack = !wide,
                                     navigator = navigator,
@@ -283,6 +287,7 @@ fun App(
 private fun InspectionDestination(
     assessment: BuildingAssessment,
     services: AppServices,
+    memory: InspectionMemory,
     hasKey: Boolean,
     showBack: Boolean,
     navigator: Navigator,
@@ -301,7 +306,7 @@ private fun InspectionDestination(
     InspectionScreen(
         assessment = assessment,
         plan = plan,
-        session = if (assessment.isDemo) null else rememberInspectionSession(assessment, controller),
+        session = if (assessment.isDemo) null else rememberInspectionSession(assessment, controller, memory),
         imageLoader = rememberEvidenceImageLoader(services.photoStore),
         showBack = showBack,
         onBack = navigator::back,

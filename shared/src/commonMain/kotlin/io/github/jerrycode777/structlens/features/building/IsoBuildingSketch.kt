@@ -23,6 +23,8 @@ import io.github.jerrycode777.structlens.designsystem.StructLensTheme
 
 private const val PULSE_GROWTH = 1f
 private const val PULSE_START_ALPHA = 0.9f
+private val AddedFaceOnInk = Color(0xFF4D3C12)
+private val AddedShadedFaceOnInk = Color(0xFF3A2C0E)
 private val ScanColor = Color(0xFF5B8CFF)
 private val TextOnBrightMarker = Color(0xFF1F1400)
 
@@ -71,7 +73,7 @@ internal data class BuildingColors(
 internal fun buildingColors(): BuildingColors {
     val scheme = MaterialTheme.colorScheme
     val palette = StructLensTheme.palette
-    val dark = scheme.background.luminance() < 0.5f
+    val dark = StructLensTheme.isDark
     val amber = palette.caution.accent
     return BuildingColors(
         ink = palette.drawingLine,
@@ -79,8 +81,9 @@ internal fun buildingColors(): BuildingColors {
         ground = scheme.surface,
         leftFace = if (dark) scheme.surfaceVariant else scheme.surface,
         rightFace = if (dark) scheme.surface else scheme.surfaceVariant,
-        addedLeftFace = amber.copy(alpha = if (dark) 0.20f else 0.14f),
-        addedRightFace = amber.copy(alpha = if (dark) 0.12f else 0.26f),
+        // Opaque on dark: translucent amber over navy turns gray and stops reading as "added later".
+        addedLeftFace = if (dark) AddedFaceOnInk else amber.copy(alpha = 0.14f),
+        addedRightFace = if (dark) AddedShadedFaceOnInk else amber.copy(alpha = 0.26f),
         addedLine = amber,
         glass = scheme.primaryContainer,
         palette = palette,

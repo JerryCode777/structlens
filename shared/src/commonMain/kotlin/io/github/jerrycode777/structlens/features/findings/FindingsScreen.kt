@@ -347,7 +347,7 @@ private fun OverallPriorityCard(
             Modifier
                 .fillMaxWidth()
                 .clip(StructLensShapes.Card)
-                .background(StructLensColors.Ink)
+                .background(StructLensTheme.inkPanel)
                 .padding(Spacing.Lg),
     ) {
         MonoLabel(stringResource(Res.string.findings_overall), color = StructLensColors.OnInkSubtle)

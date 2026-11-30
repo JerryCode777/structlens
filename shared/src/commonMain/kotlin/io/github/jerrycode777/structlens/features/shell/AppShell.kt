@@ -23,6 +23,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -68,7 +70,19 @@ fun NavigationRail(
     val navigationLabel = stringResource(Res.string.nav_main)
     Column(
         verticalArrangement = Arrangement.spacedBy(Spacing.Lg),
-        modifier = modifier.width(RailWidth).fillMaxHeight().padding(horizontal = Spacing.Lg, vertical = Spacing.Xxl),
+        modifier =
+            modifier
+                .width(RailWidth)
+                .fillMaxHeight()
+                // A hairline on the content side keeps the rail distinct when the page is dark too.
+                .drawBehind {
+                    drawLine(
+                        color = StructLensColors.InkBorder,
+                        start = Offset(size.width, 0f),
+                        end = Offset(size.width, size.height),
+                        strokeWidth = Dimens.Hairline.toPx(),
+                    )
+                }.padding(horizontal = Spacing.Lg, vertical = Spacing.Xxl),
     ) {
         // Destinations scroll on short windows; the language switch and the disclaimer never leave the screen.
         Column(

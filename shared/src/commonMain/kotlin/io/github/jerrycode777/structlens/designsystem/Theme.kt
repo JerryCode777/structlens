@@ -7,6 +7,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.dp
 
@@ -40,6 +42,8 @@ object Dimens {
     val Hairline = 1.dp
 }
 
+private val LocalDarkTheme = staticCompositionLocalOf { false }
+
 /**
  * Applies the StructLens colors, type scale and palette to [content]. Pass [darkTheme] explicitly
  * for surfaces that are ink in every system theme, such as the welcome screen.
@@ -49,7 +53,10 @@ fun StructLensTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     content: @Composable () -> Unit,
 ) {
-    CompositionLocalProvider(LocalStructLensPalette provides if (darkTheme) DarkPalette else LightPalette) {
+    CompositionLocalProvider(
+        LocalStructLensPalette provides if (darkTheme) DarkPalette else LightPalette,
+        LocalDarkTheme provides darkTheme,
+    ) {
         MaterialTheme(
             colorScheme = if (darkTheme) DarkColors else LightColors,
             typography = structLensTypography(),
@@ -64,4 +71,19 @@ object StructLensTheme {
         @Composable
         @ReadOnlyComposable
         get() = LocalStructLensPalette.current
+
+    /** True inside a dark [StructLensTheme], whatever the system setting is. */
+    val isDark: Boolean
+        @Composable
+        @ReadOnlyComposable
+        get() = LocalDarkTheme.current
+
+    /**
+     * Fill of the ink panels that sit on a page: the overall priority card and the dashboard banner.
+     * On the dark theme the page itself is ink, so the panel is raised one step to stay visible.
+     */
+    val inkPanel: Color
+        @Composable
+        @ReadOnlyComposable
+        get() = if (LocalDarkTheme.current) StructLensColors.InkRaised else StructLensColors.Ink
 }

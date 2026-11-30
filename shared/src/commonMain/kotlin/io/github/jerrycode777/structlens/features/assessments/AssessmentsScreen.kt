@@ -161,6 +161,8 @@ private fun CompactHeader(onOpenSettings: () -> Unit) {
 /** Ink banner of the wide dashboard. */
 @Composable
 private fun Hero(onNew: () -> Unit) {
+    // Read outside the ink wrapper below, where the theme is always dark.
+    val panel = StructLensTheme.inkPanel
     StructLensTheme(darkTheme = true) {
         Column(
             verticalArrangement = Arrangement.spacedBy(14.dp),
@@ -168,7 +170,7 @@ private fun Hero(onNew: () -> Unit) {
                 Modifier
                     .fillMaxWidth()
                     .clip(HeroShape)
-                    .background(StructLensColors.Ink)
+                    .background(panel)
                     .gridBackground(StructLensColors.InkGridLine)
                     .padding(horizontal = 36.dp, vertical = Spacing.Section),
         ) {
