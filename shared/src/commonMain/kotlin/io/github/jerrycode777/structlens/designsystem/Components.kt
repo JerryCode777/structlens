@@ -26,7 +26,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -43,7 +42,7 @@ private val DotSize = 8.dp
 private const val DISABLED_ALPHA = 0.38f
 
 /**
- * Review priority as a tinted pill. "Insufficient information" gets a hollow dashed dot, so it differs
+ * Review priority as a tinted pill. "Insufficient information" gets a hollow dot, so it differs
  * from "no concerning indicators" by shape and not only by wording.
  */
 @Composable
@@ -73,12 +72,9 @@ private fun StatusDot(
 ) {
     Canvas(Modifier.size(DotSize)) {
         if (hollow) {
-            val stroke = 2.dp.toPx()
-            drawCircle(
-                color = color,
-                radius = (size.minDimension - stroke) / 2,
-                style = Stroke(width = stroke, pathEffect = PathEffect.dashPathEffect(floatArrayOf(stroke, stroke))),
-            )
+            // A plain ring: at this size a dashed one breaks up into specks.
+            val stroke = 1.5.dp.toPx()
+            drawCircle(color = color, radius = (size.minDimension - stroke) / 2, style = Stroke(width = stroke))
         } else {
             drawCircle(color)
         }

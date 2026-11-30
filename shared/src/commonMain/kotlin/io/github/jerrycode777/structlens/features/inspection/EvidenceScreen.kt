@@ -152,6 +152,8 @@ private fun ObservationSheet(
     onOpenFinding: (AssessmentFinding) -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
+    // On the dark theme the page is ink like the viewer, so the sheet is lifted to the card color.
+    val sheetColor = if (StructLensTheme.isDark) scheme.surface else scheme.background
     Column(
         verticalArrangement = Arrangement.spacedBy(14.dp),
         // Ink shows only behind the rounded corners, joining the sheet to the viewer above it.
@@ -159,7 +161,7 @@ private fun ObservationSheet(
             Modifier
                 .fillMaxWidth()
                 .background(StructLensColors.Ink)
-                .background(scheme.background, SheetShape)
+                .background(sheetColor, SheetShape)
                 .padding(Spacing.Xl),
     ) {
         MonoLabel(stringResource(Res.string.evidence_observed))
