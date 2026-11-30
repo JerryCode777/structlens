@@ -1,0 +1,297 @@
+package io.github.jerrycode777.structlens.features.report
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import io.github.jerrycode777.structlens.core.assessment.AssessmentReport
+import io.github.jerrycode777.structlens.core.assessment.AssessmentResult
+import io.github.jerrycode777.structlens.core.assessment.ReportAction
+import io.github.jerrycode777.structlens.core.assessment.buildAssessmentReport
+import io.github.jerrycode777.structlens.core.domain.BuildingAssessment
+import io.github.jerrycode777.structlens.core.domain.ConstructionMaterial
+import io.github.jerrycode777.structlens.core.domain.InspectionPriority
+import io.github.jerrycode777.structlens.designsystem.Dimens
+import io.github.jerrycode777.structlens.designsystem.MonoLabel
+import io.github.jerrycode777.structlens.designsystem.NumberBadge
+import io.github.jerrycode777.structlens.designsystem.ScreenHeader
+import io.github.jerrycode777.structlens.designsystem.Spacing
+import io.github.jerrycode777.structlens.designsystem.StructLensCard
+import io.github.jerrycode777.structlens.designsystem.StructLensShapes
+import io.github.jerrycode777.structlens.designsystem.StructLensTheme
+import io.github.jerrycode777.structlens.features.building.BuildingOverview
+import io.github.jerrycode777.structlens.features.findings.DemoNotice
+import io.github.jerrycode777.structlens.features.findings.Disclaimer
+import io.github.jerrycode777.structlens.features.findings.dashedBorder
+import io.github.jerrycode777.structlens.features.findings.label
+import io.github.jerrycode777.structlens.features.findings.ordinalCode
+import io.github.jerrycode777.structlens.features.findings.shortLabel
+import io.github.jerrycode777.structlens.resources.Res
+import io.github.jerrycode777.structlens.resources.assessment_untitled
+import io.github.jerrycode777.structlens.resources.back
+import io.github.jerrycode777.structlens.resources.count_storeys
+import io.github.jerrycode777.structlens.resources.demo_data
+import io.github.jerrycode777.structlens.resources.finding_code
+import io.github.jerrycode777.structlens.resources.report_age
+import io.github.jerrycode777.structlens.resources.report_limits
+import io.github.jerrycode777.structlens.resources.report_next_steps
+import io.github.jerrycode777.structlens.resources.report_overline
+import io.github.jerrycode777.structlens.resources.report_title
+import io.github.jerrycode777.structlens.resources.report_unknowns
+import org.jetbrains.compose.resources.pluralStringResource
+import org.jetbrains.compose.resources.stringResource
+
+private val OverviewColumnWidth = 380.dp
+private const val TILES_PER_ROW_WIDE = 4
+private const val TILES_PER_ROW_COMPACT = 2
+
+/**
+ * Preliminary screening report. It only lays out what `buildAssessmentReport` produced from the
+ * rule engine result: counts, ordered next steps, unknowns and limits. Nothing is recomputed here.
+ */
+@Composable
+fun ReportScreen(
+    assessment: BuildingAssessment,
+    result: AssessmentResult,
+    wide: Boolean,
+    onBack: () -> Unit,
+) {
+    val report = remember(assessment, result) { buildAssessmentReport(assessment, result) }
+    val numberOfFinding =
+        remember(result) {
+            result.findings.withIndex().associate { (index, finding) ->
+                finding.id to
+                    index + 1
+            }
+        }
+
+    Column(
+        verticalArrangement = Arrangement.spacedBy(if (wide) Spacing.Xxl else Spacing.Lg),
+        modifier =
+            Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(
+                    horizontal = if (wide) Spacing.Section else Spacing.Xl,
+                    vertical = if (wide) 28.dp else Spacing.Xl,
+                ),
+    ) {
+        ReportHeading(assessment, report, wide, onBack)
+        if (wide) {
+            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.Xxl), verticalAlignment = Alignment.Top) {
+                Column(verticalArrangement = Arrangement.spacedBy(Spacing.Xl), modifier = Modifier.weight(1f)) {
+                    ReportBody(report, numberOfFinding, largeTiles = true)
+                }
+                StructLensCard(Modifier.width(OverviewColumnWidth)) {
+                    BuildingOverview(assessment.profile, result.findings, Modifier.padding(Spacing.Xl))
+                }
+            }
+        } else {
+            StructLensCard(Modifier.fillMaxWidth()) {
+                BuildingOverview(assessment.profile, result.findings, Modifier.padding(Spacing.Lg))
+            }
+            ReportBody(report, numberOfFinding, largeTiles = false)
+        }
+        Disclaimer()
+    }
+}
+
+@Composable
+private fun ReportHeading(
+    assessment: BuildingAssessment,
+    report: AssessmentReport,
+    wide: Boolean,
+    onBack: () -> Unit,
+) {
+    val overline =
+        listOfNotNull(
+            stringResource(Res.string.report_overline),
+            stringResource(Res.string.demo_data).takeIf { report.isDemo },
+        ).joinToString(" · ")
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.Lg)) {
+        ScreenHeader(
+            overline = overline,
+            title = report.title.ifBlank { stringResource(Res.string.assessment_untitled) },
+            backDescription = stringResource(Res.string.back),
+            onBack = onBack.takeUnless { wide },
+        )
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.Xs)) {
+            Text(
+                text = stringResource(Res.string.report_title),
+                style = if (wide) MaterialTheme.typography.displaySmall else MaterialTheme.typography.headlineSmall,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            val facts = declaredFacts(assessment)
+            if (facts.isNotEmpty()) {
+                Text(
+                    text = facts,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            if (report.isDemo) DemoNotice()
+        }
+    }
+}
+
+/** Only facts the owner declared. Unknown ones are listed under "what is still unknown" instead. */
+@Composable
+private fun declaredFacts(assessment: BuildingAssessment): String {
+    val profile = assessment.profile
+    return listOfNotNull(
+        listOfNotNull(profile.region, profile.country).joinToString(", ").takeIf { it.isNotBlank() },
+        profile.storeys?.let { pluralStringResource(Res.plurals.count_storeys, it, it) },
+        profile.primaryMaterial.takeIf { it != ConstructionMaterial.UNKNOWN }?.label(),
+        profile.approximateAgeYears?.let { stringResource(Res.string.report_age, it) },
+    ).joinToString(" · ")
+}
+
+@Composable
+private fun ReportBody(
+    report: AssessmentReport,
+    numberOfFinding: Map<String, Int>,
+    largeTiles: Boolean,
+) {
+    // Four across on wide windows, two by two on phones so the labels are never cut.
+    val tileGap = if (largeTiles) Spacing.Md else Spacing.Sm
+    val tilesPerRow = if (largeTiles) TILES_PER_ROW_WIDE else TILES_PER_ROW_COMPACT
+    Column(verticalArrangement = Arrangement.spacedBy(tileGap)) {
+        report.findingCounts.entries.chunked(tilesPerRow).forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(tileGap)) {
+                row.forEach { (priority, count) -> CountTile(priority, count, largeTiles, Modifier.weight(1f)) }
+            }
+        }
+    }
+
+    if (report.actions.isNotEmpty()) {
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.Md)) {
+            MonoLabel(stringResource(Res.string.report_next_steps))
+            StructLensCard(Modifier.fillMaxWidth()) {
+                Column {
+                    report.actions.forEachIndexed { index, action ->
+                        if (index > 0) {
+                            Box(
+                                Modifier
+                                    .fillMaxWidth()
+                                    .height(
+                                        Dimens.Hairline,
+                                    ).background(StructLensTheme.palette.divider),
+                            )
+                        }
+                        ActionRow(action, numberOfFinding)
+                    }
+                }
+            }
+        }
+    }
+
+    if (report.unknowns.isNotEmpty()) {
+        DashedPanel(stringResource(Res.string.report_unknowns), report.unknowns, marker = "?")
+    }
+    DashedPanel(stringResource(Res.string.report_limits), report.limitations, marker = null)
+}
+
+@Composable
+private fun CountTile(
+    priority: InspectionPriority,
+    count: Int,
+    large: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val tone = StructLensTheme.palette.toneOf(priority)
+    // A priority without findings is shown plain, so only what exists draws the eye.
+    val active = count > 0
+    val shape = if (large) StructLensShapes.Card else StructLensShapes.Control
+    Column(
+        verticalArrangement = Arrangement.spacedBy(Spacing.Xxs),
+        modifier =
+            modifier
+                .background(if (active) tone.container else MaterialTheme.colorScheme.surface, shape)
+                .border(
+                    Dimens.Hairline,
+                    if (active) tone.accent.copy(alpha = 0.4f) else MaterialTheme.colorScheme.outlineVariant,
+                    shape,
+                ).padding(
+                    horizontal = if (large) Spacing.Lg else 10.dp,
+                    vertical = if (large) Spacing.Lg else Spacing.Md,
+                ),
+    ) {
+        Text(
+            text = count.toString(),
+            style = if (large) MaterialTheme.typography.displaySmall else MaterialTheme.typography.titleLarge,
+            color = if (active) tone.content else MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Text(
+            text = priority.shortLabel(),
+            style = MaterialTheme.typography.bodySmall,
+            color = if (active) tone.content else MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+/** One next step, marked with the number of the finding it comes from so it can be found on the sketch. */
+@Composable
+private fun ActionRow(
+    action: ReportAction,
+    numberOfFinding: Map<String, Int>,
+) {
+    val numbers = action.findingIds.mapNotNull { numberOfFinding[it] }
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(Spacing.Md),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.Lg, vertical = 14.dp),
+    ) {
+        numbers.firstOrNull()?.let { NumberBadge(it, action.priority) }
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.Xxs), modifier = Modifier.weight(1f)) {
+            Text(
+                text = action.action,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            val codes = numbers.map { stringResource(Res.string.finding_code, ordinalCode(it)) }
+            MonoLabel("${action.priority.shortLabel().uppercase()} · ${codes.joinToString(" ")}")
+        }
+    }
+}
+
+@Composable
+private fun DashedPanel(
+    title: String,
+    lines: List<String>,
+    marker: String?,
+) {
+    val unknownLine = StructLensTheme.palette.drawingUnknownLine
+    Column(
+        verticalArrangement = Arrangement.spacedBy(Spacing.Xs),
+        modifier = Modifier.fillMaxWidth().dashedBorder(unknownLine).padding(horizontal = Spacing.Lg, vertical = 14.dp),
+    ) {
+        Text(text = title, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurface)
+        lines.forEach { line ->
+            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.Sm)) {
+                if (marker != null) Text(text = marker, style = MaterialTheme.typography.bodySmall, color = unknownLine)
+                Text(
+                    text = line,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.widthIn(max = 720.dp),
+                )
+            }
+        }
+    }
+}

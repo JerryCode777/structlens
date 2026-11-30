@@ -1,0 +1,37 @@
+package io.github.jerrycode777.structlens.features.settings
+
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+
+/** Languages the app is translated into. [tag] is the BCP 47 language tag. */
+enum class AppLanguage(
+    val tag: String,
+    /** The language's own name for itself; shown untranslated in the language picker. */
+    val nativeName: String,
+) {
+    ENGLISH("en", "English"),
+    SPANISH("es", "Español"),
+    ;
+
+    companion object {
+        /** Maps a system locale tag such as "es-PE" to a supported language, English by default. */
+        fun fromTag(tag: String): AppLanguage = entries.firstOrNull { tag.lowercase().startsWith(it.tag) } ?: ENGLISH
+    }
+}
+
+/**
+ * User preferences every screen and the AI agent can observe. The agent reads [language] to answer
+ * in the same language the interface is shown in.
+ */
+class AppSettings(
+    initialLanguage: AppLanguage = AppLanguage.ENGLISH,
+) {
+    private val selectedLanguage = MutableStateFlow(initialLanguage)
+
+    val language: StateFlow<AppLanguage> = selectedLanguage.asStateFlow()
+
+    fun selectLanguage(language: AppLanguage) {
+        selectedLanguage.value = language
+    }
+}
