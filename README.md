@@ -14,7 +14,17 @@ One codebase runs on Android, Desktop (JVM) and iOS. The domain model, the rule 
 the whole user interface are shared Kotlin. Platform code is limited to the launchers, the camera and
 photo picker, the locale switch and the storage of the provider key.
 
-## Why
+## Screens
+
+Real screens of the shared UI running in the **iOS simulator** (iPhone 18 Pro Max), captured through the
+project's UI test target. They show the built-in demo case, which is synthetic. The same Compose code
+draws these screens on Android and Desktop.
+
+| Welcome | Findings | Inspection | Evidence | Report |
+| --- | --- | --- | --- | --- |
+| ![Welcome screen on iOS](docs/images/ios-welcome.png) | ![Findings of the demo case on iOS](docs/images/ios-findings.png) | ![Inspection of the demo case on iOS](docs/images/ios-inspection.png) | ![Evidence viewer on iOS](docs/images/ios-evidence.png) | ![Report on iOS](docs/images/ios-report.png) |
+| The demo sketch and the two ways in. | A review priority, never a safety score, and the building sketch. | Photos taken, the next photo the plan asks for, and the interview. | An illustration of the synthetic demo, labelled as not a photo, with what was observed. | Counts per priority and the ordered next steps. |
+
 
 A homeowner who sees a crack, or who added a storey years ago, usually has two options: ignore it or pay
 for an inspection without knowing whether it is needed. StructLens sits before that decision. It never
@@ -132,7 +142,7 @@ Later builds are much faster.
 ./gradlew :shared:jvmTest
 ```
 
-Runs the shared test suite on the JVM: 251 tests at the time of writing. It includes 15 user-interface
+Runs the shared test suite on the JVM: 256 tests at the time of writing. It includes 15 user-interface
 tests that drive the real app without a window, so they also run on a machine with no display.
 
 ### Desktop
