@@ -31,6 +31,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import io.github.jerrycode777.structlens.core.assessment.AssessmentResult
 import io.github.jerrycode777.structlens.core.domain.AssessmentFinding
@@ -46,6 +47,8 @@ import io.github.jerrycode777.structlens.designsystem.StructLensCard
 import io.github.jerrycode777.structlens.designsystem.StructLensColors
 import io.github.jerrycode777.structlens.designsystem.StructLensShapes
 import io.github.jerrycode777.structlens.designsystem.StructLensTheme
+import io.github.jerrycode777.structlens.designsystem.StructLensType.footnote
+import io.github.jerrycode777.structlens.designsystem.StructLensType.priorityHeadline
 import io.github.jerrycode777.structlens.features.building.BuildingOverview
 import io.github.jerrycode777.structlens.features.shell.FlowStep
 import io.github.jerrycode777.structlens.resources.Res
@@ -334,6 +337,7 @@ private fun FindingRow(
             Text(
                 text = finding.title,
                 style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.onSurface,
             )
             val sources = finding.sources.map { it.label() }
@@ -372,7 +376,7 @@ private fun OverallPriorityCard(
             Box(Modifier.size(10.dp).background(accent, CircleShape))
             Text(
                 text = result.overallPriority.label(),
-                style = MaterialTheme.typography.titleLarge,
+                style = MaterialTheme.typography.priorityHeadline,
                 color = StructLensColors.OnInk,
             )
         }
@@ -423,7 +427,7 @@ internal fun DemoNotice(modifier: Modifier = Modifier) {
 internal fun Disclaimer(modifier: Modifier = Modifier) {
     Text(
         text = stringResource(Res.string.disclaimer_full),
-        style = MaterialTheme.typography.bodySmall,
+        style = MaterialTheme.typography.footnote,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = modifier,
     )

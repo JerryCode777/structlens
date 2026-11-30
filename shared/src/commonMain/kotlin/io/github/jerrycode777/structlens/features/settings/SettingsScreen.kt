@@ -32,19 +32,19 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import io.github.jerrycode777.structlens.core.agent.settings.AgentSettingsRepository
+import io.github.jerrycode777.structlens.designsystem.BackButton
 import io.github.jerrycode777.structlens.designsystem.Dimens
 import io.github.jerrycode777.structlens.designsystem.MonoLabel
 import io.github.jerrycode777.structlens.designsystem.PrimaryButton
-import io.github.jerrycode777.structlens.designsystem.ScreenHeader
 import io.github.jerrycode777.structlens.designsystem.SecondaryButton
 import io.github.jerrycode777.structlens.designsystem.SegmentedAnswer
 import io.github.jerrycode777.structlens.designsystem.Spacing
 import io.github.jerrycode777.structlens.designsystem.StructLensCard
 import io.github.jerrycode777.structlens.designsystem.StructLensShapes
 import io.github.jerrycode777.structlens.designsystem.StructLensTheme
+import io.github.jerrycode777.structlens.designsystem.StructLensType.screenTitle
 import io.github.jerrycode777.structlens.features.findings.Disclaimer
 import io.github.jerrycode777.structlens.resources.Res
-import io.github.jerrycode777.structlens.resources.app_name
 import io.github.jerrycode777.structlens.resources.back
 import io.github.jerrycode777.structlens.resources.cancel
 import io.github.jerrycode777.structlens.resources.language_engine_note
@@ -97,15 +97,20 @@ fun SettingsScreen(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
     ) {
         Column(
-            verticalArrangement = Arrangement.spacedBy(Spacing.Xxl),
+            verticalArrangement = Arrangement.spacedBy(Spacing.Xl),
             modifier = Modifier.widthIn(max = 560.dp).fillMaxWidth().padding(if (wide) Spacing.Section else Spacing.Xl),
         ) {
-            ScreenHeader(
-                overline = stringResource(Res.string.app_name).uppercase(),
-                title = stringResource(Res.string.settings_title),
-                backDescription = stringResource(Res.string.back),
-                onBack = onBack.takeUnless { wide },
-            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(Spacing.Md),
+            ) {
+                if (!wide) BackButton(contentDescription = stringResource(Res.string.back), onClick = onBack)
+                Text(
+                    text = stringResource(Res.string.settings_title),
+                    style = MaterialTheme.typography.screenTitle,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+            }
 
             Section(stringResource(Res.string.language_label)) {
                 // Language names are shown in their own language, so they are not translated.

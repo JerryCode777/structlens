@@ -39,6 +39,7 @@ import io.github.jerrycode777.structlens.designsystem.SettingsButton
 import io.github.jerrycode777.structlens.designsystem.Spacing
 import io.github.jerrycode777.structlens.designsystem.StructLensCard
 import io.github.jerrycode777.structlens.designsystem.StructLensTheme
+import io.github.jerrycode777.structlens.designsystem.StructLensType.footnote
 import io.github.jerrycode777.structlens.features.findings.dashedBorder
 import io.github.jerrycode777.structlens.features.findings.label
 import io.github.jerrycode777.structlens.features.findings.ordinalCode
@@ -156,7 +157,7 @@ fun AssessmentsScreen(
                 TransferStatus(importNotice, isTransferring)
                 Text(
                     text = stringResource(Res.string.disclaimer_short),
-                    style = MaterialTheme.typography.bodySmall,
+                    style = MaterialTheme.typography.footnote,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.fillMaxWidth(),

@@ -32,6 +32,7 @@ import io.github.jerrycode777.structlens.designsystem.SecondaryButton
 import io.github.jerrycode777.structlens.designsystem.Spacing
 import io.github.jerrycode777.structlens.designsystem.StructLensShapes
 import io.github.jerrycode777.structlens.designsystem.StructLensTheme
+import io.github.jerrycode777.structlens.designsystem.StructLensType.sectionTitle
 import io.github.jerrycode777.structlens.resources.Res
 import io.github.jerrycode777.structlens.resources.ask_about_finding
 import io.github.jerrycode777.structlens.resources.count_observations
@@ -136,7 +137,7 @@ internal fun FindingDetail(
         ) {
             Text(
                 text = stringResource(Res.string.finding_next),
-                style = MaterialTheme.typography.labelMedium,
+                style = MaterialTheme.typography.sectionTitle,
                 color = MaterialTheme.colorScheme.onPrimaryContainer,
             )
             Text(
@@ -169,7 +170,7 @@ private fun TextSection(
 ) {
     if (lines.isEmpty()) return
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.Xs)) {
-        Text(text = title, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurface)
+        Text(text = title, style = MaterialTheme.typography.sectionTitle, color = MaterialTheme.colorScheme.onSurface)
         lines.forEach { line ->
             Text(
                 text = line,
@@ -195,7 +196,7 @@ private fun ExplanationsPanel(
     ) {
         Text(
             text = stringResource(Res.string.finding_explanations),
-            style = MaterialTheme.typography.labelMedium,
+            style = MaterialTheme.typography.sectionTitle,
             color = MaterialTheme.colorScheme.onSurface,
         )
         hypotheses.forEach { line ->
@@ -224,7 +225,7 @@ private fun UnknownPanel(
     ) {
         Text(
             text = stringResource(Res.string.finding_unknown),
-            style = MaterialTheme.typography.labelMedium,
+            style = MaterialTheme.typography.sectionTitle,
             color = MaterialTheme.colorScheme.onSurface,
         )
         missing.forEach { line ->
