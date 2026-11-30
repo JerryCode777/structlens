@@ -3,6 +3,7 @@ package io.github.jerrycode777.structlens.core.assessment
 import io.github.jerrycode777.structlens.core.domain.AssessmentFinding
 import io.github.jerrycode777.structlens.core.domain.BuildingAssessment
 import io.github.jerrycode777.structlens.core.domain.ElementType
+import io.github.jerrycode777.structlens.core.domain.EngineeringReference
 import io.github.jerrycode777.structlens.core.domain.InspectionPriority
 import io.github.jerrycode777.structlens.core.domain.StructuralIndicator
 
@@ -22,6 +23,7 @@ internal class IndicatorRule(
     private val missingInformation: List<String>,
     private val recommendedVerification: String,
     private val limitations: List<String> = listOf(PHOTO_LIMITATION),
+    private val references: List<EngineeringReference> = emptyList(),
 ) : AssessmentRule {
     override fun evaluate(assessment: BuildingAssessment): List<AssessmentFinding> =
         assessment.observations
@@ -43,6 +45,7 @@ internal class IndicatorRule(
                     recommendedVerification = recommendedVerification,
                     observationIds = observations.map { it.id },
                     evidenceIds = observations.evidenceIds(),
+                    references = references,
                 )
             }
 }

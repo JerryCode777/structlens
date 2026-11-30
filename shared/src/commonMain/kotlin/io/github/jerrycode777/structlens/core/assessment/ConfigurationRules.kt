@@ -2,6 +2,7 @@ package io.github.jerrycode777.structlens.core.assessment
 
 import io.github.jerrycode777.structlens.core.domain.InspectionPriority
 import io.github.jerrycode777.structlens.core.domain.StructuralIndicator
+import io.github.jerrycode777.structlens.core.knowledge.KnowledgeCatalogue
 
 /*
  * Rules about the shape and layout of the building. A configuration seen in a photo is only a
@@ -31,6 +32,11 @@ object SoftStoreyRule : AssessmentRule by IndicatorRule(
         ),
     recommendedVerification =
         "Ask a structural engineer to review the lateral system of the open storey on site.",
+    references =
+        listOf(
+            KnowledgeCatalogue.rapidVisualScreening,
+            KnowledgeCatalogue.seismicEvaluationOfExistingBuildings,
+        ),
 )
 
 object ShortColumnRule : AssessmentRule by IndicatorRule(
@@ -56,6 +62,11 @@ object ShortColumnRule : AssessmentRule by IndicatorRule(
         ),
     recommendedVerification =
         "Have a structural engineer inspect the column and the adjoining wall on site.",
+    references =
+        listOf(
+            KnowledgeCatalogue.rapidVisualScreening,
+            KnowledgeCatalogue.seismicEvaluationOfExistingBuildings,
+        ),
 )
 
 object VerticalDiscontinuityRule : AssessmentRule by IndicatorRule(
@@ -81,6 +92,11 @@ object VerticalDiscontinuityRule : AssessmentRule by IndicatorRule(
         ),
     recommendedVerification =
         "Ask a structural engineer to trace the load path of the interrupted element on site.",
+    references =
+        listOf(
+            KnowledgeCatalogue.rapidVisualScreening,
+            KnowledgeCatalogue.seismicEvaluationOfExistingBuildings,
+        ),
 )
 
 object PlanIrregularityRule : AssessmentRule by IndicatorRule(
@@ -105,6 +121,11 @@ object PlanIrregularityRule : AssessmentRule by IndicatorRule(
         ),
     recommendedVerification =
         "Sketch the plan with the position of walls and columns and have a professional review it.",
+    references =
+        listOf(
+            KnowledgeCatalogue.rapidVisualScreening,
+            KnowledgeCatalogue.seismicEvaluationOfExistingBuildings,
+        ),
 )
 
 object PoundingGapRule : AssessmentRule by IndicatorRule(
@@ -132,4 +153,9 @@ object PoundingGapRule : AssessmentRule by IndicatorRule(
         "Have a professional check the separation and the floor alignment with the neighbouring building.",
     limitations =
         listOf(PHOTO_LIMITATION, "The neighbouring building is outside this screening and was not assessed."),
+    references =
+        listOf(
+            KnowledgeCatalogue.rapidVisualScreening,
+            KnowledgeCatalogue.seismicEvaluationOfExistingBuildings,
+        ),
 )

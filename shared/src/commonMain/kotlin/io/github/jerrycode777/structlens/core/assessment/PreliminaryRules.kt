@@ -7,6 +7,7 @@ import io.github.jerrycode777.structlens.core.domain.ElementType
 import io.github.jerrycode777.structlens.core.domain.InformationSource
 import io.github.jerrycode777.structlens.core.domain.InspectionPriority
 import io.github.jerrycode777.structlens.core.domain.StructuralIndicator
+import io.github.jerrycode777.structlens.core.knowledge.KnowledgeCatalogue
 
 /**
  * Prototype rule set. Every rule is preliminary and pending validation by qualified structural
@@ -102,6 +103,7 @@ object UnverifiedVerticalExpansionRule : AssessmentRule {
                 recommendedVerification =
                     "Ask a structural engineer to review the capacity of the original structure and " +
                         "foundation for the loads of the expansion.",
+                references = listOf(KnowledgeCatalogue.existingStructuresAssessment),
             ),
         )
     }
@@ -149,6 +151,7 @@ object VisibleDeteriorationRule : AssessmentRule {
                         "Have a qualified professional inspect the element on site before any repair is decided.",
                     observationIds = observations.map { it.id },
                     evidenceIds = observations.evidenceIds(),
+                    references = listOf(KnowledgeCatalogue.existingStructuresAssessment),
                 )
             }
 }
@@ -194,6 +197,7 @@ object CrackingRule : AssessmentRule {
                         "Monitor the crack and have a qualified professional determine its cause on site.",
                     observationIds = listOf(observation.id),
                     evidenceIds = observation.evidenceIds,
+                    references = listOf(KnowledgeCatalogue.existingStructuresAssessment),
                 )
             }
 
