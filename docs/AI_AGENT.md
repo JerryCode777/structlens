@@ -212,6 +212,31 @@ installed. It is stored by a `SecretStore`:
 `NETWORK`, `INVALID_RESPONSE`. Errors that OpenRouter reports inside a successful response are
 mapped the same way.
 
+## Recorded live run
+
+The automated tests use a mock HTTP engine. One run against the real OpenRouter API is on record:
+
+| | |
+| --- | --- |
+| Date | 2026-11-30 |
+| Model | `anthropic/claude-haiku-5.5`, with the default no-retention setting |
+| How | `LiveOpenRouterSmokeTest` on the JVM (Desktop HTTP engine), one test, no failures, 27 s |
+| Input | An image drawn by the test (a wall with a dark diagonal line), not a real building |
+
+What happened:
+
+- **Photo turn** completed. `set_evidence_quality` and `register_observation` were accepted. The
+  model recorded `DIAGONAL_CRACK` with medium confidence and wrote that the image is simplified, so
+  it could not tell whether the line is a crack. The rule engine then gave
+  `FURTHER_INVESTIGATION_REQUIRED`.
+- **Interview turn** completed. `update_profile_answer` was accepted for the owner's "two storeys"
+  and `get_inspection_status` was accepted. The model then asked about the main wall material and
+  said that not knowing is fine.
+
+Not part of that run: `explainFinding`, real building photos, replies in Spanish, and the Android
+and iOS HTTP engines. The live test has since been extended with an explanation turn answered in
+Spanish; that extension has not been run yet.
+
 ## Known limits
 
 - **The verdict-wording check is a backstop.** It is a list of English and Spanish patterns and can

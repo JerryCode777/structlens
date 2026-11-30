@@ -20,6 +20,8 @@ import javax.imageio.ImageIO
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.minutes
 
 /**
@@ -31,7 +33,7 @@ import kotlin.time.Duration.Companion.minutes
  */
 class LiveOpenRouterSmokeTest {
     @Test
-    fun aPhotoTurnAndAnInterviewTurnWorkAgainstTheRealApi() =
+    fun photoInterviewAndExplanationTurnsWorkAgainstTheRealApi() =
         runTest(timeout = 4.minutes) {
             val key = System.getenv("OPENROUTER_API_KEY")?.takeIf { it.isNotBlank() } ?: return@runTest
             val model =
@@ -74,6 +76,24 @@ class LiveOpenRouterSmokeTest {
                 interviewTurn.messageWithheld,
             )
             println("  storeys recorded: " + interviewTurn.assessment.profile.storeys)
+
+            // A read-only explanation of the first finding the rule engine produced, answered in Spanish.
+            val finding = StructuralRuleEngine().evaluate(interviewTurn.assessment).findings.first()
+            val explanation =
+                assistant.explainFinding(
+                    interviewTurn.assessment,
+                    finding,
+                    ownerQuestion = "¿Qué significa esto y qué debería hacer?",
+                    ownerAgreedToShare = true,
+                    replyLanguage = "Spanish",
+                )
+            report(
+                "explanation of '${finding.title}'",
+                explanation.end,
+                explanation.outcomes,
+                explanation.message,
+                explanation.messageWithheld,
+            )
             http.close()
 
             assertEquals(TurnEnd.Completed, photoTurn.end)
@@ -85,6 +105,11 @@ class LiveOpenRouterSmokeTest {
             )
             assertEquals(TurnEnd.Completed, interviewTurn.end)
             assertEquals(2, interviewTurn.assessment.profile.storeys)
+            assertEquals(TurnEnd.Completed, explanation.end)
+            assertNotNull(explanation.message)
+            assertTrue(explanation.outcomes.isEmpty(), "No tools are offered while explaining a finding")
+            assertEquals(interviewTurn.assessment.observations, explanation.assessment.observations)
+            assertEquals(interviewTurn.assessment.profile, explanation.assessment.profile)
         }
 
     private fun report(
