@@ -4,24 +4,18 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -29,12 +23,19 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import io.github.jerrycode777.structlens.core.domain.Answer
 import io.github.jerrycode777.structlens.core.domain.BuildingAssessment
 import io.github.jerrycode777.structlens.core.domain.BuildingProfile
 import io.github.jerrycode777.structlens.core.domain.ConstructionMaterial
+import io.github.jerrycode777.structlens.designsystem.BackButton
+import io.github.jerrycode777.structlens.designsystem.ChoicePill
+import io.github.jerrycode777.structlens.designsystem.MonoLabel
+import io.github.jerrycode777.structlens.designsystem.NumberStepper
+import io.github.jerrycode777.structlens.designsystem.PrimaryButton
+import io.github.jerrycode777.structlens.designsystem.SegmentedAnswer
+import io.github.jerrycode777.structlens.designsystem.Spacing
+import io.github.jerrycode777.structlens.designsystem.StructLensShapes
 import io.github.jerrycode777.structlens.features.findings.label
 
 private const val MAX_STOREYS = 10
@@ -64,14 +65,19 @@ fun ProfileScreen(
         ) {
             Column(
                 verticalArrangement = Arrangement.spacedBy(22.dp),
-                modifier = Modifier.widthIn(max = 560.dp).fillMaxWidth().padding(20.dp),
+                modifier = Modifier.widthIn(max = 560.dp).fillMaxWidth().padding(Spacing.Xl),
             ) {
-                TextButton(onClick = onBack, contentPadding = PaddingValues(0.dp)) { Text("‹ Assessments") }
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.Md),
+                ) {
+                    BackButton(contentDescription = "Back to assessments", onClick = onBack)
+                    MonoLabel("BUILDING PROFILE")
+                }
+                Column(verticalArrangement = Arrangement.spacedBy(Spacing.Xs)) {
                     Text(
                         text = "Tell us about the building",
                         style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.onSurface,
                     )
                     Text(
@@ -86,6 +92,7 @@ fun ProfileScreen(
                     onValueChange = { title = it },
                     label = { Text("A name for this building") },
                     singleLine = true,
+                    shape = StructLensShapes.Control,
                     modifier = Modifier.fillMaxWidth(),
                 )
 
@@ -109,15 +116,20 @@ fun ProfileScreen(
                     AnswerSelector(profile.hasFoundationInformation) {
                         profile = profile.copy(hasFoundationInformation = it)
                     }
+                    if (profile.hasFoundationInformation == Answer.UNKNOWN) {
+                        Text(
+                            text = "Recorded as unknown. It will appear in your report as something to find out.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
 
-                Button(
+                PrimaryButton(
+                    text = "Save and see findings",
                     onClick = { onSave(initial.copy(title = title.trim(), profile = profile.normalized())) },
-                    shape = RoundedCornerShape(14.dp),
-                    modifier = Modifier.fillMaxWidth().height(52.dp),
-                ) {
-                    Text("Save and see findings")
-                }
+                    modifier = Modifier.fillMaxWidth(),
+                )
             }
         }
     }
@@ -147,15 +159,15 @@ private fun StoreyStepper(
     storeys: Int?,
     onChange: (Int?) -> Unit,
 ) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-        OutlinedButton(onClick = { onChange(storeys?.minus(1)?.takeIf { it >= 1 }) }) { Text("−") }
-        Text(
-            text = storeys?.toString() ?: "Not sure",
-            style = MaterialTheme.typography.titleLarge,
-            color = MaterialTheme.colorScheme.onSurface,
-        )
-        OutlinedButton(onClick = { onChange(((storeys ?: 0) + 1).coerceAtMost(MAX_STOREYS)) }) { Text("+") }
-    }
+    NumberStepper(
+        value = storeys,
+        unknownLabel = "Not sure",
+        decreaseDescription = "One storey less",
+        increaseDescription = "One storey more",
+        // Going below one storey returns to "not sure" rather than inventing a value.
+        onDecrease = { onChange(storeys?.minus(1)?.takeIf { it >= 1 }) },
+        onIncrease = { onChange(((storeys ?: 0) + 1).coerceAtMost(MAX_STOREYS)) },
+    )
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -164,13 +176,13 @@ private fun MaterialChips(
     selected: ConstructionMaterial,
     onSelect: (ConstructionMaterial) -> Unit,
 ) {
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(Spacing.Sm),
+        verticalArrangement = Arrangement.spacedBy(Spacing.Sm),
+        modifier = Modifier.selectableGroup(),
+    ) {
         materialChoices.forEach { material ->
-            FilterChip(
-                selected = material == selected,
-                onClick = { onSelect(material) },
-                label = { Text(material.label) },
-            )
+            ChoicePill(label = material.label, selected = material == selected, onClick = { onSelect(material) })
         }
     }
 }
@@ -180,15 +192,7 @@ private fun AnswerSelector(
     selected: Answer,
     onSelect: (Answer) -> Unit,
 ) {
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Answer.entries.forEach { answer ->
-            FilterChip(
-                selected = answer == selected,
-                onClick = { onSelect(answer) },
-                label = { Text(answer.label) },
-            )
-        }
-    }
+    SegmentedAnswer(options = Answer.entries, selected = selected, labelOf = { it.label }, onSelect = onSelect)
 }
 
 private val Answer.label: String
