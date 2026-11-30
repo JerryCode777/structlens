@@ -8,6 +8,7 @@ import io.github.jerrycode777.structlens.core.evidence.EvidencePhotoStore
 import io.github.jerrycode777.structlens.core.evidence.ThumbnailLoader
 import io.github.jerrycode777.structlens.core.storage.AssessmentStore
 import io.github.jerrycode777.structlens.core.storage.FileAssessmentRepository
+import io.github.jerrycode777.structlens.features.inspection.EvidenceImageLoader
 import io.github.jerrycode777.structlens.features.inspection.InspectionController
 import io.github.jerrycode777.structlens.features.inspection.evidenceImageLoader
 import io.github.jerrycode777.structlens.features.transfer.ExportStaging
@@ -24,11 +25,20 @@ internal class AppServices(
 
     val photoStore = EvidencePhotoStore(assessmentsDirectory)
 
-    /** Full-size photos, for the viewer. */
-    val photoImages = evidenceImageLoader(photoStore::read)
+    private val thumbnails = ThumbnailLoader(photoStore)
+    private val photoLoaders = mutableMapOf<String, EvidenceImageLoader>()
+    private val thumbnailLoaders = mutableMapOf<String, EvidenceImageLoader>()
 
-    /** Small previews, scaled once and cached by [ThumbnailLoader], for strips and lists. */
-    val thumbnailImages = evidenceImageLoader(ThumbnailLoader(photoStore)::load)
+    /**
+     * Full-size photos of one assessment, for the viewer. The loader is bound to [assessmentId], so
+     * evidence that points into another assessment's folder (a hand-edited file) shows nothing.
+     */
+    fun photoImages(assessmentId: String): EvidenceImageLoader =
+        photoLoaders.getOrPut(assessmentId) { evidenceImageLoader { photoStore.read(it, assessmentId) } }
+
+    /** Small previews of one assessment's photos, for strips and lists; bound to [assessmentId] in the same way. */
+    fun thumbnailImages(assessmentId: String): EvidenceImageLoader =
+        thumbnailLoaders.getOrPut(assessmentId) { evidenceImageLoader { thumbnails.load(it, assessmentId) } }
 
     val store =
         AssessmentStore(

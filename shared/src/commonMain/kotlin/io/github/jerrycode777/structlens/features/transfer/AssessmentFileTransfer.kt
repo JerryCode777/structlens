@@ -39,6 +39,8 @@ sealed interface TransferNotice {
     /** The bundle file was written. [photosMissing] photos had no file on this device. */
     data class Exported(
         val photosMissing: Int,
+        /** True when the photos were reduced in resolution so that the file stays within its size limit. */
+        val photosScaledDown: Boolean = false,
     ) : TransferNotice
 
     /** The assessment was added to this device. [photosNotRestored] photos could not be restored. */
@@ -243,7 +245,7 @@ fun rememberAssessmentFileTransfer(
 
                     is BundleExportResult.Exported -> {
                         staging.write(result.text)
-                        pendingKind = BUNDLE_KIND + result.photosMissing
+                        pendingKind = kindOf(TransferNotice.Exported(result.photosMissing, result.photosScaledDown))
                         // The dialog adds the last extension itself, so it is taken off the suggested name.
                         saver.launch(
                             suggestedName = result.suggestedFileName.removeSuffix(".$BUNDLE_DIALOG_EXTENSION"),
@@ -283,10 +285,19 @@ private const val REPORT_EXTENSION = "html"
 private const val REPORT_KIND = "report"
 private const val BUNDLE_KIND = "bundle:"
 
+private const val SCALED_MARK = ":scaled"
+
+/** The few characters that describe a bundle export, small enough for saved instance state. */
+internal fun kindOf(exported: TransferNotice.Exported): String =
+    BUNDLE_KIND + exported.photosMissing + if (exported.photosScaledDown) SCALED_MARK else ""
+
 /** What to tell the owner once a staged file of [kind] has been written. */
 internal fun noticeOf(kind: String): TransferNotice =
     if (kind.startsWith(BUNDLE_KIND)) {
-        TransferNotice.Exported(photosMissing = kind.removePrefix(BUNDLE_KIND).toIntOrNull() ?: 0)
+        TransferNotice.Exported(
+            photosMissing = kind.removePrefix(BUNDLE_KIND).removeSuffix(SCALED_MARK).toIntOrNull() ?: 0,
+            photosScaledDown = kind.endsWith(SCALED_MARK),
+        )
     } else {
         TransferNotice.ReportSaved
     }

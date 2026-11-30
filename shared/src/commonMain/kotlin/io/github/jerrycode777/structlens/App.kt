@@ -177,7 +177,7 @@ fun App(
                                 onImport = fileTransfer::importAssessment,
                                 importNotice = fileTransfer.importNotice,
                                 isTransferring = fileTransfer.isBusy,
-                                thumbnailLoader = services.thumbnailImages,
+                                thumbnailLoaderOf = services::thumbnailImages,
                             )
                         }
 
@@ -248,8 +248,8 @@ fun App(
                                     assessment = assessment,
                                     evidence = evidence,
                                     findings = remember(assessment) { store.evaluate(assessment).findings },
-                                    thumbnailLoader = services.thumbnailImages,
-                                    imageLoader = services.photoImages,
+                                    thumbnailLoader = services.thumbnailImages(assessment.id),
+                                    imageLoader = services.photoImages(assessment.id),
                                     showBack = true,
                                     onBack = navigator::back,
                                     onSelectEvidence = { navigator.replace(Screen.Evidence(assessment.id, it.id)) },
@@ -478,8 +478,8 @@ private fun InspectionDestination(
                     currentAssessment = { services.store.find(assessment.id) ?: assessment },
                 )
             },
-        thumbnailLoader = services.thumbnailImages,
-        imageLoader = services.photoImages,
+        thumbnailLoader = services.thumbnailImages(assessment.id),
+        imageLoader = services.photoImages(assessment.id),
         showBack = showBack,
         onBack = navigator::back,
         onOpenEvidence = { navigator.open(Screen.Evidence(assessment.id, it.id)) },

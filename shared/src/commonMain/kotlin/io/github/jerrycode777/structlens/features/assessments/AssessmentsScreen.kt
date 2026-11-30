@@ -85,7 +85,7 @@ fun AssessmentsScreen(
     onImport: () -> Unit,
     importNotice: TransferNotice?,
     isTransferring: Boolean,
-    thumbnailLoader: EvidenceImageLoader? = null,
+    thumbnailLoaderOf: (assessmentId: String) -> EvidenceImageLoader? = { null },
 ) {
     // The banner's sketch is the labelled demo case as the rule engine evaluates it, never an invented one.
     val demo = assessments.firstOrNull { it.isDemo }
@@ -121,7 +121,8 @@ fun AssessmentsScreen(
                     result = remember(assessment) { resultOf(assessment) },
                     // Wide windows have room for the photo strip the design puts on top of each card.
                     photoHeader = wide,
-                    thumbnailLoader = thumbnailLoader,
+                    // Each card loads only from its own assessment's folder.
+                    thumbnailLoader = thumbnailLoaderOf(assessment.id),
                     onClick = { onOpen(assessment) },
                 )
             }

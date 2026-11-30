@@ -17,6 +17,7 @@ import io.github.jerrycode777.structlens.resources.transfer_failure_unreadable
 import io.github.jerrycode777.structlens.resources.transfer_imported
 import io.github.jerrycode777.structlens.resources.transfer_photos_missing
 import io.github.jerrycode777.structlens.resources.transfer_photos_not_restored
+import io.github.jerrycode777.structlens.resources.transfer_photos_scaled
 import io.github.jerrycode777.structlens.resources.transfer_working
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
@@ -26,11 +27,12 @@ import org.jetbrains.compose.resources.stringResource
 internal fun TransferNotice.text(): String =
     when (this) {
         is TransferNotice.Exported -> {
-            withPhotoWarning(
-                message = stringResource(Res.string.transfer_exported),
-                photos = photosMissing,
-                warning = pluralStringResource(Res.plurals.transfer_photos_missing, photosMissing, photosMissing),
-            )
+            listOfNotNull(
+                stringResource(Res.string.transfer_exported),
+                pluralStringResource(Res.plurals.transfer_photos_missing, photosMissing, photosMissing)
+                    .takeIf { photosMissing > 0 },
+                stringResource(Res.string.transfer_photos_scaled).takeIf { photosScaledDown },
+            ).joinToString(" ")
         }
 
         is TransferNotice.Imported -> {

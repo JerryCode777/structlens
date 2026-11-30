@@ -100,5 +100,9 @@ class AssessmentFileTransferTest {
     fun theOutcomeToReportIsRebuiltFromItsSavedKind() {
         assertEquals(TransferNotice.ReportSaved, noticeOf("report"))
         assertEquals(TransferNotice.Exported(photosMissing = 2), noticeOf("bundle:2"))
+        // What is saved while the dialog is open comes back unchanged, including "photos were reduced".
+        listOf(TransferNotice.Exported(0), TransferNotice.Exported(3, photosScaledDown = true)).forEach { exported ->
+            assertEquals(exported, noticeOf(kindOf(exported)))
+        }
     }
 }

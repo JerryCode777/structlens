@@ -115,7 +115,7 @@ class InspectionController(
                 try {
                     save(recorded)
                 } catch (failure: Exception) {
-                    photoStore.delete(evidence)
+                    photoStore.delete(evidence, assessment.id)
                     throw failure
                 }
                 recorded to null
