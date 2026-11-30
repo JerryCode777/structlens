@@ -110,7 +110,27 @@ Known limits of this build are listed in [docs/AI_AGENT.md](docs/AI_AGENT.md); t
 that the key is not persisted on iOS and is stored unencrypted, readable only by the current user, on
 Desktop.
 
-## Run it
+## Known limitations
+
+These are limits of the current design, not bugs waiting for a fix.
+
+- **The rules are a prototype.** They have not been validated by independent structural engineers or
+  against real buildings.
+- **No run on a physical device.** Everything was exercised on an Android emulator, an iOS simulator and
+  a Mac. Windows and Linux desktops were not tried beyond the tests passing on Linux in CI.
+- **Voice is unverified.** Dictation and read-aloud are compiled on every platform but have not been
+  tried on a device. Desktop has neither, and iOS has read-aloud only.
+- **The provider key is not kept on iOS.** It lives in memory and has to be entered again after the app
+  restarts. On Desktop it is stored in a file only the current user can read, not encrypted. On Android
+  it is encrypted with a key held by the Android Keystore.
+- **An assessment file has a size limit.** Photos are stored at full size, and one exported file can
+  carry roughly 48 MB of them, so an assessment with many large photos cannot be exported as one file.
+- **Photo formats.** JPEG, PNG and WebP are accepted; HEIC is rejected.
+- **Findings are in English.** The rule engine writes its findings in English even when the app is in
+  Spanish; the assistant's explanations follow the app language.
+- **Live AI analysis is lightly exercised.** See "What works today"; no photo of a real building has been
+  analysed.
+
 
 All commands are run from the repository root after a clean clone.
 
@@ -142,7 +162,7 @@ Later builds are much faster.
 ./gradlew :shared:jvmTest
 ```
 
-Runs the shared test suite on the JVM: 256 tests at the time of writing. It includes 15 user-interface
+Runs the shared test suite on the JVM: 263 tests at the time of writing. It includes 15 user-interface
 tests that drive the real app without a window, so they also run on a machine with no display.
 
 ### Desktop

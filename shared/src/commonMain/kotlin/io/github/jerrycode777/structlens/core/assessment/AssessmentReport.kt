@@ -36,6 +36,11 @@ data class AssessmentReport(
     val unknowns: List<String>,
     /** What this screening cannot tell. Never empty. */
     val limitations: List<String>,
+    /**
+     * "Region, Country" as declared, or null. Only text that reads as a place name gets here, so a
+     * blank value or a sentence stored in those fields is never printed in a report.
+     */
+    val location: String? = null,
 )
 
 /** Builds the report for [assessment] from the [result] the rule engine produced for it. Pure and deterministic. */
@@ -75,6 +80,7 @@ fun buildAssessmentReport(
                 ) +
                     findings.flatMap { it.limitations }
             ).distinct(),
+        location = assessment.profile.location,
     )
 }
 
@@ -92,7 +98,7 @@ internal const val DEMO_LIMITATION =
 
 private fun BuildingProfile.unknownFacts(): List<String> =
     listOfNotNull(
-        "Location of the building (country and region).".takeIf { country.isNullOrBlank() || region.isNullOrBlank() },
+        "Location of the building (country and region).".takeIf { countryName == null || regionName == null },
         "Number of storeys.".takeIf { storeys == null },
         "Approximate age of the building.".takeIf { approximateAgeYears == null },
         "Primary construction material.".takeIf { primaryMaterial == ConstructionMaterial.UNKNOWN },
