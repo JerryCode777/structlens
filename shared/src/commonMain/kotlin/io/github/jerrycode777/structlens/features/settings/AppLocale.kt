@@ -1,9 +1,11 @@
 package io.github.jerrycode777.structlens.features.settings
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.withContext
@@ -35,6 +37,9 @@ fun rememberAppSettings(dataDirectory: String): AppSettings {
     return settings
 }
 
+/** The language the interface is shown in; speech input and output use it too. */
+val LocalAppLanguage = staticCompositionLocalOf { AppLanguage.ENGLISH }
+
 /**
  * Shows [content] in [language]. The whole subtree is recreated when the language changes, so state
  * that must survive a switch (navigation, form drafts) has to live above this call.
@@ -47,6 +52,6 @@ internal fun LocalizedContent(
     key(language) {
         // Applied during composition, before any string below is read.
         remember { applyDefaultLocale(language.tag) }
-        content()
+        CompositionLocalProvider(LocalAppLanguage provides language, content = content)
     }
 }

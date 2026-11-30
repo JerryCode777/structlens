@@ -234,6 +234,12 @@
     <string name="transfer_failure_demo">El caso de demostración viene incluido y no se exporta ni se importa.</string>
     <string name="transfer_failure_storage">No se pudo leer o escribir el archivo en este dispositivo.</string>
     <string name="assessments_no_photos">Aún sin fotos</string>
+    <string name="voice_dictate">Responder por voz</string>
+    <string name="voice_note">El dictado lo realiza el servicio de voz de este dispositivo, que puede procesar el audio fuera del dispositivo. El texto solo va al campo; tú lo envías.</string>
+    <string name="voice_nothing_heard">No se reconoció nada. Puedes intentarlo de nuevo o escribir tu respuesta.</string>
+    <string name="voice_failed">El dictado no funciona en este dispositivo ahora. Puedes escribir tu respuesta.</string>
+    <string name="voice_read_aloud">Leer en voz alta</string>
+    <string name="voice_stop">Dejar de leer</string>
     <plurals name="count_photos">
         <item quantity="one">%1$d foto</item>
         <item quantity="other">%1$d fotos</item>
