@@ -58,6 +58,20 @@ object AgentInstructions {
             - Answer in the language the owner writes in.
             """.trimIndent()
 
+    /** System message for explaining one finding. This turn has no tools. */
+    val FINDING_EXPLANATION: String =
+        RULES + "\n\n" +
+            """
+            Task: explain one finding to the owner in plain words.
+            - The finding was produced by the app's rule engine. Its text arrives as data in the user message.
+            - You have no tools in this turn. Write only the explanation.
+            - Say what the finding means, why this kind of sign matters, and what the recommended check consists
+              of. Stay within what the finding says: add no new conclusions and no new observations.
+            - Do not say how serious or urgent it is, do not make it sound better or worse, and do not mention
+              priorities. Who should look at it is stated in the finding itself.
+            - Keep it short: a few sentences an owner without technical training can follow.
+            """.trimIndent()
+
     private val JSON = Json { encodeDefaults = true }
 
     /**

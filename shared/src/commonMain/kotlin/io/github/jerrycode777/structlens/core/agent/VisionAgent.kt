@@ -16,6 +16,9 @@ interface VisionAgent {
 
     /** One model step of an interview turn. */
     suspend fun continueInterview(request: InterviewRequest): AgentReply
+
+    /** Explains one finding of the rule engine in plain words. No tools are offered in this turn. */
+    suspend fun explainFinding(request: FindingExplanationRequest): AgentReply
 }
 
 /** A stored evidence photo, already stripped of metadata, ready to be shown to a model. */
@@ -39,6 +42,23 @@ data class InterviewRequest(
     val transcript: List<InterviewMessage>,
     val tools: List<ToolDefinition>,
     val steps: List<AgentStep> = emptyList(),
+)
+
+/**
+ * What a model is shown to explain one finding. It carries the finding's recorded text only: the
+ * priority is left out on purpose, so the model has nothing to restate, soften or change.
+ */
+data class FindingExplanationRequest(
+    val title: String,
+    val technicalBasis: String,
+    val hypotheses: List<String>,
+    val missingInformation: List<String>,
+    val limitations: List<String>,
+    val recommendedVerification: String,
+    /** What the owner asked about it, or null for a general explanation. */
+    val ownerQuestion: String?,
+    /** Language to answer in, such as "Spanish"; null lets the model follow the owner's question. */
+    val replyLanguage: String?,
 )
 
 /** Who wrote a message of the interview. */
