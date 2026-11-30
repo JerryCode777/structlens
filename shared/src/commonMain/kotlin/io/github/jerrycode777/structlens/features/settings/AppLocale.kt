@@ -1,8 +1,12 @@
 package io.github.jerrycode777.structlens.features.settings
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.withContext
 
 /** Language tag of the device, for example "es-PE". Used once to choose the initial language. */
 internal expect fun systemLanguageTag(): String
@@ -12,6 +16,24 @@ internal expect fun systemLanguageTag(): String
  * platform default locale, and each platform has its own way of setting it.
  */
 internal expect fun applyDefaultLocale(tag: String)
+
+/**
+ * Settings that start from the saved language (or the device language on first launch) and write
+ * every later choice back to [dataDirectory], so the app reopens in the language it was left in.
+ */
+@Composable
+fun rememberAppSettings(dataDirectory: String): AppSettings {
+    val storage = remember(dataDirectory) { AppSettingsStorage.besideAssessments(dataDirectory) }
+    // Read synchronously: the file is a few bytes and the first frame must already be in the right language.
+    val settings =
+        remember(storage) { AppSettings(storage.loadLanguage() ?: AppLanguage.fromTag(systemLanguageTag())) }
+    LaunchedEffect(settings, storage) {
+        settings.language.drop(1).collect { language ->
+            withContext(Dispatchers.Default) { storage.saveLanguage(language) }
+        }
+    }
+    return settings
+}
 
 /**
  * Shows [content] in [language]. The whole subtree is recreated when the language changes, so state
