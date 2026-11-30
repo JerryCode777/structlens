@@ -31,13 +31,13 @@ import io.github.jerrycode777.structlens.designsystem.StructLensColors
 import io.github.jerrycode777.structlens.designsystem.StructLensTheme
 import io.github.jerrycode777.structlens.designsystem.gridBackground
 import io.github.jerrycode777.structlens.features.building.IsoBuilding
+import io.github.jerrycode777.structlens.features.building.buildingDescription
 import io.github.jerrycode777.structlens.features.transfer.TransferNotice
 import io.github.jerrycode777.structlens.features.transfer.TransferStatus
 import io.github.jerrycode777.structlens.resources.Res
 import io.github.jerrycode777.structlens.resources.assessments_hero_body
 import io.github.jerrycode777.structlens.resources.assessments_hero_title
 import io.github.jerrycode777.structlens.resources.assessments_new
-import io.github.jerrycode777.structlens.resources.building_description
 import io.github.jerrycode777.structlens.resources.tagline
 import io.github.jerrycode777.structlens.resources.transfer_import
 import io.github.jerrycode777.structlens.resources.welcome_sketch_caption
@@ -72,7 +72,7 @@ internal fun AssessmentsHero(
                 .gridBackground(StructLensColors.InkGridLine)
                 .padding(horizontal = 36.dp, vertical = Spacing.Section),
         ) {
-            val showSketch = demo != null && maxWidth >= SketchMinHeroWidth
+            val roomForSketch = maxWidth >= SketchMinHeroWidth
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(Spacing.Xxl),
@@ -113,12 +113,12 @@ internal fun AssessmentsHero(
                     }
                     TransferStatus(importNotice, isTransferring)
                 }
-                if (showSketch && demo != null) {
+                if (demo != null && roomForSketch) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(SketchWidth)) {
                         IsoBuilding(
                             profile = demo.profile,
                             findings = demoFindings,
-                            contentDescription = stringResource(Res.string.building_description),
+                            contentDescription = buildingDescription(demo.profile, demoFindings),
                         )
                         MonoLabel(
                             stringResource(Res.string.welcome_sketch_caption),

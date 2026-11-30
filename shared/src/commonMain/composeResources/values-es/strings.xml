@@ -36,7 +36,7 @@
     <string name="step_profile">PERFIL</string>
     <string name="step_findings">HALLAZGOS</string>
     <string name="profile_title">Cuéntanos sobre el edificio</string>
-    <string name="profile_subtitle">“No estoy seguro” es una respuesta válida. Nunca adivinamos por ti.</string>
+    <string name="profile_subtitle">“No lo sé” es una respuesta válida. Nunca adivinamos por ti.</string>
     <string name="profile_name">Un nombre para este edificio</string>
     <string name="profile_q_storeys">¿Cuántos pisos tiene?</string>
     <string name="profile_q_material">¿De qué está construido principalmente?</string>
@@ -48,7 +48,7 @@
     <string name="profile_storey_more">Un piso más</string>
     <string name="answer_yes">Sí</string>
     <string name="answer_no">No</string>
-    <string name="answer_unknown">No estoy seguro</string>
+    <string name="answer_unknown">No lo sé</string>
     <string name="material_reinforced_concrete">Pórticos de concreto</string>
     <string name="material_confined_masonry">Ladrillo con columnas de concreto</string>
     <string name="material_unreinforced_masonry">Ladrillo sin columnas</string>
@@ -83,7 +83,7 @@
     <string name="trace_title">TRAZA · CÓMO SE PRODUJO ESTE HALLAZGO</string>
     <string name="trace_note">Ningún modelo de IA decidió esta prioridad. Las mismas respuestas y observaciones producen siempre el mismo hallazgo.</string>
     <string name="building_overview">VISTA DEL EDIFICIO · SIN ESCALA</string>
-    <string name="building_description">Boceto isométrico del edificio con un marcador numerado por hallazgo</string>
+    <string name="building_description">Boceto del edificio, %1$s, con %2$s marcados</string>
     <string name="building_note">Un boceto para ubicar hallazgos. No es un levantamiento ni un modelo estructural.</string>
     <string name="legend_declared">Como lo describiste</string>
     <string name="legend_added">Agregado después</string>
@@ -247,6 +247,7 @@
     <string name="report_findings_heading">Hallazgos</string>
     <string name="report_generated_by">Generado por StructLens</string>
     <string name="finding_based_on">BASADO EN</string>
+    <string name="building_storeys_unknown">número de pisos desconocido</string>
     <plurals name="count_photos">
         <item quantity="one">%1$d foto</item>
         <item quantity="other">%1$d fotos</item>

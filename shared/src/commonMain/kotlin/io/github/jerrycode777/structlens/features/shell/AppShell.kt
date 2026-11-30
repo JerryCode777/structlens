@@ -178,7 +178,7 @@ fun LanguageToggle(
                 contentAlignment = Alignment.Center,
                 modifier =
                     Modifier
-                        .size(width = 48.dp, height = 38.dp)
+                        .size(width = Dimens.TouchTarget, height = Dimens.TouchTarget)
                         .clip(ToggleKeyShape)
                         .background(if (selected) StructLensColors.OnInk else Color.Transparent)
                         .selectable(

@@ -7,6 +7,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -113,8 +114,15 @@ fun MonoLabel(
     text: String,
     modifier: Modifier = Modifier,
     color: Color = MaterialTheme.colorScheme.onSurfaceVariant,
+    textAlign: TextAlign? = null,
 ) {
-    Text(text = text, style = MaterialTheme.typography.labelSmall, color = color, modifier = modifier)
+    Text(
+        text = text,
+        style = MaterialTheme.typography.labelSmall,
+        color = color,
+        textAlign = textAlign,
+        modifier = modifier,
+    )
 }
 
 /**
@@ -134,7 +142,9 @@ fun <T> SegmentedAnswer(
         modifier =
             modifier
                 .fillMaxWidth()
-                .height(Dimens.SegmentedHeight)
+                // Grows when a label needs two lines at a large font size; every segment stays equally tall.
+                .height(IntrinsicSize.Min)
+                .defaultMinSize(minHeight = Dimens.SegmentedHeight)
                 .clip(StructLensShapes.Control)
                 .background(colors.surface)
                 .border(Dimens.Hairline, StructLensTheme.palette.controlBorder, StructLensShapes.Control)
@@ -159,8 +169,10 @@ fun <T> SegmentedAnswer(
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
                     color = if (isSelected) colors.onSecondary else colors.onSurface,
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(horizontal = Spacing.Xs, vertical = Spacing.Xs),
                 )
             }
         }
@@ -191,7 +203,7 @@ fun ChoicePill(
                 .background(if (selected) colors.primaryContainer else colors.surface)
                 .border(border, StructLensShapes.Pill)
                 .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
-                .padding(horizontal = 14.dp),
+                .padding(horizontal = Spacing.Lg, vertical = Spacing.Sm),
     ) {
         Text(
             text = label,
@@ -202,7 +214,10 @@ fun ChoicePill(
     }
 }
 
-/** The single main action of a screen. Colors can be overridden for use on an ink surface. */
+/**
+ * The single main action of a screen. Colors can be overridden for use on an ink surface. The label
+ * may wrap to two lines, and the button grows with it, so long translations and large fonts fit.
+ */
 @Composable
 fun PrimaryButton(
     text: String,
@@ -216,18 +231,18 @@ fun PrimaryButton(
         contentAlignment = Alignment.Center,
         modifier =
             modifier
-                .height(Dimens.PrimaryButtonHeight)
+                .defaultMinSize(minHeight = Dimens.PrimaryButtonHeight)
                 .clip(StructLensShapes.Card)
                 .background(containerColor.copy(alpha = if (enabled) 1f else DISABLED_ALPHA))
                 .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-                .padding(horizontal = Spacing.Xl),
+                .padding(horizontal = Spacing.Xl, vertical = Spacing.Sm),
     ) {
         Text(
             text = text,
             style = MaterialTheme.typography.labelLarge,
             color = contentColor,
             textAlign = TextAlign.Center,
-            maxLines = 1,
+            maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )
     }
@@ -247,18 +262,18 @@ fun SecondaryButton(
         contentAlignment = Alignment.Center,
         modifier =
             modifier
-                .height(Dimens.SecondaryButtonHeight)
+                .defaultMinSize(minHeight = Dimens.SecondaryButtonHeight)
                 .clip(StructLensShapes.Card)
                 .border(Dimens.Hairline, borderColor, StructLensShapes.Card)
                 .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-                .padding(horizontal = Spacing.Xl),
+                .padding(horizontal = Spacing.Xl, vertical = Spacing.Sm),
     ) {
         Text(
             text = text,
             style = MaterialTheme.typography.titleSmall,
             color = contentColor.copy(alpha = if (enabled) 1f else DISABLED_ALPHA),
             textAlign = TextAlign.Center,
-            maxLines = 1,
+            maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )
     }

@@ -10,11 +10,14 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -24,6 +27,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.jerrycode777.structlens.core.agent.InspectionAssistant
 import io.github.jerrycode777.structlens.core.assessment.InspectionPlan
@@ -57,7 +61,7 @@ import io.github.jerrycode777.structlens.resources.inspection_take_photo
 import io.github.jerrycode777.structlens.resources.inspection_waiting_answer
 import org.jetbrains.compose.resources.stringResource
 
-private val ThumbnailSize = 72.dp
+private val ThumbnailSize = 88.dp
 private val QuestionBubble = RoundedCornerShape(topStart = 4.dp, topEnd = 14.dp, bottomEnd = 14.dp, bottomStart = 14.dp)
 private val AnswerBubble = RoundedCornerShape(topStart = 14.dp, topEnd = 4.dp, bottomEnd = 14.dp, bottomStart = 14.dp)
 private val BubbleMaxWidth = 320.dp
@@ -107,32 +111,35 @@ private fun EvidenceThumbnail(
     val caution = StructLensTheme.palette.caution
     val retake = evidence.quality.needsRetake
     val subject = evidence.subject.label()
-    Box(
-        contentAlignment = Alignment.BottomStart,
+    // The label sits under the picture and may wrap, so it is never cut at large font sizes.
+    Column(
+        verticalArrangement = Arrangement.spacedBy(Spacing.Xxs),
         modifier =
             Modifier
-                .size(ThumbnailSize)
+                .width(ThumbnailSize)
                 .clip(StructLensShapes.Inset)
-                .then(if (retake) Modifier.border(1.5.dp, caution.accent, StructLensShapes.Inset) else Modifier)
                 .clickable(
                     role = Role.Button,
                     onClickLabel = stringResource(Res.string.evidence_open, subject),
                     onClick = onClick,
                 ),
     ) {
-        EvidenceImage(evidence, imageLoader, contentDescription = subject, modifier = Modifier.size(ThumbnailSize))
-        Text(
-            text = if (retake) evidence.quality.label() else subject,
-            style = MaterialTheme.typography.labelSmall,
-            color = if (retake) caution.content else MaterialTheme.colorScheme.onSurface,
-            maxLines = 1,
+        EvidenceImage(
+            evidence = evidence,
+            imageLoader = imageLoader,
+            contentDescription = subject,
             modifier =
                 Modifier
-                    .padding(Spacing.Xxs)
-                    .background(
-                        if (retake) caution.container else MaterialTheme.colorScheme.surface,
-                        RoundedCornerShape(4.dp),
-                    ).padding(horizontal = Spacing.Xxs, vertical = 1.dp),
+                    .size(ThumbnailSize)
+                    .clip(StructLensShapes.Inset)
+                    .then(if (retake) Modifier.border(1.5.dp, caution.accent, StructLensShapes.Inset) else Modifier),
+        )
+        Text(
+            text = if (retake) "$subject · ${evidence.quality.label()}" else subject,
+            style = MaterialTheme.typography.labelSmall,
+            color = if (retake) caution.content else MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 3,
+            overflow = TextOverflow.Ellipsis,
         )
     }
 }
@@ -217,7 +224,9 @@ internal fun StillNeeded(
                             .clip(StructLensShapes.Control)
                             .dashedBorder(unknownLine, cornerRadius = 12f)
                             .clickable(role = Role.Button) { onSelect(request) }
-                            .padding(horizontal = Spacing.Md, vertical = 10.dp),
+                            .defaultMinSize(minHeight = Dimens.TouchTarget)
+                            .wrapContentHeight(Alignment.CenterVertically)
+                            .padding(horizontal = Spacing.Md),
                 )
             }
         }

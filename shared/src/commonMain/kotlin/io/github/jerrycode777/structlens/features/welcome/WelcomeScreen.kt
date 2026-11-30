@@ -34,11 +34,11 @@ import io.github.jerrycode777.structlens.designsystem.StructLensColors
 import io.github.jerrycode777.structlens.designsystem.StructLensTheme
 import io.github.jerrycode777.structlens.designsystem.gridBackground
 import io.github.jerrycode777.structlens.features.building.IsoBuilding
+import io.github.jerrycode777.structlens.features.building.buildingDescription
 import io.github.jerrycode777.structlens.features.settings.AppLanguage
 import io.github.jerrycode777.structlens.features.shell.LanguageToggle
 import io.github.jerrycode777.structlens.resources.Res
 import io.github.jerrycode777.structlens.resources.app_name
-import io.github.jerrycode777.structlens.resources.building_description
 import io.github.jerrycode777.structlens.resources.disclaimer_short
 import io.github.jerrycode777.structlens.resources.tagline
 import io.github.jerrycode777.structlens.resources.welcome_body
@@ -130,9 +130,13 @@ private fun DemoSketch(
         IsoBuilding(
             profile = demo.profile,
             findings = findings,
-            contentDescription = stringResource(Res.string.building_description),
+            contentDescription = buildingDescription(demo.profile, findings),
         )
-        MonoLabel(stringResource(Res.string.welcome_sketch_caption), color = StructLensColors.OnInkSubtle)
+        MonoLabel(
+            text = stringResource(Res.string.welcome_sketch_caption),
+            color = StructLensColors.OnInkSubtle,
+            textAlign = TextAlign.Center,
+        )
     }
 }
 

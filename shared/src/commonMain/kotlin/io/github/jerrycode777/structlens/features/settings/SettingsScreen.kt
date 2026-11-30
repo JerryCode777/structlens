@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
@@ -33,7 +32,6 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import io.github.jerrycode777.structlens.core.agent.settings.AgentSettingsRepository
 import io.github.jerrycode777.structlens.designsystem.BackButton
-import io.github.jerrycode777.structlens.designsystem.Dimens
 import io.github.jerrycode777.structlens.designsystem.MonoLabel
 import io.github.jerrycode777.structlens.designsystem.PrimaryButton
 import io.github.jerrycode777.structlens.designsystem.SecondaryButton
@@ -196,7 +194,8 @@ private fun AiSettings(agentSettings: AgentSettingsRepository) {
                 )
                 if (keyRejected) Note(stringResource(Res.string.settings_key_invalid))
                 Note(stringResource(Res.string.settings_key_note))
-                Row(horizontalArrangement = Arrangement.spacedBy(Spacing.Sm)) {
+                // One above the other: side by side the Spanish labels do not fit at large font sizes.
+                Column(verticalArrangement = Arrangement.spacedBy(Spacing.Sm)) {
                     PrimaryButton(
                         text = stringResource(Res.string.settings_key_save),
                         enabled = keyDraft.isNotBlank(),
@@ -206,13 +205,13 @@ private fun AiSettings(agentSettings: AgentSettingsRepository) {
                                 if (agentSettings.saveKey(keyDraft)) keyDraft = "" else keyRejected = true
                             }
                         },
-                        modifier = Modifier.weight(1f).height(Dimens.SecondaryButtonHeight),
+                        modifier = Modifier.fillMaxWidth(),
                     )
                     if (configuration.hasKey) {
                         SecondaryButton(
                             text = stringResource(Res.string.settings_key_remove),
                             onClick = { scope.launch { agentSettings.clearKey() } },
-                            modifier = Modifier.weight(1f),
+                            modifier = Modifier.fillMaxWidth(),
                         )
                     }
                 }
