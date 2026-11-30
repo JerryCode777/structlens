@@ -34,7 +34,7 @@ Entry for the Kotlin Student Coding Competition (deadline: 7 Dec 2026, 23:59 CET
     plus `AssessmentStore`, the app state every screen observes.
   - `core/demo` — labelled synthetic cases.
   - `designsystem`, `features/*` — shared Compose UI. `App.kt` owns navigation (a sealed `Screen`).
-- `androidApp/`, `desktopApp/` — thin launchers that call `App()`.
+- `androidApp/`, `desktopApp/`, `iosApp/` (Xcode) — thin launchers that call `App()`.
 - `docs/ARCHITECTURE.md` — architecture, decision log and plan.
 
 ## Commands

@@ -14,16 +14,17 @@ so the same assessment always produces the same result and a model cannot declar
 
 ## Modules
 
-Three Gradle modules; boundaries inside `shared` are packages, not modules.
+Three Gradle modules plus an Xcode project; boundaries inside `shared` are packages, not modules.
 
 | Module | Role |
 | --- | --- |
 | `shared` | Domain, rule engine, agent orchestration, persistence, shared Compose UI |
 | `androidApp` | Launcher, camera and permissions |
 | `desktopApp` | Launcher, file picker |
+| `iosApp` | Xcode project that hosts the shared `App()` through `MainViewController` |
 
-Targets of `shared`: android, jvm, iosArm64, iosSimulatorArm64. The iOS targets are compiled to prove
-that shared code has no JVM-only dependency.
+Targets of `shared`: android, jvm, iosArm64, iosSimulatorArm64. The iOS targets produce the
+`Shared` framework used by `iosApp`, which also proves that shared code has no JVM-only dependency.
 
 ## Packages in `shared`
 
