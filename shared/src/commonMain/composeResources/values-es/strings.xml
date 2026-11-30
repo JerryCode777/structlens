@@ -44,7 +44,6 @@
     <string name="profile_q_engineer">¿Un ingeniero revisó la estructura original antes de agregarlos?</string>
     <string name="profile_q_foundation">¿Sabes cómo se construyó la cimentación?</string>
     <string name="profile_foundation_unknown">Queda registrado como desconocido. Aparecerá en tu informe como algo por averiguar.</string>
-    <string name="profile_save">Guardar y ver hallazgos</string>
     <string name="profile_storey_less">Un piso menos</string>
     <string name="profile_storey_more">Un piso más</string>
     <string name="answer_yes">Sí</string>
@@ -97,7 +96,6 @@
     <string name="report_age">unos %1$d años de antigüedad</string>
     <string name="settings_title">Ajustes</string>
     <string name="settings_ai">ANÁLISIS DE IA</string>
-    <string name="settings_ai_unavailable">El análisis de IA en vivo no está conectado en esta versión. Aún puedes explorar el caso de demostración, que es sintético.</string>
     <string name="settings_data">TUS DATOS</string>
     <string name="settings_data_note">Las evaluaciones se guardan solo en este dispositivo, un archivo por cada una.</string>
     <string name="settings_delete_all">Borrar todas las evaluaciones</string>
@@ -110,7 +108,6 @@
     <string name="profile_continue">Continuar a las fotos</string>
     <string name="inspection_photos_progress">%1$d / %2$d</string>
     <string name="inspection_photos_label">fotos</string>
-    <string name="inspection_evidence">EVIDENCIA · %1$d DE %2$d</string>
     <string name="inspection_still_needed">AÚN FALTA</string>
     <string name="inspection_next_photo">PRÓXIMA FOTO · %1$s</string>
     <string name="inspection_retake">REPETIR FOTO · %1$s</string>
@@ -125,8 +122,6 @@
     <string name="inspection_profile_updated">PERFIL ACTUALIZADO · %1$s</string>
     <string name="inspection_observation_saved">OBSERVACIÓN GUARDADA</string>
     <string name="inspection_answer_hint">Escribe tu respuesta</string>
-    <string name="inspection_send">Enviar respuesta</string>
-    <string name="inspection_not_connected">La captura de fotos y la entrevista en vivo no están conectadas en esta versión. Puedes leer lo registrado y lo que aún falta.</string>
     <string name="inspection_demo_read_only">El caso de demostración es de solo lectura: sus fotos y respuestas son sintéticas.</string>
     <string name="inspection_view_findings">Hallazgos</string>
     <string name="evidence_overline">FOTO %1$d DE %2$d · %3$s</string>
@@ -184,7 +179,6 @@
     <string name="notice_unsupported_image">Ese archivo no es una imagen JPEG, PNG o WebP. No se agregó nada.</string>
     <string name="notice_photo_too_large">Esa foto es demasiado grande. No se agregó nada.</string>
     <string name="notice_analysis_not_set_up">La foto se guardó. No se ha revisado porque no hay un asistente de IA configurado.</string>
-    <string name="notice_assistant_unavailable">El asistente no pudo responder ahora. No se perdió nada; puedes intentarlo de nuevo.</string>
     <string name="notice_picker_failed">No se pudo abrir la foto.</string>
     <string name="evidence_open">Abrir foto: %1$s</string>
     <string name="settings_key_label">Tu clave del proveedor de IA</string>

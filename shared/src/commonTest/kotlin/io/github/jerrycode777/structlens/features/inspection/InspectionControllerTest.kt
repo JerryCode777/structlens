@@ -1,0 +1,222 @@
+package io.github.jerrycode777.structlens.features.inspection
+
+import io.github.jerrycode777.structlens.core.agent.AgentFailure
+import io.github.jerrycode777.structlens.core.agent.AgentPhoto
+import io.github.jerrycode777.structlens.core.agent.AgentReply
+import io.github.jerrycode777.structlens.core.agent.InspectionToolbox
+import io.github.jerrycode777.structlens.core.agent.InterviewRequest
+import io.github.jerrycode777.structlens.core.agent.PhotoAnalysisRequest
+import io.github.jerrycode777.structlens.core.agent.ScriptedVisionAgent
+import io.github.jerrycode777.structlens.core.agent.ToolCall
+import io.github.jerrycode777.structlens.core.agent.VisionAgent
+import io.github.jerrycode777.structlens.core.domain.BuildingAssessment
+import io.github.jerrycode777.structlens.core.domain.ElementType
+import io.github.jerrycode777.structlens.core.domain.EvidenceQuality
+import io.github.jerrycode777.structlens.core.domain.Interviewer
+import io.github.jerrycode777.structlens.core.domain.ProfileField
+import io.github.jerrycode777.structlens.core.evidence.EvidencePhotoStore
+import io.github.jerrycode777.structlens.core.evidence.PickedPhoto
+import io.github.jerrycode777.structlens.core.evidence.TestImages
+import kotlinx.coroutines.test.runTest
+import kotlinx.io.files.Path
+import kotlinx.io.files.SystemTemporaryDirectory
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+import kotlin.random.Random
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+class InspectionControllerTest {
+    private val assessment = BuildingAssessment(id = "a-1", title = "Test home")
+    private val saved = mutableListOf<BuildingAssessment>()
+    private val validPhoto = PickedPhoto(TestImages.jpeg(TestImages.JFIF))
+
+    /** Stands in for a live provider: not synthetic, and it records whether it was ever called. */
+    private class LiveAgentDouble : VisionAgent {
+        var photoCalls = 0
+        var interviewCalls = 0
+
+        override val isSynthetic: Boolean = false
+
+        override suspend fun analysePhoto(request: PhotoAnalysisRequest): AgentReply {
+            photoCalls++
+            return AgentReply.Proposal(message = "A wall with a window.")
+        }
+
+        override suspend fun continueInterview(request: InterviewRequest): AgentReply {
+            interviewCalls++
+            return AgentReply.Proposal(message = "How many storeys are there?")
+        }
+    }
+
+    private fun controller(vararg replies: AgentReply) = controller(ScriptedVisionAgent.replaying(*replies))
+
+    private fun controller(agent: VisionAgent?): InspectionController {
+        val store =
+            EvidencePhotoStore(
+                Path(SystemTemporaryDirectory, "structlens-inspection-${Random.nextLong().toString(16)}"),
+            )
+        return InspectionController(
+            agent = agent,
+            photoStore = store,
+            save = { saved += it },
+            // The test images have no decodable pixels, so they are passed on as stored.
+            loadPhoto = { evidence ->
+                store.read(evidence)?.let { AgentPhoto(evidence.id, evidence.subject, "image/jpeg", it) }
+            },
+        )
+    }
+
+    private fun profileAnswer(
+        field: ProfileField,
+        value: String,
+    ) = ToolCall(
+        id = "call-1",
+        name = InspectionToolbox.UPDATE_PROFILE_ANSWER,
+        arguments =
+            buildJsonObject {
+                put("field", field.name)
+                put("value", value)
+            },
+    )
+
+    @Test
+    fun aPhotoIsStoredAsUnreviewedEvidenceWhenNoAgentIsSetUp() =
+        runTest {
+            val outcome = controller(agent = null).addPhoto(assessment, ElementType.FACADE, validPhoto)
+
+            val evidence = outcome.assessment.evidence.single()
+            assertEquals(ElementType.FACADE, evidence.subject)
+            assertEquals(EvidenceQuality.NOT_REVIEWED, evidence.quality)
+            assertEquals(InspectionNotice.NoAssistant, outcome.notice)
+            assertTrue(outcome.assessment.observations.isEmpty())
+            assertEquals(outcome.assessment, saved.last())
+        }
+
+    @Test
+    fun aFileThatIsNotAnImageAddsNothing() =
+        runTest {
+            val outcome =
+                controller(
+                    agent = null,
+                ).addPhoto(assessment, ElementType.WALL, PickedPhoto(byteArrayOf(1, 2, 3)))
+
+            assertEquals(InspectionNotice.UnsupportedImage, outcome.notice)
+            assertEquals(assessment, outcome.assessment)
+            assertTrue(saved.isEmpty())
+        }
+
+    @Test
+    fun whatAScriptedAgentSaysAboutAPhotoIsMarkedAsSynthetic() =
+        runTest {
+            val controller = controller(AgentReply.Proposal(message = "The photo shows the front of the house."))
+
+            val outcome = controller.addPhoto(assessment, ElementType.FACADE, validPhoto)
+
+            assertTrue(controller.isSynthetic)
+            assertFalse(controller.requiresConsent)
+            assertEquals("The photo shows the front of the house.", outcome.note?.text)
+            assertEquals(true, outcome.note?.isSynthetic)
+            // A remark about a photo is not an interview question.
+            assertTrue(outcome.assessment.interview.isEmpty())
+        }
+
+    @Test
+    fun aLiveAgentIsNotCalledWhenAPhotoIsAdded() =
+        runTest {
+            val agent = LiveAgentDouble()
+
+            val outcome = controller(agent).addPhoto(assessment, ElementType.WALL, validPhoto)
+
+            assertEquals(1, outcome.assessment.evidence.size)
+            assertNull(outcome.notice)
+            assertEquals(0, agent.photoCalls)
+        }
+
+    @Test
+    fun aLiveAgentSeesAPhotoOnlyAfterTheOwnerAgreedToSendIt() =
+        runTest {
+            val agent = LiveAgentDouble()
+            val controller = controller(agent)
+            val withPhoto = controller.addPhoto(assessment, ElementType.WALL, validPhoto).assessment
+            val photoId = withPhoto.evidence.single().id
+
+            val refused = controller.analysePhoto(withPhoto, photoId, ownerAgreedToSend = false)
+            assertEquals(InspectionNotice.AssistantFailed(AgentFailure.CONSENT_REQUIRED), refused.notice)
+            assertEquals(0, agent.photoCalls)
+
+            val sent = controller.analysePhoto(withPhoto, photoId, ownerAgreedToSend = true)
+            assertNull(sent.notice)
+            assertEquals(1, agent.photoCalls)
+            assertEquals(false, sent.note?.isSynthetic)
+        }
+
+    @Test
+    fun aLiveInterviewDoesNotStartWithoutAgreement() =
+        runTest {
+            val agent = LiveAgentDouble()
+            val controller = controller(agent)
+
+            val refused = controller.askNextQuestion(assessment, ownerAgreedToShare = false)
+            assertEquals(InspectionNotice.AssistantFailed(AgentFailure.CONSENT_REQUIRED), refused.notice)
+            assertEquals(0, agent.interviewCalls)
+
+            val asked = controller.askNextQuestion(assessment, ownerAgreedToShare = true)
+            assertEquals(
+                "How many storeys are there?",
+                asked.assessment.interview
+                    .single()
+                    .question,
+            )
+        }
+
+    @Test
+    fun aFailingAgentKeepsThePhotoAndReportsWhy() =
+        runTest {
+            val outcome =
+                controller(
+                    AgentReply.Failure(AgentFailure.NETWORK),
+                ).addPhoto(assessment, ElementType.FACADE, validPhoto)
+
+            assertEquals(1, outcome.assessment.evidence.size)
+            assertEquals(InspectionNotice.AssistantFailed(AgentFailure.NETWORK), outcome.notice)
+            assertNull(outcome.note)
+        }
+
+    @Test
+    fun anAnswerIsSavedWithTheProfileFieldItChanged() =
+        runTest {
+            val controller =
+                controller(
+                    AgentReply.Proposal(message = "How many storeys are there?"),
+                    AgentReply.Proposal(toolCalls = listOf(profileAnswer(ProfileField.STOREYS, "3"))),
+                    AgentReply.Proposal(message = "Were any of them added later?"),
+                )
+            val asked = controller.askNextQuestion(assessment, ownerAgreedToShare = false).assessment
+            assertEquals(Interviewer.AI_AGENT, asked.interview.single().askedBy)
+
+            val outcome = controller.answer(asked, "Three.", ownerAgreedToShare = false)
+
+            assertEquals(3, outcome.assessment.profile.storeys)
+            val (answered, next) = outcome.assessment.interview
+            assertEquals("Three.", answered.answer)
+            assertEquals(setOf(ProfileField.STOREYS), answered.changedProfileFields)
+            assertEquals("Were any of them added later?", next.question)
+            assertEquals(outcome.assessment, saved.last())
+        }
+
+    @Test
+    fun aBlankAnswerIsNotSent() =
+        runTest {
+            val outcome =
+                controller(
+                    AgentReply.Proposal(message = "Unused"),
+                ).answer(assessment, "   ", ownerAgreedToShare = false)
+
+            assertEquals(assessment, outcome.assessment)
+            assertTrue(saved.isEmpty())
+        }
+}
