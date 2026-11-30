@@ -141,6 +141,17 @@ class ImageMetadataStripperTest {
     }
 
     @Test
+    fun theJfifThumbnailExtensionIsDropped() {
+        // A JFXX block holds a thumbnail, which can still show what was cropped out of the picture.
+        val thumbnail = TestImages.segment(0xE0, "JFXX\u0000".encodeToByteArray() + byteArrayOf(0x10, 9, 9, 9, 9))
+
+        val result = assertNotNull(ImageMetadataStripper.sanitize(TestImages.jpeg(TestImages.JFIF, thumbnail)))
+
+        assertTrue(result.metadataRemoved)
+        assertContentEquals(TestImages.jpeg(TestImages.JFIF), result.bytes)
+    }
+
+    @Test
     fun pngKeepsOnlyChunksThatAffectThePicture() {
         val header = TestImages.pngChunk("IHDR", ByteArray(13))
         val gamma = TestImages.pngChunk("gAMA", byteArrayOf(0, 0, 1, 2))

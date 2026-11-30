@@ -63,6 +63,10 @@ feeds the outcomes back, and repeats until the model stops calling tools. A turn
 photo requests, every tool outcome and how the turn ended. If the provider fails midway, calls
 accepted before the failure are kept, and the assessment is always valid.
 
+Callers save a turn's result through `AssessmentStore.update(id) { ... }`, which applies it to the
+latest stored state and saves nothing if the assessment was deleted meanwhile, so a turn that
+finishes late never brings a deleted assessment back.
+
 Interview turns are recorded in `BuildingAssessment.interview`: the owner's answer is stored on the
 question it answers, with the profile fields and observations it changed, and the assistant's next
 question is appended.
@@ -121,7 +125,7 @@ reasons. Each rule has a test in `InspectionToolboxTest`.
 | `DUPLICATE` | The same indicator and element on the same photos is already registered; for a sign reported without a photo, only when the description is also the same |
 | `NOT_ALLOWED_IN_THIS_TURN` | See "Turn scope" below |
 | `SUSPENDED_FOR_SAFETY` | `request_additional_photo` after a sign of possible immediate danger was reported (`inspectionPlanFor(...).isSuspendedForSafety`) |
-| `LIMIT_REACHED` | More than 8 observations resting on the same photos, or more than 24 tool calls in a turn |
+| `LIMIT_REACHED` | More than 8 observations resting on the same photos, more than 30 observations without a photo in one assessment, or more than 24 tool calls in a turn |
 
 ### Turn scope
 
@@ -212,14 +216,15 @@ installed. It is stored by a `SecretStore`:
 
 | Platform | Storage |
 | --- | --- |
-| Android | Encrypted with AES-GCM under a non-exportable Android Keystore key |
-| Desktop | A file readable only by the current user; not encrypted |
+| Android | Encrypted with AES-GCM under a non-exportable Android Keystore key; saved by write-then-rename |
+| Desktop | A file readable only by the current user; not encrypted; saved by write-then-rename |
 | iOS | In memory only; it has to be entered again after the app restarts |
 
 **Failures** are typed (`AgentFailure`): `NOT_CONFIGURED`, `CONSENT_REQUIRED`, `PHOTO_UNAVAILABLE`,
 `UNAUTHORIZED`, `PAYMENT_REQUIRED`, `RATE_LIMITED`, `REQUEST_REJECTED`, `PROVIDER_UNAVAILABLE`,
 `NETWORK`, `INVALID_RESPONSE`. Errors that OpenRouter reports inside a successful response are
-mapped the same way.
+mapped the same way. A reply with no text and no tool calls ends the turn when tools were already
+answered in it; as the first reply of a turn it is reported as `INVALID_RESPONSE`.
 
 ## Voice
 
@@ -291,7 +296,9 @@ keeps a finding's uncertainty beyond that one confirmed run.
   tool has a field for a verdict or a priority.
 - **The model can be wrong about what a photo shows.** Observations carry their source and
   confidence so the report can say where each one came from; a professional has to confirm them.
-- **Image formats.** Only JPEG, PNG and WebP are accepted as evidence. HEIC is rejected. On Desktop
+- **Image formats.** Only JPEG, PNG and WebP are accepted as evidence. HEIC is rejected. Only JPEG
+  keeps its orientation: a PNG or WebP that relies on an EXIF orientation is stored as its pixels
+  are. Cameras write JPEG, so this affects only images converted by other software. On Desktop
   a WebP photo cannot be scaled down and is sent as stored if it is under 4 MB.
 - **Orientation on Desktop.** Scaling on Desktop does not apply the JPEG orientation tag, so a photo
   taken sideways is sent sideways. Android applies it.

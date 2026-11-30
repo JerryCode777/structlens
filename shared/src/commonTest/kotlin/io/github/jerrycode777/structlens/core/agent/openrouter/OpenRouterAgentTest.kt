@@ -4,6 +4,7 @@ import io.github.jerrycode777.structlens.core.agent.AgentFailure
 import io.github.jerrycode777.structlens.core.agent.AgentPhoto
 import io.github.jerrycode777.structlens.core.agent.AgentReply
 import io.github.jerrycode777.structlens.core.agent.AgentStep
+import io.github.jerrycode777.structlens.core.agent.FindingExplanationRequest
 import io.github.jerrycode777.structlens.core.agent.InspectionAssistant
 import io.github.jerrycode777.structlens.core.agent.InspectionToolbox
 import io.github.jerrycode777.structlens.core.agent.InterviewMessage
@@ -307,6 +308,32 @@ class OpenRouterAgentTest {
             assertEquals(TurnEnd.Completed, turn.end)
             assertEquals(1, turn.assessment.observations.size)
             assertNull(turn.message)
+        }
+
+    @Test
+    fun anEmptyFirstReplyIsAFailureTheOwnerCanBeTold() =
+        runTest {
+            val empty = choice("""{"role":"assistant","content":""}""")
+            val nothing = choice("""{"role":"assistant","content":null}""")
+            val finding =
+                FindingExplanationRequest(
+                    "Title",
+                    "Basis",
+                    emptyList(),
+                    emptyList(),
+                    emptyList(),
+                    "Check it.",
+                    null,
+                    null,
+                )
+
+            val interview = agent(empty).continueInterview(InterviewRequest(emptyList(), tools))
+            val photoReply = agent(nothing).analysePhoto(PhotoAnalysisRequest(photo, tools))
+            val explanation = agent(empty).explainFinding(finding)
+
+            for (reply in listOf(interview, photoReply, explanation)) {
+                assertEquals(AgentFailure.INVALID_RESPONSE, assertIs<AgentReply.Failure>(reply).kind)
+            }
         }
 
     @Test

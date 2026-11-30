@@ -27,6 +27,8 @@ class SanitizedImage(
  * A home photo can carry the exact coordinates of the building. Evidence is later sent to an AI
  * provider and exported with the assessment, so the position is dropped at import time. Only the
  * JPEG orientation is kept, because without it the photo would be shown and analysed rotated.
+ * PNG and WebP files that rely on an EXIF orientation lose it and are stored as their pixels are;
+ * cameras write JPEG, so this affects only images converted by other software.
  */
 object ImageMetadataStripper {
     /** Returns null when [bytes] is not a well-formed JPEG, PNG or WebP image. */
@@ -148,10 +150,15 @@ object ImageMetadataStripper {
     ): Boolean {
         fun startsWith(text: String) = end - start >= text.length && bytes.hasAscii(start, text)
         return when (marker) {
-            0xE0 -> !startsWith("JFIF\u0000") && !startsWith("JFXX\u0000")
+            // The JFXX extension of APP0 is a thumbnail, which can show what was cropped away: dropped.
+            0xE0 -> !startsWith("JFIF\u0000")
+
             0xE2 -> !startsWith("ICC_PROFILE\u0000")
+
             0xEE -> !startsWith("Adobe")
+
             in APPLICATION_MARKERS, in EXTENSION_MARKERS, MARKER_COMMENT -> true
+
             else -> false
         }
     }

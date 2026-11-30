@@ -22,9 +22,10 @@ private class KeystoreSecretStore(
     private val directory: File,
 ) : SecretStore {
     /**
-     * Anything that prevents reading (a file cut short by an interrupted write, a Keystore key that
-     * is gone after a restore, a provider error) means "no key stored": the app must still start,
-     * and the user can enter the key again.
+     * Anything that prevents reading means "no key stored": the app must still start, and the user
+     * can enter the key again. The file is removed only when it is structurally incomplete, as
+     * after an interrupted write. A failure that may pass (the Keystore being busy or locked) keeps
+     * the file, so the key is still there on the next try.
      */
     override suspend fun read(name: String): String? =
         withContext(Dispatchers.IO) {
@@ -35,10 +36,8 @@ private class KeystoreSecretStore(
                 val cipher = Cipher.getInstance(TRANSFORMATION)
                 cipher.init(Cipher.DECRYPT_MODE, key(), GCMParameterSpec(TAG_BITS, nonce))
                 cipher.doFinal(ciphertext).decodeToString()
-            } catch (_: IOException) {
-                null
             } catch (_: Exception) {
-                discard(file)
+                null
             }
         }
 
