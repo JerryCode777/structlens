@@ -40,7 +40,8 @@ Core, with no user interface:
 - `core/knowledge` — small catalogue of published references, cited by title and publisher only.
 - `core/storage` — one JSON file per assessment (`AssessmentCodec`, `FileAssessmentRepository`, with
   atomic saves) and `AssessmentStore`, the observable app state. `AssessmentStore.update` applies a
-  change to the latest stored assessment under a lock and never recreates a deleted one.
+  change to the latest stored assessment under a lock and never recreates a deleted one, and
+  `applyChanges` and `applyProfileForm` work out what a writer changed so that only that is applied.
 - `core/evidence` — photo import next to the assessment file, metadata stripping in pure Kotlin
   (`ImageMetadataStripper`), thumbnails, and the photo picker port.
 - `core/bundle` — `AssessmentTransfer` and its codec: a whole assessment with its photos as one file,
@@ -59,7 +60,6 @@ Shared user interface:
 - `features/profile` — the profile form and `saveProfileForm`, which writes only what the owner changed.
 - `features/inspection` — the guided inspection: photos, the interview, the evidence viewer, "Ask about
   this finding", the safety interrupt, and the controller and session that run one action at a time.
-  `applyChanges` merges what a turn changed into the latest stored assessment.
 - `features/findings`, `features/building` — findings with their trace, and the isometric sketch.
 - `features/report` — the report screen and its export as an HTML page.
 - `features/settings` — language, provider key, model, privacy option, delete all.
@@ -68,7 +68,10 @@ Shared user interface:
 
 At the root of the package:
 
-- `App.kt` — composes the screens for the current destination and the wide or narrow layout.
+- `App.kt` — the single entry point every platform calls.
+- `AppState.kt` — the state that outlives a screen: the navigator, drafts and inspection memories.
+- `AppScaffold.kt` — the wide layout with the navigation rail or the narrow one, and the banners.
+- `Destinations.kt`, `ListDestinations.kt`, `AssessmentDestinations.kt` — one composable per destination.
 - `Navigation.kt` — `Screen`, the `Navigator` back stack (saveable) and the rail sections.
 - `AppServices.kt` — the composition root: builds the store, the photo store, the agent and the
   other long-lived objects from the one directory the platform supplies.
@@ -104,7 +107,11 @@ nothing else. Nothing in `core/domain` imports Compose, I/O or networking.
    existing assessment nor point outside its own folder.
 10. **The Android activity handles configuration changes itself.** Rotation, resizing and a dark-mode
     switch no longer recreate the activity, so an analysis in progress is not cancelled by turning the
-    phone. Saved-state paths remain for when the system ends the process.
+    phone. Saved-state paths remain for when the system ends the process. This had a consequence that
+    was found afterwards: when the activity is not recreated, Android resets the process locale on
+    every configuration change, so an app set to Spanish on an English device fell back to English on
+    rotation or a dark-mode switch. The chosen locale is now applied again on each configuration
+    change. That fix was checked on an emulator; it cannot be covered by a test on the JVM.
 11. **Changes are merged, not written as whole copies.** An analysis can take a while and keeps
     running when the owner leaves the screen. Each writer applies only what it changed, through
     `AssessmentStore.update`, to the assessment as stored at that moment, and a late writer never
@@ -114,11 +121,11 @@ nothing else. Nothing in `core/domain` imports Compose, I/O or networking.
 
 | Principle | Where it shows | Known gap |
 | --- | --- | --- |
-| Single responsibility | Each rule is one object with one concern; `AssessmentCodec` only maps to and from JSON; `FileAssessmentRepository` only does file I/O; `Navigation.kt` only knows where "back" leads; `AppServices.kt` only builds objects | `App.kt` still wires every destination and is the largest file; `InspectionController` both stores photos and runs turns |
+| Single responsibility | Each rule is one object with one concern; `AssessmentCodec` only maps to and from JSON; `FileAssessmentRepository` only does file I/O; `Navigation.kt` only knows where "back" leads; `AppServices.kt` only builds objects; the former single `App.kt` is split into entry point, state, scaffold and destinations | `InspectionController` both stores photos and runs turns |
 | Open/closed | A new rule is a new `AssessmentRule` object and a new provider is a new `VisionAgent`; neither the engine nor the turn loop is edited. Regional rules plug in through `RegionalAssessmentStrategy` | The rule list in `PreliminaryRules.all` and the tool list in `InspectionToolbox` are edited by hand |
 | Liskov substitution | `ScriptedVisionAgent` stands in for `OpenRouterAgent` in tests and in the UI tests that need a turn in progress; any `AssessmentRepository`, `SecretStore` or speech port can replace another | None known |
 | Interface segregation | Ports are small: `AssessmentRule` has one function, `AssessmentAttachments` one, `AssessmentRepository` three, `VisionAgent` one per kind of turn; speech input and output are separate ports | None known |
-| Dependency inversion | `AssessmentStore` depends on the `AssessmentRepository` and `AssessmentAttachments` interfaces; `InspectionController` receives the agent port and an `update` function instead of the store; platforms supply implementations through `expect`/`actual` factories and one directory path | The change-merging logic (`applyChanges`) lives under `features/inspection` although it is not user-interface code |
+| Dependency inversion | `AssessmentStore` depends on the `AssessmentRepository` and `AssessmentAttachments` interfaces; `InspectionController` receives the agent port and an `update` function instead of the store; platforms supply implementations through `expect`/`actual` factories and one directory path | `AppServices` constructs the concrete classes directly; there is one composition root and no injection framework |
 
 ## Phases
 
