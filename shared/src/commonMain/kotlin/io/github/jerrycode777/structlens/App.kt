@@ -34,6 +34,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import io.github.jerrycode777.structlens.core.agent.VisionAgent
 import io.github.jerrycode777.structlens.core.assessment.ImmediateDangerRule
 import io.github.jerrycode777.structlens.core.assessment.inspectionPlanFor
 import io.github.jerrycode777.structlens.core.demo.DemoAssessments
@@ -84,14 +85,18 @@ import org.jetbrains.compose.resources.stringResource
  *
  * [settings] holds the chosen language; pass a shared instance when another component (for example
  * the AI agent) must answer in the same language.
+ *
+ * [agentOverride] replaces the configured AI provider with another agent. It exists for tests, which
+ * pass a scripted agent to drive screens that need a turn in progress; launchers leave it null.
  */
 @Composable
 fun App(
     dataDirectory: String,
     settings: AppSettings = rememberAppSettings(dataDirectory),
     onSystemBarAppearanceChange: (SystemBarAppearance) -> Unit = {},
+    agentOverride: VisionAgent? = null,
 ) {
-    val services = remember(dataDirectory) { AppServices(dataDirectory) }
+    val services = remember(dataDirectory, agentOverride) { AppServices(dataDirectory, agentOverride) }
     val store = services.store
     val agentConfiguration by services.agentSettings.configuration.collectAsState()
     val assessments by store.assessments.collectAsState()
@@ -101,8 +106,8 @@ fun App(
     // so they survive Android recreating the activity (rotation, or the camera taking over).
     val navigator = rememberSaveable(saver = Navigator.Saver) { Navigator() }
     var profileDraft by rememberSaveable(stateSaver = AssessmentDraftSaver) { mutableStateOf(null) }
-    // True when the open profile form is creating an assessment rather than editing a stored one.
-    var profileDraftIsNew by rememberSaveable { mutableStateOf(false) }
+    // The stored assessment as it was when the profile form opened; null while the form creates a new one.
+    var profileOpened by rememberSaveable(stateSaver = AssessmentDraftSaver) { mutableStateOf(null) }
     // Owned here so an import or export, and what it reported, survive a language switch.
     val fileTransferState = remember { AssessmentFileTransfer() }
     val inspectionMemories = rememberSaveable(saver = InspectionMemories.Saver) { InspectionMemories() }
@@ -138,7 +143,7 @@ fun App(
         isNew: Boolean = false,
     ) {
         profileDraft = assessment
-        profileDraftIsNew = isNew
+        profileOpened = assessment.takeUnless { isNew }
         navigator.open(Screen.Profile(assessment.id))
     }
 
@@ -220,21 +225,30 @@ fun App(
                             if (draft == null) {
                                 LaunchedEffect(current) { navigator.back() }
                             } else {
+                                val busy = inspectionMemories.isBusy(draft.id)
+                                // When a running action ends, the form starts again from what is stored
+                                // now. Nothing typed is lost: the form was read-only while it ran.
+                                var wasBusy by remember(draft.id) { mutableStateOf(busy) }
+                                LaunchedEffect(busy) {
+                                    if (wasBusy && !busy) {
+                                        store.find(draft.id)?.let { stored ->
+                                            profileDraft = stored
+                                            profileOpened = stored
+                                        }
+                                    }
+                                    wasBusy = busy
+                                }
                                 ProfileScreen(
                                     draft = draft,
                                     wide = wide,
                                     onDraftChange = { profileDraft = it },
-                                    readOnly = inspectionMemories.isBusy(draft.id),
+                                    readOnly = busy,
                                     onBack = navigator::back,
                                     onSave = { saved ->
                                         scope.launch {
-                                            // On failure the form stays open with everything typed.
                                             var stored: BuildingAssessment? = null
                                             val written =
-                                                guarded {
-                                                    stored =
-                                                        saveProfileForm(store, saved, profileDraftIsNew)
-                                                }
+                                                guarded { stored = saveProfileForm(store, profileOpened, saved) }
                                             when {
                                                 !written -> {
                                                     // The form stays open with everything typed.
