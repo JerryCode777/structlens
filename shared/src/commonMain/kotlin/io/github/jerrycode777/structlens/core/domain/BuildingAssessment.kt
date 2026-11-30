@@ -10,5 +10,7 @@ data class BuildingAssessment(
     val profile: BuildingProfile = BuildingProfile(),
     val evidence: List<Evidence> = emptyList(),
     val observations: List<StructuralObservation> = emptyList(),
+    /** Questions asked and answers given, in order. Empty for files written before the log existed. */
+    val interview: List<InterviewEntry> = emptyList(),
     val isDemo: Boolean = false,
 )
