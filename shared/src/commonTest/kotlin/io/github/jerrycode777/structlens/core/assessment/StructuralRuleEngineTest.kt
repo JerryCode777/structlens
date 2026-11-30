@@ -164,6 +164,6 @@ class StructuralRuleEngineTest {
 
         assertEquals(InspectionPriority.HIGH_INSPECTION_PRIORITY, result.overallPriority)
         assertEquals(result.findings.sortedBy { it.priority }, result.findings)
-        assertEquals(4, result.findings.size)
+        assertEquals(5, result.findings.size)
     }
 }
