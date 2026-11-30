@@ -58,7 +58,7 @@ class OpenRouterAgent(
         val photo = request.photo
         val messages =
             buildJsonArray {
-                addMessage("system", AgentInstructions.photoAnalysis)
+                addMessage("system", AgentInstructions.PHOTO_ANALYSIS)
                 addJsonObject {
                     put("role", "user")
                     putJsonArray("content") {
@@ -87,7 +87,7 @@ class OpenRouterAgent(
     override suspend fun continueInterview(request: InterviewRequest): AgentReply {
         val messages =
             buildJsonArray {
-                addMessage("system", AgentInstructions.interview)
+                addMessage("system", AgentInstructions.INTERVIEW)
                 request.transcript.forEach { message ->
                     addMessage(if (message.speaker == Speaker.OWNER) "user" else "assistant", message.text)
                 }
@@ -139,7 +139,7 @@ class OpenRouterAgent(
     ): AgentReply {
         val root =
             try {
-                json.parseToJsonElement(text) as? JsonObject
+                JSON.parseToJsonElement(text) as? JsonObject
             } catch (_: SerializationException) {
                 null
             }
@@ -188,7 +188,7 @@ class OpenRouterAgent(
                     .string(
                         "arguments",
                     )?.takeIf { it.isNotBlank() }
-                    ?.let { json.parseToJsonElement(it) as? JsonObject }
+                    ?.let { JSON.parseToJsonElement(it) as? JsonObject }
             } catch (_: SerializationException) {
                 null
             }
@@ -283,6 +283,6 @@ class OpenRouterAgent(
         private const val REQUEST_TIMEOUT_MILLIS = 90_000L
         private const val CONNECT_TIMEOUT_MILLIS = 15_000L
         private const val MAX_DETAIL = 200
-        private val json = Json { ignoreUnknownKeys = true }
+        private val JSON = Json { ignoreUnknownKeys = true }
     }
 }

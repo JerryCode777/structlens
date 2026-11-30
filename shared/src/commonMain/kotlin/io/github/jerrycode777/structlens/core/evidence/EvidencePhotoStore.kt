@@ -18,6 +18,7 @@ class PickedPhoto(
     val bytes: ByteArray,
 )
 
+/** Outcome of importing a picked photo into an assessment. */
 sealed interface PhotoImportResult {
     /** The photo was copied into the assessment folder. [evidence] still has to be added to the assessment. */
     data class Imported(
@@ -99,6 +100,7 @@ class EvidencePhotoStore(
             fileSystem.source(path).buffered().use { it.readByteArray() }
         }
 
+    /** Removes the stored file of one photo. Does nothing when it is already gone. */
     suspend fun delete(evidence: Evidence) {
         withContext(dispatcher) {
             pathOf(evidence)?.let { fileSystem.delete(it, mustExist = false) }

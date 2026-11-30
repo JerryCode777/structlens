@@ -12,7 +12,7 @@ import kotlinx.serialization.json.put
  * [InspectionToolbox] and [InspectionAssistant], whatever the model does.
  */
 object AgentInstructions {
-    private val rules =
+    private val RULES =
         """
         You help a home owner with a preliminary visual screening of a building. You are not an engineer and
         you do not replace one. The app's rule engine, not you, turns recorded facts into findings.
@@ -34,8 +34,9 @@ object AgentInstructions {
            photos. Do not send anyone closer to the building.
         """.trimIndent()
 
-    val photoAnalysis: String =
-        rules + "\n\n" +
+    /** System message for a photo turn. */
+    val PHOTO_ANALYSIS: String =
+        RULES + "\n\n" +
             """
             Task: analyse the one attached photo.
             - First call set_evidence_quality for this photo. If it is blurred, dark, too distant or partly
@@ -45,8 +46,9 @@ object AgentInstructions {
             - Finish with one or two neutral sentences for the owner about what the photo shows.
             """.trimIndent()
 
-    val interview: String =
-        rules + "\n\n" +
+    /** System message for an interview turn. */
+    val INTERVIEW: String =
+        RULES + "\n\n" +
             """
             Task: continue a short interview with the owner.
             - Call get_inspection_status to see what is already recorded and which photos are still needed.
@@ -56,7 +58,7 @@ object AgentInstructions {
             - Answer in the language the owner writes in.
             """.trimIndent()
 
-    private val json = Json { encodeDefaults = true }
+    private val JSON = Json { encodeDefaults = true }
 
     /**
      * Text handed back to the model for one tool call. The result travels as a JSON value inside a
@@ -64,7 +66,7 @@ object AgentInstructions {
      * surrounding conversation whatever characters it contains.
      */
     fun toolResultPayload(outcome: ToolOutcome): String =
-        json.encodeToString(
+        JSON.encodeToString(
             buildJsonObject {
                 when (outcome) {
                     is ToolOutcome.Accepted -> {
