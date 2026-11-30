@@ -20,6 +20,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.jerrycode777.structlens.core.domain.Evidence
@@ -95,7 +97,11 @@ internal fun EvidenceImage(
         // The caption sits under the drawing, never over it.
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
-            modifier = modifier.background(MaterialTheme.colorScheme.surface),
+            modifier =
+                modifier.background(MaterialTheme.colorScheme.surface).semantics {
+                    this.contentDescription =
+                        contentDescription
+                },
         ) {
             DemoIllustrationImage(illustration, contentScale, Modifier.weight(1f).fillMaxWidth())
             if (placeholderLabel != null) PlaceholderLabel(placeholderLabel)
@@ -117,7 +123,10 @@ internal fun EvidenceImage(
     } else {
         Box(
             contentAlignment = Alignment.Center,
-            modifier = modifier.hatched(base = scheme.surfaceVariant, stripe = scheme.outlineVariant),
+            modifier =
+                modifier
+                    .hatched(base = scheme.surfaceVariant, stripe = scheme.outlineVariant)
+                    .semantics { this.contentDescription = contentDescription },
         ) {
             if (placeholderLabel != null) {
                 PlaceholderLabel(placeholderLabel)

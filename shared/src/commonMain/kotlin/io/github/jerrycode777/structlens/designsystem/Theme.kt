@@ -34,8 +34,8 @@ object Spacing {
 
 /** Sizes that are part of the design contract rather than of one screen. */
 object Dimens {
-    /** Minimum touch target. */
-    val TouchTarget = 44.dp
+    /** Minimum touch target, the 48 dp both Android and iOS guidelines ask for. */
+    val TouchTarget = 48.dp
     val PrimaryButtonHeight = 52.dp
     val SecondaryButtonHeight = 48.dp
     val SegmentedHeight = 48.dp

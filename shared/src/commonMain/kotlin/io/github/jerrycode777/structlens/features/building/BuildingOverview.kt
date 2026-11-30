@@ -24,9 +24,13 @@ import io.github.jerrycode777.structlens.resources.Res
 import io.github.jerrycode777.structlens.resources.building_description
 import io.github.jerrycode777.structlens.resources.building_note
 import io.github.jerrycode777.structlens.resources.building_overview
+import io.github.jerrycode777.structlens.resources.building_storeys_unknown
+import io.github.jerrycode777.structlens.resources.count_findings
+import io.github.jerrycode777.structlens.resources.count_storeys
 import io.github.jerrycode777.structlens.resources.legend_added
 import io.github.jerrycode777.structlens.resources.legend_declared
 import io.github.jerrycode777.structlens.resources.legend_unknown
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 /** The building sketch with its caption, legend and the note that it is not a survey. */
@@ -45,7 +49,7 @@ fun BuildingOverview(
         IsoBuilding(
             profile = profile,
             findings = findings,
-            contentDescription = stringResource(Res.string.building_description),
+            contentDescription = buildingDescription(profile, findings),
             selectedFindingId = selectedFindingId,
             onFindingClick = onFindingClick,
             modifier =
@@ -85,4 +89,17 @@ private fun LegendEntry(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
+}
+
+/** What a screen reader says for the sketch: how tall the building is and how many findings are marked. */
+@Composable
+fun buildingDescription(
+    profile: BuildingProfile,
+    findings: List<AssessmentFinding>,
+): String {
+    val storeys =
+        profile.storeys?.let { pluralStringResource(Res.plurals.count_storeys, it, it) }
+            ?: stringResource(Res.string.building_storeys_unknown)
+    val marked = pluralStringResource(Res.plurals.count_findings, findings.size, findings.size)
+    return stringResource(Res.string.building_description, storeys, marked)
 }

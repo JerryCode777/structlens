@@ -155,8 +155,8 @@ fun rememberAssessmentFileTransfer(
                         pendingFile = PendingFile(result.text, TransferNotice.Exported(result.photosMissing))
                         // The dialog adds the last extension itself, so it is taken off the suggested name.
                         saver.launch(
-                            result.suggestedFileName.removeSuffix(".$BUNDLE_DIALOG_EXTENSION"),
-                            BUNDLE_DIALOG_EXTENSION,
+                            suggestedName = result.suggestedFileName.removeSuffix(".$BUNDLE_DIALOG_EXTENSION"),
+                            defaultExtension = BUNDLE_DIALOG_EXTENSION,
                         )
                         null
                     }
@@ -168,7 +168,7 @@ fun rememberAssessmentFileTransfer(
         if (!state.isBusy) {
             state.exportNotice = null
             pendingFile = PendingFile(html, TransferNotice.ReportSaved)
-            saver.launch(REPORT_FILE_NAME, REPORT_EXTENSION)
+            saver.launch(suggestedName = REPORT_FILE_NAME, defaultExtension = REPORT_EXTENSION)
         }
     }
     state.import = {
