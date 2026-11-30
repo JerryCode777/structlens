@@ -14,6 +14,7 @@ import io.github.jerrycode777.structlens.core.evidence.PickedPhoto
 import io.github.jerrycode777.structlens.core.evidence.TestImages
 import io.github.jerrycode777.structlens.core.storage.AssessmentStore
 import io.github.jerrycode777.structlens.core.storage.FileAssessmentRepository
+import io.github.jerrycode777.structlens.core.storage.applyChanges
 import io.github.jerrycode777.structlens.features.profile.saveProfileForm
 import kotlinx.coroutines.test.runTest
 import kotlinx.io.files.Path

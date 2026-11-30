@@ -2,7 +2,7 @@ package io.github.jerrycode777.structlens.features.profile
 
 import io.github.jerrycode777.structlens.core.domain.BuildingAssessment
 import io.github.jerrycode777.structlens.core.storage.AssessmentStore
-import io.github.jerrycode777.structlens.features.inspection.applyProfileForm
+import io.github.jerrycode777.structlens.core.storage.applyProfileForm
 
 /**
  * Saves what the owner did in the profile form. For an existing assessment only the title and the
