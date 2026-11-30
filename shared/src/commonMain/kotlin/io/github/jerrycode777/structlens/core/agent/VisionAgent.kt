@@ -1,0 +1,82 @@
+package io.github.jerrycode777.structlens.core.agent
+
+import io.github.jerrycode777.structlens.core.domain.ElementType
+
+/**
+ * Port to an AI model. It is provider-agnostic: an implementation turns these typed requests into
+ * one model call and returns what the model proposed. It never touches the assessment itself;
+ * [InspectionAssistant] runs the proposals through an [AgentToolbox].
+ */
+interface VisionAgent {
+    /** True for scripted implementations. Their output must be labelled as synthetic, never as AI analysis. */
+    val isSynthetic: Boolean
+
+    suspend fun analysePhoto(request: PhotoAnalysisRequest): AgentReply
+
+    suspend fun continueInterview(request: InterviewRequest): AgentReply
+}
+
+/** A stored evidence photo, already stripped of metadata, ready to be shown to a model. */
+class AgentPhoto(
+    val evidenceId: String,
+    val subject: ElementType,
+    val mimeType: String,
+    val bytes: ByteArray,
+)
+
+data class PhotoAnalysisRequest(
+    val photo: AgentPhoto,
+    val tools: List<ToolDefinition>,
+    /** Earlier steps of this same turn: what the model proposed and how each call was answered. */
+    val steps: List<AgentStep> = emptyList(),
+)
+
+data class InterviewRequest(
+    val transcript: List<InterviewMessage>,
+    val tools: List<ToolDefinition>,
+    val steps: List<AgentStep> = emptyList(),
+)
+
+enum class Speaker { OWNER, ASSISTANT }
+
+data class InterviewMessage(
+    val speaker: Speaker,
+    val text: String,
+)
+
+/** One round trip inside a turn. */
+data class AgentStep(
+    val proposal: AgentReply.Proposal,
+    val outcomes: List<ToolOutcome>,
+)
+
+sealed interface AgentReply {
+    /** Tool calls to validate and, optionally, a message for the owner. No calls means the turn is over. */
+    data class Proposal(
+        val toolCalls: List<ToolCall> = emptyList(),
+        val message: String? = null,
+    ) : AgentReply
+
+    data class Failure(
+        val kind: AgentFailure,
+        /** Technical detail for diagnostics. Must never contain the provider key. */
+        val detail: String? = null,
+    ) : AgentReply
+}
+
+enum class AgentFailure {
+    /** No provider key or model has been set up. */
+    NOT_CONFIGURED,
+
+    /** The owner has not agreed to send this photo to the provider. */
+    CONSENT_REQUIRED,
+
+    /** The photo file is missing or unreadable. */
+    PHOTO_UNAVAILABLE,
+    UNAUTHORIZED,
+    RATE_LIMITED,
+    NETWORK,
+
+    /** The provider answered with something that is not a valid reply. */
+    INVALID_RESPONSE,
+}
