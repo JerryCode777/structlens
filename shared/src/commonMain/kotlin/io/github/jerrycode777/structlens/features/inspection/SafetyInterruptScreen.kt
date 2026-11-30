@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.dp
 import io.github.jerrycode777.structlens.core.domain.AssessmentFinding
 import io.github.jerrycode777.structlens.core.domain.InformationSource
 import io.github.jerrycode777.structlens.core.domain.InspectionPriority
+import io.github.jerrycode777.structlens.designsystem.BackButton
 import io.github.jerrycode777.structlens.designsystem.Dimens
 import io.github.jerrycode777.structlens.designsystem.MonoLabel
 import io.github.jerrycode777.structlens.designsystem.NumberBadge
@@ -37,6 +38,7 @@ import io.github.jerrycode777.structlens.features.findings.Disclaimer
 import io.github.jerrycode777.structlens.features.findings.dashedBorder
 import io.github.jerrycode777.structlens.features.findings.label
 import io.github.jerrycode777.structlens.resources.Res
+import io.github.jerrycode777.structlens.resources.back
 import io.github.jerrycode777.structlens.resources.safety_body
 import io.github.jerrycode777.structlens.resources.safety_overline
 import io.github.jerrycode777.structlens.resources.safety_rule_source
@@ -53,11 +55,15 @@ import org.jetbrains.compose.resources.stringResource
  * Shown instead of the inspection when the rule engine reports possible immediate danger. It asks
  * for nothing: no photos, no answers. The guidance is the conservative one from the methodology
  * document, and [finding] (the engine's own finding) is quoted as the reason.
+ *
+ * @param showBack true where no navigation rail offers the way back.
  */
 @Composable
 fun SafetyInterruptScreen(
     finding: AssessmentFinding?,
     onSeeRecorded: () -> Unit,
+    showBack: Boolean = false,
+    onBack: () -> Unit = {},
 ) {
     val tone = StructLensTheme.palette.attention
     Column(
@@ -68,6 +74,7 @@ fun SafetyInterruptScreen(
             verticalArrangement = Arrangement.spacedBy(18.dp),
             modifier = Modifier.widthIn(max = 560.dp).fillMaxWidth().padding(Spacing.Xl),
         ) {
+            if (showBack) BackButton(contentDescription = stringResource(Res.string.back), onClick = onBack)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Box(Modifier.size(12.dp).background(tone.accent, CircleShape))
                 MonoLabel(stringResource(Res.string.safety_overline), color = tone.content)

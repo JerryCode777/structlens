@@ -288,4 +288,28 @@ class InspectionControllerTest {
             assertTrue(outcome.assessment.interview.isEmpty())
             assertTrue(saved.isEmpty())
         }
+
+    @Test
+    fun aWithheldRemarkAboutAPhotoIsAnnouncedInsteadOfShown() =
+        runTest {
+            val outcome =
+                controller(AgentReply.Proposal(message = "The building is safe."))
+                    .addPhoto(assessment, ElementType.FACADE, validPhoto)
+
+            assertEquals(InspectionNotice.ReplyWithheld, outcome.notice)
+            // The core's English placeholder never becomes the assistant's note.
+            assertNull(outcome.note)
+            assertEquals(1, outcome.assessment.evidence.size)
+        }
+
+    @Test
+    fun aWithheldInterviewReplyIsAnnouncedAndAsksNoQuestion() =
+        runTest {
+            val outcome =
+                controller(AgentReply.Proposal(message = "The building is safe."))
+                    .askNextQuestion(assessment, ownerAgreedToShare = false)
+
+            assertEquals(InspectionNotice.ReplyWithheld, outcome.notice)
+            assertTrue(outcome.assessment.interview.isEmpty())
+        }
 }

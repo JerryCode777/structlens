@@ -135,7 +135,13 @@ fun App(
     StructLensTheme {
         LocalizedContent(language) {
             SystemBackHandler(enabled = navigator.canGoBack, onBack = navigator::back)
-            val fileTransfer = rememberAssessmentFileTransfer(services.transfer, save = store::save)
+            val fileTransfer =
+                rememberAssessmentFileTransfer(
+                    transfer = services.transfer,
+                    staging = services.exportStaging,
+                    save = store::save,
+                    discardPhotos = services.photoStore::deleteAll,
+                )
 
             BoxWithConstraints(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
                 val wide = maxWidth >= WideLayoutMinWidth
@@ -179,6 +185,8 @@ fun App(
                             SettingsScreen(
                                 language = language,
                                 agentSettings = services.agentSettings,
+                                // The owner agreed to share answers under the earlier key, model and data policy.
+                                onAgentSettingsChange = inspectionMemories::withdrawAgreements,
                                 savedAssessments = assessments.count { !it.isDemo },
                                 wide = wide,
                                 onLanguageChange = settings::selectLanguage,
@@ -447,6 +455,8 @@ private fun InspectionDestination(
         SafetyInterruptScreen(
             finding = findings.firstOrNull { it.ruleId == ImmediateDangerRule.id },
             onSeeRecorded = openFindings,
+            showBack = showBack,
+            onBack = navigator::back,
         )
         return
     }

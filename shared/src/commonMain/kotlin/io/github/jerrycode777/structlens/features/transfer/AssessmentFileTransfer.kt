@@ -6,6 +6,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import io.github.jerrycode777.structlens.core.bundle.AssessmentBundleCodec
 import io.github.jerrycode777.structlens.core.bundle.AssessmentTransfer
@@ -19,9 +20,19 @@ import io.github.vinceglb.filekit.dialogs.FileKitType
 import io.github.vinceglb.filekit.dialogs.compose.rememberFilePickerLauncher
 import io.github.vinceglb.filekit.dialogs.compose.rememberFileSaverLauncher
 import io.github.vinceglb.filekit.readString
+import io.github.vinceglb.filekit.size
 import io.github.vinceglb.filekit.writeString
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.io.buffered
+import kotlinx.io.files.FileSystem
+import kotlinx.io.files.Path
+import kotlinx.io.files.SystemFileSystem
+import kotlinx.io.readString
+import kotlinx.io.writeString
 
 /** What the owner is told after an import or an export. The screens turn it into text. */
 sealed interface TransferNotice {
@@ -78,20 +89,88 @@ class AssessmentFileTransfer internal constructor() {
 }
 
 /**
+ * A file being exported, kept on disk between building it and the owner choosing where it goes.
+ * The save dialog can outlive the screen that opened it (Android may recreate the activity), and an
+ * export can be tens of megabytes, far too large for saved instance state.
+ */
+class ExportStaging(
+    private val file: Path,
+    private val fileSystem: FileSystem = SystemFileSystem,
+    private val dispatcher: CoroutineDispatcher = Dispatchers.Default,
+) {
+    suspend fun write(text: String) =
+        withContext(dispatcher) {
+            file.parent?.let(fileSystem::createDirectories)
+            fileSystem.sink(file).buffered().use { it.writeString(text) }
+        }
+
+    /** The staged text, or null when nothing is staged. */
+    suspend fun read(): String? =
+        withContext(dispatcher) {
+            if (fileSystem.exists(file)) fileSystem.source(file).buffered().use { it.readString() } else null
+        }
+
+    suspend fun clear() = withContext(dispatcher) { fileSystem.delete(file, mustExist = false) }
+
+    companion object {
+        const val FILE_NAME = "export-staging.tmp"
+    }
+}
+
+/** True when a file of [bytes] cannot be a bundle this app would accept, so it is not even read. */
+internal fun isTooLargeToImport(bytes: Long): Boolean = bytes > MAX_IMPORT_BYTES
+
+// Bundles are almost entirely ASCII (JSON and base64), so bytes track the character limit closely.
+private const val MAX_IMPORT_BYTES =
+    AssessmentBundleCodec.MAX_BUNDLE_CHARS + AssessmentBundleCodec.MAX_BUNDLE_CHARS / 8L
+
+/**
+ * Imports the bundle [text] as a new assessment. If the assessment cannot be saved after its
+ * photos were restored, those photos are removed again, so a failed import leaves nothing behind.
+ */
+internal suspend fun importBundle(
+    text: String,
+    transfer: AssessmentTransfer,
+    save: suspend (BuildingAssessment) -> Unit,
+    discardPhotos: suspend (assessmentId: String) -> Unit,
+): TransferNotice =
+    when (val result = transfer.import(text)) {
+        is BundleImportResult.Failed -> {
+            TransferNotice.Failed(result.failure)
+        }
+
+        is BundleImportResult.Imported -> {
+            try {
+                save(result.assessment)
+                TransferNotice.Imported(result.assessment.title, result.photosNotRestored)
+            } catch (cancellation: CancellationException) {
+                throw cancellation
+            } catch (_: Exception) {
+                discardPhotos(result.assessment.id)
+                TransferNotice.Failed(BundleFailure.STORAGE)
+            }
+        }
+    }
+
+/**
  * Remembers the file transfer bound to this composition's dialogs.
  *
+ * @param staging where an export waits while the save dialog is open.
  * @param save stores an imported assessment; it is called only after the bundle was read and its
  *   photos were stored.
+ * @param discardPhotos removes the photos of an assessment whose import could not be completed.
  */
 @Composable
 fun rememberAssessmentFileTransfer(
     transfer: AssessmentTransfer,
+    staging: ExportStaging,
     save: suspend (BuildingAssessment) -> Unit,
+    discardPhotos: suspend (assessmentId: String) -> Unit,
 ): AssessmentFileTransfer {
     val scope = rememberCoroutineScope()
     val state = remember { AssessmentFileTransfer() }
-    // The file is built before the dialog opens; it waits here until a location is chosen.
-    var pendingFile by remember { mutableStateOf<PendingFile?>(null) }
+    // What to report once the staged file is written; small enough to survive an activity recreation.
+    var pendingKind by rememberSaveable { mutableStateOf<String?>(null) }
 
     /** Runs [block] as the single transfer in progress; a failure to read or write is a storage failure. */
     fun transferring(
@@ -114,13 +193,29 @@ fun rememberAssessmentFileTransfer(
 
     val saver =
         rememberFileSaverLauncher(dialogSettings = FileKitDialogSettings.createDefault()) { file: PlatformFile? ->
-            val pending = pendingFile
-            pendingFile = null
-            // A null file means the owner closed the dialog: nothing to report.
-            if (file != null && pending != null) {
-                transferring({ state.exportNotice = it }) {
-                    file.writeString(pending.text)
-                    pending.whenSaved
+            val kind = pendingKind
+            pendingKind = null
+            transferring({ state.exportNotice = it }) {
+                try {
+                    // A null file means the owner closed the dialog: nothing to write or report.
+                    val text = staging.read()
+                    when {
+                        file == null || kind == null -> {
+                            null
+                        }
+
+                        // The dialog may already have created the file; an empty one must not pass as an export.
+                        text == null -> {
+                            TransferNotice.Failed(BundleFailure.STORAGE)
+                        }
+
+                        else -> {
+                            file.writeString(text)
+                            noticeOf(kind)
+                        }
+                    }
+                } finally {
+                    staging.clear()
                 }
             }
         }
@@ -128,15 +223,10 @@ fun rememberAssessmentFileTransfer(
         rememberFilePickerLauncher(type = FileKitType.File(BUNDLE_DIALOG_EXTENSION)) { file: PlatformFile? ->
             if (file != null) {
                 transferring({ state.importNotice = it }) {
-                    when (val result = transfer.import(file.readString())) {
-                        is BundleImportResult.Failed -> {
-                            TransferNotice.Failed(result.failure)
-                        }
-
-                        is BundleImportResult.Imported -> {
-                            save(result.assessment)
-                            TransferNotice.Imported(result.assessment.title, result.photosNotRestored)
-                        }
+                    if (isTooLargeToImport(file.size())) {
+                        TransferNotice.Failed(BundleFailure.TOO_LARGE)
+                    } else {
+                        importBundle(file.readString(), transfer, save, discardPhotos)
                     }
                 }
             }
@@ -152,7 +242,8 @@ fun rememberAssessmentFileTransfer(
                     }
 
                     is BundleExportResult.Exported -> {
-                        pendingFile = PendingFile(result.text, TransferNotice.Exported(result.photosMissing))
+                        staging.write(result.text)
+                        pendingKind = BUNDLE_KIND + result.photosMissing
                         // The dialog adds the last extension itself, so it is taken off the suggested name.
                         saver.launch(
                             suggestedName = result.suggestedFileName.removeSuffix(".$BUNDLE_DIALOG_EXTENSION"),
@@ -167,8 +258,12 @@ fun rememberAssessmentFileTransfer(
     state.saveReport = { html ->
         if (!state.isBusy) {
             state.exportNotice = null
-            pendingFile = PendingFile(html, TransferNotice.ReportSaved)
-            saver.launch(suggestedName = REPORT_FILE_NAME, defaultExtension = REPORT_EXTENSION)
+            transferring({ state.exportNotice = it }) {
+                staging.write(html)
+                pendingKind = REPORT_KIND
+                saver.launch(suggestedName = REPORT_FILE_NAME, defaultExtension = REPORT_EXTENSION)
+                null
+            }
         }
     }
     state.import = {
@@ -185,9 +280,13 @@ private val BUNDLE_DIALOG_EXTENSION = AssessmentBundleCodec.FILE_EXTENSION.subst
 
 private const val REPORT_FILE_NAME = "structlens-report"
 private const val REPORT_EXTENSION = "html"
+private const val REPORT_KIND = "report"
+private const val BUNDLE_KIND = "bundle:"
 
-/** Text waiting for the owner to choose where to save it, and what to report once it is written. */
-private class PendingFile(
-    val text: String,
-    val whenSaved: TransferNotice,
-)
+/** What to tell the owner once a staged file of [kind] has been written. */
+internal fun noticeOf(kind: String): TransferNotice =
+    if (kind.startsWith(BUNDLE_KIND)) {
+        TransferNotice.Exported(photosMissing = kind.removePrefix(BUNDLE_KIND).toIntOrNull() ?: 0)
+    } else {
+        TransferNotice.ReportSaved
+    }

@@ -141,6 +141,8 @@ class InspectionController(
         val consent = if (ownerAgreedToSend) PhotoConsent.givenByOwnerFor(evidenceId) else null
         val turn = assistant.analysePhoto(assessment, evidenceId, consent)
         save(turn.assessment)
+        // A withheld reply is announced in the owner's language; the core's English placeholder is not shown.
+        if (turn.messageWithheld) return InspectionOutcome(turn.assessment, InspectionNotice.ReplyWithheld)
         return InspectionOutcome(
             turn.assessment,
             turn.notice(),
@@ -193,7 +195,8 @@ class InspectionController(
         val assistant = assistant ?: return InspectionOutcome(assessment, InspectionNotice.NoAssistant)
         val turn = assistant.continueInterview(assessment, ownerMessage, ownerAgreedToShare)
         save(turn.assessment)
-        return InspectionOutcome(turn.assessment, turn.notice())
+        val notice = if (turn.messageWithheld) InspectionNotice.ReplyWithheld else turn.notice()
+        return InspectionOutcome(turn.assessment, notice)
     }
 
     private fun AgentTurn.notice(): InspectionNotice? =

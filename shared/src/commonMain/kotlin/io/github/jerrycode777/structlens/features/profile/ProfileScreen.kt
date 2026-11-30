@@ -52,6 +52,9 @@ import io.github.jerrycode777.structlens.resources.step_label
 import io.github.jerrycode777.structlens.resources.step_profile
 import org.jetbrains.compose.resources.stringResource
 
+/** Longest name kept for a building; it is shown on one or two lines everywhere. */
+private const val MAX_TITLE_LENGTH = 80
+
 /** Materials offered in the form; the rarer ones can still be recorded by the interview. */
 private val MATERIAL_CHOICES =
     listOf(
@@ -116,7 +119,7 @@ fun ProfileScreen(
 
             OutlinedTextField(
                 value = draft.title,
-                onValueChange = { onDraftChange(draft.copy(title = it)) },
+                onValueChange = { onDraftChange(draft.copy(title = it.take(MAX_TITLE_LENGTH))) },
                 label = { Text(stringResource(Res.string.profile_name)) },
                 singleLine = true,
                 shape = StructLensShapes.Control,
