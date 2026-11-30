@@ -2,6 +2,7 @@ package io.github.jerrycode777.structlens.core.agent
 
 import io.github.jerrycode777.structlens.core.domain.BuildingAssessment
 import io.github.jerrycode777.structlens.core.domain.ElementType
+import io.github.jerrycode777.structlens.core.domain.ProfileField
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonObject
@@ -85,6 +86,10 @@ data class ToolExecution(
     val assessment: BuildingAssessment,
     val outcome: ToolOutcome,
     val photoRequest: AdditionalPhotoRequest? = null,
+    /** Set when the call changed a profile answer, so the interview log can say which one. */
+    val changedProfileField: ProfileField? = null,
+    /** Set when the call added an observation. */
+    val addedObservationId: String? = null,
 )
 
 /** The only way a model can act on an assessment. Implementations validate every call. */

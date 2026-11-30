@@ -2,6 +2,12 @@ package io.github.jerrycode777.structlens.core.agent
 
 import io.github.jerrycode777.structlens.core.domain.BuildingAssessment
 import io.github.jerrycode777.structlens.core.domain.Evidence
+import io.github.jerrycode777.structlens.core.domain.InformationSource
+import io.github.jerrycode777.structlens.core.domain.InterviewEntry
+import io.github.jerrycode777.structlens.core.domain.Interviewer
+import io.github.jerrycode777.structlens.core.domain.ProfileField
+import kotlin.uuid.ExperimentalUuidApi
+import kotlin.uuid.Uuid
 
 /** How a turn ended. */
 sealed interface TurnEnd {
@@ -20,7 +26,7 @@ sealed interface TurnEnd {
 data class AgentTurn(
     val assessment: BuildingAssessment,
     val message: String?,
-    /** True when the model's message read as a safety verdict and was replaced by [WITHHELD_MESSAGE]. */
+    /** True when the model's message read as a safety verdict and was replaced by a fixed notice. */
     val messageWithheld: Boolean,
     val photoRequests: List<AdditionalPhotoRequest>,
     val outcomes: List<ToolOutcome>,
@@ -36,12 +42,14 @@ data class AgentTurn(
  * The model never receives the assessment to edit. The only state changes are the ones the
  * toolbox accepted, so a failing or misbehaving model leaves a valid assessment behind.
  */
+@OptIn(ExperimentalUuidApi::class)
 class InspectionAssistant(
     private val agent: VisionAgent,
     private val toolbox: AgentToolbox,
     private val loadPhoto: suspend (Evidence) -> AgentPhoto?,
     private val maxSteps: Int = DEFAULT_MAX_STEPS,
     private val maxToolCalls: Int = DEFAULT_MAX_TOOL_CALLS,
+    private val newId: () -> String = { Uuid.random().toString() },
 ) {
     suspend fun analysePhoto(
         assessment: BuildingAssessment,
@@ -50,60 +58,120 @@ class InspectionAssistant(
         val evidence = assessment.evidence.firstOrNull { it.id == evidenceId }
         val photo =
             evidence?.let { loadPhoto(it) }
-                ?: return failed(assessment, AgentFailure.PHOTO_UNAVAILABLE)
+                ?: return AgentTurn(
+                    assessment = assessment,
+                    message = null,
+                    messageWithheld = false,
+                    photoRequests = emptyList(),
+                    outcomes = emptyList(),
+                    end = TurnEnd.Failed(AgentFailure.PHOTO_UNAVAILABLE),
+                    isSynthetic = agent.isSynthetic,
+                )
         return runTurn(assessment, TurnScope.PhotoAnalysis(evidenceId)) { steps ->
             agent.analysePhoto(PhotoAnalysisRequest(photo, toolbox.definitions, steps))
-        }
+        }.turn
     }
 
     /**
-     * Continues the interview. Pass the owner's latest answer as [ownerMessage]; leave it null to let
-     * the assistant open the conversation or ask its next question.
+     * Continues the interview kept in [BuildingAssessment.interview]. Pass the owner's latest answer
+     * as [ownerMessage]; leave it null to let the assistant open the conversation or ask again.
+     *
+     * The returned assessment has the log updated: the owner's answer is stored on the question it
+     * answers, together with what it changed, and the assistant's next question is appended.
      */
     suspend fun continueInterview(
         assessment: BuildingAssessment,
-        transcript: List<InterviewMessage>,
         ownerMessage: String? = null,
     ): AgentTurn {
-        val messages = transcript + listOfNotNull(ownerMessage?.let { InterviewMessage(Speaker.OWNER, it) })
-        return runTurn(assessment, TurnScope.Interview(hasOwnerAnswer = ownerMessage != null)) { steps ->
-            agent.continueInterview(InterviewRequest(messages, toolbox.definitions, steps))
+        val answer = ownerMessage?.trim()?.take(MAX_OWNER_MESSAGE)?.takeIf { it.isNotEmpty() }
+        val transcript =
+            transcriptOf(assessment.interview) + listOfNotNull(answer?.let { InterviewMessage(Speaker.OWNER, it) })
+        val result =
+            runTurn(assessment, TurnScope.Interview(hasOwnerAnswer = answer != null)) { steps ->
+                agent.continueInterview(InterviewRequest(transcript, toolbox.definitions, steps))
+            }
+        val turn = result.turn
+        // A turn that failed before anything happened leaves the log alone, so the owner can resend.
+        if (turn.end is TurnEnd.Failed && turn.outcomes.isEmpty()) return turn
+
+        var log = turn.assessment.interview
+        if (answer != null) log = log.withAnswer(answer, result.changedProfileFields, result.addedObservationIds)
+        if (turn.message != null && !turn.messageWithheld) {
+            log = log + InterviewEntry(id = newId(), askedBy = Interviewer.AI_AGENT, question = turn.message)
         }
+        return turn.copy(assessment = turn.assessment.copy(interview = log))
     }
+
+    private fun transcriptOf(log: List<InterviewEntry>): List<InterviewMessage> =
+        log.flatMap { entry ->
+            listOfNotNull(
+                InterviewMessage(Speaker.ASSISTANT, entry.question),
+                entry.answer?.let { InterviewMessage(Speaker.OWNER, it) },
+            )
+        }
+
+    /** Stores [answer] on the assistant's last open question, or as an unprompted remark. */
+    private fun List<InterviewEntry>.withAnswer(
+        answer: String,
+        profileFields: Set<ProfileField>,
+        observationIds: List<String>,
+    ): List<InterviewEntry> {
+        val open = lastOrNull()?.takeIf { it.askedBy == Interviewer.AI_AGENT && !it.isAnswered }
+        val answered =
+            (open ?: InterviewEntry(id = newId(), askedBy = Interviewer.AI_AGENT, question = UNPROMPTED_QUESTION)).copy(
+                answer = answer,
+                answerSource = InformationSource.OWNER_DECLARED,
+                changedProfileFields = profileFields,
+                changedObservationIds = observationIds,
+            )
+        return if (open == null) this + answered else dropLast(1) + answered
+    }
+
+    private class TurnResult(
+        val turn: AgentTurn,
+        val changedProfileFields: Set<ProfileField>,
+        val addedObservationIds: List<String>,
+    )
 
     private suspend fun runTurn(
         initial: BuildingAssessment,
         scope: TurnScope,
         ask: suspend (List<AgentStep>) -> AgentReply,
-    ): AgentTurn {
+    ): TurnResult {
         var assessment = initial
         var message: String? = null
         var withheld = false
         val steps = mutableListOf<AgentStep>()
         val photoRequests = mutableListOf<AdditionalPhotoRequest>()
+        val profileFields = mutableSetOf<ProfileField>()
+        val observationIds = mutableListOf<String>()
 
-        fun turn(end: TurnEnd) =
-            AgentTurn(
-                assessment = assessment,
-                message = message,
-                messageWithheld = withheld,
-                photoRequests = photoRequests.toList(),
-                outcomes = steps.flatMap { it.outcomes },
-                end = end,
-                isSynthetic = agent.isSynthetic,
+        fun result(end: TurnEnd) =
+            TurnResult(
+                AgentTurn(
+                    assessment = assessment,
+                    message = message,
+                    messageWithheld = withheld,
+                    photoRequests = photoRequests.toList(),
+                    outcomes = steps.flatMap { it.outcomes },
+                    end = end,
+                    isSynthetic = agent.isSynthetic,
+                ),
+                profileFields,
+                observationIds,
             )
 
         repeat(maxSteps) {
             val proposal =
                 when (val reply = ask(steps.toList())) {
-                    is AgentReply.Failure -> return turn(TurnEnd.Failed(reply.kind, reply.detail))
+                    is AgentReply.Failure -> return result(TurnEnd.Failed(reply.kind, reply.detail))
                     is AgentReply.Proposal -> reply
                 }
             proposal.message?.takeIf { it.isNotBlank() }?.let { text ->
                 withheld = VerdictLanguage.containsVerdict(text)
                 message = if (withheld) WITHHELD_MESSAGE else text.trim()
             }
-            if (proposal.toolCalls.isEmpty()) return turn(TurnEnd.Completed)
+            if (proposal.toolCalls.isEmpty()) return result(TurnEnd.Completed)
 
             var callsSoFar = steps.sumOf { it.outcomes.size }
             val outcomes =
@@ -119,25 +187,26 @@ class InspectionAssistant(
                         val execution = toolbox.execute(call, assessment, scope)
                         assessment = execution.assessment
                         execution.photoRequest?.let(photoRequests::add)
+                        execution.changedProfileField?.let(profileFields::add)
+                        execution.addedObservationId?.let(observationIds::add)
                         execution.outcome
                     }
                 }
             steps += AgentStep(proposal, outcomes)
         }
-        return turn(TurnEnd.StepLimitReached)
+        return result(TurnEnd.StepLimitReached)
     }
-
-    private fun failed(
-        assessment: BuildingAssessment,
-        kind: AgentFailure,
-    ) = AgentTurn(assessment, null, false, emptyList(), emptyList(), TurnEnd.Failed(kind), agent.isSynthetic)
 
     companion object {
         /** Shown instead of a model message that stated a conclusion about the building. */
         const val WITHHELD_MESSAGE =
             "The assistant's reply was withheld because it stated a conclusion about the building. " +
                 "Conclusions come only from the rule-based findings and from a qualified professional."
+
+        /** Logged as the question when the owner writes something the assistant did not ask for. */
+        const val UNPROMPTED_QUESTION = "(The owner added this without being asked.)"
         const val DEFAULT_MAX_STEPS = 6
         const val DEFAULT_MAX_TOOL_CALLS = 24
+        const val MAX_OWNER_MESSAGE = 2000
     }
 }

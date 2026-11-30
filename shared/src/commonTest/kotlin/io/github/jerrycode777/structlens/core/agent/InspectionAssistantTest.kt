@@ -3,6 +3,10 @@ package io.github.jerrycode777.structlens.core.agent
 import io.github.jerrycode777.structlens.core.domain.BuildingAssessment
 import io.github.jerrycode777.structlens.core.domain.ElementType
 import io.github.jerrycode777.structlens.core.domain.Evidence
+import io.github.jerrycode777.structlens.core.domain.InformationSource
+import io.github.jerrycode777.structlens.core.domain.InterviewEntry
+import io.github.jerrycode777.structlens.core.domain.Interviewer
+import io.github.jerrycode777.structlens.core.domain.ProfileField
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -158,8 +162,8 @@ class InspectionAssistantTest {
                     AgentReply.Proposal(message = "Could you photograph the column base?"),
                 )
 
-            val withheld = assistant(verdict).continueInterview(assessment, emptyList(), ownerMessage = "Is it fine?")
-            val shown = assistant(neutral).continueInterview(assessment, emptyList(), ownerMessage = "Is it fine?")
+            val withheld = assistant(verdict).continueInterview(assessment, ownerMessage = "Is it fine?")
+            val shown = assistant(neutral).continueInterview(assessment, ownerMessage = "Is it fine?")
 
             assertTrue(withheld.messageWithheld)
             assertEquals(InspectionAssistant.WITHHELD_MESSAGE, withheld.message)
@@ -168,36 +172,123 @@ class InspectionAssistantTest {
         }
 
     @Test
-    fun interviewPassesTheTranscriptAndMarksWhetherTheOwnerAnswered() =
+    fun interviewIsRecordedInTheAssessmentLogAndReplayedToTheAgent() =
         runTest {
             val agent =
                 ScriptedVisionAgent(
                     interviewScript = { request ->
-                        if (request.steps.isEmpty()) {
-                            AgentReply.Proposal(
-                                toolCalls = listOf(call("1")),
-                            )
-                        } else {
-                            AgentReply.Proposal(message = "Next question?")
+                        when {
+                            request.transcript.isEmpty() -> {
+                                AgentReply.Proposal(
+                                    message = "How many storeys does it have?",
+                                )
+                            }
+
+                            request.steps.isEmpty() -> {
+                                AgentReply.Proposal(toolCalls = listOf(call("1")))
+                            }
+
+                            else -> {
+                                AgentReply.Proposal(message = "Was an engineer involved?")
+                            }
                         }
                     },
                 )
             val toolbox = RecordingToolbox()
-            val earlier = listOf(InterviewMessage(Speaker.ASSISTANT, "How many storeys?"))
+            var ids = 0
+            val assistant = InspectionAssistant(agent, toolbox, loadPhoto = { null }, newId = { "entry-${++ids}" })
 
-            val opening = assistant(agent, toolbox).continueInterview(assessment, emptyList())
-            val answered = assistant(agent, toolbox).continueInterview(assessment, earlier, ownerMessage = "Two")
+            val opening = assistant.continueInterview(assessment)
+            val answered = assistant.continueInterview(opening.assessment, ownerMessage = "  Two  ")
 
-            assertEquals("Next question?", opening.message)
-            assertNull(opening.photoRequests.firstOrNull())
-            assertEquals(earlier + InterviewMessage(Speaker.OWNER, "Two"), agent.interviewRequests.last().transcript)
+            val asked =
+                InterviewEntry(
+                    id = "entry-1",
+                    askedBy = Interviewer.AI_AGENT,
+                    question = "How many storeys does it have?",
+                )
+            assertEquals(listOf(asked), opening.assessment.interview)
             assertEquals(
-                listOf<TurnScope>(
-                    TurnScope.Interview(hasOwnerAnswer = false),
-                    TurnScope.Interview(hasOwnerAnswer = true),
+                listOf(
+                    asked.copy(answer = "Two", answerSource = InformationSource.OWNER_DECLARED),
+                    InterviewEntry(
+                        id = "entry-2",
+                        askedBy = Interviewer.AI_AGENT,
+                        question = "Was an engineer involved?",
+                    ),
                 ),
-                toolbox.scopes,
+                answered.assessment.interview,
             )
-            assertEquals(TurnEnd.Completed, answered.end)
+            assertEquals(
+                listOf(
+                    InterviewMessage(Speaker.ASSISTANT, "How many storeys does it have?"),
+                    InterviewMessage(Speaker.OWNER, "Two"),
+                ),
+                agent.interviewRequests.last().transcript,
+            )
+            assertEquals(listOf<TurnScope>(TurnScope.Interview(hasOwnerAnswer = true)), toolbox.scopes)
+        }
+
+    @Test
+    fun theLogSaysWhatAnAnswerChangedAndKeepsUnpromptedRemarks() =
+        runTest {
+            val agent =
+                ScriptedVisionAgent.replaying(
+                    AgentReply.Proposal(
+                        toolCalls =
+                            listOf(
+                                ToolCall(
+                                    "1",
+                                    InspectionToolbox.UPDATE_PROFILE_ANSWER,
+                                    JsonObject(mapOf("field" to JsonPrimitive("STOREYS"), "value" to JsonPrimitive(2))),
+                                ),
+                                ToolCall(
+                                    "2",
+                                    InspectionToolbox.REGISTER_OBSERVATION,
+                                    JsonObject(
+                                        mapOf(
+                                            "indicator" to JsonPrimitive("RAPIDLY_GROWING_CRACKS"),
+                                            "element" to JsonPrimitive("WALL"),
+                                            "description" to
+                                                JsonPrimitive("The owner reports a crack that widened this month."),
+                                            "confidence" to JsonPrimitive("MEDIUM"),
+                                        ),
+                                    ),
+                                ),
+                            ),
+                    ),
+                )
+            val assistant =
+                InspectionAssistant(
+                    agent,
+                    InspectionToolbox(newId = { "obs-1" }),
+                    loadPhoto = { null },
+                    newId = { "entry-1" },
+                )
+
+            val turn =
+                assistant.continueInterview(
+                    assessment,
+                    ownerMessage = "It has two floors and a crack that keeps growing.",
+                )
+
+            val entry = turn.assessment.interview.single()
+            assertEquals(InspectionAssistant.UNPROMPTED_QUESTION, entry.question)
+            assertEquals(setOf(ProfileField.STOREYS), entry.changedProfileFields)
+            assertEquals(listOf("obs-1"), entry.changedObservationIds)
+            assertEquals(2, turn.assessment.profile.storeys)
+        }
+
+    @Test
+    fun aFailedTurnAndAWithheldMessageAreNotLoggedAsQuestions() =
+        runTest {
+            val failing = ScriptedVisionAgent.replaying(AgentReply.Failure(AgentFailure.NETWORK))
+            val verdict = ScriptedVisionAgent.replaying(AgentReply.Proposal(message = "Your house is safe."))
+
+            val failed = assistant(failing).continueInterview(assessment, ownerMessage = "Two")
+            val withheld = assistant(verdict).continueInterview(assessment)
+
+            assertEquals(assessment, failed.assessment)
+            assertTrue(withheld.assessment.interview.isEmpty())
         }
 }
