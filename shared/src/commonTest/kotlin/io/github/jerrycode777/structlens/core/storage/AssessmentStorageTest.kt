@@ -10,9 +10,11 @@ import io.github.jerrycode777.structlens.core.domain.Interviewer
 import io.github.jerrycode777.structlens.core.domain.ProfileField
 import io.github.jerrycode777.structlens.core.evidence.EvidencePhotoStore
 import kotlinx.coroutines.test.runTest
+import kotlinx.io.buffered
 import kotlinx.io.files.Path
 import kotlinx.io.files.SystemFileSystem
 import kotlinx.io.files.SystemTemporaryDirectory
+import kotlinx.io.writeString
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -178,5 +180,61 @@ class AssessmentStorageTest {
 
             assertEquals(listOf("test-2"), deleted)
             assertTrue(store.assessments.value.any { it.id == sample.id })
+        }
+
+    @Test
+    fun savingReplacesTheFileAndLeavesNoTemporaryFileBehind() =
+        runTest {
+            val directory = temporaryDirectory()
+            val repository = FileAssessmentRepository(directory)
+            repository.save(sample)
+
+            repository.save(sample.copy(title = "Renamed"))
+
+            assertEquals(listOf("Renamed"), repository.loadAll().map { it.title })
+            assertEquals(
+                listOf(sample.id + AssessmentCodec.FILE_EXTENSION),
+                SystemFileSystem.list(directory).map { it.name },
+            )
+        }
+
+    @Test
+    fun leftoverOfAnInterruptedSaveIsNotLoadedAndDoesNotHideTheLastGoodFile() =
+        runTest {
+            val directory = temporaryDirectory()
+            val repository = FileAssessmentRepository(directory)
+            repository.save(sample)
+            val leftover = Path(directory, sample.id + AssessmentCodec.FILE_EXTENSION + ".saving")
+            SystemFileSystem.sink(leftover).buffered().use { it.writeString("{\"formatVersion\": 1, \"assess") }
+
+            assertEquals(listOf(sample), repository.loadAll())
+
+            repository.save(sample.copy(title = "After the interruption"))
+            assertEquals(listOf("After the interruption"), repository.loadAll().map { it.title })
+        }
+
+    @Test
+    fun fileWhoseContentNamesAnotherAssessmentIsNotLoaded() =
+        runTest {
+            val directory = temporaryDirectory()
+            val repository = FileAssessmentRepository(directory)
+            repository.save(sample)
+            val impostor = Path(directory, "impostor" + AssessmentCodec.FILE_EXTENSION)
+            SystemFileSystem.sink(impostor).buffered().use {
+                it.writeString(AssessmentCodec.encode(sample.copy(title = "Impostor")))
+            }
+
+            assertEquals(listOf("Sample"), repository.loadAll().map { it.title })
+        }
+
+    @Test
+    fun entryThatCannotBeReadDoesNotHideTheOtherAssessments() =
+        runTest {
+            val directory = temporaryDirectory()
+            val repository = FileAssessmentRepository(directory)
+            repository.save(sample)
+            SystemFileSystem.createDirectories(Path(directory, "folder" + AssessmentCodec.FILE_EXTENSION))
+
+            assertEquals(listOf(sample), repository.loadAll())
         }
 }
