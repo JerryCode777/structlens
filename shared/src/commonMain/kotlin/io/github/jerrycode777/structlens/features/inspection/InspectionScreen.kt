@@ -77,6 +77,7 @@ import io.github.jerrycode777.structlens.resources.inspection_view_findings
 import io.github.jerrycode777.structlens.resources.notice_analysis_not_set_up
 import io.github.jerrycode777.structlens.resources.notice_photo_too_large
 import io.github.jerrycode777.structlens.resources.notice_picker_failed
+import io.github.jerrycode777.structlens.resources.notice_reply_withheld
 import io.github.jerrycode777.structlens.resources.notice_unsupported_image
 import io.github.jerrycode777.structlens.resources.step_inspection
 import io.github.jerrycode777.structlens.resources.step_label
@@ -138,7 +139,8 @@ fun InspectionScreen(
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.Md)) {
             MonoLabel(stringResource(Res.string.inspection_interview))
             if (session?.isSynthetic == true) MonoLabel(stringResource(Res.string.inspection_synthetic))
-            InterviewLog(assessment.interview)
+            // Explanations of findings are a separate conversation, shown with their finding.
+            InterviewLog(assessment.interview.filter { it.findingId == null })
         }
     }
     val header: @Composable () -> Unit = {
@@ -282,7 +284,7 @@ internal fun InterviewControls(
 ) {
     if (session == null || !session.hasAssistant) return
     val scheme = MaterialTheme.colorScheme
-    val openQuestion = assessment.interview.lastOrNull()?.takeUnless { it.isAnswered }
+    val openQuestion = assessment.interview.lastOrNull { it.findingId == null }?.takeUnless { it.isAnswered }
     Column(Modifier.fillMaxWidth().background(scheme.surface)) {
         Box(Modifier.fillMaxWidth().height(Dimens.Hairline).background(scheme.outlineVariant))
         Column(
@@ -318,16 +320,17 @@ internal fun InterviewControls(
 }
 
 @Composable
-private fun AnswerField(
+internal fun AnswerField(
     enabled: Boolean,
     onSend: (String) -> Unit,
+    hint: String = stringResource(Res.string.inspection_answer_hint),
 ) {
     var draft by remember { mutableStateOf("") }
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.Sm)) {
         OutlinedTextField(
             value = draft,
             onValueChange = { draft = it },
-            placeholder = { Text(stringResource(Res.string.inspection_answer_hint)) },
+            placeholder = { Text(hint) },
             shape = StructLensShapes.Control,
             maxLines = 4,
             modifier = Modifier.weight(1f),
@@ -350,7 +353,7 @@ internal fun Note(text: String) {
 
 /** Plain words for what went wrong, without provider jargon or anything that sounds like a verdict. */
 @Composable
-private fun InspectionNotice.text(): String =
+internal fun InspectionNotice.text(): String =
     stringResource(
         when (this) {
             InspectionNotice.UnsupportedImage -> {
@@ -367,6 +370,10 @@ private fun InspectionNotice.text(): String =
 
             InspectionNotice.NoAssistant -> {
                 Res.string.notice_analysis_not_set_up
+            }
+
+            InspectionNotice.ReplyWithheld -> {
+                Res.string.notice_reply_withheld
             }
 
             is InspectionNotice.AssistantFailed -> {

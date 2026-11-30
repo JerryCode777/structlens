@@ -36,6 +36,7 @@ import io.github.jerrycode777.structlens.designsystem.Dimens
 import io.github.jerrycode777.structlens.designsystem.MonoLabel
 import io.github.jerrycode777.structlens.designsystem.PrimaryButton
 import io.github.jerrycode777.structlens.designsystem.PriorityChip
+import io.github.jerrycode777.structlens.designsystem.SecondaryButton
 import io.github.jerrycode777.structlens.designsystem.SettingsButton
 import io.github.jerrycode777.structlens.designsystem.Spacing
 import io.github.jerrycode777.structlens.designsystem.StructLensCard
@@ -44,6 +45,8 @@ import io.github.jerrycode777.structlens.designsystem.StructLensTheme
 import io.github.jerrycode777.structlens.designsystem.gridBackground
 import io.github.jerrycode777.structlens.features.findings.label
 import io.github.jerrycode777.structlens.features.findings.ordinalCode
+import io.github.jerrycode777.structlens.features.transfer.TransferNotice
+import io.github.jerrycode777.structlens.features.transfer.TransferStatus
 import io.github.jerrycode777.structlens.resources.Res
 import io.github.jerrycode777.structlens.resources.app_name
 import io.github.jerrycode777.structlens.resources.assessment_code
@@ -62,6 +65,7 @@ import io.github.jerrycode777.structlens.resources.demo_data
 import io.github.jerrycode777.structlens.resources.disclaimer_short
 import io.github.jerrycode777.structlens.resources.nav_settings
 import io.github.jerrycode777.structlens.resources.tagline
+import io.github.jerrycode777.structlens.resources.transfer_import
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -76,6 +80,9 @@ fun AssessmentsScreen(
     onOpen: (BuildingAssessment) -> Unit,
     onNew: () -> Unit,
     onOpenSettings: () -> Unit,
+    onImport: () -> Unit,
+    importNotice: TransferNotice?,
+    isTransferring: Boolean,
 ) {
     val edge = if (wide) Spacing.Section else Spacing.Xl
     LazyVerticalGrid(
@@ -86,7 +93,7 @@ fun AssessmentsScreen(
         verticalArrangement = Arrangement.spacedBy(if (wide) Spacing.Lg else Spacing.Md),
     ) {
         item(span = { GridItemSpan(maxLineSpan) }) {
-            if (wide) Hero(onNew) else CompactHeader(onOpenSettings)
+            if (wide) Hero(onNew, onImport, importNotice, isTransferring) else CompactHeader(onOpenSettings)
         }
         if (wide) {
             item(span = { GridItemSpan(maxLineSpan) }) {
@@ -115,6 +122,13 @@ fun AssessmentsScreen(
                         onClick = onNew,
                         modifier = Modifier.fillMaxWidth(),
                     )
+                    SecondaryButton(
+                        text = stringResource(Res.string.transfer_import),
+                        onClick = onImport,
+                        enabled = !isTransferring,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    TransferStatus(importNotice, isTransferring)
                     Text(
                         text = stringResource(Res.string.disclaimer_short),
                         style = MaterialTheme.typography.bodySmall,
@@ -159,8 +173,14 @@ private fun CompactHeader(onOpenSettings: () -> Unit) {
 }
 
 /** Ink banner of the wide dashboard. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Hero(onNew: () -> Unit) {
+private fun Hero(
+    onNew: () -> Unit,
+    onImport: () -> Unit,
+    importNotice: TransferNotice?,
+    isTransferring: Boolean,
+) {
     // Read outside the ink wrapper below, where the theme is always dark.
     val panel = StructLensTheme.inkPanel
     StructLensTheme(darkTheme = true) {
@@ -187,13 +207,27 @@ private fun Hero(onNew: () -> Unit) {
                 color = StructLensColors.OnInkMuted,
                 modifier = Modifier.widthIn(max = 520.dp),
             )
-            PrimaryButton(
-                text = stringResource(Res.string.assessments_new),
-                onClick = onNew,
-                containerColor = StructLensColors.OnInk,
-                contentColor = StructLensColors.Ink,
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
                 modifier = Modifier.padding(top = Spacing.Xs),
-            )
+            ) {
+                PrimaryButton(
+                    text = stringResource(Res.string.transfer_import),
+                    onClick = onImport,
+                    enabled = !isTransferring,
+                    containerColor = StructLensColors.OnInk,
+                    contentColor = StructLensColors.Ink,
+                    modifier = Modifier.height(Dimens.SecondaryButtonHeight),
+                )
+                SecondaryButton(
+                    text = stringResource(Res.string.assessments_new),
+                    onClick = onNew,
+                    contentColor = StructLensColors.OnInk,
+                    borderColor = StructLensColors.InkBorder,
+                )
+            }
+            TransferStatus(importNotice, isTransferring)
         }
     }
 }

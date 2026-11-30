@@ -9,9 +9,11 @@ enum class AppLanguage(
     val tag: String,
     /** The language's own name for itself; shown untranslated in the language picker. */
     val nativeName: String,
+    /** The language's name in English, as an AI model is told which language to answer in. */
+    val englishName: String,
 ) {
-    ENGLISH("en", "English"),
-    SPANISH("es", "Español"),
+    ENGLISH("en", "English", "English"),
+    SPANISH("es", "Español", "Spanish"),
     ;
 
     companion object {

@@ -212,6 +212,27 @@
     <string name="settings_consent_note">Una foto sale de este dispositivo solo cuando eliges enviar esa foto para análisis. La ubicación y otros metadatos se eliminan al agregar una foto.</string>
     <string name="inspection_send_short">Enviar</string>
     <string name="inspection_evidence">EVIDENCIA · %1$d DE %2$d</string>
+    <string name="ask_about_finding">Preguntar sobre este hallazgo</string>
+    <string name="ask_overline">SOBRE %1$s</string>
+    <string name="ask_intro">El asistente explica lo que el motor de reglas registró para este hallazgo. No puede cambiar el hallazgo ni su prioridad.</string>
+    <string name="ask_explain">Explicar este hallazgo</string>
+    <string name="ask_hint">Pregunta algo sobre este hallazgo</string>
+    <string name="ask_general_question">¿Qué significa este hallazgo?</string>
+    <string name="ask_empty">Aún no se ha preguntado nada sobre este hallazgo.</string>
+    <string name="ask_you">TÚ</string>
+    <string name="notice_reply_withheld">La respuesta del asistente se retuvo porque afirmaba una conclusión sobre el edificio. Las conclusiones solo vienen de los hallazgos basados en reglas y de un profesional calificado.</string>
+    <string name="consent_agree_continue">Aceptar y continuar</string>
+    <string name="transfer_import">Importar archivo de evaluación</string>
+    <string name="transfer_export">Guardar archivo de evaluación</string>
+    <string name="transfer_export_note">Un archivo con las respuestas, observaciones y fotos, para abrirlo en StructLens en otro dispositivo.</string>
+    <string name="transfer_exported">El archivo de evaluación se guardó.</string>
+    <string name="transfer_imported">Se importó “%1$s”.</string>
+    <string name="transfer_working">Trabajando en ello</string>
+    <string name="transfer_failure_unreadable">Ese archivo no es un archivo de evaluación de StructLens, o está dañado.</string>
+    <string name="transfer_failure_newer">Ese archivo se creó con una versión más nueva de StructLens. Actualiza la app para abrirlo.</string>
+    <string name="transfer_failure_too_large">La evaluación y sus fotos son demasiado grandes para un solo archivo.</string>
+    <string name="transfer_failure_demo">El caso de demostración viene incluido y no se exporta ni se importa.</string>
+    <string name="transfer_failure_storage">No se pudo leer o escribir el archivo en este dispositivo.</string>
     <plurals name="count_photos">
         <item quantity="one">%1$d foto</item>
         <item quantity="other">%1$d fotos</item>
@@ -231,5 +252,13 @@
     <plurals name="count_observations">
         <item quantity="one">%1$d observación</item>
         <item quantity="other">%1$d observaciones</item>
+    </plurals>
+    <plurals name="transfer_photos_missing">
+        <item quantity="one">%1$d foto no estaba en este dispositivo y no está en el archivo.</item>
+        <item quantity="other">%1$d fotos no estaban en este dispositivo y no están en el archivo.</item>
+    </plurals>
+    <plurals name="transfer_photos_not_restored">
+        <item quantity="one">%1$d foto no se pudo restaurar.</item>
+        <item quantity="other">%1$d fotos no se pudieron restaurar.</item>
     </plurals>
 </resources>

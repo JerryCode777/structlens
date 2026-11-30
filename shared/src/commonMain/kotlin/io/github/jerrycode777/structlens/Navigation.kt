@@ -45,6 +45,12 @@ internal sealed interface Screen {
         val findingId: String? = null,
     ) : Screen
 
+    /** The owner's questions about one finding and the assistant's explanations. */
+    data class FindingQuestions(
+        override val assessmentId: String,
+        val findingId: String,
+    ) : Screen
+
     data class Report(
         override val assessmentId: String,
     ) : Screen
@@ -60,6 +66,7 @@ internal fun Screen.encode(): String =
         is Screen.Inspection -> listOf(INSPECTION, assessmentId)
         is Screen.Evidence -> listOf(EVIDENCE, assessmentId, evidenceId)
         is Screen.Findings -> listOfNotNull(FINDINGS, assessmentId, findingId)
+        is Screen.FindingQuestions -> listOf(FINDING_QUESTIONS, assessmentId, findingId)
         is Screen.Report -> listOf(REPORT, assessmentId)
     }.joinToString(SEPARATOR)
 
@@ -75,6 +82,7 @@ internal fun decodeScreen(text: String): Screen? {
         INSPECTION -> id?.let(Screen::Inspection)
         EVIDENCE -> parts.getOrNull(2)?.let { evidenceId -> id?.let { Screen.Evidence(it, evidenceId) } }
         FINDINGS -> id?.let { Screen.Findings(it, parts.getOrNull(2)) }
+        FINDING_QUESTIONS -> parts.getOrNull(2)?.let { finding -> id?.let { Screen.FindingQuestions(it, finding) } }
         REPORT -> id?.let(Screen::Report)
         else -> null
     }
@@ -89,6 +97,7 @@ private const val PROFILE = "profile"
 private const val INSPECTION = "inspection"
 private const val EVIDENCE = "evidence"
 private const val FINDINGS = "findings"
+private const val FINDING_QUESTIONS = "ask"
 private const val REPORT = "report"
 
 /**
@@ -169,7 +178,9 @@ internal val Screen.railSection: RailSection?
             is Screen.Evidence,
             -> RailSection.INSPECTION
 
-            is Screen.Findings -> RailSection.FINDINGS
+            is Screen.Findings,
+            is Screen.FindingQuestions,
+            -> RailSection.FINDINGS
 
             is Screen.Report -> RailSection.REPORT
         }

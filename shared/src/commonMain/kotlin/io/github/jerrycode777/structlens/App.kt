@@ -27,6 +27,7 @@ import androidx.compose.ui.Modifier
 import io.github.jerrycode777.structlens.core.assessment.ImmediateDangerRule
 import io.github.jerrycode777.structlens.core.assessment.inspectionPlanFor
 import io.github.jerrycode777.structlens.core.demo.DemoAssessments
+import io.github.jerrycode777.structlens.core.domain.AssessmentFinding
 import io.github.jerrycode777.structlens.core.domain.BuildingAssessment
 import io.github.jerrycode777.structlens.core.storage.AssessmentCodec
 import io.github.jerrycode777.structlens.designsystem.StructLensColors
@@ -35,12 +36,14 @@ import io.github.jerrycode777.structlens.designsystem.WideLayoutMinWidth
 import io.github.jerrycode777.structlens.features.assessments.AssessmentsScreen
 import io.github.jerrycode777.structlens.features.findings.FindingsScreen
 import io.github.jerrycode777.structlens.features.inspection.EvidenceScreen
+import io.github.jerrycode777.structlens.features.inspection.FindingQuestionsScreen
 import io.github.jerrycode777.structlens.features.inspection.InspectionMemories
 import io.github.jerrycode777.structlens.features.inspection.InspectionMemory
 import io.github.jerrycode777.structlens.features.inspection.InspectionScreen
 import io.github.jerrycode777.structlens.features.inspection.SafetyInterruptScreen
 import io.github.jerrycode777.structlens.features.inspection.rememberInspectionSession
 import io.github.jerrycode777.structlens.features.profile.ProfileScreen
+import io.github.jerrycode777.structlens.features.report.ReportExport
 import io.github.jerrycode777.structlens.features.report.ReportScreen
 import io.github.jerrycode777.structlens.features.settings.AppSettings
 import io.github.jerrycode777.structlens.features.settings.LocalizedContent
@@ -49,6 +52,7 @@ import io.github.jerrycode777.structlens.features.settings.rememberAppSettings
 import io.github.jerrycode777.structlens.features.shell.NavigationRail
 import io.github.jerrycode777.structlens.features.shell.SystemBackHandler
 import io.github.jerrycode777.structlens.features.shell.SystemBarAppearance
+import io.github.jerrycode777.structlens.features.transfer.rememberAssessmentFileTransfer
 import io.github.jerrycode777.structlens.features.welcome.WelcomeScreen
 import kotlinx.coroutines.launch
 
@@ -97,6 +101,7 @@ fun App(
     StructLensTheme {
         LocalizedContent(language) {
             SystemBackHandler(enabled = navigator.canGoBack, onBack = navigator::back)
+            val fileTransfer = rememberAssessmentFileTransfer(services.transfer, save = store::save)
 
             BoxWithConstraints(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
                 val wide = maxWidth >= WideLayoutMinWidth
@@ -128,6 +133,9 @@ fun App(
                                 onOpen = { navigator.openFindings(it.id) },
                                 onNew = { openProfile(store.newAssessment()) },
                                 onOpenSettings = { navigator.open(Screen.Settings) },
+                                onImport = fileTransfer::importAssessment,
+                                importNotice = fileTransfer.importNotice,
+                                isTransferring = fileTransfer.isBusy,
                             )
                         }
 
@@ -174,6 +182,7 @@ fun App(
                                     services = services,
                                     memory = inspectionMemories.of(assessment.id),
                                     hasKey = agentConfiguration.hasKey,
+                                    replyLanguage = language.englishName,
                                     showBack = !wide,
                                     navigator = navigator,
                                 )
@@ -210,6 +219,37 @@ fun App(
                                     showBack = !wide,
                                     onBack = navigator::back,
                                     onOpenReport = { navigator.open(Screen.Report(assessment.id)) },
+                                    // Only where an assistant can answer: a saved assessment with a key set.
+                                    onAskAboutFinding =
+                                        { finding: AssessmentFinding ->
+                                            navigator.open(Screen.FindingQuestions(assessment.id, finding.id))
+                                        }.takeIf { !assessment.isDemo && agentConfiguration.hasKey },
+                                )
+                            }
+                        }
+
+                        is Screen.FindingQuestions -> {
+                            val findings = assessment?.let { remember(it) { store.evaluate(it).findings } }.orEmpty()
+                            val index = findings.indexOfFirst { it.id == current.findingId }
+                            if (assessment == null || index < 0 || assessment.isDemo) {
+                                leaveIfGone()
+                            } else {
+                                val controller =
+                                    remember(services, agentConfiguration.hasKey) {
+                                        services.inspectionController(agentConfiguration.hasKey)
+                                    }
+                                FindingQuestionsScreen(
+                                    assessment = assessment,
+                                    finding = findings[index],
+                                    number = index + 1,
+                                    session =
+                                        rememberInspectionSession(
+                                            assessment = assessment,
+                                            controller = controller,
+                                            memory = inspectionMemories.of(assessment.id),
+                                            replyLanguage = language.englishName,
+                                        ),
+                                    onBack = navigator::back,
                                 )
                             }
                         }
@@ -223,6 +263,13 @@ fun App(
                                     result = remember(assessment) { store.evaluate(assessment) },
                                     wide = wide,
                                     onBack = navigator::back,
+                                    // The built-in demo case is not exported.
+                                    export =
+                                        ReportExport(
+                                            onExport = { fileTransfer.exportAssessment(assessment) },
+                                            notice = fileTransfer.exportNotice,
+                                            isBusy = fileTransfer.isBusy,
+                                        ).takeUnless { assessment.isDemo },
                                 )
                             }
                         }
@@ -300,6 +347,7 @@ private fun InspectionDestination(
     services: AppServices,
     memory: InspectionMemory,
     hasKey: Boolean,
+    replyLanguage: String,
     showBack: Boolean,
     navigator: Navigator,
 ) {
@@ -318,7 +366,17 @@ private fun InspectionDestination(
         assessment = assessment,
         plan = plan,
         findings = remember(assessment) { services.store.evaluate(assessment).findings },
-        session = if (assessment.isDemo) null else rememberInspectionSession(assessment, controller, memory),
+        session =
+            if (assessment.isDemo) {
+                null
+            } else {
+                rememberInspectionSession(
+                    assessment,
+                    controller,
+                    memory,
+                    replyLanguage,
+                )
+            },
         thumbnailLoader = services.thumbnailImages,
         imageLoader = services.photoImages,
         showBack = showBack,

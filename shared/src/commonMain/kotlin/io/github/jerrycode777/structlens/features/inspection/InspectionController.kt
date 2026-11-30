@@ -9,6 +9,7 @@ import io.github.jerrycode777.structlens.core.agent.InspectionToolbox
 import io.github.jerrycode777.structlens.core.agent.PhotoConsent
 import io.github.jerrycode777.structlens.core.agent.TurnEnd
 import io.github.jerrycode777.structlens.core.agent.VisionAgent
+import io.github.jerrycode777.structlens.core.domain.AssessmentFinding
 import io.github.jerrycode777.structlens.core.domain.BuildingAssessment
 import io.github.jerrycode777.structlens.core.domain.ElementType
 import io.github.jerrycode777.structlens.core.domain.Evidence
@@ -27,6 +28,9 @@ sealed interface InspectionNotice {
 
     /** The photo was stored, but no AI agent is set up to look at it. */
     data object NoAssistant : InspectionNotice
+
+    /** The assistant's reply read as a conclusion about the building and was not shown or logged. */
+    data object ReplyWithheld : InspectionNotice
 
     /** The agent turn did not run or did not finish. Whatever was accepted before it failed is kept. */
     data class AssistantFailed(
@@ -137,6 +141,27 @@ class InspectionController(
     ): InspectionOutcome {
         if (text.isBlank()) return InspectionOutcome(assessment)
         return interviewTurn(assessment, text, ownerAgreedToShare)
+    }
+
+    /**
+     * Has the assistant explain one [finding] in plain words, optionally answering [ownerQuestion].
+     * The turn is read-only: the only change is the logged question and explanation. The same
+     * agreement as for the interview is needed before a live provider is called.
+     *
+     * @param replyLanguage English name of the language to answer in, or null to follow the question.
+     */
+    suspend fun explainFinding(
+        assessment: BuildingAssessment,
+        finding: AssessmentFinding,
+        ownerQuestion: String?,
+        ownerAgreedToShare: Boolean,
+        replyLanguage: String?,
+    ): InspectionOutcome {
+        val assistant = assistant ?: return InspectionOutcome(assessment, InspectionNotice.NoAssistant)
+        val turn = assistant.explainFinding(assessment, finding, ownerQuestion, ownerAgreedToShare, replyLanguage)
+        if (turn.assessment != assessment) save(turn.assessment)
+        val notice = if (turn.messageWithheld) InspectionNotice.ReplyWithheld else turn.notice()
+        return InspectionOutcome(turn.assessment, notice)
     }
 
     private suspend fun interviewTurn(

@@ -10,9 +10,12 @@ import io.github.jerrycode777.structlens.core.agent.PhotoAnalysisRequest
 import io.github.jerrycode777.structlens.core.agent.ScriptedVisionAgent
 import io.github.jerrycode777.structlens.core.agent.ToolCall
 import io.github.jerrycode777.structlens.core.agent.VisionAgent
+import io.github.jerrycode777.structlens.core.domain.AssessmentFinding
 import io.github.jerrycode777.structlens.core.domain.BuildingAssessment
 import io.github.jerrycode777.structlens.core.domain.ElementType
 import io.github.jerrycode777.structlens.core.domain.EvidenceQuality
+import io.github.jerrycode777.structlens.core.domain.InformationSource
+import io.github.jerrycode777.structlens.core.domain.InspectionPriority
 import io.github.jerrycode777.structlens.core.domain.Interviewer
 import io.github.jerrycode777.structlens.core.domain.ProfileField
 import io.github.jerrycode777.structlens.core.evidence.EvidencePhotoStore
@@ -221,6 +224,68 @@ class InspectionControllerTest {
                 ).answer(assessment, "   ", ownerAgreedToShare = false)
 
             assertEquals(assessment, outcome.assessment)
+            assertTrue(saved.isEmpty())
+        }
+
+    private val finding =
+        AssessmentFinding(
+            id = "unknown-foundation",
+            ruleId = "unknown-foundation",
+            title = "Foundation capacity is unknown",
+            description = "Nothing is known about the foundation.",
+            priority = InspectionPriority.INSUFFICIENT_INFORMATION,
+            element = ElementType.FOUNDATION,
+            sources = setOf(InformationSource.RULE_ENGINE),
+            technicalBasis = "Foundations cannot be seen in photographs.",
+            recommendedVerification = "Look for construction records.",
+        )
+
+    @Test
+    fun anExplanationIsLoggedUnderItsFindingAndSaved() =
+        runTest {
+            val controller = controller(AgentReply.Proposal(message = "It means nobody knows how the base was built."))
+
+            val outcome =
+                controller.explainFinding(
+                    assessment,
+                    finding,
+                    "Why does it matter?",
+                    ownerAgreedToShare = false,
+                    "English",
+                )
+
+            val entry = outcome.assessment.interview.single()
+            assertEquals(finding.id, entry.findingId)
+            assertEquals("Why does it matter?", entry.question)
+            assertEquals("It means nobody knows how the base was built.", entry.answer)
+            assertNull(outcome.notice)
+            assertEquals(outcome.assessment, saved.last())
+            // Explaining a finding never touches what the rule engine reads.
+            assertEquals(assessment.profile, outcome.assessment.profile)
+            assertTrue(outcome.assessment.observations.isEmpty())
+        }
+
+    @Test
+    fun aLiveAgentExplainsNothingWithoutAgreement() =
+        runTest {
+            val controller = controller(LiveAgentDouble())
+
+            val refused = controller.explainFinding(assessment, finding, null, ownerAgreedToShare = false, null)
+
+            assertEquals(InspectionNotice.AssistantFailed(AgentFailure.CONSENT_REQUIRED), refused.notice)
+            assertEquals(assessment, refused.assessment)
+            assertTrue(saved.isEmpty())
+        }
+
+    @Test
+    fun anExplanationThatReadsAsAVerdictIsWithheldAndNotLogged() =
+        runTest {
+            val controller = controller(AgentReply.Proposal(message = "The building is safe."))
+
+            val outcome = controller.explainFinding(assessment, finding, null, ownerAgreedToShare = false, null)
+
+            assertEquals(InspectionNotice.ReplyWithheld, outcome.notice)
+            assertTrue(outcome.assessment.interview.isEmpty())
             assertTrue(saved.isEmpty())
         }
 }
