@@ -237,7 +237,7 @@ fun App(
                                                 }
                                             when {
                                                 !written -> {
-                                                    Unit
+                                                    // The form stays open with everything typed.
                                                 }
 
                                                 // Deleted while the form was open: it is not brought back.
