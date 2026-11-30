@@ -78,6 +78,8 @@ replyLanguage)` is a separate, read-only turn behind the "Ask about this finding
 - No tools are offered. If a model proposes a call anyway, it is answered with
   `NOT_ALLOWED_IN_THIS_TURN` without reaching the toolbox, and the assessment is unchanged.
 - The explanation goes through the same verdict check as every other message.
+- The model is told to keep the finding's own degree of certainty ("possible" stays "possible").
+  This is an instruction only; code does not check it.
 - Consent works as in the interview.
 - The owner's question and the explanation are logged as an `InterviewEntry` with `findingId` set.
   Those entries are never replayed into the interview.
@@ -137,6 +139,9 @@ What a call may touch depends on what the turn is about:
 The model's message is shown to the owner, so it is checked too. If it reads as a safety verdict,
 the turn returns a fixed notice instead (`InspectionAssistant.WITHHELD_MESSAGE`), sets
 `messageWithheld`, and the text is not written to the interview log.
+
+Messages are plain text. The instructions ask for no Markdown, and `InspectionAssistant` removes
+bold, code and heading marks if a model uses them anyway.
 
 ## Untrusted input
 
@@ -233,9 +238,21 @@ What happened:
   and `get_inspection_status` was accepted. The model then asked about the main wall material and
   said that not knowing is fine.
 
-Not part of that run: `explainFinding`, real building photos, replies in Spanish, and the Android
-and iOS HTTP engines. The live test has since been extended with an explanation turn answered in
-Spanish; that extension has not been run yet.
+- **Explanation turn** (second run the same day, same model and settings) completed on the finding
+  "Possible diagonal crack in a wall": a fluent explanation in Spanish, not withheld, with no tool
+  outcomes. Two things in its text led to changes afterwards. It opened with "the app detected a
+  crack" although the finding says "possible", so the instruction now tells the model to keep the
+  finding's own degree of certainty. It also used Markdown bold, so messages are now requested as
+  plain text and the most common Markdown marks are removed in code. Neither change has been run
+  against the real API since.
+
+One real run from the Android app on an emulator, also on 2026-11-30: the key was entered in
+Settings and stored through the Android Keystore store, the consent card appeared, and "Send this
+photo for analysis" made a real call through the OkHttp engine. The model rated a non-building test
+image as insufficient and the photo plan switched to a retake of the facade.
+
+Not covered by any live run: real building photos, the iOS HTTP engine, and how reliably the model
+keeps a finding's uncertainty after the instruction change.
 
 ## Known limits
 
