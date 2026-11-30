@@ -180,11 +180,11 @@ class InspectionToolbox(
             }
 
             ProfileField.STOREYS -> {
-                copy(storeys = number(value, STOREYS_RANGE))
+                copy(storeys = number(value, BuildingProfile.STOREYS_RANGE))
             }
 
             ProfileField.APPROXIMATE_AGE_YEARS -> {
-                copy(approximateAgeYears = number(value, AGE_RANGE))
+                copy(approximateAgeYears = number(value, BuildingProfile.AGE_YEARS_RANGE))
             }
 
             ProfileField.PRIMARY_MATERIAL -> {
@@ -379,10 +379,6 @@ class InspectionToolbox(
         const val UPDATE_PROFILE_ANSWER = "update_profile_answer"
         const val REQUEST_ADDITIONAL_PHOTO = "request_additional_photo"
         const val GET_INSPECTION_STATUS = "get_inspection_status"
-
-        /** Sanity bounds for owner answers; the storey limit matches the profile form. */
-        val STOREYS_RANGE = 1..10
-        val AGE_RANGE = 0..300
 
         const val MAX_DESCRIPTION = 400
         const val MAX_REASON = 300
