@@ -119,7 +119,8 @@ These are limits of the current design, not bugs waiting for a fix.
 - **No run on a physical device.** Everything was exercised on an Android emulator, an iOS simulator and
   a Mac. Windows and Linux desktops were not tried beyond the tests passing on Linux in CI.
 - **Voice is unverified.** Dictation and read-aloud are compiled on every platform but have not been
-  tried on a device. Desktop has neither, and iOS has read-aloud only.
+  tried on a device. Desktop has neither, and iOS has read-aloud only. On Android, if the system closes
+  the app while the dictation dialog is open, the dictated text is lost.
 - **The provider key is not kept on iOS.** It lives in memory and has to be entered again after the app
   restarts. On Desktop it is stored in a file only the current user can read, not encrypted. On Android
   it is encrypted with a key held by the Android Keystore.
@@ -162,7 +163,7 @@ Later builds are much faster.
 ./gradlew :shared:jvmTest
 ```
 
-Runs the shared test suite on the JVM: 263 tests at the time of writing. It includes 15 user-interface
+Runs the shared test suite on the JVM: 319 tests at the time of writing. It includes 20 user-interface
 tests that drive the real app without a window, so they also run on a machine with no display.
 
 ### Desktop
