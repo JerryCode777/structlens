@@ -7,6 +7,7 @@ import io.github.jerrycode777.structlens.core.domain.EvidenceQuality
 import io.github.jerrycode777.structlens.core.domain.InformationSource
 import io.github.jerrycode777.structlens.core.domain.InspectionPriority
 
+/** A screening without any photograph cannot say anything about the visible condition of the building. */
 object MissingEvidenceRule : AssessmentRule {
     override val id = "missing-evidence"
 
@@ -41,7 +42,7 @@ object EvidenceQualityRule : AssessmentRule {
 
     override fun evaluate(assessment: BuildingAssessment): List<AssessmentFinding> =
         assessment.evidence
-            .filter { it.quality in lowEvidenceQualities }
+            .filter { it.quality in LOW_EVIDENCE_QUALITIES }
             .groupBy { it.subject }
             .map { (subject, photos) ->
                 val photoIds = photos.map { it.id }

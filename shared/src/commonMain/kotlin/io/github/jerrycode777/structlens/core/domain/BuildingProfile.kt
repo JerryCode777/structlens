@@ -6,6 +6,7 @@ import kotlinx.serialization.Serializable
 @Serializable
 enum class Answer { YES, NO, UNKNOWN }
 
+/** Main structural material as declared by the owner. [UNKNOWN] is a valid, lasting answer. */
 @Serializable
 enum class ConstructionMaterial {
     REINFORCED_CONCRETE,
@@ -17,6 +18,7 @@ enum class ConstructionMaterial {
     UNKNOWN,
 }
 
+/** What the building is used for. [UNKNOWN] is a valid, lasting answer. */
 @Serializable
 enum class BuildingUse { RESIDENTIAL, MIXED_USE, COMMERCIAL, OTHER, UNKNOWN }
 

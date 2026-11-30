@@ -35,11 +35,11 @@ class KnowledgeCatalogueTest {
 
     @Test
     fun entriesAreIdentifiedByTitleAndPublisherAndAreUnique() {
-        assertTrue(KnowledgeCatalogue.all.isNotEmpty())
-        assertTrue(KnowledgeCatalogue.all.all { it.title.isNotBlank() && it.publisher.isNotBlank() })
+        assertTrue(KnowledgeCatalogue.ALL.isNotEmpty())
+        assertTrue(KnowledgeCatalogue.ALL.all { it.title.isNotBlank() && it.publisher.isNotBlank() })
         assertEquals(
-            KnowledgeCatalogue.all.size,
-            KnowledgeCatalogue.all
+            KnowledgeCatalogue.ALL.size,
+            KnowledgeCatalogue.ALL
                 .map { it.title }
                 .toSet()
                 .size,
@@ -50,7 +50,7 @@ class KnowledgeCatalogueTest {
     fun entriesNeverCiteClausesSectionsOrFormulas() {
         val forbidden = listOf("clause", "section", "chapter", "table", "equation", "§", "=")
 
-        for (reference in KnowledgeCatalogue.all) {
+        for (reference in KnowledgeCatalogue.ALL) {
             val text = "${reference.title} ${reference.note.orEmpty()}".lowercase()
             assertFalse(forbidden.any { it in text }, reference.title)
         }
@@ -61,7 +61,7 @@ class KnowledgeCatalogueTest {
         for (indicator in StructuralIndicator.entries) {
             val references = findingsFor(indicator).flatMap { it.references }
 
-            assertTrue(KnowledgeCatalogue.all.containsAll(references), indicator.name)
+            assertTrue(KnowledgeCatalogue.ALL.containsAll(references), indicator.name)
         }
     }
 
@@ -70,7 +70,10 @@ class KnowledgeCatalogueTest {
         val softStorey = findingsFor(StructuralIndicator.SOFT_STOREY).single { it.ruleId == "soft-storey" }
 
         assertEquals(
-            listOf(KnowledgeCatalogue.rapidVisualScreening, KnowledgeCatalogue.seismicEvaluationOfExistingBuildings),
+            listOf(
+                KnowledgeCatalogue.RAPID_VISUAL_SCREENING,
+                KnowledgeCatalogue.SEISMIC_EVALUATION_OF_EXISTING_BUILDINGS,
+            ),
             softStorey.references,
         )
     }
@@ -80,7 +83,7 @@ class KnowledgeCatalogueTest {
         val hazard =
             findingsFor(StructuralIndicator.NON_STRUCTURAL_HAZARD).single { it.ruleId == "non-structural-hazard" }
 
-        assertTrue(KnowledgeCatalogue.nonStructuralEarthquakeDamage in hazard.references)
+        assertTrue(KnowledgeCatalogue.NON_STRUCTURAL_EARTHQUAKE_DAMAGE in hazard.references)
     }
 
     @Test

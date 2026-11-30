@@ -33,9 +33,11 @@ enum class StructuralIndicator(
 @Serializable
 enum class InformationSource { OWNER_DECLARED, AI_VISUAL_ANALYSIS, AI_INFERENCE, RULE_ENGINE }
 
+/** How sure the source of an observation is about what it reported. It is not a measure of risk. */
 @Serializable
 enum class EvidenceConfidence { HIGH, MEDIUM, LOW }
 
+/** One reported sign on one element, with its source and the photographs that support it. */
 @Serializable
 data class StructuralObservation(
     val id: String,
