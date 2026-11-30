@@ -222,6 +222,36 @@ class FindingExplanationTest {
         }
 
     @Test
+    fun markdownInAnExplanationIsShownAndLoggedAsPlainText() =
+        runTest {
+            val markdown =
+                "## Explicación\n**Qué significa:** una posible grieta en `muro`.\n\n" +
+                    "**Qué hacer:** pedir una revisión."
+            val agent = ScriptedVisionAgent(explanationScript = { AgentReply.Proposal(message = markdown) })
+
+            val turn = assistant(agent).explainFinding(assessment, finding)
+
+            val plain = "Explicación\nQué significa: una posible grieta en muro.\n\nQué hacer: pedir una revisión."
+            assertEquals(plain, turn.message)
+            assertEquals(
+                plain,
+                turn.assessment.interview
+                    .single()
+                    .answer,
+            )
+        }
+
+    @Test
+    fun theInstructionsKeepTheFindingsUncertaintyAndAskForPlainText() {
+        val instructions = AgentInstructions.FINDING_EXPLANATION
+        assertTrue("Keep the finding's own degree of certainty" in instructions)
+        assertTrue("Never write that something was detected" in instructions)
+        for (all in listOf(instructions, AgentInstructions.PHOTO_ANALYSIS, AgentInstructions.INTERVIEW)) {
+            assertTrue("plain text: no Markdown" in all)
+        }
+    }
+
+    @Test
     fun aProviderFailureLeavesTheAssessmentAndTheLogUntouched() =
         runTest {
             val agent =
