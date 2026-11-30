@@ -7,6 +7,8 @@ import io.github.jerrycode777.structlens.core.domain.BuildingAssessment
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
 
@@ -23,6 +25,9 @@ class AssessmentStore(
     private val saved = MutableStateFlow<List<BuildingAssessment>>(emptyList())
     private val all = MutableStateFlow(listOf(DemoAssessments.unverifiedExpansion))
 
+    /** One write at a time: saves, updates and deletes never interleave. */
+    private val writes = Mutex()
+
     /** The demo case followed by the saved assessments. */
     val assessments: StateFlow<List<BuildingAssessment>> = all.asStateFlow()
 
@@ -31,18 +36,53 @@ class AssessmentStore(
         publish(repository.loadAll())
     }
 
-    /** Persists [assessment] and publishes it. The demo case is never saved. */
+    /**
+     * Persists [assessment] and publishes it. The demo case is never saved.
+     *
+     * This replaces the whole stored assessment. A writer that only changes part of it, while
+     * something else may be working on the same assessment, should use [update] instead.
+     */
     suspend fun save(assessment: BuildingAssessment) {
         if (assessment.isDemo) return
-        repository.save(assessment)
-        publish(saved.value.filterNot { it.id == assessment.id } + assessment)
+        writes.withLock { store(assessment) }
     }
 
-    /** Deletes the assessment and the files that belong to it, such as its photographs. */
+    /**
+     * Applies [change] to the assessment stored under [id] right now and saves the result.
+     *
+     * Changes are applied one at a time to the latest stored state, so a change computed while
+     * another writer was busy cannot overwrite that writer's work. Returns null, and saves nothing,
+     * when the assessment was deleted in the meantime or is the demo case: a late writer never
+     * brings a deleted assessment back.
+     */
+    suspend fun update(
+        id: String,
+        change: (BuildingAssessment) -> BuildingAssessment,
+    ): BuildingAssessment? =
+        writes.withLock {
+            val current = saved.value.firstOrNull { it.id == id } ?: return@withLock null
+            // The identity is not the caller's to change.
+            change(current).copy(id = id, isDemo = false).also { store(it) }
+        }
+
+    /**
+     * Deletes the assessment and the files that belong to it, such as its photographs. The
+     * assessment leaves the list even when some of its files could not be removed.
+     */
     suspend fun delete(id: String) {
-        repository.delete(id)
-        attachments.deleteAll(id)
-        publish(saved.value.filterNot { it.id == id })
+        writes.withLock {
+            repository.delete(id)
+            try {
+                attachments.deleteAll(id)
+            } finally {
+                publish(saved.value.filterNot { it.id == id })
+            }
+        }
+    }
+
+    private suspend fun store(assessment: BuildingAssessment) {
+        repository.save(assessment)
+        publish(saved.value.filterNot { it.id == assessment.id } + assessment)
     }
 
     /** The assessment with [id], including the demo case, or null. */
