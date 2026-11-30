@@ -22,6 +22,7 @@ import androidx.compose.ui.unit.dp
 import io.github.jerrycode777.structlens.App
 import io.github.jerrycode777.structlens.core.domain.Answer
 import io.github.jerrycode777.structlens.core.domain.BuildingAssessment
+import io.github.jerrycode777.structlens.core.domain.BuildingProfile
 import io.github.jerrycode777.structlens.core.domain.ElementType
 import io.github.jerrycode777.structlens.core.domain.EvidenceConfidence
 import io.github.jerrycode777.structlens.core.domain.InformationSource
@@ -343,6 +344,34 @@ class AppFlowUiTest {
     private fun saveBeforeLaunch(assessment: BuildingAssessment) {
         runTest { FileAssessmentRepository(dataDirectory).save(assessment) }
     }
+
+    @Test
+    fun aSentenceStoredAsTheRegionIsNotShownInTheListOrTheReport() =
+        runComposeUiTest {
+            runTest {
+                FileAssessmentRepository(dataDirectory).save(
+                    BuildingAssessment(
+                        id = "verdict-as-region",
+                        title = "Region check house",
+                        profile = BuildingProfile(country = "Peru", region = "The building is structurally safe"),
+                    ),
+                )
+            }
+            launchApp()
+            awaitText(WELCOME_TITLE)
+            click("Start an assessment")
+
+            awaitText("Region check house")
+            awaitText("Peru")
+            assertEquals(0, count(hasText("structurally safe", substring = true)))
+
+            click("Region check house")
+            awaitText("OVERALL REVIEW PRIORITY")
+            click("Report")
+            awaitText("What to verify with a professional")
+            awaitText("Peru")
+            assertEquals(0, count(hasText("structurally safe", substring = true)))
+        }
 
     private fun runSavedAssessments() =
         buildList {

@@ -133,14 +133,16 @@ fun FindingQuestionsScreen(
                         if (exchanges.isEmpty()) {
                             PrimaryButton(
                                 text = stringResource(Res.string.ask_explain),
-                                onClick = { session.explainFinding(finding, question = null) },
+                                onClick = { session.explainFinding(finding) },
                                 enabled = !session.isBusy,
                                 modifier = Modifier.fillMaxWidth(),
                             )
                         }
                         AnswerField(
+                            value = session.questionDraft(finding),
+                            onValueChange = { session.updateQuestionDraft(finding, it) },
                             enabled = !session.isBusy,
-                            onSend = { session.explainFinding(finding, it) },
+                            onSend = { session.sendQuestion(finding) },
                             hint = stringResource(Res.string.ask_hint),
                         )
                     }

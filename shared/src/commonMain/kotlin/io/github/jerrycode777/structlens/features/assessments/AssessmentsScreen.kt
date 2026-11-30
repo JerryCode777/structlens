@@ -310,7 +310,8 @@ private fun CardBody(
 @Composable
 private fun summaryOf(assessment: BuildingAssessment): String {
     val profile = assessment.profile
-    val place = listOfNotNull(profile.region, profile.country).joinToString(", ")
+    // Only what reads as a place name: a sentence stored in those fields is never shown.
+    val place = profile.location.orEmpty()
     val material =
         profile.primaryMaterial
             .takeIf { it != ConstructionMaterial.UNKNOWN }

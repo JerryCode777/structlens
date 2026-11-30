@@ -1,7 +1,9 @@
 package io.github.jerrycode777.structlens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
@@ -10,11 +12,14 @@ import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsBottomHeight
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -28,13 +33,18 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import io.github.jerrycode777.structlens.core.assessment.ImmediateDangerRule
 import io.github.jerrycode777.structlens.core.assessment.inspectionPlanFor
 import io.github.jerrycode777.structlens.core.demo.DemoAssessments
 import io.github.jerrycode777.structlens.core.domain.AssessmentFinding
 import io.github.jerrycode777.structlens.core.domain.BuildingAssessment
 import io.github.jerrycode777.structlens.core.storage.AssessmentCodec
+import io.github.jerrycode777.structlens.designsystem.Dimens
+import io.github.jerrycode777.structlens.designsystem.SecondaryButton
+import io.github.jerrycode777.structlens.designsystem.Spacing
 import io.github.jerrycode777.structlens.designsystem.StructLensColors
+import io.github.jerrycode777.structlens.designsystem.StructLensShapes
 import io.github.jerrycode777.structlens.designsystem.StructLensTheme
 import io.github.jerrycode777.structlens.designsystem.WideLayoutMinWidth
 import io.github.jerrycode777.structlens.features.assessments.AssessmentsScreen
@@ -58,7 +68,13 @@ import io.github.jerrycode777.structlens.features.shell.SystemBackHandler
 import io.github.jerrycode777.structlens.features.shell.SystemBarAppearance
 import io.github.jerrycode777.structlens.features.transfer.rememberAssessmentFileTransfer
 import io.github.jerrycode777.structlens.features.welcome.WelcomeScreen
+import io.github.jerrycode777.structlens.resources.Res
+import io.github.jerrycode777.structlens.resources.dismiss
+import io.github.jerrycode777.structlens.resources.notice_storage_failed
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * Single entry point shared by every platform. The platform says where files may be stored and, if
@@ -88,10 +104,24 @@ fun App(
     // Saved assessments arrive a moment after start; until then a restored screen must wait for its
     // assessment instead of concluding that it was deleted.
     var storeLoaded by remember(services) { mutableStateOf(false) }
+    // A full disk or an unreadable file must not take the app down: it is reported in a banner.
+    var storageFailed by remember { mutableStateOf(false) }
+
+    /** Runs [block]; returns false, and raises the banner, when the device storage failed. */
+    suspend fun guarded(block: suspend () -> Unit): Boolean =
+        try {
+            block()
+            true
+        } catch (cancellation: CancellationException) {
+            throw cancellation
+        } catch (_: Exception) {
+            storageFailed = true
+            false
+        }
     LaunchedEffect(services) {
-        store.load()
+        guarded { store.load() }
         storeLoaded = true
-        services.agentSettings.load()
+        guarded { services.agentSettings.load() }
     }
     val leaveIfGone: @Composable () -> Unit = {
         LaunchedEffect(navigator.current, storeLoaded) { if (storeLoaded) navigator.back() }
@@ -153,7 +183,10 @@ fun App(
                                 wide = wide,
                                 onLanguageChange = settings::selectLanguage,
                                 onDeleteAll = {
-                                    scope.launch { assessments.filterNot { it.isDemo }.forEach { store.delete(it.id) } }
+                                    // One file that cannot be deleted does not stop the others.
+                                    scope.launch {
+                                        assessments.filterNot { it.isDemo }.forEach { guarded { store.delete(it.id) } }
+                                    }
                                 },
                                 onBack = navigator::back,
                             )
@@ -171,8 +204,10 @@ fun App(
                                     onBack = navigator::back,
                                     onSave = { saved ->
                                         scope.launch {
-                                            store.save(saved)
-                                            navigator.jumpTo(Screen.Assessments, Screen.Inspection(saved.id))
+                                            // On failure the form stays open with everything typed.
+                                            if (guarded { store.save(saved) }) {
+                                                navigator.jumpTo(Screen.Assessments, Screen.Inspection(saved.id))
+                                            }
                                         }
                                     },
                                 )
@@ -188,6 +223,7 @@ fun App(
                                     services = services,
                                     memory = inspectionMemories.of(assessment.id),
                                     hasKey = agentConfiguration.hasKey,
+                                    scope = scope,
                                     replyLanguage = language.englishName,
                                     showBack = !wide,
                                     navigator = navigator,
@@ -250,10 +286,12 @@ fun App(
                                     number = index + 1,
                                     session =
                                         rememberInspectionSession(
-                                            assessment = assessment,
+                                            assessmentId = assessment.id,
                                             controller = controller,
                                             memory = inspectionMemories.of(assessment.id),
+                                            scope = scope,
                                             replyLanguage = language.englishName,
+                                            currentAssessment = { store.find(assessment.id) ?: assessment },
                                         ),
                                     onBack = navigator::back,
                                 )
@@ -327,7 +365,8 @@ fun App(
                                 onSelect = { item ->
                                     val section = RailSection.valueOf(item.key)
                                     if (section == RailSection.PROFILE) {
-                                        assessment?.let(::openProfile)
+                                        // Already there: reopening would replace unsaved edits with the stored profile.
+                                        if (current !is Screen.Profile) assessment?.let(::openProfile)
                                     } else {
                                         navigator.jumpToSection(section, assessment?.id)
                                     }
@@ -356,6 +395,12 @@ fun App(
                     else -> {
                         Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) { Destination() }
                     }
+                }
+                if (storageFailed) {
+                    StorageFailureBanner(
+                        onDismiss = { storageFailed = false },
+                        modifier = Modifier.align(Alignment.BottomCenter).windowInsetsPadding(WindowInsets.safeDrawing),
+                    )
                 }
                 if (statusBarColor != null) {
                     Box(
@@ -390,6 +435,7 @@ private fun InspectionDestination(
     services: AppServices,
     memory: InspectionMemory,
     hasKey: Boolean,
+    scope: CoroutineScope,
     replyLanguage: String,
     showBack: Boolean,
     navigator: Navigator,
@@ -414,10 +460,12 @@ private fun InspectionDestination(
                 null
             } else {
                 rememberInspectionSession(
-                    assessment,
-                    controller,
-                    memory,
-                    replyLanguage,
+                    assessmentId = assessment.id,
+                    controller = controller,
+                    memory = memory,
+                    scope = scope,
+                    replyLanguage = replyLanguage,
+                    currentAssessment = { services.store.find(assessment.id) ?: assessment },
                 )
             },
         thumbnailLoader = services.thumbnailImages,
@@ -436,3 +484,31 @@ private val AssessmentDraftSaver: Saver<BuildingAssessment?, String> =
         save = { draft -> draft?.let(AssessmentCodec::encode).orEmpty() },
         restore = { text -> AssessmentCodec.decodeOrNull(text) },
     )
+
+/** Tells the owner that something could not be saved or deleted. It stays until dismissed. */
+@Composable
+private fun StorageFailureBanner(
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val tone = StructLensTheme.palette.attention
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Spacing.Md),
+        modifier =
+            modifier
+                .padding(Spacing.Lg)
+                .widthIn(max = 560.dp)
+                .background(tone.container, StructLensShapes.Card)
+                .border(Dimens.Hairline, tone.accent, StructLensShapes.Card)
+                .padding(Spacing.Md),
+    ) {
+        Text(
+            text = stringResource(Res.string.notice_storage_failed),
+            style = MaterialTheme.typography.bodyMedium,
+            color = tone.content,
+            modifier = Modifier.weight(1f),
+        )
+        SecondaryButton(text = stringResource(Res.string.dismiss), onClick = onDismiss)
+    }
+}
