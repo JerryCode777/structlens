@@ -15,13 +15,31 @@ data class AssessmentResult(
 
 class StructuralRuleEngine(
     private val rules: List<AssessmentRule> = PreliminaryRules.all,
+    private val regionalStrategies: List<RegionalAssessmentStrategy> = listOf(GenericRegionalStrategy),
 ) {
     fun evaluate(assessment: BuildingAssessment): AssessmentResult {
+        val weakObservationIds = assessment.observationIdsBackedOnlyByLowQualityEvidence()
+        val regionalRules =
+            regionalStrategies.filter { it.appliesTo(assessment.profile) }.flatMap { it.additionalRules }
         val findings =
-            rules
+            (rules + regionalRules)
+                .distinctBy { it.id }
                 .flatMap { it.evaluate(assessment) }
+                .map { it.withEvidenceQualityLimitation(weakObservationIds) }
                 .sortedWith(compareBy({ it.priority }, { it.id }))
         val overall = findings.minOfOrNull { it.priority } ?: InspectionPriority.NO_CONCERNING_INDICATORS
         return AssessmentResult(findings, overall)
     }
 }
+
+/**
+ * Applied by the engine to every rule's output, so no rule can forget to disclose that one of its
+ * observations rests only on unclear or insufficient photographs. The retake finding itself is
+ * skipped because it already says exactly that.
+ */
+private fun AssessmentFinding.withEvidenceQualityLimitation(weakObservationIds: Set<String>): AssessmentFinding =
+    if (ruleId == EvidenceQualityRule.id || observationIds.none { it in weakObservationIds }) {
+        this
+    } else {
+        copy(limitations = limitations + LOW_QUALITY_EVIDENCE_LIMITATION)
+    }

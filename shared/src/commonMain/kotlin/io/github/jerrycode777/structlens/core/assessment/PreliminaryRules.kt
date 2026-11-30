@@ -7,7 +7,7 @@ import io.github.jerrycode777.structlens.core.domain.ElementType
 import io.github.jerrycode777.structlens.core.domain.InformationSource
 import io.github.jerrycode777.structlens.core.domain.InspectionPriority
 import io.github.jerrycode777.structlens.core.domain.StructuralIndicator
-import io.github.jerrycode777.structlens.core.domain.StructuralObservation
+import io.github.jerrycode777.structlens.core.knowledge.KnowledgeCatalogue
 
 /**
  * Prototype rule set. Every rule is preliminary and pending validation by qualified structural
@@ -19,14 +19,20 @@ object PreliminaryRules {
             ImmediateDangerRule,
             UnverifiedVerticalExpansionRule,
             VisibleDeteriorationRule,
+            SoftStoreyRule,
+            ShortColumnRule,
+            VerticalDiscontinuityRule,
+            UnconfinedMasonryRule,
+            DifferentialSettlementRule,
             CrackingRule,
+            PlanIrregularityRule,
+            PoundingGapRule,
+            NonStructuralHazardRule,
             UnknownFoundationRule,
             MissingEvidenceRule,
+            EvidenceQualityRule,
         )
 }
-
-private const val PHOTO_LIMITATION =
-    "Photographs show surfaces only; hidden reinforcement, material strength and foundations cannot be assessed."
 
 object ImmediateDangerRule : AssessmentRule {
     override val id = "immediate-danger"
@@ -97,6 +103,7 @@ object UnverifiedVerticalExpansionRule : AssessmentRule {
                 recommendedVerification =
                     "Ask a structural engineer to review the capacity of the original structure and " +
                         "foundation for the loads of the expansion.",
+                references = listOf(KnowledgeCatalogue.existingStructuresAssessment),
             ),
         )
     }
@@ -144,6 +151,7 @@ object VisibleDeteriorationRule : AssessmentRule {
                         "Have a qualified professional inspect the element on site before any repair is decided.",
                     observationIds = observations.map { it.id },
                     evidenceIds = observations.evidenceIds(),
+                    references = listOf(KnowledgeCatalogue.existingStructuresAssessment),
                 )
             }
 }
@@ -189,6 +197,7 @@ object CrackingRule : AssessmentRule {
                         "Monitor the crack and have a qualified professional determine its cause on site.",
                     observationIds = listOf(observation.id),
                     evidenceIds = observation.evidenceIds,
+                    references = listOf(KnowledgeCatalogue.existingStructuresAssessment),
                 )
             }
 
@@ -238,35 +247,3 @@ object UnknownFoundationRule : AssessmentRule {
         )
     }
 }
-
-object MissingEvidenceRule : AssessmentRule {
-    override val id = "missing-evidence"
-
-    override fun evaluate(assessment: BuildingAssessment): List<AssessmentFinding> {
-        if (assessment.evidence.isNotEmpty()) return emptyList()
-        return listOf(
-            AssessmentFinding(
-                id = id,
-                ruleId = id,
-                title = "No photographs available",
-                description = "The screening has no visual evidence yet.",
-                priority = InspectionPriority.INSUFFICIENT_INFORMATION,
-                element = ElementType.WHOLE_BUILDING,
-                sources = setOf(InformationSource.RULE_ENGINE),
-                technicalBasis = "Visible indicators can only be screened from photographs of the building.",
-                missingInformation =
-                    listOf(
-                        "Photographs of the facade, columns, beams and walls taken from a safe place.",
-                    ),
-                recommendedVerification = "Add photographs taken from safe, accessible locations.",
-            ),
-        )
-    }
-}
-
-private fun List<StructuralObservation>.sourcesWithRuleEngine(): Set<InformationSource> =
-    mapTo(mutableSetOf()) { it.source } + InformationSource.RULE_ENGINE
-
-private fun List<StructuralObservation>.evidenceIds(): List<String> = flatMap { it.evidenceIds }.distinct()
-
-private fun Enum<*>.displayName(): String = name.lowercase().replace('_', ' ')
