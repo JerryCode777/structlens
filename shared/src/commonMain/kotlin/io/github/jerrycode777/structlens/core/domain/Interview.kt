@@ -1,0 +1,51 @@
+package io.github.jerrycode777.structlens.core.domain
+
+import kotlinx.serialization.Serializable
+
+/** Who put a question to the owner. */
+@Serializable
+enum class Interviewer {
+    /** A fixed question of the app, such as a field of the profile form. */
+    APP,
+
+    /** A follow-up question chosen by the AI agent. */
+    AI_AGENT,
+}
+
+/** The answerable fields of [BuildingProfile], so a record can say which one an answer changed. */
+@Serializable
+enum class ProfileField {
+    COUNTRY,
+    REGION,
+    STOREYS,
+    APPROXIMATE_AGE_YEARS,
+    PRIMARY_MATERIAL,
+    USE,
+    HAS_VERTICAL_EXPANSION,
+    EXPANSION_ASSESSED_BY_ENGINEER,
+    HAS_STRUCTURAL_DRAWINGS,
+    BUILT_WITH_PROFESSIONAL_SUPERVISION,
+    HAS_FOUNDATION_INFORMATION,
+}
+
+/**
+ * One question of the interview and what came of it. The log is append-only and ordered: it shows
+ * how each piece of the assessment was obtained, and it is never an input of the rule engine.
+ */
+@Serializable
+data class InterviewEntry(
+    val id: String,
+    val askedBy: Interviewer,
+    val question: String,
+    /** The answer in the owner's words, or null while the question is unanswered or was skipped. */
+    val answer: String? = null,
+    /** Where the answer came from; null while there is no answer. */
+    val answerSource: InformationSource? = null,
+    /** Profile fields that were set from this answer. */
+    val changedProfileFields: Set<ProfileField> = emptySet(),
+    /** Observations that were added or replaced because of this answer. */
+    val changedObservationIds: List<String> = emptyList(),
+) {
+    val isAnswered: Boolean
+        get() = answer != null
+}

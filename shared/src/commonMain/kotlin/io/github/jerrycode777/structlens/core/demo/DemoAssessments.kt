@@ -10,6 +10,9 @@ import io.github.jerrycode777.structlens.core.domain.Evidence
 import io.github.jerrycode777.structlens.core.domain.EvidenceConfidence
 import io.github.jerrycode777.structlens.core.domain.EvidenceQuality
 import io.github.jerrycode777.structlens.core.domain.InformationSource
+import io.github.jerrycode777.structlens.core.domain.InterviewEntry
+import io.github.jerrycode777.structlens.core.domain.Interviewer
+import io.github.jerrycode777.structlens.core.domain.ProfileField
 import io.github.jerrycode777.structlens.core.domain.StructuralIndicator
 import io.github.jerrycode777.structlens.core.domain.StructuralObservation
 
@@ -58,6 +61,34 @@ object DemoAssessments {
                         source = InformationSource.AI_VISUAL_ANALYSIS,
                         confidence = EvidenceConfidence.LOW,
                         evidenceIds = listOf("photo-column"),
+                    ),
+                ),
+            interview =
+                listOf(
+                    InterviewEntry(
+                        id = "q-expansion",
+                        askedBy = Interviewer.APP,
+                        question = "Were storeys added after the original construction?",
+                        answer = "Yes, we built the second floor some years later.",
+                        answerSource = InformationSource.OWNER_DECLARED,
+                        changedProfileFields = setOf(ProfileField.HAS_VERTICAL_EXPANSION),
+                    ),
+                    InterviewEntry(
+                        id = "q-expansion-assessment",
+                        askedBy = Interviewer.AI_AGENT,
+                        question = "Did an engineer review the original structure before the second floor was added?",
+                        answer = "No, a builder did the work without an engineer.",
+                        answerSource = InformationSource.OWNER_DECLARED,
+                        changedProfileFields =
+                            setOf(
+                                ProfileField.EXPANSION_ASSESSED_BY_ENGINEER,
+                                ProfileField.BUILT_WITH_PROFESSIONAL_SUPERVISION,
+                            ),
+                    ),
+                    InterviewEntry(
+                        id = "q-foundation",
+                        askedBy = Interviewer.AI_AGENT,
+                        question = "Do you have any information about the foundation of the house?",
                     ),
                 ),
         )
