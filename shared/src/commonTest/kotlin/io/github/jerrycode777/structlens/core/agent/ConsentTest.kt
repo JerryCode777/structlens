@@ -33,7 +33,7 @@ class ConsentTest {
                         MockEngine {
                             httpRequests++
                             respond(
-                                """{"choices":[{"finish_reason":"stop","message":{"role":"assistant","content":"Noted."}}]}""",
+                                NOTED_REPLY,
                                 HttpStatusCode.OK,
                                 headersOf(HttpHeaders.ContentType, "application/json"),
                             )
@@ -111,3 +111,6 @@ class ConsentTest {
             assertTrue(turn.isSynthetic)
         }
 }
+
+private const val NOTED_REPLY =
+    """{"choices":[{"finish_reason":"stop","message":{"role":"assistant","content":"Noted."}}]}"""
