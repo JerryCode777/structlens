@@ -77,9 +77,12 @@ AI analysis:
   priority or declare the building safe is rejected. Details are in [docs/AI_AGENT.md](docs/AI_AGENT.md).
 - Without a key, photos are stored unreviewed, no questions are asked, and the app says so. The rule
   engine then reports that the photographs have not been reviewed.
-- **Live analysis is unverified in this README.** The automated tests replace the network with a mock.
-  An opt-in test against the real API exists (see "Add an AI key"), but no run of it is recorded in this
-  repository, so treat the behaviour of a real model as not yet demonstrated.
+- **Live analysis has been run once, in a limited way.** The automated tests replace the network with a
+  mock. One run against the real OpenRouter API is recorded in
+  [docs/AI_AGENT.md](docs/AI_AGENT.md#recorded-live-run): on 2026-11-30 the opt-in test completed a photo
+  turn and an interview turn on the JVM with `anthropic/claude-haiku-5.5`, using an image drawn by the
+  test, not a photo of a real building. That record does not cover real building photos, replies in
+  Spanish, the explanation turn, or the Android and iOS network engines.
 
 Known limits of this build are listed in [docs/AI_AGENT.md](docs/AI_AGENT.md); the most visible ones are
 that the key is not persisted on iOS and is stored unencrypted, readable only by the current user, on
@@ -147,6 +150,22 @@ xcrun simctl launch booted io.github.jerrycode777.structlens
 Xcode calls Gradle during the build to compile the shared Kotlin framework, so JDK 17 must be on the
 path. You can also open `iosApp/iosApp.xcodeproj` in Xcode and press Run.
 
+### iOS simulator UI tests
+
+The Xcode project has a small XCUITest target that taps through the real app on a simulator:
+
+```
+xcodebuild test -project iosApp/iosApp.xcodeproj -scheme iosApp \
+  -sdk iphonesimulator -destination 'platform=iOS Simulator,name=iPhone 18 Pro Max' \
+  -derivedDataPath iosApp/build
+```
+
+It runs three tests: the demo case with its findings and read-only inspection; a new assessment from the
+profile to the inspection; and choosing a photo from the library, which must be stored as "not reviewed"
+and open in the evidence viewer. The tests find controls by their English text, so the simulator has to
+be set to English. The photo test is skipped with a message when the simulator's photo library is empty.
+Each run leaves assessments named "Untitled building" in the simulator app.
+
 ### What was verified, and what was not
 
 | Step | Status |
@@ -154,9 +173,10 @@ path. You can also open `iosApp/iosApp.xcodeproj` in Xcode and press Run.
 | `:shared:jvmTest` | Verified: all 201 tests pass, including the headless UI tests, which reach every screen and exercise both the wide and the narrow layout. The same task also passed in CI on `ubuntu-latest`, without a display. |
 | Desktop | Compiles (`:desktopApp:compileKotlin`). The shared UI is exercised by the headless tests; launching the window with `:desktopApp:run` was not re-checked for this README. |
 | Android | The debug APK builds (`:androidApp:assembleDebug`). Installing and launching on a device was not re-checked for this README. |
-| iOS simulator | Verified on an iPhone 18 Pro Max simulator (iOS 27.0): builds, installs and launches with the commands above. A temporary XCUITest then tapped through the app: welcome, the demo case's findings and inspection, a new assessment through the profile to the inspection, "Choose a photo" opening the system photo picker, picking a library photo, the photo counted and marked as not reviewed, and the evidence viewer showing it. Not exercised on iOS: the camera (the simulator has none), settings and saving a key, the report, Spanish, and the wide layout. That XCUITest is not part of the repository. |
+| iOS simulator | Verified on an iPhone 18 Pro Max simulator (iOS 27.0): the app builds, installs and launches, and the XCUITest target above passes. It covers welcome, the demo case's findings and inspection, a new assessment through the profile to the inspection, the system photo picker, importing a library photo as "not reviewed", and the evidence viewer. The app icon was checked on the home screen. Not exercised on iOS: the camera (the simulator has none), settings and saving a key, the report, Spanish, and the wide layout. |
+| Photo metadata on iOS | Verified once by hand: a simulator sample photo with camera make and model, a date, a GPS block, XMP and Photoshop/IPTC segments was imported through the picker; the copy StructLens stored contained only the image data and its colour profile, and the image data was byte-identical to the original. |
 | iOS device | Not verified. No signing team is configured in the Xcode project. |
-| Live AI analysis | Not verified here. See "What works today". |
+| Live AI analysis | One recorded run of the opt-in JVM test against the real API, on a drawn test image; see [docs/AI_AGENT.md](docs/AI_AGENT.md#recorded-live-run). Not covered by that record: real building photos, and live turns started from the app on any platform. |
 | Clean clone | Not verified. All checks ran in a working copy with warm Gradle caches. |
 
 ### Try the demo case without an AI key
