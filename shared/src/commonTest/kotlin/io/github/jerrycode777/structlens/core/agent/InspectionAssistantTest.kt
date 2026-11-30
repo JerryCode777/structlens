@@ -150,6 +150,25 @@ class InspectionAssistantTest {
         }
 
     @Test
+    fun markdownMarksAreRemovedFromInterviewMessages() =
+        runTest {
+            val agent =
+                ScriptedVisionAgent.replaying(
+                    AgentReply.Proposal(message = "**Next:** how many `storeys` are there?"),
+                )
+
+            val turn = assistant(agent).continueInterview(assessment)
+
+            assertEquals("Next: how many storeys are there?", turn.message)
+            assertEquals(
+                "Next: how many storeys are there?",
+                turn.assessment.interview
+                    .single()
+                    .question,
+            )
+        }
+
+    @Test
     fun aMessageThatDeclaresTheBuildingSafeIsWithheld() =
         runTest {
             val verdict =

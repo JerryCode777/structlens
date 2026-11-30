@@ -78,6 +78,8 @@ replyLanguage)` is a separate, read-only turn behind the "Ask about this finding
 - No tools are offered. If a model proposes a call anyway, it is answered with
   `NOT_ALLOWED_IN_THIS_TURN` without reaching the toolbox, and the assessment is unchanged.
 - The explanation goes through the same verdict check as every other message.
+- The model is told to keep the finding's own degree of certainty ("possible" stays "possible").
+  This is an instruction only; code does not check it.
 - Consent works as in the interview.
 - The owner's question and the explanation are logged as an `InterviewEntry` with `findingId` set.
   Those entries are never replayed into the interview.
@@ -137,6 +139,9 @@ What a call may touch depends on what the turn is about:
 The model's message is shown to the owner, so it is checked too. If it reads as a safety verdict,
 the turn returns a fixed notice instead (`InspectionAssistant.WITHHELD_MESSAGE`), sets
 `messageWithheld`, and the text is not written to the interview log.
+
+Messages are plain text. The instructions ask for no Markdown, and `InspectionAssistant` removes
+bold, code and heading marks if a model uses them anyway.
 
 ## Untrusted input
 
@@ -211,6 +216,47 @@ installed. It is stored by a `SecretStore`:
 `UNAUTHORIZED`, `PAYMENT_REQUIRED`, `RATE_LIMITED`, `REQUEST_REJECTED`, `PROVIDER_UNAVAILABLE`,
 `NETWORK`, `INVALID_RESPONSE`. Errors that OpenRouter reports inside a successful response are
 mapped the same way.
+
+## Recorded live run
+
+The automated tests use a mock HTTP engine. One run against the real OpenRouter API is on record:
+
+| | |
+| --- | --- |
+| Date | 2026-11-30 |
+| Model | `anthropic/claude-haiku-5.5`, with the default no-retention setting |
+| How | `LiveOpenRouterSmokeTest` on the JVM (Desktop HTTP engine), one test, no failures, 27 s |
+| Input | An image drawn by the test (a wall with a dark diagonal line), not a real building |
+
+What happened:
+
+- **Photo turn** completed. `set_evidence_quality` and `register_observation` were accepted. The
+  model recorded `DIAGONAL_CRACK` with medium confidence and wrote that the image is simplified, so
+  it could not tell whether the line is a crack. The rule engine then gave
+  `FURTHER_INVESTIGATION_REQUIRED`.
+- **Interview turn** completed. `update_profile_answer` was accepted for the owner's "two storeys"
+  and `get_inspection_status` was accepted. The model then asked about the main wall material and
+  said that not knowing is fine.
+
+- **Explanation turn** (second run the same day, same model and settings) completed on the finding
+  "Possible diagonal crack in a wall": a fluent explanation in Spanish, not withheld, with no tool
+  outcomes. Two things in its text led to changes afterwards. It opened with "the app detected a
+  crack" although the finding says "possible", so the instruction now tells the model to keep the
+  finding's own degree of certainty. It also used Markdown bold, so messages are now requested as
+  plain text and the most common Markdown marks are removed in code.
+- **Rerun after those two changes** (third run the same day, same model and settings): all three
+  turns completed. The Spanish explanation kept the finding's uncertainty throughout ("aparece
+  posiblemente una grieta diagonal"), did not say that anything was detected, and contained no
+  Markdown marks. That confirms both changes once. An instruction to a model cannot be guaranteed
+  in general; only the removal of Markdown marks is enforced in code.
+
+One real run from the Android app on an emulator, also on 2026-11-30: the key was entered in
+Settings and stored through the Android Keystore store, the consent card appeared, and "Send this
+photo for analysis" made a real call through the OkHttp engine. The model rated a non-building test
+image as insufficient and the photo plan switched to a retake of the facade.
+
+Not covered by any live run: real building photos, the iOS HTTP engine, and how reliably the model
+keeps a finding's uncertainty beyond that one confirmed run.
 
 ## Known limits
 

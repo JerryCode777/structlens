@@ -171,7 +171,7 @@ class InspectionAssistant(
                     "No tools are available here.",
                 )
             }
-        val text = proposal.message?.trim()?.takeIf { it.isNotEmpty() }
+        val text = proposal.message?.let(::plainText)?.takeIf { it.isNotEmpty() }
         val withheld = text != null && VerdictLanguage.containsVerdict(text)
         val entry =
             text?.takeIf { !withheld }?.let {
@@ -194,6 +194,12 @@ class InspectionAssistant(
             isSynthetic = agent.isSynthetic,
         )
     }
+
+    /**
+     * Messages are shown as plain text. Models are told not to use Markdown; this removes the marks
+     * of the most common kinds (bold, code, headings) when one does it anyway.
+     */
+    private fun plainText(text: String): String = text.replace(MARKDOWN_MARKS, "").replace(MARKDOWN_HEADING, "").trim()
 
     private fun notStarted(
         assessment: BuildingAssessment,
@@ -278,7 +284,7 @@ class InspectionAssistant(
                 }
             proposal.message?.takeIf { it.isNotBlank() }?.let { text ->
                 withheld = VerdictLanguage.containsVerdict(text)
-                message = if (withheld) WITHHELD_MESSAGE else text.trim()
+                message = if (withheld) WITHHELD_MESSAGE else plainText(text)
             }
             if (proposal.toolCalls.isEmpty()) return result(TurnEnd.Completed)
 
@@ -318,6 +324,8 @@ class InspectionAssistant(
         /** Logged as the question when the owner writes something the assistant did not ask for. */
         const val UNPROMPTED_QUESTION = "(The owner added this without being asked.)"
         const val DEFAULT_MAX_STEPS = 6
+        private val MARKDOWN_MARKS = Regex("""\*\*|`""")
+        private val MARKDOWN_HEADING = Regex("""(?m)^[ \t]{0,3}#{1,6}[ \t]+""")
         const val DEFAULT_MAX_TOOL_CALLS = 24
         const val MAX_OWNER_MESSAGE = 2000
     }
