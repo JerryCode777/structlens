@@ -1,9 +1,11 @@
-package io.github.jerrycode777.structlens.features.inspection
+package io.github.jerrycode777.structlens.core.storage
 
 import io.github.jerrycode777.structlens.core.domain.BuildingAssessment
 import io.github.jerrycode777.structlens.core.domain.BuildingProfile
 
 /**
+ * Companion of [AssessmentStore.update]: what a late writer may carry onto the latest stored state.
+ *
  * Applies to [latest] only what a writer changed between [before] and [after].
  *
  * A model turn or the profile form works on the assessment as it was when it started. Meanwhile

@@ -1,0 +1,115 @@
+package io.github.jerrycode777.structlens
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import io.github.jerrycode777.structlens.core.domain.BuildingAssessment
+import io.github.jerrycode777.structlens.features.assessments.AssessmentsScreen
+import io.github.jerrycode777.structlens.features.profile.ProfileScreen
+import io.github.jerrycode777.structlens.features.profile.saveProfileForm
+import io.github.jerrycode777.structlens.features.settings.SettingsScreen
+import kotlinx.coroutines.launch
+
+/** The list of assessments, where one is opened, created or imported. */
+@Composable
+internal fun AssessmentsDestination(shown: Shown) {
+    val state = shown.state
+    val navigator = state.navigator
+    AssessmentsScreen(
+        assessments = shown.assessments,
+        resultOf = state.store::evaluate,
+        wide = shown.wide,
+        onOpen = { navigator.openFindings(it.id) },
+        onNew = { state.openProfile(state.store.newAssessment(), isNew = true) },
+        onOpenSettings = { navigator.open(Screen.Settings) },
+        onImport = shown.fileTransfer::importAssessment,
+        importNotice = shown.fileTransfer.importNotice,
+        isTransferring = shown.fileTransfer.isBusy,
+        thumbnailLoaderOf = state.services::thumbnailImages,
+    )
+}
+
+/** Settings: language, the AI provider and the data kept on this device. */
+@Composable
+internal fun SettingsDestination(shown: Shown) {
+    val state = shown.state
+    SettingsScreen(
+        language = shown.language,
+        agentSettings = state.services.agentSettings,
+        // The owner agreed to share answers under the earlier key, model and data policy.
+        onAgentSettingsChange = state.inspectionMemories::withdrawAgreements,
+        savedAssessments = shown.assessments.count { !it.isDemo },
+        deletingBlocked = state.inspectionMemories.isAnyBusy,
+        wide = shown.wide,
+        onLanguageChange = state.settings::selectLanguage,
+        onDeleteAll = {
+            // One file that cannot be deleted does not stop the others.
+            state.scope.launch {
+                shown.assessments.filterNot { it.isDemo }.forEach {
+                    state.storage.guarded {
+                        state.store.delete(
+                            it.id,
+                        )
+                    }
+                }
+                // A staged export holds the same answers and photos.
+                state.storage.guarded { state.services.exportStaging.clear() }
+            }
+        },
+        onBack = state.navigator::back,
+    )
+}
+
+/** The profile form, on the working copy kept in [AppState.profileForm]. */
+@Composable
+internal fun ProfileDestination(
+    shown: Shown,
+    current: Screen.Profile,
+) {
+    val state = shown.state
+    val navigator = state.navigator
+    val form = state.profileForm
+    val draft = form.draft?.takeIf { it.id == current.assessmentId }
+    if (draft == null) {
+        LaunchedEffect(current) { navigator.back() }
+        return
+    }
+    val busy = state.inspectionMemories.isBusy(draft.id)
+    // When a running action ends, the form starts again from what is stored now. Nothing typed
+    // is lost: the form was read-only while it ran.
+    var wasBusy by remember(draft.id) { mutableStateOf(busy) }
+    LaunchedEffect(busy) {
+        if (wasBusy && !busy) state.store.find(draft.id)?.let(form::reload)
+        wasBusy = busy
+    }
+    ProfileScreen(
+        draft = draft,
+        wide = shown.wide,
+        onDraftChange = { form.draft = it },
+        readOnly = busy,
+        onBack = navigator::back,
+        onSave = { saved ->
+            state.scope.launch {
+                var stored: BuildingAssessment? = null
+                val written = state.storage.guarded { stored = saveProfileForm(state.store, form.opened, saved) }
+                when {
+                    !written -> {
+                        // The form stays open with everything typed.
+                    }
+
+                    // Deleted while the form was open: it is not brought back.
+                    stored == null -> {
+                        navigator.jumpTo(Screen.Assessments)
+                    }
+
+                    else -> {
+                        navigator.jumpTo(Screen.Assessments, Screen.Inspection(saved.id))
+                    }
+                }
+            }
+        },
+    )
+}

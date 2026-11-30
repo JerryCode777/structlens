@@ -16,6 +16,7 @@ import io.github.jerrycode777.structlens.core.domain.Evidence
 import io.github.jerrycode777.structlens.core.evidence.EvidencePhotoStore
 import io.github.jerrycode777.structlens.core.evidence.PhotoImportResult
 import io.github.jerrycode777.structlens.core.evidence.PickedPhoto
+import io.github.jerrycode777.structlens.core.storage.applyChanges
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
 
