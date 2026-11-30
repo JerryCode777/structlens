@@ -28,10 +28,15 @@ that shared code has no JVM-only dependency.
 ## Packages in `shared`
 
 - `core/domain` — `BuildingAssessment` aggregate, profile, evidence, observations, findings.
-- `core/assessment` — `AssessmentRule`, `StructuralRuleEngine`, `PreliminaryRules`.
-- `core/knowledge` (planned) — small curated catalogue of verified references.
-- `core/agent` (planned) — provider-agnostic `VisionAgent` port, tool definitions, validation.
+- `core/assessment` — `AssessmentRule`, `StructuralRuleEngine` and the preliminary rules, plus three
+  pure functions built on them: `inspectionPlanFor` (which photos are still needed),
+  `buildAssessmentReport` (counts, ordered actions, unknowns, limitations) and the
+  `RegionalAssessmentStrategy` seam for region-specific rules.
+- `core/knowledge` — small catalogue of published references, cited by title and publisher only.
 - `core/storage` — one JSON file per assessment, plus `AssessmentStore`, the observable app state.
+- `core/evidence` — photo import next to the assessment file, metadata stripping in pure Kotlin, and
+  the photo picker port (the only part with platform code).
+- `core/agent` (planned) — provider-agnostic agent port, tool definitions, validation.
 - `features/*`, `designsystem` — shared UI.
 
 Platform-specific code is limited to ports: photo capture/picking, audio, file locations, key storage.
