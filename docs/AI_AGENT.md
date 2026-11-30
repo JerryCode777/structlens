@@ -19,6 +19,23 @@ photo / owner answer ──► InspectionAssistant ──► VisionAgent (model)
                                               BuildingAssessment ──► rule engine ──► findings
 ```
 
+## Guarantees at a glance
+
+Each guarantee is enforced in shared Kotlin and proved by tests in
+`shared/src/commonTest/kotlin/.../core/agent/`. Run them with `./gradlew :shared:jvmTest`.
+
+| Guarantee | Proved by |
+| --- | --- |
+| A model cannot set a priority, write a finding or declare the building safe: no tool does it, and any field or wording that tries is refused | `InspectionToolboxTest` |
+| Invalid calls change nothing: unknown tools, extra fields, unknown enum values, out-of-range numbers, unknown photos | `InspectionToolboxTest` |
+| A photo turn can only describe the photo being analysed; profile answers are accepted only right after the owner answered | `InspectionToolboxTest` |
+| Nothing is sent to the provider without the owner's consent for that photo; without it the photo is not even read | `ConsentTest` |
+| Text inside a photo, in a tool result or in an owner message cannot make the model change what it should not | `UntrustedInputTest` |
+| Turns that can change the assessment never see findings or priorities | `InspectionToolboxTest` (status test) |
+| Explaining a finding is read-only, receives no priority and has no tools | `FindingExplanationTest` |
+| The provider key never appears in a request body, a failure message or a settings text | `openrouter/OpenRouterAgentTest` |
+| A failing or runaway model leaves a valid assessment and the turn is cut off | `InspectionAssistantTest` |
+
 ## The port
 
 `VisionAgent` is the provider-agnostic interface. One call is one model step.
