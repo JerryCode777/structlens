@@ -1,5 +1,9 @@
 package io.github.jerrycode777.structlens.features.inspection
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
@@ -25,7 +29,17 @@ class VoiceTest {
 
     private fun ComposeUiTest.showAnswerField(speechInput: SpeechInput) {
         setContent {
-            StructLensTheme { AnswerField(enabled = true, onSend = { sent += it }, speechInput = speechInput) }
+            StructLensTheme {
+                // The field is stateless; the test plays the caller that keeps the text.
+                var draft by remember { mutableStateOf("") }
+                AnswerField(
+                    value = draft,
+                    onValueChange = { draft = it },
+                    enabled = true,
+                    onSend = { sent += draft },
+                    speechInput = speechInput,
+                )
+            }
         }
     }
 

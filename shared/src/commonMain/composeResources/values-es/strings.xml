@@ -248,6 +248,8 @@
     <string name="report_generated_by">Generado por StructLens</string>
     <string name="finding_based_on">BASADO EN</string>
     <string name="building_storeys_unknown">número de pisos desconocido</string>
+    <string name="notice_storage_failed">No se pudo guardar en este dispositivo. Revisa el espacio libre e inténtalo de nuevo.</string>
+    <string name="dismiss">Entendido</string>
     <plurals name="count_photos">
         <item quantity="one">%1$d foto</item>
         <item quantity="other">%1$d fotos</item>

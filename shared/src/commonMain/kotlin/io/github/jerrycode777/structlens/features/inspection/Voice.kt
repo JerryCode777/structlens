@@ -15,6 +15,7 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
@@ -52,23 +53,28 @@ import org.jetbrains.compose.resources.stringResource
  * The owner's answer: a text field, a send button and, where the platform can dictate, a microphone.
  * Dictated text is only added to the field. Nothing is sent until the owner presses send, so they
  * can read and correct what the speech service understood.
+ *
+ * The field is stateless: the caller keeps [value], so the text survives rotation, a language
+ * switch and a resized window, and decides when to clear it (only once it was recorded).
  */
 @Composable
 internal fun AnswerField(
+    value: String,
+    onValueChange: (String) -> Unit,
     enabled: Boolean,
-    onSend: (String) -> Unit,
+    onSend: () -> Unit,
     hint: String = stringResource(Res.string.inspection_answer_hint),
     speechInput: SpeechInput = rememberSpeechInput(),
 ) {
-    var draft by remember { mutableStateOf("") }
     var lastDictation by remember { mutableStateOf<SpeechResult?>(null) }
     val languageTag = LocalAppLanguage.current.tag
+    val currentValue by rememberUpdatedState(value)
 
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.Xs)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.Sm)) {
             OutlinedTextField(
-                value = draft,
-                onValueChange = { draft = it },
+                value = value,
+                onValueChange = onValueChange,
                 placeholder = { Text(hint) },
                 shape = StructLensShapes.Control,
                 maxLines = 4,
@@ -79,7 +85,9 @@ internal fun AnswerField(
                     onClick = {
                         speechInput.listen(languageTag) { result ->
                             lastDictation = result
-                            if (result is SpeechResult.Recognised) draft = Dictation.appendTo(draft, result.text)
+                            if (result is SpeechResult.Recognised) {
+                                onValueChange(Dictation.appendTo(currentValue, result.text))
+                            }
                         }
                     },
                 )
@@ -87,11 +95,10 @@ internal fun AnswerField(
             PrimaryButton(
                 text = stringResource(Res.string.inspection_send_short),
                 onClick = {
-                    onSend(draft)
-                    draft = ""
+                    onSend()
                     lastDictation = null
                 },
-                enabled = enabled && draft.isNotBlank(),
+                enabled = enabled && value.isNotBlank(),
             )
         }
         if (speechInput.isAvailable) {

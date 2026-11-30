@@ -72,6 +72,7 @@ import io.github.jerrycode777.structlens.resources.notice_analysis_not_set_up
 import io.github.jerrycode777.structlens.resources.notice_photo_too_large
 import io.github.jerrycode777.structlens.resources.notice_picker_failed
 import io.github.jerrycode777.structlens.resources.notice_reply_withheld
+import io.github.jerrycode777.structlens.resources.notice_storage_failed
 import io.github.jerrycode777.structlens.resources.notice_unsupported_image
 import io.github.jerrycode777.structlens.resources.step_inspection
 import io.github.jerrycode777.structlens.resources.step_label
@@ -314,7 +315,12 @@ internal fun InterviewControls(
                 }
 
                 else -> {
-                    AnswerField(enabled = !session.isBusy, onSend = session::answer)
+                    AnswerField(
+                        value = session.answerDraft,
+                        onValueChange = session::updateAnswerDraft,
+                        enabled = !session.isBusy,
+                        onSend = session::sendAnswer,
+                    )
                 }
             }
         }
@@ -345,6 +351,10 @@ internal fun InspectionNotice.text(): String =
 
             InspectionNotice.NoAssistant -> {
                 Res.string.notice_analysis_not_set_up
+            }
+
+            InspectionNotice.StorageFailed -> {
+                Res.string.notice_storage_failed
             }
 
             InspectionNotice.ReplyWithheld -> {

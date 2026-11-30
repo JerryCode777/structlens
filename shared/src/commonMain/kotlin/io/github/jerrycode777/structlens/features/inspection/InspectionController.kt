@@ -16,6 +16,8 @@ import io.github.jerrycode777.structlens.core.domain.Evidence
 import io.github.jerrycode777.structlens.core.evidence.EvidencePhotoStore
 import io.github.jerrycode777.structlens.core.evidence.PhotoImportResult
 import io.github.jerrycode777.structlens.core.evidence.PickedPhoto
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.withContext
 
 /** Something the owner should be told after an action. The screen turns it into text. */
 sealed interface InspectionNotice {
@@ -28,6 +30,9 @@ sealed interface InspectionNotice {
 
     /** The photo was stored, but no AI agent is set up to look at it. */
     data object NoAssistant : InspectionNotice
+
+    /** The device storage could not be read or written; nothing was changed. */
+    data object StorageFailed : InspectionNotice
 
     /** The assistant's reply read as a conclusion about the building and was not shown or logged. */
     data object ReplyWithheld : InspectionNotice
@@ -87,19 +92,35 @@ class InspectionController(
         subject: ElementType,
         photo: PickedPhoto,
     ): InspectionOutcome {
-        val evidence =
-            when (val imported = photoStore.import(assessment.id, subject, photo)) {
-                is PhotoImportResult.Imported -> imported.evidence
+        // Storing the file and recording it in the assessment are one step for the owner: it is not
+        // interrupted half-way, and a photo that cannot be recorded is removed again.
+        val withPhoto =
+            withContext(NonCancellable) {
+                val evidence =
+                    when (val imported = photoStore.import(assessment.id, subject, photo)) {
+                        is PhotoImportResult.Imported -> {
+                            imported.evidence
+                        }
 
-                PhotoImportResult.UnsupportedImage -> return InspectionOutcome(
-                    assessment,
-                    InspectionNotice.UnsupportedImage,
-                )
+                        PhotoImportResult.UnsupportedImage -> {
+                            return@withContext null to
+                                InspectionNotice.UnsupportedImage
+                        }
 
-                PhotoImportResult.TooLarge -> return InspectionOutcome(assessment, InspectionNotice.PhotoTooLarge)
-            }
-        val withPhoto = assessment.copy(evidence = assessment.evidence + evidence)
-        save(withPhoto)
+                        PhotoImportResult.TooLarge -> {
+                            return@withContext null to InspectionNotice.PhotoTooLarge
+                        }
+                    }
+                val recorded = assessment.copy(evidence = assessment.evidence + evidence)
+                try {
+                    save(recorded)
+                } catch (failure: Exception) {
+                    photoStore.delete(evidence)
+                    throw failure
+                }
+                recorded to null
+            }.let { (recorded, notice) -> recorded ?: return InspectionOutcome(assessment, notice) }
+        val evidence = withPhoto.evidence.last()
         return when {
             !hasAssistant -> InspectionOutcome(withPhoto, InspectionNotice.NoAssistant)
             requiresConsent -> InspectionOutcome(withPhoto)
