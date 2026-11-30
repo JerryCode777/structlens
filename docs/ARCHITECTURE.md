@@ -34,6 +34,8 @@ that shared code has no JVM-only dependency.
   `RegionalAssessmentStrategy` seam for region-specific rules.
 - `core/knowledge` — small catalogue of published references, cited by title and publisher only.
 - `core/storage` — one JSON file per assessment, plus `AssessmentStore`, the observable app state.
+- `core/evidence` — photo import next to the assessment file, metadata stripping in pure Kotlin, and
+  the photo picker port (the only part with platform code).
 - `core/agent` (planned) — provider-agnostic agent port, tool definitions, validation.
 - `features/*`, `designsystem` — shared UI.
 
