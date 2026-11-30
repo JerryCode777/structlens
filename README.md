@@ -11,7 +11,8 @@ preliminary structural screening and explains what a professional should verify 
 > prototype and have not been validated by independent professionals.
 
 One codebase runs on Android, Desktop (JVM) and iOS. The domain model, the rule engine, persistence and
-the whole user interface are shared Kotlin; each platform adds only a launcher of a few lines.
+the whole user interface are shared Kotlin. Platform code is limited to the launchers, the camera and
+photo picker, the locale switch and the storage of the provider key.
 
 ## Why
 
@@ -35,32 +36,54 @@ safe. Unknown information stays unknown and is never read as good news.
 
 The method, the full list of rules and what each rule does **not** conclude are in
 [docs/METHODOLOGY_AND_SAFETY.md](docs/METHODOLOGY_AND_SAFETY.md). The architecture and decision log are
-in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), and what the model can and cannot do is in
+[docs/AI_AGENT.md](docs/AI_AGENT.md).
+
+## The flow
+
+1. **Profile.** The owner describes the building. Every question accepts "Not sure".
+2. **Inspection.** The app asks for one photograph at a time, following the inspection plan, and keeps
+   an interview log. With a provider key, the owner can send a photo for analysis and answer follow-up
+   questions.
+3. **Findings.** The rule engine turns everything recorded into findings with a review priority.
+4. **Report.** Counts per priority, ordered next steps, what is still unknown, and the limits.
+
+If a sign of possible immediate danger is reported, the inspection stops asking for photographs and shows
+conservative safety guidance instead.
 
 ## What works today
 
-In the app, on all three platforms:
+In the app:
 
-- Welcome screen, list of assessments, and a building profile form where every question can stay unknown.
-- A deterministic rule engine with 17 rules that turns the profile and recorded observations into
-  findings with a review priority, competing hypotheses, limitations and what is still missing.
-- A findings screen and a report screen: counts per priority, ordered next steps, unknowns, limitations.
-- A built-in demo case, labelled as synthetic data.
-- Assessments saved as one JSON file each; the same file is the storage and the portable format.
-- English and Spanish, switchable at runtime.
+- Welcome screen, list of assessments, and the four-step flow above, in a phone layout and a wide layout
+  with a navigation rail.
+- A deterministic rule engine with 17 rules. Each finding has a review priority, competing hypotheses,
+  limitations, what is still missing, and a trace of where it came from.
+- Photos can be imported and viewed. Location and other metadata are stripped in pure Kotlin before a
+  photo is stored. JPEG, PNG and WebP are accepted.
+- The inspection plan shows which photographs are still needed and which need a retake.
+- A safety interrupt screen that replaces the inspection when immediate danger was reported.
+- Settings for the AI provider key, the model and a privacy option, plus deleting all saved assessments.
+- A built-in demo case, labelled as synthetic data, that shows the whole flow without a key.
+- Assessments saved as one JSON file each, with their photos in a folder next to it.
+- English and Spanish, switchable at runtime. Findings are written by the rule engine and are shown in
+  English for now.
 
-Implemented and tested in shared code, but **not yet reachable from the user interface**:
+AI analysis:
 
-- Photo import that strips metadata (location, device) in pure Kotlin before a photo is stored.
-- The AI agent loop: a provider-agnostic port, a validated tool set that rejects any attempt to set a
-  priority or declare the building safe, and a scripted agent used by tests.
-- The inspection plan (which photographs are still needed and why), the interview log, and contradiction
-  detection between owner statements and observations.
+- The agent talks to OpenRouter and is reachable once a key is entered in Settings. A photo is sent only
+  after the owner agrees for that photo, and the interview only after the owner agrees to share answers.
+- The model can only propose typed tool calls. Every call is validated; a call that tries to set a
+  priority or declare the building safe is rejected. Details are in [docs/AI_AGENT.md](docs/AI_AGENT.md).
+- Without a key, photos are stored unreviewed, no questions are asked, and the app says so. The rule
+  engine then reports that the photographs have not been reviewed.
+- **Live analysis is unverified in this README.** The automated tests replace the network with a mock.
+  An opt-in test against the real API exists (see "Add an AI key"), but no run of it is recorded in this
+  repository, so treat the behaviour of a real model as not yet demonstrated.
 
-Not available yet:
-
-- **No AI provider is connected.** There is no network code and no place to enter a key, so no live AI
-  analysis happens. Everything the app shows today comes from the profile, the demo case and the rules.
+Known limits of this build are listed in [docs/AI_AGENT.md](docs/AI_AGENT.md); the most visible ones are
+that the key is not persisted on iOS and is stored unencrypted, readable only by the current user, on
+Desktop.
 
 ## Run it
 
@@ -85,7 +108,8 @@ most of it linking the Kotlin framework; later builds are much faster.
 ./gradlew :shared:jvmTest
 ```
 
-Runs the shared test suite (141 tests at the time of writing) on the JVM.
+Runs the shared test suite on the JVM: 201 tests at the time of writing. It includes 14 user-interface
+tests that drive the real app without a window, so they also run on a machine with no display.
 
 ### Desktop
 
@@ -127,25 +151,46 @@ path. You can also open `iosApp/iosApp.xcodeproj` in Xcode and press Run.
 
 | Step | Status |
 | --- | --- |
-| `:shared:jvmTest` | Verified: all tests pass. |
-| Desktop | Compiles (`:desktopApp:compileKotlin`). Launching with `:desktopApp:run` was not re-checked for this README. |
+| `:shared:jvmTest` | Verified: all 201 tests pass, including the headless UI tests for every screen in both layouts. |
+| Desktop | Compiles (`:desktopApp:compileKotlin`). The shared UI is exercised by the headless tests; launching the window with `:desktopApp:run` was not re-checked for this README. |
 | Android | The debug APK builds (`:androidApp:assembleDebug`). Installing and launching on a device was not re-checked for this README. |
-| iOS simulator | Verified with the commands above: builds, installs and shows the welcome screen. Navigation beyond the first screen, the camera and the photo picker were not exercised. |
+| iOS simulator | The shared code compiles for iOS. Building, installing and launching with the commands above was verified on an earlier version, before the inspection, evidence and settings screens were added; it was not repeated with them. The camera and the photo picker were not exercised on iOS. |
 | iOS device | Not verified. No signing team is configured in the Xcode project. |
+| Live AI analysis | Not verified here. See "What works today". |
 | Clean clone | Not verified. All checks ran in a working copy with warm Gradle caches. |
 
 ### Try the demo case without an AI key
 
-No key is needed for anything the app does today. On the welcome screen choose **Explore the demo case**.
-It opens a synthetic two-storey home with an unassessed added storey, a wall crack and an unclear column
-photo, and shows the findings and the report the rule engine produces for it. The case is labelled as
-synthetic data; it does not describe a real building or a live AI analysis.
+On the welcome screen choose **Explore the demo case**. It opens a synthetic two-storey home with an
+unassessed added storey, a wall crack and an unclear column photo. You can walk through its inspection
+(the photos still needed and a recorded interview), open its evidence, and read the findings and the
+report the rule engine produces. The demo is read-only and labelled as synthetic data on every screen
+that shows it; it does not describe a real building or a live AI analysis.
+
+You can also create your own assessment without a key: the profile, the photo import, the findings and
+the report all work. Photos are then stored without being reviewed.
 
 ### Add an AI key
 
-Not available yet. The design is that the user supplies their own provider key at runtime and that no key
-is ever bundled with the app or committed to this repository; the screen and the provider connection for
-it are not merged.
+StructLens never ships a key. To enable AI analysis, open **Settings**, paste your own
+[OpenRouter](https://openrouter.ai) key under "Your AI provider key" and save it. The key stays on the
+device and is never written to this repository.
+
+- **Model.** Leave the model field empty to use the default (`anthropic/claude-haiku-5.5`), or enter any
+  OpenRouter model id that accepts images and tool calls.
+- **Privacy.** "Only use providers that do not keep my data" is on by default. With it, a model that has
+  no such provider fails instead of being routed elsewhere.
+- **Consent.** Nothing is sent when a photo is added. Each photo is sent only when you choose "Send this
+  photo for analysis" for it.
+
+To check a key against the real API from the command line, without the app:
+
+```
+OPENROUTER_API_KEY=your-key ./gradlew :shared:jvmTest --tests '*LiveOpenRouterSmokeTest*' --rerun-tasks
+```
+
+Without the variable this test passes without doing anything. It uses a drawing, not a photo of a real
+building, and it uses provider credit.
 
 ## Shared code
 
@@ -161,23 +206,23 @@ done
 find iosApp -name '*.swift' -exec cat {} + | wc -l
 ```
 
-Result at commit `cd508ee` (lines include blank lines and comments):
+Result at commit `4106c66` (lines include blank lines and comments):
 
 | Source set | Kotlin lines | Files | What it contains |
 | --- | ---: | ---: | --- |
-| `shared/src/commonMain` | 7,539 | 57 | Domain, rule engine, agent, storage, evidence, all UI |
-| `shared/src/androidMain` | 24 | 2 | Camera launcher, locale switch |
-| `shared/src/jvmMain` | 20 | 2 | Camera launcher (none on desktop), locale switch |
-| `shared/src/iosMain` | 42 | 3 | Camera launcher, locale switch, `MainViewController` |
-| `androidApp` | 14 | 1 | `MainActivity` |
-| `desktopApp` | 21 | 1 | `main()` and the window |
-| **Production Kotlin** | **7,660** | **66** | |
-| `shared/src/commonTest` | 3,218 | 20 | Shared tests |
-| `shared/src/jvmTest` | 35 | 1 | One JVM-only test |
+| `shared/src/commonMain` | 10,251 | 79 | Domain, rule engine, agent, provider client, storage, evidence, all UI |
+| `shared/src/androidMain` | 113 | 3 | Camera launcher, locale switch, key storage in the Android Keystore |
+| `shared/src/jvmMain` | 92 | 3 | Camera launcher (none on desktop), locale switch, key storage in a user-only file |
+| `shared/src/iosMain` | 49 | 4 | Camera launcher, locale switch, in-memory key storage, `MainViewController` |
+| `androidApp` | 33 | 1 | `MainActivity` |
+| `desktopApp` | 91 | 2 | `main()`, the window and its icon |
+| **Production Kotlin** | **10,629** | **92** | |
+| `shared/src/commonTest` | 4,530 | 26 | Shared tests, including the UI tests |
+| `shared/src/jvmTest` | 316 | 4 | JVM-only tests |
 
-`commonMain` holds 7,539 of the 7,660 production Kotlin lines: **98.4%**. The iOS launcher adds 30 lines
-of Swift. Of the 3,253 lines of tests, 3,218 (98.9%) are in `commonTest` and run against the same shared
-code on every target.
+`commonMain` holds 10,251 of the 10,629 production Kotlin lines: **96.4%**. The iOS launcher adds 30 lines
+of Swift. Of the 4,846 lines of tests, 4,530 (93.5%) are in `commonTest` and run against the same shared
+code.
 
 ## Project layout
 
@@ -187,10 +232,10 @@ code on every target.
   - `core/knowledge` — published references, cited by title and publisher only.
   - `core/storage` — JSON file per assessment and the observable app state.
   - `core/evidence` — photo import and metadata stripping.
-  - `core/agent` — AI agent port, turn loop and validated tools.
+  - `core/agent` — AI agent port, turn loop, validated tools, the OpenRouter client and key settings.
   - `designsystem`, `features/*` — shared Compose Multiplatform UI.
 - `androidApp/`, `desktopApp/`, `iosApp/` — launchers that call the shared `App()`.
-- `docs/` — architecture and methodology.
+- `docs/` — architecture, methodology and the AI agent.
 
 ## Development
 
