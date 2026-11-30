@@ -69,6 +69,7 @@ kotlin {
         }
         // HTTP engines are chosen per platform by dependency only; the client code is all shared.
         androidMain.dependencies {
+            implementation(libs.androidx.activityCompose)
             implementation(libs.ktor.client.okhttp)
         }
         jvmMain.dependencies {

@@ -217,6 +217,26 @@ installed. It is stored by a `SecretStore`:
 `NETWORK`, `INVALID_RESPONSE`. Errors that OpenRouter reports inside a successful response are
 mapped the same way.
 
+## Voice
+
+Voice is an optional convenience around the text interview, behind two ports in `core/voice`.
+Nothing about the agent changes: dictated text becomes an ordinary typed answer.
+
+- `SpeechInput.listen(languageTag, onResult)` dictates once. The recognised text is added to the
+  answer draft (`Dictation.appendTo`) for the owner to read and send; it is never sent automatically.
+- `SpeechOutput.speak(text, languageTag)` reads a reply aloud on request and can be stopped.
+- Each port has `isAvailable`; the control is hidden when it is false.
+
+| Platform | Dictation | Reading aloud |
+| --- | --- | --- |
+| Android | The system speech dialog. The device's speech service records the audio, so the app declares no microphone permission | The device text-to-speech engine |
+| iOS | Not available | The system synthesizer |
+| Desktop | Not available | Not available |
+
+Dictation is done by the device's speech service, which may process audio outside the device under
+its own terms. The voice paths are compiled and their contracts are unit-tested with fakes; they
+have not been exercised with a real microphone or speaker.
+
 ## Recorded live run
 
 The automated tests use a mock HTTP engine. One run against the real OpenRouter API is on record:
