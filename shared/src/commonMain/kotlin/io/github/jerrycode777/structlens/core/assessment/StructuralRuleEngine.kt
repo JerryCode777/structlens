@@ -15,11 +15,15 @@ data class AssessmentResult(
 
 class StructuralRuleEngine(
     private val rules: List<AssessmentRule> = PreliminaryRules.all,
+    private val regionalStrategies: List<RegionalAssessmentStrategy> = listOf(GenericRegionalStrategy),
 ) {
     fun evaluate(assessment: BuildingAssessment): AssessmentResult {
         val weakObservationIds = assessment.observationIdsBackedOnlyByLowQualityEvidence()
+        val regionalRules =
+            regionalStrategies.filter { it.appliesTo(assessment.profile) }.flatMap { it.additionalRules }
         val findings =
-            rules
+            (rules + regionalRules)
+                .distinctBy { it.id }
                 .flatMap { it.evaluate(assessment) }
                 .map { it.withEvidenceQualityLimitation(weakObservationIds) }
                 .sortedWith(compareBy({ it.priority }, { it.id }))
