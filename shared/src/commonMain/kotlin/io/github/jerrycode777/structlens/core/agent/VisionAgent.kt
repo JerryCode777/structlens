@@ -68,7 +68,7 @@ enum class AgentFailure {
     /** No provider key or model has been set up. */
     NOT_CONFIGURED,
 
-    /** The owner has not agreed to send this photo to the provider. */
+    /** The owner has not agreed to send this photo, or their answers, to the provider. Nothing was sent. */
     CONSENT_REQUIRED,
 
     /** The photo file is missing or unreadable. */

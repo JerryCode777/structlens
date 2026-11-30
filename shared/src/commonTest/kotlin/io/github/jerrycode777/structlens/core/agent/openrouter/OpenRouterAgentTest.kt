@@ -9,6 +9,7 @@ import io.github.jerrycode777.structlens.core.agent.InspectionToolbox
 import io.github.jerrycode777.structlens.core.agent.InterviewMessage
 import io.github.jerrycode777.structlens.core.agent.InterviewRequest
 import io.github.jerrycode777.structlens.core.agent.PhotoAnalysisRequest
+import io.github.jerrycode777.structlens.core.agent.PhotoConsent
 import io.github.jerrycode777.structlens.core.agent.Speaker
 import io.github.jerrycode777.structlens.core.agent.ToolCall
 import io.github.jerrycode777.structlens.core.agent.ToolOutcome
@@ -342,7 +343,7 @@ class OpenRouterAgentTest {
             val agent = agent(ok(toolCallMessage), says("The photo shows a crack near the window."))
             val assistant = InspectionAssistant(agent, InspectionToolbox(newId = { "obs-1" }), loadPhoto = { photo })
 
-            val turn = assistant.analysePhoto(assessment, "photo-wall")
+            val turn = assistant.analysePhoto(assessment, "photo-wall", PhotoConsent.givenByOwnerFor("photo-wall"))
 
             assertEquals(TurnEnd.Completed, turn.end)
             assertFalse(turn.isSynthetic)

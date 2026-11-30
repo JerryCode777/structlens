@@ -36,11 +36,27 @@ data class AgentTurn(
 )
 
 /**
+ * The owner's agreement to send one specific photo to the AI provider. Create it only in response
+ * to an explicit action of the owner for that photo; it is valid for no other photo.
+ */
+class PhotoConsent private constructor(
+    val evidenceId: String,
+) {
+    companion object {
+        fun givenByOwnerFor(evidenceId: String): PhotoConsent = PhotoConsent(evidenceId)
+    }
+}
+
+/**
  * Runs a turn with a [VisionAgent]: asks the model, passes every proposed call through the
  * [toolbox], reports the outcomes back and repeats until the model stops calling tools.
  *
  * The model never receives the assessment to edit. The only state changes are the ones the
  * toolbox accepted, so a failing or misbehaving model leaves a valid assessment behind.
+ *
+ * Nothing leaves the device without the owner's agreement: a live agent is not called, and the
+ * photo is not even read, unless consent for that photo (or for sharing interview answers) is
+ * passed in. Scripted agents send nothing anywhere and need no consent.
  */
 @OptIn(ExperimentalUuidApi::class)
 class InspectionAssistant(
@@ -51,22 +67,23 @@ class InspectionAssistant(
     private val maxToolCalls: Int = DEFAULT_MAX_TOOL_CALLS,
     private val newId: () -> String = { Uuid.random().toString() },
 ) {
+    /**
+     * Analyses one photo. With a live agent this sends the photo, and the recorded profile,
+     * captions and observations the model asks for, to the provider, so [consent] for exactly this
+     * photo is required.
+     */
     suspend fun analysePhoto(
         assessment: BuildingAssessment,
         evidenceId: String,
+        consent: PhotoConsent? = null,
     ): AgentTurn {
+        if (!agent.isSynthetic &&
+            consent?.evidenceId != evidenceId
+        ) {
+            return notStarted(assessment, AgentFailure.CONSENT_REQUIRED)
+        }
         val evidence = assessment.evidence.firstOrNull { it.id == evidenceId }
-        val photo =
-            evidence?.let { loadPhoto(it) }
-                ?: return AgentTurn(
-                    assessment = assessment,
-                    message = null,
-                    messageWithheld = false,
-                    photoRequests = emptyList(),
-                    outcomes = emptyList(),
-                    end = TurnEnd.Failed(AgentFailure.PHOTO_UNAVAILABLE),
-                    isSynthetic = agent.isSynthetic,
-                )
+        val photo = evidence?.let { loadPhoto(it) } ?: return notStarted(assessment, AgentFailure.PHOTO_UNAVAILABLE)
         return runTurn(assessment, TurnScope.PhotoAnalysis(evidenceId)) { steps ->
             agent.analysePhoto(PhotoAnalysisRequest(photo, toolbox.definitions, steps))
         }.turn
@@ -78,11 +95,16 @@ class InspectionAssistant(
      *
      * The returned assessment has the log updated: the owner's answer is stored on the question it
      * answers, together with what it changed, and the assistant's next question is appended.
+     *
+     * With a live agent the owner's answers and the recorded data go to the provider, so the owner
+     * must have agreed: pass [ownerAgreedToShare] as true only after they did.
      */
     suspend fun continueInterview(
         assessment: BuildingAssessment,
         ownerMessage: String? = null,
+        ownerAgreedToShare: Boolean = false,
     ): AgentTurn {
+        if (!agent.isSynthetic && !ownerAgreedToShare) return notStarted(assessment, AgentFailure.CONSENT_REQUIRED)
         val answer = ownerMessage?.trim()?.take(MAX_OWNER_MESSAGE)?.takeIf { it.isNotEmpty() }
         val transcript =
             transcriptOf(assessment.interview) + listOfNotNull(answer?.let { InterviewMessage(Speaker.OWNER, it) })
@@ -101,6 +123,19 @@ class InspectionAssistant(
         }
         return turn.copy(assessment = turn.assessment.copy(interview = log))
     }
+
+    private fun notStarted(
+        assessment: BuildingAssessment,
+        failure: AgentFailure,
+    ) = AgentTurn(
+        assessment = assessment,
+        message = null,
+        messageWithheld = false,
+        photoRequests = emptyList(),
+        outcomes = emptyList(),
+        end = TurnEnd.Failed(failure),
+        isSynthetic = agent.isSynthetic,
+    )
 
     private fun transcriptOf(log: List<InterviewEntry>): List<InterviewMessage> =
         log.flatMap { entry ->
