@@ -243,8 +243,12 @@ What happened:
   outcomes. Two things in its text led to changes afterwards. It opened with "the app detected a
   crack" although the finding says "possible", so the instruction now tells the model to keep the
   finding's own degree of certainty. It also used Markdown bold, so messages are now requested as
-  plain text and the most common Markdown marks are removed in code. Neither change has been run
-  against the real API since.
+  plain text and the most common Markdown marks are removed in code.
+- **Rerun after those two changes** (third run the same day, same model and settings): all three
+  turns completed. The Spanish explanation kept the finding's uncertainty throughout ("aparece
+  posiblemente una grieta diagonal"), did not say that anything was detected, and contained no
+  Markdown marks. That confirms both changes once. An instruction to a model cannot be guaranteed
+  in general; only the removal of Markdown marks is enforced in code.
 
 One real run from the Android app on an emulator, also on 2026-11-30: the key was entered in
 Settings and stored through the Android Keystore store, the consent card appeared, and "Send this
@@ -252,7 +256,7 @@ photo for analysis" made a real call through the OkHttp engine. The model rated 
 image as insufficient and the photo plan switched to a retake of the facade.
 
 Not covered by any live run: real building photos, the iOS HTTP engine, and how reliably the model
-keeps a finding's uncertainty after the instruction change.
+keeps a finding's uncertainty beyond that one confirmed run.
 
 ## Known limits
 
