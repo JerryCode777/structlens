@@ -151,10 +151,10 @@ path. You can also open `iosApp/iosApp.xcodeproj` in Xcode and press Run.
 
 | Step | Status |
 | --- | --- |
-| `:shared:jvmTest` | Verified: all 201 tests pass, including the headless UI tests for every screen in both layouts. |
+| `:shared:jvmTest` | Verified: all 201 tests pass, including the headless UI tests for every screen in both layouts. The same task also passed in CI on `ubuntu-latest`, without a display. |
 | Desktop | Compiles (`:desktopApp:compileKotlin`). The shared UI is exercised by the headless tests; launching the window with `:desktopApp:run` was not re-checked for this README. |
 | Android | The debug APK builds (`:androidApp:assembleDebug`). Installing and launching on a device was not re-checked for this README. |
-| iOS simulator | The shared code compiles for iOS. Building, installing and launching with the commands above was verified on an earlier version, before the inspection, evidence and settings screens were added; it was not repeated with them. The camera and the photo picker were not exercised on iOS. |
+| iOS simulator | Verified on an iPhone 18 Pro Max simulator (iOS 27.0): builds, installs and launches with the commands above. A temporary XCUITest then tapped through the app: welcome, the demo case's findings and inspection, a new assessment through the profile to the inspection, "Choose a photo" opening the system photo picker, picking a library photo, the photo counted and marked as not reviewed, and the evidence viewer showing it. Not exercised on iOS: the camera (the simulator has none), settings and saving a key, the report, Spanish, and the wide layout. That XCUITest is not part of the repository. |
 | iOS device | Not verified. No signing team is configured in the Xcode project. |
 | Live AI analysis | Not verified here. See "What works today". |
 | Clean clone | Not verified. All checks ran in a working copy with warm Gradle caches. |
