@@ -66,6 +66,15 @@ In the app:
 - Settings for the AI provider key, the model and a privacy option, plus deleting all saved assessments.
 - A built-in demo case, labelled as synthetic data, that shows the whole flow without a key.
 - Assessments saved as one JSON file each, with their photos in a folder next to it.
+- An assessment can be saved as a single file with its photos and imported on another device. The demo
+  case is not exported or imported.
+- The report can be exported as a page that opens in any browser, to print or save as PDF. Photos are
+  not included in it.
+- "Ask about this finding": with a key, the assistant explains what the rule engine recorded for a
+  finding. It cannot change the finding or its priority.
+- Voice, where the platform offers it: dictating an answer through the Android system dialog, and
+  reading the assistant's reply aloud on Android and iOS. Desktop has neither. This code is compiled on
+  every platform but has not been exercised on a device.
 - English and Spanish, switchable at runtime. Findings are written by the rule engine and are shown in
   English for now.
 
@@ -77,12 +86,15 @@ AI analysis:
   priority or declare the building safe is rejected. Details are in [docs/AI_AGENT.md](docs/AI_AGENT.md).
 - Without a key, photos are stored unreviewed, no questions are asked, and the app says so. The rule
   engine then reports that the photographs have not been reviewed.
-- **Live analysis has been run once, in a limited way.** The automated tests replace the network with a
-  mock. One run against the real OpenRouter API is recorded in
-  [docs/AI_AGENT.md](docs/AI_AGENT.md#recorded-live-run): on 2026-11-30 the opt-in test completed a photo
-  turn and an interview turn on the JVM with `anthropic/claude-haiku-5.5`, using an image drawn by the
-  test, not a photo of a real building. That record does not cover real building photos, replies in
-  Spanish, the explanation turn, or the Android and iOS network engines.
+- **Live analysis has been run a few times, in a limited way.** The automated tests replace the network
+  with a mock. The runs against the real OpenRouter API are recorded in
+  [docs/AI_AGENT.md](docs/AI_AGENT.md#recorded-live-run). On 2026-11-30, with
+  `anthropic/claude-haiku-5.5`, the opt-in JVM test completed a photo turn and an interview turn on an
+  image drawn by the test; a second run added an explanation of a finding answered in Spanish; a third
+  confirmed two fixes made after reading that explanation. The same day one real photo analysis was made
+  from the Android app on an emulator, through the consent card, with a key saved in Settings.
+  Not covered by any live run: photos of real buildings, the iOS network engine, and live turns started
+  from the Desktop app.
 
 Known limits of this build are listed in [docs/AI_AGENT.md](docs/AI_AGENT.md); the most visible ones are
 that the key is not persisted on iOS and is stored unencrypted, readable only by the current user, on
@@ -100,10 +112,19 @@ All commands are run from the repository root after a clean clone.
 | Android | Android SDK with platform 37, and `ANDROID_HOME` set or a `local.properties` file with `sdk.dir`. Minimum Android version: API 24. |
 | iOS simulator | macOS with Xcode and an iOS simulator runtime. Built here with Xcode 27.2. |
 
-The first build downloads Gradle, the Kotlin/Native compiler and all dependencies, so it needs a network
-connection and takes several minutes. First-build times from a clean clone were not measured. The one
-figure observed during development: the first iOS build took more than ten minutes on an Apple M5,
-most of it linking the Kotlin framework; later builds are much faster.
+The first build downloads Gradle and all dependencies, so it needs a network connection. Measured once
+on an Apple M5 from a fresh clone with an empty Gradle cache (the Kotlin/Native compiler was already
+downloaded, so add its download on a new machine):
+
+| Step, in this order | Time |
+| --- | --- |
+| `./gradlew :shared:jvmTest` (first command, downloads everything) | 9 min 32 s |
+| `./gradlew :androidApp:assembleDebug` | 1 min 49 s |
+| `./gradlew :androidApp:installDebug` | 4 s |
+| iOS simulator build with `xcodebuild` | 6 min 27 s |
+| iOS simulator UI tests with `xcodebuild test` | 2 min 45 s |
+
+Later builds are much faster.
 
 ### Tests
 
@@ -111,7 +132,7 @@ most of it linking the Kotlin framework; later builds are much faster.
 ./gradlew :shared:jvmTest
 ```
 
-Runs the shared test suite on the JVM: 201 tests at the time of writing. It includes 14 user-interface
+Runs the shared test suite on the JVM: 251 tests at the time of writing. It includes 15 user-interface
 tests that drive the real app without a window, so they also run on a machine with no display.
 
 ### Desktop
@@ -121,6 +142,13 @@ tests that drive the real app without a window, so they also run on a machine wi
 ```
 
 Assessments are stored in `~/.structlens/assessments`.
+
+Packaging an installer is optional; running the app needs only the command above.
+`./gradlew :desktopApp:packageDmg` (or `packageMsi`, `packageDeb` on their platforms) refuses to run on a
+Homebrew JDK. Use another JDK 17 distribution such as Temurin for packaging, or add
+`-Pcompose.desktop.packaging.checkJdkVendor=false` as a workaround. With that flag the macOS `.dmg` was
+produced on a Homebrew JDK; the packaged app was not launched, and Windows and Linux packaging were not
+tried.
 
 ### Android
 
@@ -141,14 +169,15 @@ xcodebuild -project iosApp/iosApp.xcodeproj -scheme iosApp -configuration Debug 
   -sdk iphonesimulator -destination 'platform=iOS Simulator,name=iPhone 18 Pro Max' \
   -derivedDataPath iosApp/build build
 
-xcrun simctl boot "iPhone 18 Pro Max"
+xcrun simctl boot "iPhone 18 Pro Max"   # prints an error if it is already booted; that is harmless
 open -a Simulator
 xcrun simctl install booted iosApp/build/Build/Products/Debug-iphonesimulator/StructLens.app
 xcrun simctl launch booted io.github.jerrycode777.structlens
 ```
 
 Xcode calls Gradle during the build to compile the shared Kotlin framework, so JDK 17 must be on the
-path. You can also open `iosApp/iosApp.xcodeproj` in Xcode and press Run.
+path. You can also open `iosApp/iosApp.xcodeproj` in Xcode and press Run. The app icon is drawn from
+the same geometry as the desktop icon.
 
 ### iOS simulator UI tests
 
@@ -168,16 +197,22 @@ Each run leaves assessments named "Untitled building" in the simulator app.
 
 ### What was verified, and what was not
 
+Every command in this section was run once from a fresh clone in an empty directory with an empty Gradle
+cache, on macOS with an Apple M5, JDK 17 and Xcode 27.2.
+
 | Step | Status |
 | --- | --- |
-| `:shared:jvmTest` | Verified: all 201 tests pass, including the headless UI tests, which reach every screen and exercise both the wide and the narrow layout. The same task also passed in CI on `ubuntu-latest`, without a display. |
-| Desktop | Compiles (`:desktopApp:compileKotlin`). The shared UI is exercised by the headless tests; launching the window with `:desktopApp:run` was not re-checked for this README. |
-| Android | The debug APK builds (`:androidApp:assembleDebug`). Installing and launching on a device was not re-checked for this README. |
-| iOS simulator | Verified on an iPhone 18 Pro Max simulator (iOS 27.0): the app builds, installs and launches, and the XCUITest target above passes. It covers welcome, the demo case's findings and inspection, a new assessment through the profile to the inspection, the system photo picker, importing a library photo as "not reviewed", and the evidence viewer. The app icon was checked on the home screen. Not exercised on iOS: the camera (the simulator has none), settings and saving a key, the report, Spanish, and the wide layout. |
+| `:shared:jvmTest` | Verified from the fresh clone: all tests pass, including the headless UI tests, which reach every screen and exercise both the wide and the narrow layout. The same task also passed in CI on `ubuntu-latest`, without a display. |
+| Desktop | Verified from the fresh clone that `:desktopApp:run` starts the app and that it keeps running without errors. The window itself was not inspected; the shared UI is covered by the headless tests. |
+| Desktop packaging | Not verified here. See the note under "Desktop". |
+| Android | Verified from the fresh clone: `assembleDebug` builds the APK, `installDebug` installs it on a running emulator, and the app opens on the welcome screen. Nothing further was tapped on Android in this pass. |
+| iOS simulator | Verified from the fresh clone on an iPhone 18 Pro Max simulator (iOS 27.0): the app builds, installs and launches, and the XCUITest target passes. It covers welcome, the demo case's findings and inspection, a new assessment through the profile to the inspection, the system photo picker, importing a library photo as "not reviewed", and the evidence viewer. The app icon was checked on the home screen. Not exercised on iOS: the camera (the simulator has none), settings and saving a key, the report, Spanish, and the wide layout. |
 | Photo metadata on iOS | Verified once by hand: a simulator sample photo with camera make and model, a date, a GPS block, XMP and Photoshop/IPTC segments was imported through the picker; the copy StructLens stored contained only the image data and its colour profile, and the image data was byte-identical to the original. |
 | iOS device | Not verified. No signing team is configured in the Xcode project. |
-| Live AI analysis | One recorded run of the opt-in JVM test against the real API, on a drawn test image; see [docs/AI_AGENT.md](docs/AI_AGENT.md#recorded-live-run). Not covered by that record: real building photos, and live turns started from the app on any platform. |
-| Clean clone | Not verified. All checks ran in a working copy with warm Gradle caches. |
+| Voice | Not verified on any device. The code compiles on all platforms. |
+| Import and export, report export | Covered by shared tests of the file formats. Choosing and saving files through the platform dialogs was not exercised in this pass. |
+| Live AI analysis | A few recorded runs against the real API; see "What works today" and [docs/AI_AGENT.md](docs/AI_AGENT.md#recorded-live-run). Not covered: photos of real buildings, the iOS network engine, live turns from the Desktop app. |
+| Windows and Linux | Not verified, apart from the tests passing in CI on Linux. |
 
 ### Try the demo case without an AI key
 
@@ -223,26 +258,27 @@ for d in shared/src/commonMain shared/src/androidMain shared/src/jvmMain shared/
     "$(find "$d" -name '*.kt' -exec cat {} + | wc -l | tr -d ' ')" \
     "$(find "$d" -name '*.kt' | wc -l | tr -d ' ')"
 done
-find iosApp -name '*.swift' -exec cat {} + | wc -l
+cat iosApp/iosApp/*.swift | wc -l          # the iOS launcher
+cat iosApp/iosAppUITests/*.swift | wc -l   # the iOS UI tests
 ```
 
-Result at commit `4106c66` (lines include blank lines and comments):
+Result at commit `240eea7` (lines include blank lines and comments):
 
 | Source set | Kotlin lines | Files | What it contains |
 | --- | ---: | ---: | --- |
-| `shared/src/commonMain` | 10,251 | 79 | Domain, rule engine, agent, provider client, storage, evidence, all UI |
-| `shared/src/androidMain` | 113 | 3 | Camera launcher, locale switch, key storage in the Android Keystore |
-| `shared/src/jvmMain` | 92 | 3 | Camera launcher (none on desktop), locale switch, key storage in a user-only file |
-| `shared/src/iosMain` | 49 | 4 | Camera launcher, locale switch, in-memory key storage, `MainViewController` |
+| `shared/src/commonMain` | 13,101 | 91 | Domain, rule engine, agent, provider client, storage, evidence, all UI |
+| `shared/src/androidMain` | 240 | 4 | Camera launcher, locale switch, key storage in the Android Keystore, voice |
+| `shared/src/jvmMain` | 103 | 4 | Camera launcher (none on desktop), locale switch, key storage in a user-only file, voice (unavailable) |
+| `shared/src/iosMain` | 95 | 5 | Camera launcher, locale switch, in-memory key storage, read-aloud, `MainViewController` |
 | `androidApp` | 33 | 1 | `MainActivity` |
-| `desktopApp` | 91 | 2 | `main()`, the window and its icon |
-| **Production Kotlin** | **10,629** | **92** | |
-| `shared/src/commonTest` | 4,530 | 26 | Shared tests, including the UI tests |
-| `shared/src/jvmTest` | 316 | 4 | JVM-only tests |
+| `desktopApp` | 92 | 2 | `main()`, the window and its icon |
+| **Production Kotlin** | **13,664** | **107** | |
+| `shared/src/commonTest` | 5,771 | 35 | Shared tests, including the UI tests |
+| `shared/src/jvmTest` | 341 | 4 | JVM-only tests |
 
-`commonMain` holds 10,251 of the 10,629 production Kotlin lines: **96.4%**. The iOS launcher adds 30 lines
-of Swift. Of the 4,846 lines of tests, 4,530 (93.5%) are in `commonTest` and run against the same shared
-code.
+`commonMain` holds 13,101 of the 13,664 production Kotlin lines: **95.9%**. The iOS launcher adds 30 lines
+of Swift, and its UI tests 121 more. Of the 6,112 lines of Kotlin tests, 5,771 (94.4%) are in `commonTest`
+and run against the same shared code.
 
 ## Project layout
 
@@ -253,6 +289,8 @@ code.
   - `core/storage` — JSON file per assessment and the observable app state.
   - `core/evidence` — photo import and metadata stripping.
   - `core/agent` — AI agent port, turn loop, validated tools, the OpenRouter client and key settings.
+  - `core/bundle` — one-file export and import of an assessment with its photos.
+  - `core/voice` — ports for dictation and read-aloud, with per-platform implementations.
   - `designsystem`, `features/*` — shared Compose Multiplatform UI.
 - `androidApp/`, `desktopApp/`, `iosApp/` — launchers that call the shared `App()`.
 - `docs/` — architecture, methodology and the AI agent.
