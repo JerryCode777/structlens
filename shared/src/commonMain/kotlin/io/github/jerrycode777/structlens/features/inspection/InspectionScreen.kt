@@ -29,6 +29,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import io.github.jerrycode777.structlens.core.agent.AgentFailure
 import io.github.jerrycode777.structlens.core.assessment.InspectionPlan
+import io.github.jerrycode777.structlens.core.domain.AssessmentFinding
 import io.github.jerrycode777.structlens.core.domain.BuildingAssessment
 import io.github.jerrycode777.structlens.core.domain.ElementType
 import io.github.jerrycode777.structlens.core.domain.Evidence
@@ -82,6 +83,7 @@ import io.github.jerrycode777.structlens.resources.step_label
 import org.jetbrains.compose.resources.stringResource
 
 private val TwoPaneMinWidth = 820.dp
+private val WorkspaceMinWidth = 1040.dp
 private val InterviewPaneWidth = 380.dp
 
 /**
@@ -89,17 +91,25 @@ private val InterviewPaneWidth = 380.dp
  * Everything shown comes from [assessment] and [plan]; [session] carries the actions. A null
  * [session] makes the screen read-only, as for the synthetic demo case.
  *
+ * The layout follows the room available: one column, photos beside the interview, or the full
+ * workspace with the evidence list, the photo viewer and the interview side by side.
+ *
  * @param showBack false when a navigation rail is on screen and already offers the way back.
+ * @param thumbnailLoader small previews for strips and lists.
+ * @param imageLoader full photos for the viewer of the workspace.
  */
 @Composable
 fun InspectionScreen(
     assessment: BuildingAssessment,
     plan: InspectionPlan,
+    findings: List<AssessmentFinding>,
     session: InspectionSession?,
+    thumbnailLoader: EvidenceImageLoader?,
     imageLoader: EvidenceImageLoader?,
     showBack: Boolean,
     onBack: () -> Unit,
     onOpenEvidence: (Evidence) -> Unit,
+    onOpenFinding: (AssessmentFinding) -> Unit,
     onOpenFindings: () -> Unit,
 ) {
     var selectedSubject by rememberSaveable(assessment.id) { mutableStateOf<ElementType?>(null) }
@@ -108,13 +118,13 @@ fun InspectionScreen(
     val photos: @Composable () -> Unit = {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.Lg)) {
             if (assessment.evidence.isNotEmpty() || plan.requests.isNotEmpty()) {
-                EvidenceStrip(assessment.evidence, plan, imageLoader, onOpenEvidence)
+                EvidenceStrip(assessment.evidence, plan, thumbnailLoader, onOpenEvidence)
             }
             if (assessment.isDemo) {
                 DemoNotice()
                 Note(stringResource(Res.string.inspection_demo_read_only))
             }
-            session?.let { PhotoConsentCard(assessment, it) }
+            session?.let { PhotoConsentCard(assessment.firstUnreviewed(), it) }
             if (nextRequest != null) {
                 NextPhotoCard(nextRequest, session)
                 StillNeeded(plan.requests - nextRequest, onSelect = { selectedSubject = it.subject })
@@ -159,7 +169,19 @@ fun InspectionScreen(
     }
 
     BoxWithConstraints(Modifier.fillMaxSize().imePadding()) {
-        if (maxWidth >= TwoPaneMinWidth) {
+        if (maxWidth >= WorkspaceMinWidth) {
+            InspectionWorkspace(
+                assessment = assessment,
+                plan = plan,
+                findings = findings,
+                session = session,
+                thumbnailLoader = thumbnailLoader,
+                imageLoader = imageLoader,
+                header = header,
+                interview = interview,
+                onOpenFinding = onOpenFinding,
+            )
+        } else if (maxWidth >= TwoPaneMinWidth) {
             Row(Modifier.fillMaxSize()) {
                 Column(
                     verticalArrangement = Arrangement.spacedBy(Spacing.Xl),
@@ -200,17 +222,20 @@ fun InspectionScreen(
     }
 }
 
+/** The first photo nobody has reviewed yet, if any. */
+internal fun BuildingAssessment.firstUnreviewed(): Evidence? =
+    evidence.firstOrNull { it.quality == EvidenceQuality.NOT_REVIEWED }
+
 /**
- * Per-photo consent for a live provider: the first photo nobody has reviewed yet, what would be
- * sent, and the one button that sends it. Not shown for scripted agents, which send nothing.
+ * Per-photo consent for a live provider: one photo nobody has reviewed yet, what would be sent, and
+ * the one button that sends it. Not shown for scripted agents, which send nothing.
  */
 @Composable
-private fun PhotoConsentCard(
-    assessment: BuildingAssessment,
+internal fun PhotoConsentCard(
+    unreviewed: Evidence?,
     session: InspectionSession,
 ) {
-    if (!session.requiresConsent) return
-    val unreviewed = assessment.evidence.firstOrNull { it.quality == EvidenceQuality.NOT_REVIEWED } ?: return
+    if (!session.requiresConsent || unreviewed == null) return
     StructLensCard(Modifier.fillMaxWidth()) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(14.dp)) {
             MonoLabel(stringResource(Res.string.consent_photo_title, unreviewed.subject.label().uppercase()))
@@ -227,7 +252,7 @@ private fun PhotoConsentCard(
 
 /** Progress, the assistant's remark on the last photo and the result of the last action. */
 @Composable
-private fun SessionStatus(session: InspectionSession) {
+internal fun SessionStatus(session: InspectionSession) {
     if (session.isBusy) MonoLabel(stringResource(Res.string.inspection_busy).uppercase())
     session.note?.let { note ->
         StructLensCard(Modifier.fillMaxWidth()) {
@@ -251,7 +276,7 @@ private fun SessionStatus(session: InspectionSession) {
 
 /** The bottom bar of the interview: agreement first if needed, then "ask me" or the answer field. */
 @Composable
-private fun InterviewControls(
+internal fun InterviewControls(
     assessment: BuildingAssessment,
     session: InspectionSession?,
 ) {
@@ -319,7 +344,7 @@ private fun AnswerField(
 }
 
 @Composable
-private fun Note(text: String) {
+internal fun Note(text: String) {
     Text(text = text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 

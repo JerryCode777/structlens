@@ -39,7 +39,6 @@ import io.github.jerrycode777.structlens.features.inspection.InspectionMemories
 import io.github.jerrycode777.structlens.features.inspection.InspectionMemory
 import io.github.jerrycode777.structlens.features.inspection.InspectionScreen
 import io.github.jerrycode777.structlens.features.inspection.SafetyInterruptScreen
-import io.github.jerrycode777.structlens.features.inspection.rememberEvidenceImageLoader
 import io.github.jerrycode777.structlens.features.inspection.rememberInspectionSession
 import io.github.jerrycode777.structlens.features.profile.ProfileScreen
 import io.github.jerrycode777.structlens.features.report.ReportScreen
@@ -190,7 +189,8 @@ fun App(
                                     assessment = assessment,
                                     evidence = evidence,
                                     findings = remember(assessment) { store.evaluate(assessment).findings },
-                                    imageLoader = rememberEvidenceImageLoader(services.photoStore),
+                                    thumbnailLoader = services.thumbnailImages,
+                                    imageLoader = services.photoImages,
                                     showBack = true,
                                     onBack = navigator::back,
                                     onSelectEvidence = { navigator.replace(Screen.Evidence(assessment.id, it.id)) },
@@ -317,11 +317,14 @@ private fun InspectionDestination(
     InspectionScreen(
         assessment = assessment,
         plan = plan,
+        findings = remember(assessment) { services.store.evaluate(assessment).findings },
         session = if (assessment.isDemo) null else rememberInspectionSession(assessment, controller, memory),
-        imageLoader = rememberEvidenceImageLoader(services.photoStore),
+        thumbnailLoader = services.thumbnailImages,
+        imageLoader = services.photoImages,
         showBack = showBack,
         onBack = navigator::back,
         onOpenEvidence = { navigator.open(Screen.Evidence(assessment.id, it.id)) },
+        onOpenFinding = { navigator.open(Screen.Findings(assessment.id, it.id)) },
         onOpenFindings = openFindings,
     )
 }
