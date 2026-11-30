@@ -36,7 +36,8 @@ that shared code has no JVM-only dependency.
 - `core/storage` — one JSON file per assessment, plus `AssessmentStore`, the observable app state.
 - `core/evidence` — photo import next to the assessment file, metadata stripping in pure Kotlin, and
   the photo picker port (the only part with platform code).
-- `core/agent` (planned) — provider-agnostic agent port, tool definitions, validation.
+- `core/agent` — provider-agnostic `VisionAgent` port, the `InspectionAssistant` turn loop, and a
+  validated tool set. Tool calls that set a priority or declare the building safe are rejected.
 - `features/*`, `designsystem` — shared UI.
 
 Platform-specific code is limited to ports: photo capture/picking, audio, file locations, key storage.

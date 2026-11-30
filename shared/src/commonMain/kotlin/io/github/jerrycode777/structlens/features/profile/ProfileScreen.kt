@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -14,13 +13,8 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -28,17 +22,36 @@ import io.github.jerrycode777.structlens.core.domain.Answer
 import io.github.jerrycode777.structlens.core.domain.BuildingAssessment
 import io.github.jerrycode777.structlens.core.domain.BuildingProfile
 import io.github.jerrycode777.structlens.core.domain.ConstructionMaterial
-import io.github.jerrycode777.structlens.designsystem.BackButton
 import io.github.jerrycode777.structlens.designsystem.ChoicePill
-import io.github.jerrycode777.structlens.designsystem.MonoLabel
 import io.github.jerrycode777.structlens.designsystem.NumberStepper
 import io.github.jerrycode777.structlens.designsystem.PrimaryButton
+import io.github.jerrycode777.structlens.designsystem.ScreenHeader
 import io.github.jerrycode777.structlens.designsystem.SegmentedAnswer
 import io.github.jerrycode777.structlens.designsystem.Spacing
+import io.github.jerrycode777.structlens.designsystem.StepProgress
 import io.github.jerrycode777.structlens.designsystem.StructLensShapes
 import io.github.jerrycode777.structlens.features.findings.label
+import io.github.jerrycode777.structlens.resources.Res
+import io.github.jerrycode777.structlens.resources.answer_unknown
+import io.github.jerrycode777.structlens.resources.back
+import io.github.jerrycode777.structlens.resources.profile_foundation_unknown
+import io.github.jerrycode777.structlens.resources.profile_name
+import io.github.jerrycode777.structlens.resources.profile_q_engineer
+import io.github.jerrycode777.structlens.resources.profile_q_expansion
+import io.github.jerrycode777.structlens.resources.profile_q_foundation
+import io.github.jerrycode777.structlens.resources.profile_q_material
+import io.github.jerrycode777.structlens.resources.profile_q_storeys
+import io.github.jerrycode777.structlens.resources.profile_save
+import io.github.jerrycode777.structlens.resources.profile_storey_less
+import io.github.jerrycode777.structlens.resources.profile_storey_more
+import io.github.jerrycode777.structlens.resources.profile_subtitle
+import io.github.jerrycode777.structlens.resources.profile_title
+import io.github.jerrycode777.structlens.resources.step_label
+import io.github.jerrycode777.structlens.resources.step_profile
+import org.jetbrains.compose.resources.stringResource
 
 private const val MAX_STOREYS = 10
+private const val FLOW_STEPS = 2
 
 private val materialChoices =
     listOf(
@@ -48,89 +61,108 @@ private val materialChoices =
         ConstructionMaterial.UNKNOWN,
     )
 
-/** Building profile form. Every question accepts "Not sure", which is stored as unknown. */
+/**
+ * Building profile form. Every question accepts "Not sure", which is stored as unknown.
+ *
+ * The form is stateless: [draft] lives in the caller so it survives a language switch, which
+ * recreates the whole screen.
+ */
 @Composable
 fun ProfileScreen(
-    initial: BuildingAssessment,
+    draft: BuildingAssessment,
+    wide: Boolean,
+    onDraftChange: (BuildingAssessment) -> Unit,
     onBack: () -> Unit,
     onSave: (BuildingAssessment) -> Unit,
 ) {
-    var title by remember(initial.id) { mutableStateOf(initial.title) }
-    var profile by remember(initial.id) { mutableStateOf(initial.profile) }
+    val profile = draft.profile
 
-    Scaffold(containerColor = MaterialTheme.colorScheme.background) { padding ->
+    fun update(change: BuildingProfile.() -> BuildingProfile) = onDraftChange(draft.copy(profile = profile.change()))
+
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
+    ) {
         Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            modifier = Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(22.dp),
+            modifier = Modifier.widthIn(max = 560.dp).fillMaxWidth().padding(if (wide) Spacing.Section else Spacing.Xl),
         ) {
-            Column(
-                verticalArrangement = Arrangement.spacedBy(22.dp),
-                modifier = Modifier.widthIn(max = 560.dp).fillMaxWidth().padding(Spacing.Xl),
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(Spacing.Md),
-                ) {
-                    BackButton(contentDescription = "Back to assessments", onClick = onBack)
-                    MonoLabel("BUILDING PROFILE")
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.Md)) {
+                ScreenHeader(
+                    overline =
+                        stringResource(
+                            Res.string.step_label,
+                            1,
+                            FLOW_STEPS,
+                            stringResource(Res.string.step_profile),
+                        ),
+                    backDescription = stringResource(Res.string.back),
+                    onBack = onBack.takeUnless { wide },
+                )
+                StepProgress(current = 1, total = FLOW_STEPS)
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.Xs)) {
+                Text(
+                    text = stringResource(Res.string.profile_title),
+                    style = MaterialTheme.typography.headlineSmall,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                Text(
+                    text = stringResource(Res.string.profile_subtitle),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+
+            OutlinedTextField(
+                value = draft.title,
+                onValueChange = { onDraftChange(draft.copy(title = it)) },
+                label = { Text(stringResource(Res.string.profile_name)) },
+                singleLine = true,
+                shape = StructLensShapes.Control,
+                modifier = Modifier.fillMaxWidth(),
+            )
+
+            Question(stringResource(Res.string.profile_q_storeys)) {
+                NumberStepper(
+                    value = profile.storeys,
+                    unknownLabel = stringResource(Res.string.answer_unknown),
+                    decreaseDescription = stringResource(Res.string.profile_storey_less),
+                    increaseDescription = stringResource(Res.string.profile_storey_more),
+                    // Going below one storey returns to "not sure" rather than inventing a value.
+                    onDecrease = { update { copy(storeys = storeys?.minus(1)?.takeIf { it >= 1 }) } },
+                    onIncrease = { update { copy(storeys = ((storeys ?: 0) + 1).coerceAtMost(MAX_STOREYS)) } },
+                )
+            }
+            Question(stringResource(Res.string.profile_q_material)) {
+                MaterialChoices(profile.primaryMaterial) { update { copy(primaryMaterial = it) } }
+            }
+            Question(stringResource(Res.string.profile_q_expansion)) {
+                AnswerSelector(profile.hasVerticalExpansion) { update { copy(hasVerticalExpansion = it) } }
+            }
+            if (profile.hasVerticalExpansion == Answer.YES) {
+                Question(stringResource(Res.string.profile_q_engineer)) {
+                    AnswerSelector(profile.expansionAssessedByEngineer) {
+                        update { copy(expansionAssessedByEngineer = it) }
+                    }
                 }
-                Column(verticalArrangement = Arrangement.spacedBy(Spacing.Xs)) {
+            }
+            Question(stringResource(Res.string.profile_q_foundation)) {
+                AnswerSelector(profile.hasFoundationInformation) { update { copy(hasFoundationInformation = it) } }
+                if (profile.hasFoundationInformation == Answer.UNKNOWN) {
                     Text(
-                        text = "Tell us about the building",
-                        style = MaterialTheme.typography.headlineSmall,
-                        color = MaterialTheme.colorScheme.onSurface,
-                    )
-                    Text(
-                        text = "\"Not sure\" is a valid answer. We never guess for you.",
-                        style = MaterialTheme.typography.bodyLarge,
+                        text = stringResource(Res.string.profile_foundation_unknown),
+                        style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-
-                OutlinedTextField(
-                    value = title,
-                    onValueChange = { title = it },
-                    label = { Text("A name for this building") },
-                    singleLine = true,
-                    shape = StructLensShapes.Control,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-
-                Question("How many storeys does it have?") {
-                    StoreyStepper(profile.storeys) { profile = profile.copy(storeys = it) }
-                }
-                Question("What is it mainly built of?") {
-                    MaterialChips(profile.primaryMaterial) { profile = profile.copy(primaryMaterial = it) }
-                }
-                Question("Were floors added after the house was first built?") {
-                    AnswerSelector(profile.hasVerticalExpansion) { profile = profile.copy(hasVerticalExpansion = it) }
-                }
-                if (profile.hasVerticalExpansion == Answer.YES) {
-                    Question("Did an engineer check the original structure before adding them?") {
-                        AnswerSelector(profile.expansionAssessedByEngineer) {
-                            profile = profile.copy(expansionAssessedByEngineer = it)
-                        }
-                    }
-                }
-                Question("Do you know how the foundation was built?") {
-                    AnswerSelector(profile.hasFoundationInformation) {
-                        profile = profile.copy(hasFoundationInformation = it)
-                    }
-                    if (profile.hasFoundationInformation == Answer.UNKNOWN) {
-                        Text(
-                            text = "Recorded as unknown. It will appear in your report as something to find out.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
-
-                PrimaryButton(
-                    text = "Save and see findings",
-                    onClick = { onSave(initial.copy(title = title.trim(), profile = profile.normalized())) },
-                    modifier = Modifier.fillMaxWidth(),
-                )
             }
+
+            PrimaryButton(
+                text = stringResource(Res.string.profile_save),
+                onClick = { onSave(draft.copy(title = draft.title.trim(), profile = profile.normalized())) },
+                modifier = Modifier.fillMaxWidth(),
+            )
         }
     }
 }
@@ -154,25 +186,9 @@ private fun Question(
     }
 }
 
-@Composable
-private fun StoreyStepper(
-    storeys: Int?,
-    onChange: (Int?) -> Unit,
-) {
-    NumberStepper(
-        value = storeys,
-        unknownLabel = "Not sure",
-        decreaseDescription = "One storey less",
-        increaseDescription = "One storey more",
-        // Going below one storey returns to "not sure" rather than inventing a value.
-        onDecrease = { onChange(storeys?.minus(1)?.takeIf { it >= 1 }) },
-        onIncrease = { onChange(((storeys ?: 0) + 1).coerceAtMost(MAX_STOREYS)) },
-    )
-}
-
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun MaterialChips(
+private fun MaterialChoices(
     selected: ConstructionMaterial,
     onSelect: (ConstructionMaterial) -> Unit,
 ) {
@@ -182,7 +198,7 @@ private fun MaterialChips(
         modifier = Modifier.selectableGroup(),
     ) {
         materialChoices.forEach { material ->
-            ChoicePill(label = material.label, selected = material == selected, onClick = { onSelect(material) })
+            ChoicePill(label = material.label(), selected = material == selected, onClick = { onSelect(material) })
         }
     }
 }
@@ -192,13 +208,11 @@ private fun AnswerSelector(
     selected: Answer,
     onSelect: (Answer) -> Unit,
 ) {
-    SegmentedAnswer(options = Answer.entries, selected = selected, labelOf = { it.label }, onSelect = onSelect)
+    val labels = Answer.entries.associateWith { it.label() }
+    SegmentedAnswer(
+        options = Answer.entries,
+        selected = selected,
+        labelOf = { labels.getValue(it) },
+        onSelect = onSelect,
+    )
 }
-
-private val Answer.label: String
-    get() =
-        when (this) {
-            Answer.YES -> "Yes"
-            Answer.NO -> "No"
-            Answer.UNKNOWN -> "Not sure"
-        }

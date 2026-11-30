@@ -1,55 +1,240 @@
 package io.github.jerrycode777.structlens.features.assessments
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.itemsIndexed
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import io.github.jerrycode777.structlens.core.assessment.AssessmentResult
+import io.github.jerrycode777.structlens.core.assessment.buildAssessmentReport
 import io.github.jerrycode777.structlens.core.domain.BuildingAssessment
-import io.github.jerrycode777.structlens.core.domain.InspectionPriority
+import io.github.jerrycode777.structlens.core.domain.ConstructionMaterial
+import io.github.jerrycode777.structlens.designsystem.BrandLockup
+import io.github.jerrycode777.structlens.designsystem.Dimens
 import io.github.jerrycode777.structlens.designsystem.MonoLabel
 import io.github.jerrycode777.structlens.designsystem.PrimaryButton
 import io.github.jerrycode777.structlens.designsystem.PriorityChip
+import io.github.jerrycode777.structlens.designsystem.SecondaryButton
+import io.github.jerrycode777.structlens.designsystem.SettingsButton
+import io.github.jerrycode777.structlens.designsystem.Spacing
 import io.github.jerrycode777.structlens.designsystem.StructLensCard
+import io.github.jerrycode777.structlens.designsystem.StructLensColors
+import io.github.jerrycode777.structlens.designsystem.StructLensTheme
+import io.github.jerrycode777.structlens.designsystem.gridBackground
 import io.github.jerrycode777.structlens.features.findings.label
+import io.github.jerrycode777.structlens.features.findings.ordinalCode
+import io.github.jerrycode777.structlens.resources.Res
+import io.github.jerrycode777.structlens.resources.app_name
+import io.github.jerrycode777.structlens.resources.assessment_code
+import io.github.jerrycode777.structlens.resources.assessment_saved
+import io.github.jerrycode777.structlens.resources.assessment_untitled
+import io.github.jerrycode777.structlens.resources.assessments_count
+import io.github.jerrycode777.structlens.resources.assessments_hero_body
+import io.github.jerrycode777.structlens.resources.assessments_hero_title
+import io.github.jerrycode777.structlens.resources.assessments_new
+import io.github.jerrycode777.structlens.resources.assessments_subtitle
+import io.github.jerrycode777.structlens.resources.assessments_title
+import io.github.jerrycode777.structlens.resources.count_findings
+import io.github.jerrycode777.structlens.resources.count_photos
+import io.github.jerrycode777.structlens.resources.count_unknowns
+import io.github.jerrycode777.structlens.resources.demo_data
+import io.github.jerrycode777.structlens.resources.disclaimer_short
+import io.github.jerrycode777.structlens.resources.nav_settings
+import io.github.jerrycode777.structlens.resources.tagline
+import org.jetbrains.compose.resources.pluralStringResource
+import org.jetbrains.compose.resources.stringResource
+
+private val HeroShape = RoundedCornerShape(20.dp)
 
 /** Home screen: every saved assessment plus the labelled demo case, as an adaptive grid. */
 @Composable
 fun AssessmentsScreen(
     assessments: List<BuildingAssessment>,
-    priorityOf: (BuildingAssessment) -> InspectionPriority,
+    resultOf: (BuildingAssessment) -> AssessmentResult,
+    wide: Boolean,
     onOpen: (BuildingAssessment) -> Unit,
     onNew: () -> Unit,
+    onOpenSettings: () -> Unit,
 ) {
-    Scaffold(containerColor = MaterialTheme.colorScheme.background) { padding ->
-        LazyVerticalGrid(
-            columns = GridCells.Adaptive(minSize = 320.dp),
-            modifier = Modifier.fillMaxSize().padding(padding),
-            contentPadding = PaddingValues(20.dp),
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            item(span = { GridItemSpan(maxLineSpan) }) { Header() }
-            items(assessments, key = { it.id }) { assessment ->
-                AssessmentCard(assessment, priorityOf(assessment), onClick = { onOpen(assessment) })
-            }
+    val edge = if (wide) Spacing.Section else Spacing.Xl
+    LazyVerticalGrid(
+        columns = GridCells.Adaptive(minSize = 320.dp),
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(horizontal = edge, vertical = if (wide) 28.dp else Spacing.Xl),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.Xl),
+        verticalArrangement = Arrangement.spacedBy(if (wide) Spacing.Lg else Spacing.Md),
+    ) {
+        item(span = { GridItemSpan(maxLineSpan) }) {
+            if (wide) Hero(onNew) else CompactHeader(onOpenSettings)
+        }
+        if (wide) {
             item(span = { GridItemSpan(maxLineSpan) }) {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.padding(top = 8.dp)) {
-                    PrimaryButton(text = "New assessment", onClick = onNew, modifier = Modifier.fillMaxWidth())
+                MonoLabel(
+                    text = stringResource(Res.string.assessments_count, assessments.size),
+                    modifier = Modifier.padding(top = Spacing.Md),
+                )
+            }
+        }
+        itemsIndexed(assessments, key = { _, assessment -> assessment.id }) { index, assessment ->
+            AssessmentCard(
+                assessment = assessment,
+                position = index + 1,
+                result = remember(assessment) { resultOf(assessment) },
+                onClick = { onOpen(assessment) },
+            )
+        }
+        if (!wide) {
+            item(span = { GridItemSpan(maxLineSpan) }) {
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(Spacing.Md),
+                    modifier = Modifier.padding(top = Spacing.Sm),
+                ) {
+                    PrimaryButton(
+                        text = stringResource(Res.string.assessments_new),
+                        onClick = onNew,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
                     Text(
-                        text = "Preliminary screening and guidance. Not a safety certificate.",
+                        text = stringResource(Res.string.disclaimer_short),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CompactHeader(onOpenSettings: () -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.Xl), modifier = Modifier.padding(bottom = Spacing.Sm)) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            BrandLockup(
+                name = stringResource(Res.string.app_name),
+                ringColor = MaterialTheme.colorScheme.onSurface,
+                frameColor = MaterialTheme.colorScheme.primary,
+            )
+            SettingsButton(contentDescription = stringResource(Res.string.nav_settings), onClick = onOpenSettings)
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.Xs)) {
+            Text(
+                text = stringResource(Res.string.assessments_title),
+                style = MaterialTheme.typography.headlineMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            Text(
+                text = stringResource(Res.string.assessments_subtitle),
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+/** Ink banner of the wide dashboard. */
+@Composable
+private fun Hero(onNew: () -> Unit) {
+    StructLensTheme(darkTheme = true) {
+        Column(
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .clip(HeroShape)
+                    .background(StructLensColors.Ink)
+                    .gridBackground(StructLensColors.InkGridLine)
+                    .padding(horizontal = 36.dp, vertical = Spacing.Section),
+        ) {
+            MonoLabel(stringResource(Res.string.tagline), color = StructLensColors.OnInkSubtle)
+            Text(
+                text = stringResource(Res.string.assessments_hero_title),
+                style = MaterialTheme.typography.displaySmall,
+                color = StructLensColors.OnInk,
+                modifier = Modifier.widthIn(max = 560.dp),
+            )
+            Text(
+                text = stringResource(Res.string.assessments_hero_body),
+                style = MaterialTheme.typography.bodyLarge,
+                color = StructLensColors.OnInkMuted,
+                modifier = Modifier.widthIn(max = 520.dp),
+            )
+            PrimaryButton(
+                text = stringResource(Res.string.assessments_new),
+                onClick = onNew,
+                containerColor = StructLensColors.OnInk,
+                contentColor = StructLensColors.Ink,
+                modifier = Modifier.padding(top = Spacing.Xs),
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun AssessmentCard(
+    assessment: BuildingAssessment,
+    position: Int,
+    result: AssessmentResult,
+    onClick: () -> Unit,
+) {
+    val unknowns = remember(assessment, result) { buildAssessmentReport(assessment, result).unknowns.size }
+    val status = stringResource(if (assessment.isDemo) Res.string.demo_data else Res.string.assessment_saved)
+    StructLensCard(modifier = Modifier.fillMaxWidth(), onClick = onClick) {
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.Md), modifier = Modifier.padding(Spacing.Lg)) {
+            MonoLabel("${stringResource(Res.string.assessment_code, ordinalCode(position).padStart(3, '0'))} · $status")
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.Xxs)) {
+                Text(
+                    text = assessment.title.ifBlank { stringResource(Res.string.assessment_untitled) },
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                val summary = summaryOf(assessment)
+                if (summary.isNotEmpty()) {
+                    Text(
+                        text = summary,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+            PriorityChip(result.overallPriority, result.overallPriority.label())
+            Box(Modifier.fillMaxWidth().height(Dimens.Hairline).background(StructLensTheme.palette.divider))
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.Lg)) {
+                listOf(
+                    pluralStringResource(Res.plurals.count_photos, assessment.evidence.size, assessment.evidence.size),
+                    pluralStringResource(Res.plurals.count_findings, result.findings.size, result.findings.size),
+                    pluralStringResource(Res.plurals.count_unknowns, unknowns, unknowns),
+                ).forEach { stat ->
+                    Text(
+                        text = stat,
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -59,61 +244,15 @@ fun AssessmentsScreen(
     }
 }
 
+/** Only what the owner declared: an unknown place or material is left out, never filled in. */
 @Composable
-private fun Header() {
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(bottom = 8.dp)) {
-        Text(
-            text = "StructLens",
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.primary,
-            fontWeight = FontWeight.SemiBold,
-        )
-        Text(
-            text = "Your assessments",
-            style = MaterialTheme.typography.headlineMedium,
-            fontWeight = FontWeight.SemiBold,
-            color = MaterialTheme.colorScheme.onSurface,
-        )
-        Text(
-            text = "A first look at your home, with photos and a short conversation.",
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-    }
-}
-
-@Composable
-private fun AssessmentCard(
-    assessment: BuildingAssessment,
-    priority: InspectionPriority,
-    onClick: () -> Unit,
-) {
-    StructLensCard(modifier = Modifier.fillMaxWidth(), onClick = onClick) {
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(16.dp)) {
-            if (assessment.isDemo) {
-                MonoLabel("DEMO DATA")
-            }
-            Text(
-                text = assessment.title.ifBlank { "Untitled building" },
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
-            Text(
-                text = summaryOf(assessment),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            PriorityChip(priority, priority.label)
-        }
-    }
-}
-
 private fun summaryOf(assessment: BuildingAssessment): String {
     val profile = assessment.profile
     val place = listOfNotNull(profile.region, profile.country).joinToString(", ")
-    val photos = assessment.evidence.size
-    return listOf(place, profile.primaryMaterial.label, "$photos photos")
-        .filter { it.isNotBlank() }
-        .joinToString(" · ")
+    val material =
+        profile.primaryMaterial
+            .takeIf { it != ConstructionMaterial.UNKNOWN }
+            ?.label()
+            .orEmpty()
+    return listOf(place, material).filter { it.isNotBlank() }.joinToString(" · ")
 }

@@ -6,6 +6,7 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import io.github.jerrycode777.structlens.core.domain.InspectionPriority
 
 /** Brand colors of the approved design. Green is intentionally absent from the whole palette. */
@@ -18,6 +19,17 @@ object StructLensColors {
     val Red = Color(0xFFB42318)
     val Neutral = Color(0xFF667085)
     val Hairline = Color(0xFFD9DFE8)
+
+    // Text and lines on the ink surfaces (welcome screen, navigation rail, overall priority card).
+    val OnInk = Color.White
+    val OnInkMuted = Color(0xFFD5DEEC)
+    val OnInkSubtle = Color(0xFFB8C7E0)
+    val InkBorder = Color(0xFF3A5078)
+    val InkRaised = Color(0xFF1D3357)
+    val InkAccent = Color(0xFF8FB0FF)
+    val InkGridLine = Color(0x1A8FA3C4)
+    val AmberOnInk = Color(0xFFF5B301)
+    val InkAlert = Color(0xFFFF6B5E)
 }
 
 /** The three colors of a status chip or marker: the dot, the tinted container and the text on it. */
@@ -27,6 +39,12 @@ data class StatusTone(
     val container: Color,
     val content: Color,
 )
+
+/** Text color that stays readable on top of the accent: dark on amber, white on blue, red and gray. */
+val StatusTone.onAccent: Color
+    get() = if (accent.luminance() > BRIGHT_ACCENT_LUMINANCE) Color(0xFF1F1400) else Color.White
+
+private const val BRIGHT_ACCENT_LUMINANCE = 0.3f
 
 /** Colors the Material scheme has no slot for. Read them through [StructLensTheme.palette]. */
 @Immutable

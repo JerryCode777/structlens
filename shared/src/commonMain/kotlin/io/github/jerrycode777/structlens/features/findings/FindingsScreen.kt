@@ -1,5 +1,6 @@
 package io.github.jerrycode777.structlens.features.findings
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -9,215 +10,400 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import io.github.jerrycode777.structlens.core.assessment.AssessmentResult
 import io.github.jerrycode777.structlens.core.domain.AssessmentFinding
 import io.github.jerrycode777.structlens.core.domain.BuildingAssessment
 import io.github.jerrycode777.structlens.core.domain.InspectionPriority
-import io.github.jerrycode777.structlens.designsystem.PriorityChip
+import io.github.jerrycode777.structlens.designsystem.Dimens
+import io.github.jerrycode777.structlens.designsystem.MonoLabel
+import io.github.jerrycode777.structlens.designsystem.NumberBadge
+import io.github.jerrycode777.structlens.designsystem.PrimaryButton
+import io.github.jerrycode777.structlens.designsystem.ScreenHeader
+import io.github.jerrycode777.structlens.designsystem.Spacing
 import io.github.jerrycode777.structlens.designsystem.StructLensCard
-import io.github.jerrycode777.structlens.features.building.IsoBuilding
+import io.github.jerrycode777.structlens.designsystem.StructLensColors
+import io.github.jerrycode777.structlens.designsystem.StructLensShapes
+import io.github.jerrycode777.structlens.designsystem.StructLensTheme
+import io.github.jerrycode777.structlens.features.building.BuildingOverview
+import io.github.jerrycode777.structlens.resources.Res
+import io.github.jerrycode777.structlens.resources.assessment_untitled
+import io.github.jerrycode777.structlens.resources.back
+import io.github.jerrycode777.structlens.resources.count_findings
+import io.github.jerrycode777.structlens.resources.count_photos
+import io.github.jerrycode777.structlens.resources.demo_notice
+import io.github.jerrycode777.structlens.resources.disclaimer_full
+import io.github.jerrycode777.structlens.resources.finding_code
+import io.github.jerrycode777.structlens.resources.findings_none
+import io.github.jerrycode777.structlens.resources.findings_overall
+import io.github.jerrycode777.structlens.resources.findings_overall_note
+import io.github.jerrycode777.structlens.resources.findings_select
+import io.github.jerrycode777.structlens.resources.nav_findings
+import io.github.jerrycode777.structlens.resources.nav_report
+import io.github.jerrycode777.structlens.resources.step_findings
+import io.github.jerrycode777.structlens.resources.step_label
+import org.jetbrains.compose.resources.pluralStringResource
+import org.jetbrains.compose.resources.stringResource
 
-private val TwoPaneMinWidth = 840.dp
+private val ListPaneWidth = 360.dp
+private val OverviewPaneWidth = 320.dp
+private val TwoPaneMinWidth = 760.dp
+private val ThreePaneMinWidth = 1080.dp
+private const val FLOW_STEPS = 2
 
-private const val DISCLAIMER =
-    "StructLens provides preliminary structural screening and educational guidance. It does not certify " +
-        "structural safety or replace an on-site assessment by a qualified structural engineer."
-
-/** Findings of one assessment: a single column on phones, list and detail side by side on wide windows. */
+/**
+ * Findings of one assessment. The layout follows the space this screen actually gets: one column
+ * where the selected card expands, or the list, the detail with its trace and (if there is room)
+ * the building overview side by side.
+ *
+ * @param showBack false when a navigation rail is on screen and already offers the way back.
+ */
 @Composable
 fun FindingsScreen(
     assessment: BuildingAssessment,
     result: AssessmentResult,
+    showBack: Boolean,
     onBack: () -> Unit,
+    onOpenReport: () -> Unit,
 ) {
-    var selectedId by rememberSaveable { mutableStateOf(result.findings.firstOrNull()?.id) }
+    var selectedId by rememberSaveable(assessment.id) { mutableStateOf(result.findings.firstOrNull()?.id) }
 
-    Scaffold(containerColor = MaterialTheme.colorScheme.background) { padding ->
-        BoxWithConstraints(Modifier.fillMaxSize().padding(padding)) {
-            if (maxWidth >= TwoPaneMinWidth) {
-                Row(Modifier.fillMaxSize()) {
-                    FindingList(
-                        assessment = assessment,
-                        result = result,
-                        selectedId = selectedId,
-                        expandSelected = false,
-                        onSelect = { selectedId = it },
-                        onBack = onBack,
-                        modifier = Modifier.width(420.dp).fillMaxHeight(),
-                    )
-                    val selected = result.findings.firstOrNull { it.id == selectedId }
-                    Box(Modifier.fillMaxSize().padding(top = 20.dp, end = 20.dp, bottom = 20.dp)) {
-                        if (selected != null) {
-                            StructLensCard(Modifier.fillMaxSize()) {
-                                Column(Modifier.verticalScroll(rememberScrollState()).padding(24.dp)) {
-                                    FindingHeader(selected)
-                                    FindingDetail(selected)
-                                }
-                            }
-                        }
-                    }
-                }
-            } else {
-                FindingList(
-                    assessment = assessment,
-                    result = result,
-                    selectedId = selectedId,
-                    expandSelected = true,
-                    onSelect = { selectedId = if (selectedId == it) null else it },
-                    onBack = onBack,
-                    modifier = Modifier.fillMaxSize(),
-                )
-            }
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        if (maxWidth >= TwoPaneMinWidth) {
+            WideFindings(
+                assessment = assessment,
+                result = result,
+                selectedId = selectedId,
+                showOverviewPane = maxWidth >= ThreePaneMinWidth,
+                onSelect = { selectedId = it },
+                onOpenReport = onOpenReport,
+            )
+        } else {
+            CompactFindings(
+                assessment = assessment,
+                result = result,
+                selectedId = selectedId,
+                onSelect = { selectedId = if (selectedId == it) null else it },
+                onBack = onBack.takeIf { showBack },
+                onOpenReport = onOpenReport,
+            )
         }
     }
 }
 
 @Composable
-private fun FindingList(
+private fun CompactFindings(
     assessment: BuildingAssessment,
     result: AssessmentResult,
     selectedId: String?,
-    expandSelected: Boolean,
     onSelect: (String) -> Unit,
-    onBack: () -> Unit,
-    modifier: Modifier = Modifier,
+    onBack: (() -> Unit)?,
+    onOpenReport: () -> Unit,
 ) {
     LazyColumn(
-        modifier = modifier,
-        contentPadding = PaddingValues(20.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(Spacing.Xl),
+        verticalArrangement = Arrangement.spacedBy(Spacing.Lg),
     ) {
-        item { AssessmentHeader(assessment, result.overallPriority, onBack) }
+        item {
+            ScreenHeader(
+                overline =
+                    stringResource(
+                        Res.string.step_label,
+                        FLOW_STEPS,
+                        FLOW_STEPS,
+                        stringResource(Res.string.step_findings),
+                    ),
+                title = assessment.title.ifBlank { stringResource(Res.string.assessment_untitled) },
+                backDescription = stringResource(Res.string.back),
+                onBack = onBack,
+                trailing = { ReportButton(onOpenReport) },
+            )
+        }
+        item { OverallPriorityCard(assessment, result) }
+        if (assessment.isDemo) item { DemoNotice() }
         item {
             StructLensCard(Modifier.fillMaxWidth()) {
-                IsoBuilding(
+                BuildingOverview(
                     profile = assessment.profile,
                     findings = result.findings,
-                    contentDescription = "Sketch of the building with one numbered marker per finding",
                     selectedFindingId = selectedId,
                     onFindingClick = onSelect,
-                    modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
+                    modifier = Modifier.padding(Spacing.Lg),
                 )
             }
         }
-        items(result.findings, key = { it.id }) { finding ->
-            val isSelected = finding.id == selectedId
-            StructLensCard(
-                modifier = Modifier.fillMaxWidth(),
-                highlighted = isSelected,
-                onClick = { onSelect(finding.id) },
-            ) {
-                Column(Modifier.padding(16.dp)) {
-                    FindingHeader(finding)
-                    if (isSelected && expandSelected) FindingDetail(finding)
+        findingCards(result.findings, selectedId, expandSelected = true, onSelect = onSelect)
+        item { Disclaimer() }
+    }
+}
+
+@Composable
+private fun WideFindings(
+    assessment: BuildingAssessment,
+    result: AssessmentResult,
+    selectedId: String?,
+    showOverviewPane: Boolean,
+    onSelect: (String) -> Unit,
+    onOpenReport: () -> Unit,
+) {
+    val selectedIndex = result.findings.indexOfFirst { it.id == selectedId }
+    val selected = result.findings.getOrNull(selectedIndex)
+    val hairline = MaterialTheme.colorScheme.outlineVariant
+
+    Row(Modifier.fillMaxSize()) {
+        LazyColumn(
+            modifier = Modifier.width(ListPaneWidth).fillMaxHeight(),
+            contentPadding = PaddingValues(horizontal = Spacing.Xl, vertical = Spacing.Xxl),
+            verticalArrangement = Arrangement.spacedBy(Spacing.Md),
+        ) {
+            item {
+                ScreenHeader(
+                    overline = stringResource(Res.string.nav_findings).uppercase(),
+                    title = assessment.title.ifBlank { stringResource(Res.string.assessment_untitled) },
+                    backDescription = stringResource(Res.string.back),
+                    onBack = null,
+                )
+            }
+            item { OverallPriorityCard(assessment, result) }
+            if (assessment.isDemo) item { DemoNotice() }
+            findingCards(result.findings, selectedId, expandSelected = false, onSelect = onSelect)
+            item { PrimaryButton(stringResource(Res.string.nav_report), onOpenReport, Modifier.fillMaxWidth()) }
+            item { Disclaimer() }
+        }
+        Box(Modifier.width(Dimens.Hairline).fillMaxHeight().background(hairline))
+        Column(
+            verticalArrangement = Arrangement.spacedBy(Spacing.Xl),
+            modifier =
+                Modifier
+                    .weight(1f)
+                    .fillMaxHeight()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = Spacing.Section, vertical = 28.dp),
+        ) {
+            if (selected == null) {
+                Text(
+                    text =
+                        stringResource(
+                            if (result.findings.isEmpty()) Res.string.findings_none else Res.string.findings_select,
+                        ),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            } else {
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(Spacing.Xl),
+                    modifier = Modifier.widthIn(max = 760.dp),
+                ) {
+                    FindingTitleBlock(selected, selectedIndex + 1, large = true)
+                    FindingDetail(selected, selectedIndex + 1, sideBySide = true)
+                }
+            }
+            if (!showOverviewPane) {
+                StructLensCard(Modifier.widthIn(max = 520.dp)) {
+                    BuildingOverview(
+                        assessment.profile,
+                        result.findings,
+                        Modifier.padding(Spacing.Lg),
+                        selectedId,
+                        onSelect,
+                    )
                 }
             }
         }
+        if (showOverviewPane) {
+            Box(Modifier.width(Dimens.Hairline).fillMaxHeight().background(hairline))
+            BuildingOverview(
+                profile = assessment.profile,
+                findings = result.findings,
+                selectedFindingId = selectedId,
+                onFindingClick = onSelect,
+                modifier =
+                    Modifier
+                        .width(OverviewPaneWidth)
+                        .fillMaxHeight()
+                        .background(MaterialTheme.colorScheme.surface)
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = Spacing.Xl, vertical = Spacing.Xxl),
+            )
+        }
+    }
+}
+
+private fun LazyListScope.findingCards(
+    findings: List<AssessmentFinding>,
+    selectedId: String?,
+    expandSelected: Boolean,
+    onSelect: (String) -> Unit,
+) {
+    if (findings.isEmpty()) {
         item {
             Text(
-                text = DISCLAIMER,
+                text = stringResource(Res.string.findings_none),
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+    itemsIndexed(findings, key = { _, finding -> finding.id }) { index, finding ->
+        val isSelected = finding.id == selectedId
+        StructLensCard(
+            modifier = Modifier.fillMaxWidth(),
+            highlighted = isSelected,
+            onClick = { onSelect(finding.id) },
+        ) {
+            if (isSelected && expandSelected) {
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(Spacing.Lg),
+                    modifier = Modifier.padding(Spacing.Lg),
+                ) {
+                    FindingTitleBlock(finding, index + 1, large = false)
+                    FindingDetail(finding, index + 1, sideBySide = false)
+                }
+            } else {
+                FindingRow(finding, index + 1)
+            }
+        }
+    }
+}
+
+/** Collapsed finding: the same numbered marker as on the sketch, short priority, code and title. */
+@Composable
+private fun FindingRow(
+    finding: AssessmentFinding,
+    number: Int,
+) {
+    val tone = StructLensTheme.palette.toneOf(finding.priority)
+    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.Md), modifier = Modifier.padding(14.dp)) {
+        NumberBadge(number, finding.priority)
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.Xs), modifier = Modifier.weight(1f)) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(
+                    text = finding.priority.shortLabel(),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = tone.content,
+                )
+                MonoLabel(stringResource(Res.string.finding_code, ordinalCode(number)))
+            }
+            Text(
+                text = finding.title,
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            val sources = finding.sources.map { it.label() }
+            Text(
+                text = sources.joinToString(" · "),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(top = 8.dp),
             )
         }
     }
 }
 
+/** Ink card with the overall priority. It states what the result is not, right where it is read. */
 @Composable
-private fun AssessmentHeader(
+private fun OverallPriorityCard(
     assessment: BuildingAssessment,
-    overallPriority: InspectionPriority,
-    onBack: () -> Unit,
+    result: AssessmentResult,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(bottom = 8.dp)) {
-        TextButton(onClick = onBack, contentPadding = PaddingValues(0.dp)) {
-            Text("‹ Assessments")
-        }
-        Text(
-            text = assessment.title.ifBlank { "Untitled building" },
-            style = MaterialTheme.typography.headlineSmall,
-            fontWeight = FontWeight.SemiBold,
-            color = MaterialTheme.colorScheme.onSurface,
-        )
-        if (assessment.isDemo) {
+    val accent = overallAccent(result.overallPriority)
+    val counts =
+        listOf(
+            pluralStringResource(Res.plurals.count_findings, result.findings.size, result.findings.size),
+            pluralStringResource(Res.plurals.count_photos, assessment.evidence.size, assessment.evidence.size),
+        ).joinToString(" · ")
+    Column(
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .clip(StructLensShapes.Card)
+                .background(StructLensColors.Ink)
+                .padding(Spacing.Lg),
+    ) {
+        MonoLabel(stringResource(Res.string.findings_overall), color = StructLensColors.OnInkSubtle)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Box(Modifier.size(10.dp).background(accent, CircleShape))
             Text(
-                text = "Demo data. This case is synthetic and was not produced by live AI analysis.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                text = result.overallPriority.label(),
+                style = MaterialTheme.typography.titleLarge,
+                color = StructLensColors.OnInk,
             )
         }
-        PriorityChip(overallPriority, overallPriority.label)
-    }
-}
-
-@Composable
-private fun FindingHeader(finding: AssessmentFinding) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        PriorityChip(finding.priority, finding.priority.label)
         Text(
-            text = finding.title,
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.SemiBold,
-            color = MaterialTheme.colorScheme.onSurface,
-        )
-        Text(
-            text = finding.description,
+            text = "$counts. ${stringResource(Res.string.findings_overall_note)}",
             style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = StructLensColors.OnInkMuted,
         )
     }
 }
 
-@Composable
-private fun FindingDetail(finding: AssessmentFinding) {
-    Column(verticalArrangement = Arrangement.spacedBy(16.dp), modifier = Modifier.padding(top = 16.dp)) {
-        Section("Why it matters", listOf(finding.technicalBasis), bulleted = false)
-        Section("Possible explanations", finding.hypotheses)
-        Section("What we do not know", finding.missingInformation)
-        Section("Limits of this screening", finding.limitations)
-        Section("Recommended verification", listOf(finding.recommendedVerification), bulleted = false)
-        Section("Based on", listOf(finding.sources.joinToString(separator = " · ") { it.label }), bulleted = false)
+/** Dot colors that stay visible on ink. Still no green: a favourable result is gray. */
+private fun overallAccent(priority: InspectionPriority) =
+    when (priority) {
+        InspectionPriority.IMMEDIATE_PROFESSIONAL_ATTENTION -> StructLensColors.InkAlert
+
+        InspectionPriority.HIGH_INSPECTION_PRIORITY -> StructLensColors.AmberOnInk
+
+        InspectionPriority.FURTHER_INVESTIGATION_REQUIRED -> StructLensColors.InkAccent
+
+        InspectionPriority.INSUFFICIENT_INFORMATION,
+        InspectionPriority.NO_CONCERNING_INDICATORS,
+        -> StructLensColors.OnInkSubtle
     }
+
+@Composable
+private fun ReportButton(onClick: () -> Unit) {
+    PrimaryButton(
+        text = stringResource(Res.string.nav_report),
+        onClick = onClick,
+        containerColor = MaterialTheme.colorScheme.secondary,
+        contentColor = MaterialTheme.colorScheme.onSecondary,
+        modifier = Modifier.height(Dimens.TouchTarget),
+    )
 }
 
 @Composable
-private fun Section(
-    title: String,
-    lines: List<String>,
-    bulleted: Boolean = true,
-) {
-    if (lines.isEmpty()) return
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onSurface,
-        )
-        lines.forEach { line ->
-            Text(
-                text = if (bulleted) "•  $line" else line,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-    }
+internal fun DemoNotice(modifier: Modifier = Modifier) {
+    Text(
+        text = stringResource(Res.string.demo_notice),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = modifier,
+    )
+}
+
+@Composable
+internal fun Disclaimer(modifier: Modifier = Modifier) {
+    Text(
+        text = stringResource(Res.string.disclaimer_full),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = modifier,
+    )
 }
