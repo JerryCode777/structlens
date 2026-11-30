@@ -222,6 +222,17 @@
     <string name="ask_you">YOU</string>
     <string name="notice_reply_withheld">The assistant's reply was withheld because it stated a conclusion about the building. Conclusions come only from the rule-based findings and from a qualified professional.</string>
     <string name="consent_agree_continue">Agree and continue</string>
+    <string name="transfer_import">Import assessment file</string>
+    <string name="transfer_export">Save assessment file</string>
+    <string name="transfer_export_note">One file with the answers, observations and photos, to open in StructLens on another device.</string>
+    <string name="transfer_exported">The assessment file was saved.</string>
+    <string name="transfer_imported">Imported “%1$s”.</string>
+    <string name="transfer_working">Working on it</string>
+    <string name="transfer_failure_unreadable">That file is not a StructLens assessment file, or it is damaged.</string>
+    <string name="transfer_failure_newer">That file was written by a newer version of StructLens. Update the app to open it.</string>
+    <string name="transfer_failure_too_large">The assessment and its photos are too large for one file.</string>
+    <string name="transfer_failure_demo">The demo case is built in and is not exported or imported.</string>
+    <string name="transfer_failure_storage">The file could not be read or written on this device.</string>
     <plurals name="count_photos">
         <item quantity="one">%1$d photo</item>
         <item quantity="other">%1$d photos</item>
@@ -241,5 +252,13 @@
     <plurals name="count_observations">
         <item quantity="one">%1$d observation</item>
         <item quantity="other">%1$d observations</item>
+    </plurals>
+    <plurals name="transfer_photos_missing">
+        <item quantity="one">%1$d photo was not on this device and is not in the file.</item>
+        <item quantity="other">%1$d photos were not on this device and are not in the file.</item>
+    </plurals>
+    <plurals name="transfer_photos_not_restored">
+        <item quantity="one">%1$d photo could not be restored.</item>
+        <item quantity="other">%1$d photos could not be restored.</item>
     </plurals>
 </resources>

@@ -32,6 +32,7 @@ import io.github.jerrycode777.structlens.designsystem.Dimens
 import io.github.jerrycode777.structlens.designsystem.MonoLabel
 import io.github.jerrycode777.structlens.designsystem.NumberBadge
 import io.github.jerrycode777.structlens.designsystem.ScreenHeader
+import io.github.jerrycode777.structlens.designsystem.SecondaryButton
 import io.github.jerrycode777.structlens.designsystem.Spacing
 import io.github.jerrycode777.structlens.designsystem.StructLensCard
 import io.github.jerrycode777.structlens.designsystem.StructLensShapes
@@ -43,6 +44,8 @@ import io.github.jerrycode777.structlens.features.findings.dashedBorder
 import io.github.jerrycode777.structlens.features.findings.label
 import io.github.jerrycode777.structlens.features.findings.ordinalCode
 import io.github.jerrycode777.structlens.features.findings.shortLabel
+import io.github.jerrycode777.structlens.features.transfer.TransferNotice
+import io.github.jerrycode777.structlens.features.transfer.TransferStatus
 import io.github.jerrycode777.structlens.resources.Res
 import io.github.jerrycode777.structlens.resources.assessment_untitled
 import io.github.jerrycode777.structlens.resources.back
@@ -55,6 +58,8 @@ import io.github.jerrycode777.structlens.resources.report_next_steps
 import io.github.jerrycode777.structlens.resources.report_overline
 import io.github.jerrycode777.structlens.resources.report_title
 import io.github.jerrycode777.structlens.resources.report_unknowns
+import io.github.jerrycode777.structlens.resources.transfer_export
+import io.github.jerrycode777.structlens.resources.transfer_export_note
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -65,6 +70,8 @@ private const val TILES_PER_ROW_COMPACT = 2
 /**
  * Preliminary screening report. It only lays out what `buildAssessmentReport` produced from the
  * rule engine result: counts, ordered next steps, unknowns and limits. Nothing is recomputed here.
+ *
+ * @param export saving the assessment as a portable file; null where that is not offered (the demo case).
  */
 @Composable
 fun ReportScreen(
@@ -72,6 +79,7 @@ fun ReportScreen(
     result: AssessmentResult,
     wide: Boolean,
     onBack: () -> Unit,
+    export: ReportExport? = null,
 ) {
     val report = remember(assessment, result) { buildAssessmentReport(assessment, result) }
     val numberOfFinding =
@@ -109,6 +117,7 @@ fun ReportScreen(
             }
             ReportBody(report, numberOfFinding, largeTiles = false)
         }
+        if (export != null) ExportSection(export)
         Disclaimer()
     }
 }
@@ -293,5 +302,30 @@ private fun DashedPanel(
                 )
             }
         }
+    }
+}
+
+/** What the report needs to offer "Save assessment file": the action and the state to show for it. */
+class ReportExport(
+    val onExport: () -> Unit,
+    val notice: TransferNotice?,
+    val isBusy: Boolean,
+)
+
+@Composable
+private fun ExportSection(export: ReportExport) {
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.Sm), modifier = Modifier.widthIn(max = 480.dp)) {
+        SecondaryButton(
+            text = stringResource(Res.string.transfer_export),
+            onClick = export.onExport,
+            enabled = !export.isBusy,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Text(
+            text = stringResource(Res.string.transfer_export_note),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        TransferStatus(export.notice, export.isBusy)
     }
 }

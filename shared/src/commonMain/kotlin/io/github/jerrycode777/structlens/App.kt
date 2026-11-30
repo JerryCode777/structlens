@@ -43,6 +43,7 @@ import io.github.jerrycode777.structlens.features.inspection.InspectionScreen
 import io.github.jerrycode777.structlens.features.inspection.SafetyInterruptScreen
 import io.github.jerrycode777.structlens.features.inspection.rememberInspectionSession
 import io.github.jerrycode777.structlens.features.profile.ProfileScreen
+import io.github.jerrycode777.structlens.features.report.ReportExport
 import io.github.jerrycode777.structlens.features.report.ReportScreen
 import io.github.jerrycode777.structlens.features.settings.AppSettings
 import io.github.jerrycode777.structlens.features.settings.LocalizedContent
@@ -51,6 +52,7 @@ import io.github.jerrycode777.structlens.features.settings.rememberAppSettings
 import io.github.jerrycode777.structlens.features.shell.NavigationRail
 import io.github.jerrycode777.structlens.features.shell.SystemBackHandler
 import io.github.jerrycode777.structlens.features.shell.SystemBarAppearance
+import io.github.jerrycode777.structlens.features.transfer.rememberAssessmentFileTransfer
 import io.github.jerrycode777.structlens.features.welcome.WelcomeScreen
 import kotlinx.coroutines.launch
 
@@ -99,6 +101,7 @@ fun App(
     StructLensTheme {
         LocalizedContent(language) {
             SystemBackHandler(enabled = navigator.canGoBack, onBack = navigator::back)
+            val fileTransfer = rememberAssessmentFileTransfer(services.transfer, save = store::save)
 
             BoxWithConstraints(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
                 val wide = maxWidth >= WideLayoutMinWidth
@@ -130,6 +133,9 @@ fun App(
                                 onOpen = { navigator.openFindings(it.id) },
                                 onNew = { openProfile(store.newAssessment()) },
                                 onOpenSettings = { navigator.open(Screen.Settings) },
+                                onImport = fileTransfer::importAssessment,
+                                importNotice = fileTransfer.importNotice,
+                                isTransferring = fileTransfer.isBusy,
                             )
                         }
 
@@ -257,6 +263,13 @@ fun App(
                                     result = remember(assessment) { store.evaluate(assessment) },
                                     wide = wide,
                                     onBack = navigator::back,
+                                    // The built-in demo case is not exported.
+                                    export =
+                                        ReportExport(
+                                            onExport = { fileTransfer.exportAssessment(assessment) },
+                                            notice = fileTransfer.exportNotice,
+                                            isBusy = fileTransfer.isBusy,
+                                        ).takeUnless { assessment.isDemo },
                                 )
                             }
                         }

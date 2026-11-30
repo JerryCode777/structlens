@@ -3,6 +3,7 @@ package io.github.jerrycode777.structlens
 import io.github.jerrycode777.structlens.core.agent.openrouter.OpenRouterAgent
 import io.github.jerrycode777.structlens.core.agent.settings.AgentSettingsRepository
 import io.github.jerrycode777.structlens.core.agent.settings.createSecretStore
+import io.github.jerrycode777.structlens.core.bundle.AssessmentTransfer
 import io.github.jerrycode777.structlens.core.evidence.EvidencePhotoStore
 import io.github.jerrycode777.structlens.core.evidence.ThumbnailLoader
 import io.github.jerrycode777.structlens.core.storage.AssessmentStore
@@ -33,6 +34,9 @@ internal class AppServices(
             repository = FileAssessmentRepository(assessmentsDirectory),
             attachments = photoStore::deleteAll,
         )
+
+    /** Turns an assessment and its photos into one portable file, and back. */
+    val transfer = AssessmentTransfer(photoStore)
 
     /** The user's provider key, model and data policy. Kept beside the assessments, never inside them. */
     val agentSettings =
