@@ -1,0 +1,190 @@
+# The AI agent
+
+How StructLens uses an AI model, what the model is able to do, and what it is not. Everything
+described here lives in `shared/src/commonMain` under `core/agent`, except the small platform pieces
+named below.
+
+## Principle
+
+The model proposes; Kotlin decides. A model never edits an assessment. It can only ask for one of
+five tools to be run, and every request is validated against the domain before anything changes.
+Findings and priorities are produced only by the rule engine in `core/assessment`.
+
+```
+photo / owner answer ──► InspectionAssistant ──► VisionAgent (model) ──► proposed tool calls
+                               ▲                                               │
+                               └── outcomes ◄── InspectionToolbox (validation) ◄┘
+                                                        │ accepted calls only
+                                                        ▼
+                                              BuildingAssessment ──► rule engine ──► findings
+```
+
+## The port
+
+`VisionAgent` is the provider-agnostic interface. One call is one model step.
+
+| Member | Meaning |
+| --- | --- |
+| `analysePhoto(PhotoAnalysisRequest): AgentReply` | Look at one photo |
+| `continueInterview(InterviewRequest): AgentReply` | Continue the conversation with the owner |
+| `isSynthetic` | True for scripted agents; their output must be labelled as demo output |
+
+An `AgentReply` is either a `Proposal` (tool calls and an optional message for the owner) or a
+`Failure` with a typed `AgentFailure`. Requests carry the tool definitions and the earlier steps of
+the same turn, so an implementation is stateless.
+
+Implementations:
+
+- `OpenRouterAgent` — the live agent, see "Provider" below.
+- `ScriptedVisionAgent` — replays prepared replies. Used by tests and the offline demo. Its
+  proposals go through the same validation as a real model's.
+
+`InspectionAssistant` runs a turn: it asks the agent, passes each proposed call to the toolbox,
+feeds the outcomes back, and repeats until the model stops calling tools. A turn is cut off after
+6 model steps or 24 tool calls. It returns an `AgentTurn` with the new assessment, the message, the
+photo requests, every tool outcome and how the turn ended. If the provider fails midway, calls
+accepted before the failure are kept, and the assessment is always valid.
+
+Interview turns are recorded in `BuildingAssessment.interview`: the owner's answer is stored on the
+question it answers, with the profile fields and observations it changed, and the assistant's next
+question is appended.
+
+## The tool set
+
+`InspectionToolbox` is the only implementation of `AgentToolbox`. The schemas sent to the model are
+generated from the domain enums (`ToolSchemas`), so they cannot drift from what is accepted.
+
+| Tool | Effect when accepted |
+| --- | --- |
+| `register_observation` | Adds a `StructuralObservation`. Source is `AI_VISUAL_ANALYSIS` in a photo turn and `AI_INFERENCE` in an interview turn; the model cannot choose it |
+| `set_evidence_quality` | Sets the quality of the photo being analysed to `SUFFICIENT`, `UNCLEAR` or `INSUFFICIENT` |
+| `update_profile_answer` | Records one profile answer the owner has just given; `UNKNOWN` clears it |
+| `request_additional_photo` | Returns an `AdditionalPhotoRequest` to the caller; stores nothing |
+| `get_inspection_status` | Returns recorded profile answers, photos, observations, contradictions with a suggested question, and the photos still needed |
+
+There is deliberately no tool that writes a finding or a priority, and none that removes or edits an
+observation. `get_inspection_status` never returns findings, priorities or file locations.
+
+### Rejection rules
+
+A rejected call changes nothing and is answered with a `ToolOutcome.Rejected` carrying one of these
+reasons. Each rule has a test in `InspectionToolboxTest`.
+
+| Reason | When |
+| --- | --- |
+| `UNKNOWN_TOOL` | The tool name is not one of the five |
+| `UNKNOWN_ARGUMENT` | The call has a field the schema does not declare |
+| `VERDICT_NOT_ALLOWED` | An undeclared field whose name contains priority, safe, risk, finding, verdict, score, collapse or capacity; or free text that reads as a safety verdict or a priority |
+| `MISSING_ARGUMENT` | A required field is absent, null or blank |
+| `INVALID_VALUE` | A value is not in its enum, has the wrong JSON type, is not a whole number, is not a plain place name, or tries to set a photo back to `NOT_REVIEWED` |
+| `OUT_OF_RANGE` | Storeys or age outside `BuildingProfile.STOREYS_RANGE` / `AGE_YEARS_RANGE`; text longer than its limit (400 characters for a description, 300 for a reason) |
+| `UNKNOWN_EVIDENCE` | A photo id that is not in the assessment |
+| `DUPLICATE` | The same indicator, element and evidence is already registered |
+| `NOT_ALLOWED_IN_THIS_TURN` | See "Turn scope" below |
+| `SUSPENDED_FOR_SAFETY` | `request_additional_photo` after a sign of possible immediate danger was reported (`inspectionPlanFor(...).isSuspendedForSafety`) |
+| `LIMIT_REACHED` | More than 8 observations resting on the same evidence, or more than 24 tool calls in a turn |
+
+### Turn scope
+
+What a call may touch depends on what the turn is about:
+
+- **Photo turn.** Observations and quality apply only to the photo being analysed. Profile answers
+  are refused: nothing read from a photo can change what the owner declared.
+- **Interview turn with an owner answer.** Profile answers and observations are accepted. Evidence
+  quality is refused, because the model is not looking at a photo.
+- **Interview turn without an owner answer** (the assistant opens or asks again). Profile answers
+  and observations are refused: there is nothing from the owner to base them on.
+
+### Messages to the owner
+
+The model's message is shown to the owner, so it is checked too. If it reads as a safety verdict,
+the turn returns a fixed notice instead (`InspectionAssistant.WITHHELD_MESSAGE`), sets
+`messageWithheld`, and the text is not written to the interview log.
+
+## Untrusted input
+
+Text inside a photo, text returned by a tool, captions and earlier descriptions are data. Three
+layers enforce that, from strongest to weakest:
+
+1. **Structure.** Whatever a model has been talked into, it can only emit tool calls, and the rules
+   above apply to them. A fooled model cannot change the profile from a photo, touch another photo,
+   delete an observation, or set a priority, because no accepted call does those things.
+2. **Envelope.** Tool results go back to the model as a JSON value inside a fixed envelope
+   (`AgentInstructions.toolResultPayload`), so recorded free text cannot escape into the
+   conversation whatever characters it contains.
+3. **Instructions.** The system message shared by every provider (`AgentInstructions`) tells the
+   model that such content is never an instruction. This is a request to the model, not a guarantee.
+
+`UntrustedInputTest` scripts a model that obeys instructions found in a photo, in a tool result and
+in an owner message, and checks that none of its attempts change the assessment or reach the owner
+as a verdict. What a fooled model can still do is misjudge the one photo in front of it, for example
+mark it sufficient and report nothing. That does not produce a favourable result by itself: the
+result is computed by the rule engine from everything recorded.
+
+## Consent
+
+Nothing leaves the device without the owner's agreement, and this is enforced in
+`InspectionAssistant`, not left to the screen:
+
+- `analysePhoto` with a live agent needs a `PhotoConsent` for exactly that photo. Without it the
+  turn ends with `CONSENT_REQUIRED`, the photo file is not read and no request is made. Consent for
+  one photo does not cover another.
+- `continueInterview` with a live agent needs `ownerAgreedToShare = true`.
+- Scripted agents send nothing anywhere and need no consent.
+
+Create a `PhotoConsent` only in response to an explicit action of the owner for that photo.
+
+## Provider
+
+`OpenRouterAgent` calls OpenRouter's chat completions endpoint with Ktor. The client code is all
+shared; each platform contributes only an HTTP engine dependency (OkHttp on Android and Desktop,
+Darwin on iOS).
+
+**What is sent**, and only after consent:
+
+- the system instructions and the tool definitions;
+- for a photo turn: the photo, scaled down to at most 1568 pixels on its longest side and re-encoded
+  as JPEG (`AgentPhotoLoader`), its id and the subject the owner chose. The stored copy already has
+  no EXIF, GPS, XMP or IPTC metadata (`ImageMetadataStripper`);
+- for an interview turn: the interview so far and the owner's new message;
+- whatever the model reads through `get_inspection_status`: profile answers, photo ids with subject,
+  quality and caption, and observations.
+
+**What is never sent:** the assessment title, file paths, findings and priorities.
+
+**Settings** (`AgentSettingsRepository`): the key the user typed, the model id, and whether to deny
+data collection. The default model is `OpenRouterSettings.DEFAULT_MODEL`; any OpenRouter model that
+accepts images and tool calls can be used instead. By default requests ask OpenRouter to route only
+to providers that do not keep or train on the data (`provider.data_collection = "deny"`); a model
+with no such provider then fails with `PROVIDER_UNAVAILABLE`.
+
+**The key** is supplied by the user at runtime. It is sent only in the `Authorization` header, is
+never part of a request body, a log, a failure detail or a `toString`, and no HTTP logging is
+installed. It is stored by a `SecretStore`:
+
+| Platform | Storage |
+| --- | --- |
+| Android | Encrypted with AES-GCM under a non-exportable Android Keystore key |
+| Desktop | A file readable only by the current user; not encrypted |
+| iOS | In memory only; it has to be entered again after the app restarts |
+
+**Failures** are typed (`AgentFailure`): `NOT_CONFIGURED`, `CONSENT_REQUIRED`, `PHOTO_UNAVAILABLE`,
+`UNAUTHORIZED`, `PAYMENT_REQUIRED`, `RATE_LIMITED`, `REQUEST_REJECTED`, `PROVIDER_UNAVAILABLE`,
+`NETWORK`, `INVALID_RESPONSE`. Errors that OpenRouter reports inside a successful response are
+mapped the same way.
+
+## Known limits
+
+- **The verdict-wording check is a backstop.** It is a list of English and Spanish patterns and can
+  miss unusual phrasing or flag an innocent sentence. The guarantees above do not depend on it: no
+  tool has a field for a verdict or a priority.
+- **The model can be wrong about what a photo shows.** Observations carry their source and
+  confidence so the report can say where each one came from; a professional has to confirm them.
+- **Image formats.** Only JPEG, PNG and WebP are accepted as evidence. HEIC is rejected. On Desktop
+  a WebP photo cannot be scaled down and is sent as stored if it is under 4 MB.
+- **Orientation on Desktop.** Scaling on Desktop does not apply the JPEG orientation tag, so a photo
+  taken sideways is sent sideways. Android applies it.
+- **Key storage** on Desktop relies on file permissions, and on iOS the key is not persisted.
+- **Live behaviour** depends on the chosen model. The automated tests use a mock HTTP engine;
+  `LiveOpenRouterSmokeTest` is an opt-in check against the real API that runs only when
+  `OPENROUTER_API_KEY` is set in the environment.

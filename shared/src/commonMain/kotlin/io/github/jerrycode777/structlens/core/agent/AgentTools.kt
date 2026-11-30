@@ -22,18 +22,40 @@ data class ToolCall(
     val arguments: JsonObject = JsonObject(emptyMap()),
 )
 
+/** Why a tool call was refused. A refused call never changes the assessment. */
 @Serializable
 enum class ToolRejection {
+    /** The tool name is not part of the tool set. */
     UNKNOWN_TOOL,
+
+    /** The call carries a field the tool does not declare. */
     UNKNOWN_ARGUMENT,
+
+    /** A required field is absent or blank. */
     MISSING_ARGUMENT,
+
+    /** A value has the wrong type or is not one of the allowed values. */
     INVALID_VALUE,
+
+    /** A number is outside its accepted range, or a text is too long. */
     OUT_OF_RANGE,
+
+    /** The call refers to a photo that is not in the assessment. */
     UNKNOWN_EVIDENCE,
+
+    /** The same observation is already registered. */
     DUPLICATE,
+
+    /** The tool exists but may not be used in this kind of turn; see [TurnScope]. */
     NOT_ALLOWED_IN_THIS_TURN,
+
+    /** The call tried to set a priority or to state a conclusion about the building's safety. */
     VERDICT_NOT_ALLOWED,
+
+    /** A sign of possible immediate danger was reported, so no more photos may be requested. */
     SUSPENDED_FOR_SAFETY,
+
+    /** Too many calls in one turn, or too many observations on the same evidence. */
     LIMIT_REACHED,
 }
 
@@ -43,6 +65,7 @@ sealed interface ToolOutcome {
     val callId: String
     val toolName: String
 
+    /** The call passed validation and was applied; [result] is what the model is told. */
     @Serializable
     @SerialName("accepted")
     data class Accepted(
@@ -51,6 +74,7 @@ sealed interface ToolOutcome {
         val result: JsonObject = JsonObject(emptyMap()),
     ) : ToolOutcome
 
+    /** The call was refused for [reason]; [detail] explains it to the model. */
     @Serializable
     @SerialName("rejected")
     data class Rejected(
@@ -94,8 +118,10 @@ data class ToolExecution(
 
 /** The only way a model can act on an assessment. Implementations validate every call. */
 interface AgentToolbox {
+    /** The tools a model is told about. */
     val definitions: List<ToolDefinition>
 
+    /** Validates [call] and, if it is acceptable in [scope], applies it to [assessment]. Never throws. */
     fun execute(
         call: ToolCall,
         assessment: BuildingAssessment,

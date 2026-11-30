@@ -18,8 +18,10 @@ interface PhotoPicker {
     /** False on platforms without a camera flow (Desktop); hide the camera action there. */
     val canTakePhoto: Boolean
 
+    /** Opens the platform image picker. */
     fun pickImage()
 
+    /** Opens the camera. Does nothing when [canTakePhoto] is false. */
     fun takePhoto()
 }
 

@@ -14,6 +14,7 @@ class ScriptedVisionAgent(
     /** Every request received so far, so tests can check what the agent was shown. */
     val photoRequests: List<PhotoAnalysisRequest> get() = photoLog
 
+    /** Every interview request received so far. */
     val interviewRequests: List<InterviewRequest> get() = interviewLog
 
     override val isSynthetic: Boolean = true

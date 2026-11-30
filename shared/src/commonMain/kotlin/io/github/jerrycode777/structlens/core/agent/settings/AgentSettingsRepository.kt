@@ -21,6 +21,7 @@ class AgentSettingsRepository(
 ) {
     private val state = MutableStateFlow(AgentConfiguration())
 
+    /** The current settings without the key, for a settings screen to observe. */
     val configuration: StateFlow<AgentConfiguration> = state.asStateFlow()
 
     /** Reads the stored settings. Call once at start-up. */
@@ -46,6 +47,7 @@ class AgentSettingsRepository(
         return true
     }
 
+    /** Removes the stored key. The live agent then answers NOT_CONFIGURED. */
     suspend fun clearKey() {
         secrets.write(KEY, null)
         current()
@@ -57,6 +59,7 @@ class AgentSettingsRepository(
         current()
     }
 
+    /** Chooses whether to route only to providers that do not keep or train on the data sent. */
     suspend fun saveDenyDataCollection(deny: Boolean) {
         secrets.write(ALLOW_DATA_COLLECTION, if (deny) null else true.toString())
         current()

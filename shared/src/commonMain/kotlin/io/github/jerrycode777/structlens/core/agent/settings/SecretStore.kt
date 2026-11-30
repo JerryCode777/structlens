@@ -5,6 +5,7 @@ package io.github.jerrycode777.structlens.core.agent.settings
  * the best way it offers; nothing stored here is ever bundled with the app or written to a log.
  */
 interface SecretStore {
+    /** Returns the secret stored under [name], or null when there is none or it cannot be read. */
     suspend fun read(name: String): String?
 
     /** Stores [value] under [name]; null removes it. */
