@@ -267,6 +267,7 @@ private fun InterviewTurn(entry: InterviewEntry) {
                         .border(Dimens.Hairline, scheme.outlineVariant, QuestionBubble)
                         .padding(horizontal = 14.dp, vertical = Spacing.Md),
             )
+            ReadAloudButton(entry.question)
         }
     }
     val answer = entry.answer

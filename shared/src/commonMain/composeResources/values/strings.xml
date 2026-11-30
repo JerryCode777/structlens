@@ -233,6 +233,13 @@
     <string name="transfer_failure_too_large">The assessment and its photos are too large for one file.</string>
     <string name="transfer_failure_demo">The demo case is built in and is not exported or imported.</string>
     <string name="transfer_failure_storage">The file could not be read or written on this device.</string>
+    <string name="assessments_no_photos">No photos yet</string>
+    <string name="voice_dictate">Answer by voice</string>
+    <string name="voice_note">Dictation is handled by this device's speech service, which may process the audio outside the device. The text only goes into the field; you send it.</string>
+    <string name="voice_nothing_heard">Nothing was recognised. You can try again or type your answer.</string>
+    <string name="voice_failed">Dictation is not working on this device right now. You can type your answer.</string>
+    <string name="voice_read_aloud">Read aloud</string>
+    <string name="voice_stop">Stop reading</string>
     <plurals name="count_photos">
         <item quantity="one">%1$d photo</item>
         <item quantity="other">%1$d photos</item>

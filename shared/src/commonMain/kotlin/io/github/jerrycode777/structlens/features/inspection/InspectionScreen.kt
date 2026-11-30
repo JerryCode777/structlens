@@ -16,15 +16,12 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import io.github.jerrycode777.structlens.core.agent.AgentFailure
@@ -41,7 +38,6 @@ import io.github.jerrycode777.structlens.designsystem.ScreenHeader
 import io.github.jerrycode777.structlens.designsystem.Spacing
 import io.github.jerrycode777.structlens.designsystem.StepProgress
 import io.github.jerrycode777.structlens.designsystem.StructLensCard
-import io.github.jerrycode777.structlens.designsystem.StructLensShapes
 import io.github.jerrycode777.structlens.features.findings.DemoNotice
 import io.github.jerrycode777.structlens.features.findings.Disclaimer
 import io.github.jerrycode777.structlens.features.shell.FlowStep
@@ -63,7 +59,6 @@ import io.github.jerrycode777.structlens.resources.failure_provider_unavailable
 import io.github.jerrycode777.structlens.resources.failure_rate_limited
 import io.github.jerrycode777.structlens.resources.failure_request_rejected
 import io.github.jerrycode777.structlens.resources.failure_unauthorized
-import io.github.jerrycode777.structlens.resources.inspection_answer_hint
 import io.github.jerrycode777.structlens.resources.inspection_ask_next
 import io.github.jerrycode777.structlens.resources.inspection_busy
 import io.github.jerrycode777.structlens.resources.inspection_demo_read_only
@@ -71,7 +66,6 @@ import io.github.jerrycode777.structlens.resources.inspection_interview
 import io.github.jerrycode777.structlens.resources.inspection_no_assistant
 import io.github.jerrycode777.structlens.resources.inspection_note_label
 import io.github.jerrycode777.structlens.resources.inspection_photos_complete
-import io.github.jerrycode777.structlens.resources.inspection_send_short
 import io.github.jerrycode777.structlens.resources.inspection_synthetic
 import io.github.jerrycode777.structlens.resources.inspection_view_findings
 import io.github.jerrycode777.structlens.resources.notice_analysis_not_set_up
@@ -170,55 +164,62 @@ fun InspectionScreen(
         }
     }
 
-    BoxWithConstraints(Modifier.fillMaxSize().imePadding()) {
-        if (maxWidth >= WorkspaceMinWidth) {
-            InspectionWorkspace(
-                assessment = assessment,
-                plan = plan,
-                findings = findings,
-                session = session,
-                thumbnailLoader = thumbnailLoader,
-                imageLoader = imageLoader,
-                header = header,
-                interview = interview,
-                onOpenFinding = onOpenFinding,
-            )
-        } else if (maxWidth >= TwoPaneMinWidth) {
-            Row(Modifier.fillMaxSize()) {
-                Column(
-                    verticalArrangement = Arrangement.spacedBy(Spacing.Xl),
-                    modifier =
+    WithReadAloud {
+        BoxWithConstraints(Modifier.fillMaxSize().imePadding()) {
+            if (maxWidth >= WorkspaceMinWidth) {
+                InspectionWorkspace(
+                    assessment = assessment,
+                    plan = plan,
+                    findings = findings,
+                    session = session,
+                    thumbnailLoader = thumbnailLoader,
+                    imageLoader = imageLoader,
+                    header = header,
+                    interview = interview,
+                    onOpenFinding = onOpenFinding,
+                )
+            } else if (maxWidth >= TwoPaneMinWidth) {
+                Row(Modifier.fillMaxSize()) {
+                    Column(
+                        verticalArrangement = Arrangement.spacedBy(Spacing.Xl),
+                        modifier =
+                            Modifier
+                                .weight(1f)
+                                .fillMaxHeight()
+                                .verticalScroll(rememberScrollState())
+                                .padding(horizontal = Spacing.Section, vertical = 28.dp),
+                    ) {
+                        header()
+                        photos()
+                        Disclaimer()
+                    }
+                    val divider = MaterialTheme.colorScheme.outlineVariant
+                    Box(Modifier.width(Dimens.Hairline).fillMaxHeight().background(divider))
+                    Column(
                         Modifier
-                            .weight(1f)
+                            .width(InterviewPaneWidth)
                             .fillMaxHeight()
-                            .verticalScroll(rememberScrollState())
-                            .padding(horizontal = Spacing.Section, vertical = 28.dp),
-                ) {
-                    header()
-                    photos()
-                    Disclaimer()
+                            .background(MaterialTheme.colorScheme.surface),
+                    ) {
+                        Box(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(Spacing.Xl)) {
+                            interview()
+                        }
+                        InterviewControls(assessment, session)
+                    }
                 }
-                val divider = MaterialTheme.colorScheme.outlineVariant
-                Box(Modifier.width(Dimens.Hairline).fillMaxHeight().background(divider))
-                Column(
-                    Modifier.width(InterviewPaneWidth).fillMaxHeight().background(MaterialTheme.colorScheme.surface),
-                ) {
-                    Box(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(Spacing.Xl)) { interview() }
+            } else {
+                Column(Modifier.fillMaxSize()) {
+                    Column(
+                        verticalArrangement = Arrangement.spacedBy(Spacing.Xl),
+                        modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(Spacing.Xl),
+                    ) {
+                        header()
+                        photos()
+                        interview()
+                        Disclaimer()
+                    }
                     InterviewControls(assessment, session)
                 }
-            }
-        } else {
-            Column(Modifier.fillMaxSize()) {
-                Column(
-                    verticalArrangement = Arrangement.spacedBy(Spacing.Xl),
-                    modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(Spacing.Xl),
-                ) {
-                    header()
-                    photos()
-                    interview()
-                    Disclaimer()
-                }
-                InterviewControls(assessment, session)
             }
         }
     }
@@ -266,6 +267,7 @@ internal fun SessionStatus(session: InspectionSession) {
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
+                ReadAloudButton(note.text)
             }
         }
     }
@@ -316,33 +318,6 @@ internal fun InterviewControls(
                 }
             }
         }
-    }
-}
-
-@Composable
-internal fun AnswerField(
-    enabled: Boolean,
-    onSend: (String) -> Unit,
-    hint: String = stringResource(Res.string.inspection_answer_hint),
-) {
-    var draft by remember { mutableStateOf("") }
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.Sm)) {
-        OutlinedTextField(
-            value = draft,
-            onValueChange = { draft = it },
-            placeholder = { Text(hint) },
-            shape = StructLensShapes.Control,
-            maxLines = 4,
-            modifier = Modifier.weight(1f),
-        )
-        PrimaryButton(
-            text = stringResource(Res.string.inspection_send_short),
-            onClick = {
-                onSend(draft)
-                draft = ""
-            },
-            enabled = enabled && draft.isNotBlank(),
-        )
     }
 }
 

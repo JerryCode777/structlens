@@ -74,71 +74,76 @@ fun FindingQuestionsScreen(
     val exchanges = assessment.interview.filter { it.findingId == finding.id }
     val scheme = MaterialTheme.colorScheme
 
-    Column(Modifier.fillMaxSize().imePadding(), horizontalAlignment = Alignment.CenterHorizontally) {
-        Column(
-            verticalArrangement = Arrangement.spacedBy(Spacing.Lg),
-            modifier =
-                Modifier
-                    .weight(1f)
-                    .widthIn(max = ContentMaxWidth)
-                    .fillMaxWidth()
-                    .verticalScroll(rememberScrollState())
-                    .padding(Spacing.Xl),
-        ) {
-            ScreenHeader(
-                overline =
-                    stringResource(
-                        Res.string.ask_overline,
-                        stringResource(Res.string.finding_code, ordinalCode(number)),
-                    ),
-                title = finding.title,
-                backDescription = stringResource(Res.string.back),
-                onBack = onBack,
-            )
-            PriorityChip(finding.priority, finding.priority.label())
-            Note(stringResource(Res.string.ask_intro))
-            if (session.isSynthetic) MonoLabel(stringResource(Res.string.inspection_synthetic))
-
-            if (exchanges.isEmpty()) Note(stringResource(Res.string.ask_empty))
-            exchanges.forEach { Exchange(it) }
-
-            if (session.isBusy) MonoLabel(stringResource(Res.string.inspection_busy).uppercase())
-            session.notice?.let { Note(it.text()) }
-            Disclaimer()
-        }
-
-        Column(Modifier.fillMaxWidth().background(scheme.surface), horizontalAlignment = Alignment.CenterHorizontally) {
-            Box(Modifier.fillMaxWidth().height(Dimens.Hairline).background(scheme.outlineVariant))
+    WithReadAloud {
+        Column(Modifier.fillMaxSize().imePadding(), horizontalAlignment = Alignment.CenterHorizontally) {
             Column(
-                verticalArrangement = Arrangement.spacedBy(Spacing.Sm),
+                verticalArrangement = Arrangement.spacedBy(Spacing.Lg),
                 modifier =
                     Modifier
+                        .weight(1f)
                         .widthIn(max = ContentMaxWidth)
                         .fillMaxWidth()
-                        .padding(horizontal = Spacing.Xl, vertical = Spacing.Md),
+                        .verticalScroll(rememberScrollState())
+                        .padding(Spacing.Xl),
             ) {
-                if (!session.canInterview) {
-                    // Same agreement as the interview: the question and the finding's text go to the provider.
-                    Note(stringResource(Res.string.consent_interview_body))
-                    PrimaryButton(
-                        text = stringResource(Res.string.consent_agree_continue),
-                        onClick = session::agreeToShareAnswers,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                } else {
-                    if (exchanges.isEmpty()) {
+                ScreenHeader(
+                    overline =
+                        stringResource(
+                            Res.string.ask_overline,
+                            stringResource(Res.string.finding_code, ordinalCode(number)),
+                        ),
+                    title = finding.title,
+                    backDescription = stringResource(Res.string.back),
+                    onBack = onBack,
+                )
+                PriorityChip(finding.priority, finding.priority.label())
+                Note(stringResource(Res.string.ask_intro))
+                if (session.isSynthetic) MonoLabel(stringResource(Res.string.inspection_synthetic))
+
+                if (exchanges.isEmpty()) Note(stringResource(Res.string.ask_empty))
+                exchanges.forEach { Exchange(it) }
+
+                if (session.isBusy) MonoLabel(stringResource(Res.string.inspection_busy).uppercase())
+                session.notice?.let { Note(it.text()) }
+                Disclaimer()
+            }
+
+            Column(
+                modifier = Modifier.fillMaxWidth().background(scheme.surface),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Box(Modifier.fillMaxWidth().height(Dimens.Hairline).background(scheme.outlineVariant))
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(Spacing.Sm),
+                    modifier =
+                        Modifier
+                            .widthIn(max = ContentMaxWidth)
+                            .fillMaxWidth()
+                            .padding(horizontal = Spacing.Xl, vertical = Spacing.Md),
+                ) {
+                    if (!session.canInterview) {
+                        // Same agreement as the interview: the question and the finding's text go to the provider.
+                        Note(stringResource(Res.string.consent_interview_body))
                         PrimaryButton(
-                            text = stringResource(Res.string.ask_explain),
-                            onClick = { session.explainFinding(finding, question = null) },
-                            enabled = !session.isBusy,
+                            text = stringResource(Res.string.consent_agree_continue),
+                            onClick = session::agreeToShareAnswers,
                             modifier = Modifier.fillMaxWidth(),
                         )
+                    } else {
+                        if (exchanges.isEmpty()) {
+                            PrimaryButton(
+                                text = stringResource(Res.string.ask_explain),
+                                onClick = { session.explainFinding(finding, question = null) },
+                                enabled = !session.isBusy,
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                        }
+                        AnswerField(
+                            enabled = !session.isBusy,
+                            onSend = { session.explainFinding(finding, it) },
+                            hint = stringResource(Res.string.ask_hint),
+                        )
                     }
-                    AnswerField(
-                        enabled = !session.isBusy,
-                        onSend = { session.explainFinding(finding, it) },
-                        hint = stringResource(Res.string.ask_hint),
-                    )
                 }
             }
         }
@@ -188,6 +193,7 @@ private fun Exchange(entry: InterviewEntry) {
                             .border(Dimens.Hairline, scheme.outlineVariant, AssistantBubble)
                             .padding(horizontal = 14.dp, vertical = Spacing.Md),
                 )
+                ReadAloudButton(answer)
             }
         }
     }

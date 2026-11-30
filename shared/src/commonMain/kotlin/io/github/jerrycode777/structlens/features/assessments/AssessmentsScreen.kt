@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -24,7 +23,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import io.github.jerrycode777.structlens.core.assessment.AssessmentResult
@@ -40,11 +38,12 @@ import io.github.jerrycode777.structlens.designsystem.SecondaryButton
 import io.github.jerrycode777.structlens.designsystem.SettingsButton
 import io.github.jerrycode777.structlens.designsystem.Spacing
 import io.github.jerrycode777.structlens.designsystem.StructLensCard
-import io.github.jerrycode777.structlens.designsystem.StructLensColors
 import io.github.jerrycode777.structlens.designsystem.StructLensTheme
-import io.github.jerrycode777.structlens.designsystem.gridBackground
+import io.github.jerrycode777.structlens.features.findings.dashedBorder
 import io.github.jerrycode777.structlens.features.findings.label
 import io.github.jerrycode777.structlens.features.findings.ordinalCode
+import io.github.jerrycode777.structlens.features.inspection.EvidenceImage
+import io.github.jerrycode777.structlens.features.inspection.EvidenceImageLoader
 import io.github.jerrycode777.structlens.features.transfer.TransferNotice
 import io.github.jerrycode777.structlens.features.transfer.TransferStatus
 import io.github.jerrycode777.structlens.resources.Res
@@ -53,9 +52,8 @@ import io.github.jerrycode777.structlens.resources.assessment_code
 import io.github.jerrycode777.structlens.resources.assessment_saved
 import io.github.jerrycode777.structlens.resources.assessment_untitled
 import io.github.jerrycode777.structlens.resources.assessments_count
-import io.github.jerrycode777.structlens.resources.assessments_hero_body
-import io.github.jerrycode777.structlens.resources.assessments_hero_title
 import io.github.jerrycode777.structlens.resources.assessments_new
+import io.github.jerrycode777.structlens.resources.assessments_no_photos
 import io.github.jerrycode777.structlens.resources.assessments_subtitle
 import io.github.jerrycode777.structlens.resources.assessments_title
 import io.github.jerrycode777.structlens.resources.count_findings
@@ -64,12 +62,12 @@ import io.github.jerrycode777.structlens.resources.count_unknowns
 import io.github.jerrycode777.structlens.resources.demo_data
 import io.github.jerrycode777.structlens.resources.disclaimer_short
 import io.github.jerrycode777.structlens.resources.nav_settings
-import io.github.jerrycode777.structlens.resources.tagline
 import io.github.jerrycode777.structlens.resources.transfer_import
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
-private val HeroShape = RoundedCornerShape(20.dp)
+private val CardPhotoHeight = 150.dp
+private val CodeBadgeShape = RoundedCornerShape(6.dp)
 
 /**
  * Home screen: every saved assessment plus the labelled demo case, as an adaptive grid. On narrow
@@ -86,7 +84,11 @@ fun AssessmentsScreen(
     onImport: () -> Unit,
     importNotice: TransferNotice?,
     isTransferring: Boolean,
+    thumbnailLoader: EvidenceImageLoader? = null,
 ) {
+    // The banner's sketch is the labelled demo case as the rule engine evaluates it, never an invented one.
+    val demo = assessments.firstOrNull { it.isDemo }
+    val demoFindings = remember(demo) { demo?.let { resultOf(it).findings }.orEmpty() }
     val edge = if (wide) Spacing.Section else Spacing.Xl
     val list: @Composable (Modifier) -> Unit = { modifier ->
         LazyVerticalGrid(
@@ -97,7 +99,11 @@ fun AssessmentsScreen(
             verticalArrangement = Arrangement.spacedBy(if (wide) Spacing.Lg else Spacing.Md),
         ) {
             item(span = { GridItemSpan(maxLineSpan) }) {
-                if (wide) Hero(onNew, onImport, importNotice, isTransferring) else CompactHeader(onOpenSettings)
+                if (wide) {
+                    AssessmentsHero(demo, demoFindings, onNew, onImport, importNotice, isTransferring)
+                } else {
+                    CompactHeader(onOpenSettings)
+                }
             }
             if (wide) {
                 item(span = { GridItemSpan(maxLineSpan) }) {
@@ -112,6 +118,9 @@ fun AssessmentsScreen(
                     assessment = assessment,
                     position = index + 1,
                     result = remember(assessment) { resultOf(assessment) },
+                    // Wide windows have room for the photo strip the design puts on top of each card.
+                    photoHeader = wide,
+                    thumbnailLoader = thumbnailLoader,
                     onClick = { onOpen(assessment) },
                 )
             }
@@ -187,108 +196,110 @@ private fun CompactHeader(onOpenSettings: () -> Unit) {
     }
 }
 
-/** Ink banner of the wide dashboard. */
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun Hero(
-    onNew: () -> Unit,
-    onImport: () -> Unit,
-    importNotice: TransferNotice?,
-    isTransferring: Boolean,
-) {
-    // Read outside the ink wrapper below, where the theme is always dark.
-    val panel = StructLensTheme.inkPanel
-    StructLensTheme(darkTheme = true) {
-        Column(
-            verticalArrangement = Arrangement.spacedBy(14.dp),
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .clip(HeroShape)
-                    .background(panel)
-                    .gridBackground(StructLensColors.InkGridLine)
-                    .padding(horizontal = 36.dp, vertical = Spacing.Section),
-        ) {
-            MonoLabel(stringResource(Res.string.tagline), color = StructLensColors.OnInkSubtle)
-            Text(
-                text = stringResource(Res.string.assessments_hero_title),
-                style = MaterialTheme.typography.displaySmall,
-                color = StructLensColors.OnInk,
-                modifier = Modifier.widthIn(max = 560.dp),
-            )
-            Text(
-                text = stringResource(Res.string.assessments_hero_body),
-                style = MaterialTheme.typography.bodyLarge,
-                color = StructLensColors.OnInkMuted,
-                modifier = Modifier.widthIn(max = 520.dp),
-            )
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-                modifier = Modifier.padding(top = Spacing.Xs),
-            ) {
-                PrimaryButton(
-                    text = stringResource(Res.string.transfer_import),
-                    onClick = onImport,
-                    enabled = !isTransferring,
-                    containerColor = StructLensColors.OnInk,
-                    contentColor = StructLensColors.Ink,
-                    modifier = Modifier.height(Dimens.SecondaryButtonHeight),
-                )
-                SecondaryButton(
-                    text = stringResource(Res.string.assessments_new),
-                    onClick = onNew,
-                    contentColor = StructLensColors.OnInk,
-                    borderColor = StructLensColors.InkBorder,
-                )
-            }
-            TransferStatus(importNotice, isTransferring)
-        }
-    }
-}
-
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun AssessmentCard(
     assessment: BuildingAssessment,
     position: Int,
     result: AssessmentResult,
+    photoHeader: Boolean,
+    thumbnailLoader: EvidenceImageLoader?,
     onClick: () -> Unit,
 ) {
     val unknowns = remember(assessment, result) { buildAssessmentReport(assessment, result).unknowns.size }
     val status = stringResource(if (assessment.isDemo) Res.string.demo_data else Res.string.assessment_saved)
+    val code = "${stringResource(Res.string.assessment_code, ordinalCode(position).padStart(3, '0'))} · $status"
     StructLensCard(modifier = Modifier.fillMaxWidth(), onClick = onClick) {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.Md), modifier = Modifier.padding(Spacing.Lg)) {
-            MonoLabel("${stringResource(Res.string.assessment_code, ordinalCode(position).padStart(3, '0'))} · $status")
-            Column(verticalArrangement = Arrangement.spacedBy(Spacing.Xxs)) {
+        Column {
+            if (photoHeader) CardPhotoHeader(assessment, code, thumbnailLoader)
+            CardBody(assessment, result, unknowns, code.takeUnless { photoHeader })
+        }
+    }
+}
+
+/** Top of a wide card: the first photo, or a dashed empty strip, with the code badge over it. */
+@Composable
+private fun CardPhotoHeader(
+    assessment: BuildingAssessment,
+    code: String,
+    thumbnailLoader: EvidenceImageLoader?,
+) {
+    val scheme = MaterialTheme.colorScheme
+    val photo = assessment.evidence.firstOrNull()
+    Box(Modifier.fillMaxWidth().height(CardPhotoHeight)) {
+        if (photo != null) {
+            EvidenceImage(
+                evidence = photo,
+                imageLoader = thumbnailLoader,
+                contentDescription = assessment.title,
+                modifier = Modifier.fillMaxSize(),
+            )
+        } else {
+            // Dashed: there is nothing here yet, and the card says so instead of showing a stand-in.
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier =
+                    Modifier.fillMaxSize().dashedBorder(
+                        StructLensTheme.palette.drawingUnknownLine,
+                        cornerRadius = 0f,
+                    ),
+            ) {
                 Text(
-                    text = assessment.title.ifBlank { stringResource(Res.string.assessment_untitled) },
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
+                    text = stringResource(Res.string.assessments_no_photos),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = scheme.onSurfaceVariant,
                 )
-                val summary = summaryOf(assessment)
-                if (summary.isNotEmpty()) {
-                    Text(
-                        text = summary,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
             }
-            PriorityChip(result.overallPriority, result.overallPriority.label())
-            Box(Modifier.fillMaxWidth().height(Dimens.Hairline).background(StructLensTheme.palette.divider))
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.Lg)) {
-                listOf(
-                    pluralStringResource(Res.plurals.count_photos, assessment.evidence.size, assessment.evidence.size),
-                    pluralStringResource(Res.plurals.count_findings, result.findings.size, result.findings.size),
-                    pluralStringResource(Res.plurals.count_unknowns, unknowns, unknowns),
-                ).forEach { stat ->
-                    Text(
-                        text = stat,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
+        }
+        MonoLabel(
+            text = code,
+            color = if (assessment.isDemo) scheme.onSecondary else scheme.onSurface,
+            modifier =
+                Modifier
+                    .padding(Spacing.Md)
+                    .background(if (assessment.isDemo) scheme.secondary else scheme.surfaceVariant, CodeBadgeShape)
+                    .padding(horizontal = Spacing.Sm, vertical = Spacing.Xxs),
+        )
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun CardBody(
+    assessment: BuildingAssessment,
+    result: AssessmentResult,
+    unknowns: Int,
+    code: String?,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.Md), modifier = Modifier.padding(Spacing.Lg)) {
+        if (code != null) MonoLabel(code)
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.Xxs)) {
+            Text(
+                text = assessment.title.ifBlank { stringResource(Res.string.assessment_untitled) },
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            val summary = summaryOf(assessment)
+            if (summary.isNotEmpty()) {
+                Text(
+                    text = summary,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        PriorityChip(result.overallPriority, result.overallPriority.label())
+        Box(Modifier.fillMaxWidth().height(Dimens.Hairline).background(StructLensTheme.palette.divider))
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.Lg)) {
+            listOf(
+                pluralStringResource(Res.plurals.count_photos, assessment.evidence.size, assessment.evidence.size),
+                pluralStringResource(Res.plurals.count_findings, result.findings.size, result.findings.size),
+                pluralStringResource(Res.plurals.count_unknowns, unknowns, unknowns),
+            ).forEach { stat ->
+                Text(
+                    text = stat,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
         }
     }
