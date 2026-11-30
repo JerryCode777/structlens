@@ -125,8 +125,12 @@ These are limits of the current design, not bugs waiting for a fix.
   restarts. On Desktop it is stored in a file only the current user can read, not encrypted. On Android
   it is encrypted with a key held by the Android Keystore.
 - **An assessment file has a size limit.** Photos are stored at full size, and one exported file can
-  carry roughly 48 MB of them, so an assessment with many large photos cannot be exported as one file.
-- **Photo formats.** JPEG, PNG and WebP are accepted; HEIC is rejected.
+  carry roughly 48 MB of them. When they do not fit, the export carries reduced copies (at most 2048
+  pixels on the longest side) and says so; if even those do not fit, the assessment cannot be exported
+  as one file.
+- **Photo formats.** JPEG, PNG and WebP are accepted; HEIC is rejected. A PNG or WebP that depends on an
+  embedded orientation tag is stored without it and may show rotated; photos from a camera are JPEG and
+  keep their orientation.
 - **Findings are in English.** The rule engine writes its findings in English even when the app is in
   Spanish; the assistant's explanations follow the app language.
 - **Live AI analysis is lightly exercised.** See "What works today"; no photo of a real building has been
@@ -163,7 +167,7 @@ Later builds are much faster.
 ./gradlew :shared:jvmTest
 ```
 
-Runs the shared test suite on the JVM: 319 tests at the time of writing. It includes 20 user-interface
+Runs the shared test suite on the JVM: 332 tests at the time of writing. It includes 22 user-interface
 tests that drive the real app without a window, so they also run on a machine with no display.
 
 ### Desktop
