@@ -143,7 +143,10 @@ class StructuralRuleEngineTest {
 
     @Test
     fun noConcerningIndicatorsRequiresEvidenceAndKnownFoundation() {
-        val result = engine.evaluate(assessment(BuildingProfile(hasFoundationInformation = Answer.YES)))
+        val result =
+            engine.evaluate(
+                assessment(BuildingProfile(hasFoundationInformation = Answer.YES), evidence = fullCoverageEvidence()),
+            )
 
         assertTrue(result.findings.isEmpty())
         assertEquals(InspectionPriority.NO_CONCERNING_INDICATORS, result.overallPriority)
@@ -164,6 +167,6 @@ class StructuralRuleEngineTest {
 
         assertEquals(InspectionPriority.HIGH_INSPECTION_PRIORITY, result.overallPriority)
         assertEquals(result.findings.sortedBy { it.priority }, result.findings)
-        assertEquals(5, result.findings.size)
+        assertEquals(6, result.findings.size)
     }
 }
