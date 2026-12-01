@@ -33,6 +33,7 @@ import io.github.jerrycode777.structlens.core.agent.InspectionAssistant
 import io.github.jerrycode777.structlens.core.assessment.InspectionPlan
 import io.github.jerrycode777.structlens.core.assessment.PhotoRequest
 import io.github.jerrycode777.structlens.core.assessment.PhotoRequestReason
+import io.github.jerrycode777.structlens.core.assessment.showsTheBuilding
 import io.github.jerrycode777.structlens.core.domain.Evidence
 import io.github.jerrycode777.structlens.core.domain.InterviewEntry
 import io.github.jerrycode777.structlens.core.domain.Interviewer
@@ -76,6 +77,8 @@ internal fun EvidenceStrip(
     modifier: Modifier = Modifier,
 ) {
     val missing = plan.requests.count { it.reason == PhotoRequestReason.NOT_PHOTOGRAPHED }
+    // A photo that does not show a home is in the strip, but it is not one of the photos taken.
+    val taken = evidence.count { it.showsTheBuilding }
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Spacing.Md),
@@ -89,7 +92,7 @@ internal fun EvidenceStrip(
         }
         Column {
             Text(
-                text = stringResource(Res.string.inspection_photos_progress, evidence.size, evidence.size + missing),
+                text = stringResource(Res.string.inspection_photos_progress, taken, taken + missing),
                 style = MaterialTheme.typography.titleLarge,
                 color = MaterialTheme.colorScheme.onSurface,
             )

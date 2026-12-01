@@ -50,6 +50,7 @@ import io.github.jerrycode777.structlens.designsystem.StructLensTheme
 import io.github.jerrycode777.structlens.designsystem.StructLensType.footnote
 import io.github.jerrycode777.structlens.designsystem.StructLensType.priorityHeadline
 import io.github.jerrycode777.structlens.features.building.BuildingOverview
+import io.github.jerrycode777.structlens.features.inspection.photosOfTheBuilding
 import io.github.jerrycode777.structlens.features.shell.FlowStep
 import io.github.jerrycode777.structlens.resources.Res
 import io.github.jerrycode777.structlens.resources.assessment_untitled
@@ -370,7 +371,11 @@ private fun OverallPriorityCard(
     val counts =
         listOf(
             pluralStringResource(Res.plurals.count_findings, result.findings.size, result.findings.size),
-            pluralStringResource(Res.plurals.count_photos, assessment.evidence.size, assessment.evidence.size),
+            pluralStringResource(
+                Res.plurals.count_photos,
+                assessment.photosOfTheBuilding,
+                assessment.photosOfTheBuilding,
+            ),
         ).joinToString(" · ")
     Column(
         verticalArrangement = Arrangement.spacedBy(10.dp),

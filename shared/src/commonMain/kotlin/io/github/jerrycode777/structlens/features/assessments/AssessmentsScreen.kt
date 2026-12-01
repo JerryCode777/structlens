@@ -45,6 +45,7 @@ import io.github.jerrycode777.structlens.features.findings.label
 import io.github.jerrycode777.structlens.features.findings.ordinalCode
 import io.github.jerrycode777.structlens.features.inspection.EvidenceImage
 import io.github.jerrycode777.structlens.features.inspection.EvidenceImageLoader
+import io.github.jerrycode777.structlens.features.inspection.photosOfTheBuilding
 import io.github.jerrycode777.structlens.features.transfer.TransferNotice
 import io.github.jerrycode777.structlens.features.transfer.TransferStatus
 import io.github.jerrycode777.structlens.resources.Res
@@ -293,7 +294,11 @@ private fun CardBody(
         Box(Modifier.fillMaxWidth().height(Dimens.Hairline).background(StructLensTheme.palette.divider))
         FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.Lg)) {
             listOf(
-                pluralStringResource(Res.plurals.count_photos, assessment.evidence.size, assessment.evidence.size),
+                pluralStringResource(
+                    Res.plurals.count_photos,
+                    assessment.photosOfTheBuilding,
+                    assessment.photosOfTheBuilding,
+                ),
                 pluralStringResource(Res.plurals.count_findings, result.findings.size, result.findings.size),
                 pluralStringResource(Res.plurals.count_unknowns, unknowns, unknowns),
             ).forEach { stat ->

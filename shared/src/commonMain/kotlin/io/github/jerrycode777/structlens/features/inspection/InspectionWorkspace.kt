@@ -172,8 +172,8 @@ private fun EvidenceList(
         MonoLabel(
             stringResource(
                 Res.string.inspection_evidence,
-                assessment.evidence.size,
-                assessment.evidence.size + missing,
+                assessment.photosOfTheBuilding,
+                assessment.photosOfTheBuilding + missing,
             ),
         )
         assessment.evidence.forEach { photo ->
