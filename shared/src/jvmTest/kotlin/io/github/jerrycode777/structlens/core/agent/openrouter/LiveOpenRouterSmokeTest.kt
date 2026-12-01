@@ -29,7 +29,9 @@ import kotlin.time.Duration.Companion.minutes
  * environment and passes without doing anything otherwise, so normal builds never need a key.
  * OPENROUTER_MODEL optionally overrides the default model. The key is never printed.
  *
- * The photo is a drawing made here (a wall with a dark diagonal line), not a real building.
+ * The photos are drawings made here (a wall with a dark diagonal line, and a landscape without any
+ * construction), not real buildings. A model may therefore report the wall as out of scope too; the
+ * first test prints what it did and accepts either.
  */
 class LiveOpenRouterSmokeTest {
     @Test
@@ -56,6 +58,7 @@ class LiveOpenRouterSmokeTest {
                 photoTurn.message,
                 photoTurn.messageWithheld,
             )
+            println("  out of scope: " + photoTurn.photoOutOfScope)
             println(
                 "  observations: " +
                     photoTurn.assessment.observations.map { "${it.indicator}/${it.confidence}: ${it.description}" },
@@ -112,6 +115,33 @@ class LiveOpenRouterSmokeTest {
             assertEquals(interviewTurn.assessment.profile, explanation.assessment.profile)
         }
 
+    @Test
+    fun aPictureWithoutAnyConstructionIsReportedOutOfScopeByTheRealApi() =
+        runTest(timeout = 2.minutes) {
+            val key = System.getenv("OPENROUTER_API_KEY")?.takeIf { it.isNotBlank() } ?: return@runTest
+            val model =
+                System.getenv("OPENROUTER_MODEL")?.takeIf { it.isNotBlank() } ?: OpenRouterSettings.DEFAULT_MODEL
+            val http = OpenRouterAgent.createHttpClient()
+            val assistant =
+                InspectionAssistant(
+                    agent = OpenRouterAgent(http) { OpenRouterSettings(apiKey = key, model = model) },
+                    toolbox = InspectionToolbox(),
+                    loadPhoto = { AgentPhoto(it.id, it.subject, "image/jpeg", drawnLandscape()) },
+                )
+            val photo = Evidence("photo-facade", ElementType.FACADE, "live/photo-facade.jpg")
+            val assessment = BuildingAssessment("live", "Live check", evidence = listOf(photo))
+
+            val turn = assistant.analysePhoto(assessment, "photo-facade", PhotoConsent.givenByOwnerFor("photo-facade"))
+            http.close()
+            report("out-of-scope photo turn ($model)", turn.end, turn.outcomes, turn.message, turn.messageWithheld)
+            println("  out of scope: " + turn.photoOutOfScope)
+
+            assertEquals(TurnEnd.Completed, turn.end)
+            assertNotNull(turn.photoOutOfScope, "A landscape without any construction is not a home")
+            assertTrue(turn.assessment.observations.isEmpty())
+            assertEquals(InspectionAssistant.OUT_OF_SCOPE_MESSAGE, turn.message)
+        }
+
     private fun report(
         title: String,
         end: TurnEnd,
@@ -141,6 +171,20 @@ class LiveOpenRouterSmokeTest {
         graphics.color = Color(35, 30, 28)
         graphics.stroke = BasicStroke(5f)
         graphics.drawPolyline(intArrayOf(480, 420, 380, 300, 250, 170), intArrayOf(280, 330, 390, 450, 520, 590), 6)
+        graphics.dispose()
+        return ByteArrayOutputStream().also { ImageIO.write(image, "jpg", it) }.toByteArray()
+    }
+
+    private fun drawnLandscape(): ByteArray {
+        val image = BufferedImage(800, 600, BufferedImage.TYPE_INT_RGB)
+        val graphics = image.createGraphics()
+        graphics.color = Color(140, 190, 235)
+        graphics.fillRect(0, 0, 800, 600)
+        graphics.color = Color(250, 215, 90)
+        graphics.fillOval(600, 60, 110, 110)
+        graphics.color = Color(95, 160, 85)
+        graphics.fillOval(-200, 380, 800, 500)
+        graphics.fillOval(300, 420, 800, 500)
         graphics.dispose()
         return ByteArrayOutputStream().also { ImageIO.write(image, "jpg", it) }.toByteArray()
     }

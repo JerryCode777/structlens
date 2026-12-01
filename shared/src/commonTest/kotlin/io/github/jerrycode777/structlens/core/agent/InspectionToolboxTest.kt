@@ -258,6 +258,7 @@ class InspectionToolboxTest {
                 "update_profile_answer",
                 "request_additional_photo",
                 "get_inspection_status",
+                "report_photo_out_of_scope",
             ),
             toolbox.definitions.map { it.name }.toSet(),
         )

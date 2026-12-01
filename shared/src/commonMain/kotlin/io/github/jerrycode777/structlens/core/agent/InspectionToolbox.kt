@@ -3,9 +3,11 @@ package io.github.jerrycode777.structlens.core.agent
 import io.github.jerrycode777.structlens.core.assessment.inspectionPlanFor
 import io.github.jerrycode777.structlens.core.domain.BuildingAssessment
 import io.github.jerrycode777.structlens.core.domain.ElementType
+import io.github.jerrycode777.structlens.core.domain.Evidence
 import io.github.jerrycode777.structlens.core.domain.EvidenceConfidence
 import io.github.jerrycode777.structlens.core.domain.EvidenceQuality
 import io.github.jerrycode777.structlens.core.domain.InformationSource
+import io.github.jerrycode777.structlens.core.domain.PhotoScopeIssue
 import io.github.jerrycode777.structlens.core.domain.ProfileField
 import io.github.jerrycode777.structlens.core.domain.StructuralIndicator
 import io.github.jerrycode777.structlens.core.domain.StructuralObservation
@@ -22,7 +24,8 @@ import kotlin.uuid.Uuid
  * - enum values, numeric ranges and evidence ids must be valid;
  * - a photo turn may only describe the photo being analysed, and never touches the profile;
  * - profile answers are accepted only in an interview turn that carries an owner answer;
- * - free text that reads as a safety verdict is refused.
+ * - free text that reads as a safety verdict is refused;
+ * - a photo reported as not showing a home is closed: nothing can be recorded from it.
  *
  * There is intentionally no tool that writes findings or priorities, and none that removes
  * observations: those belong to the rule engine and to the owner.
@@ -49,6 +52,7 @@ class InspectionToolbox(
                 SET_EVIDENCE_QUALITY -> setEvidenceQuality(call, arguments, assessment, scope)
                 UPDATE_PROFILE_ANSWER -> updateProfileAnswer(call, arguments, assessment, scope)
                 REQUEST_ADDITIONAL_PHOTO -> requestAdditionalPhoto(call, arguments, assessment)
+                REPORT_PHOTO_OUT_OF_SCOPE -> reportPhotoOutOfScope(call, arguments, assessment, scope)
                 else -> ToolExecution(assessment, accepted(call, inspectionStatus(assessment)))
             }
         } catch (rejection: Rejection) {
@@ -94,7 +98,7 @@ class InspectionToolbox(
                 source = InformationSource.AI_INFERENCE
             }
         }
-        evidenceIds.forEach { requireEvidence(assessment, it) }
+        evidenceIds.forEach { requireInScope(requireEvidence(assessment, it)) }
         // The same sign on the same photos is one claim. Without a photo only the wording tells two
         // reports apart: the owner may describe the same kind of crack in two different walls.
         val sameClaim =
@@ -135,11 +139,43 @@ class InspectionToolbox(
         ) {
             reject(ToolRejection.INVALID_VALUE, "A reviewed photo cannot go back to NOT_REVIEWED.")
         }
-        requireEvidence(assessment, evidenceId)
+        val photo = requireEvidence(assessment, evidenceId)
         if (scope != TurnScope.PhotoAnalysis(evidenceId)) {
             reject(ToolRejection.NOT_ALLOWED_IN_THIS_TURN, "Quality can only be set for the photo being analysed.")
         }
+        requireInScope(photo)
         val evidence = assessment.evidence.map { if (it.id == evidenceId) it.copy(quality = quality) else it }
+        return ToolExecution(assessment.copy(evidence = evidence), accepted(call))
+    }
+
+    /**
+     * Closes the photo being analysed: it does not show a home, so it is not described. The photo
+     * becomes insufficient, which keeps it out of the photo coverage, and carries the reason.
+     * Refused once observations rest on the photo: a photo is either described or out of scope.
+     */
+    private fun reportPhotoOutOfScope(
+        call: ToolCall,
+        arguments: Arguments,
+        assessment: BuildingAssessment,
+        scope: TurnScope,
+    ): ToolExecution {
+        val reason = arguments.enum<PhotoScopeIssue>("reason")
+        val evidenceId =
+            (scope as? TurnScope.PhotoAnalysis)?.evidenceId
+                ?: reject(
+                    ToolRejection.NOT_ALLOWED_IN_THIS_TURN,
+                    "Only the photo being analysed can be reported as out of scope.",
+                )
+        val photo = requireEvidence(assessment, evidenceId)
+        if (photo.scopeIssue != null) reject(ToolRejection.DUPLICATE, "This photo is already reported as out of scope.")
+        if (assessment.observations.any { evidenceId in it.evidenceIds }) {
+            reject(
+                ToolRejection.NOT_ALLOWED_IN_THIS_TURN,
+                "Observations already rest on this photo, so it cannot be reported as out of scope.",
+            )
+        }
+        val closed = photo.copy(quality = EvidenceQuality.INSUFFICIENT, scopeIssue = reason)
+        val evidence = assessment.evidence.map { if (it.id == evidenceId) closed else it }
         return ToolExecution(assessment.copy(evidence = evidence), accepted(call))
     }
 
@@ -198,11 +234,15 @@ class InspectionToolbox(
     private fun requireEvidence(
         assessment: BuildingAssessment,
         evidenceId: String,
-    ) {
-        if (assessment.evidence.none { it.id == evidenceId }) {
+    ): Evidence =
+        assessment.evidence.firstOrNull { it.id == evidenceId }
+            ?: reject(ToolRejection.UNKNOWN_EVIDENCE, "No photo with that id.")
+
+    private fun requireInScope(photo: Evidence) {
+        if (photo.scopeIssue != null) {
             reject(
-                ToolRejection.UNKNOWN_EVIDENCE,
-                "No photo with that id.",
+                ToolRejection.NOT_ALLOWED_IN_THIS_TURN,
+                "This photo was reported as not showing a home. Nothing can be recorded from it.",
             )
         }
     }
@@ -218,6 +258,7 @@ class InspectionToolbox(
         const val UPDATE_PROFILE_ANSWER = "update_profile_answer"
         const val REQUEST_ADDITIONAL_PHOTO = "request_additional_photo"
         const val GET_INSPECTION_STATUS = "get_inspection_status"
+        const val REPORT_PHOTO_OUT_OF_SCOPE = "report_photo_out_of_scope"
 
         const val MAX_DESCRIPTION = 400
         const val MAX_REASON = 300

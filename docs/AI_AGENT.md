@@ -7,7 +7,7 @@ named below.
 ## Principle
 
 The model proposes; Kotlin decides. A model never edits an assessment. It can only ask for one of
-five tools to be run, and every request is validated against the domain before anything changes.
+six tools to be run, and every request is validated against the domain before anything changes.
 Findings and priorities are produced only by the rule engine in `core/assessment`.
 
 ```
@@ -35,6 +35,7 @@ Each guarantee is enforced in shared Kotlin and proved by tests in
 | Explaining a finding is read-only, receives no priority and has no tools | `FindingExplanationTest` |
 | The provider key never appears in a request body, a failure message or a settings text | `openrouter/OpenRouterAgentTest` |
 | A failing or runaway model leaves a valid assessment and the turn is cut off | `InspectionAssistantTest` |
+| A photo that does not show a home is not described: it gets a reason from a closed list, no observations, and does not count as a photograph of its subject | `OutOfScopePhotoTest` |
 
 ## The port
 
@@ -100,6 +101,7 @@ generated from the domain enums (`ToolSchemas`), so they cannot drift from what 
 | --- | --- |
 | `register_observation` | Adds a `StructuralObservation`. Source is `AI_VISUAL_ANALYSIS` in a photo turn and `AI_INFERENCE` in an interview turn; the model cannot choose it |
 | `set_evidence_quality` | Sets the quality of the photo being analysed to `SUFFICIENT`, `UNCLEAR` or `INSUFFICIENT` |
+| `report_photo_out_of_scope` | Closes the photo being analysed because it does not show a home; see "Photos that are not of a home" |
 | `update_profile_answer` | Records one profile answer the owner has just given; `UNKNOWN` clears it |
 | `request_additional_photo` | Returns an `AdditionalPhotoRequest` to the caller; stores nothing |
 | `get_inspection_status` | Returns recorded profile answers, photos, observations, contradictions with a suggested question, and the photos still needed |
@@ -115,14 +117,14 @@ reasons. Each rule has a test in `InspectionToolboxTest`.
 
 | Reason | When |
 | --- | --- |
-| `UNKNOWN_TOOL` | The tool name is not one of the five |
+| `UNKNOWN_TOOL` | The tool name is not one of the six |
 | `UNKNOWN_ARGUMENT` | The call has a field the schema does not declare |
 | `VERDICT_NOT_ALLOWED` | An undeclared field whose name contains priority, safe, risk, finding, verdict, score, collapse or capacity; or free text that reads as a safety verdict or a priority |
 | `MISSING_ARGUMENT` | A required field is absent, null or blank |
 | `INVALID_VALUE` | A value is not in its enum, has the wrong JSON type, is not a whole number, is not a place name by `BuildingProfile.isPlaceName`, or tries to set a photo back to `NOT_REVIEWED` |
 | `OUT_OF_RANGE` | Storeys or age outside `BuildingProfile.STOREYS_RANGE` / `AGE_YEARS_RANGE`; text longer than its limit (400 characters for a description, 300 for a reason) |
 | `UNKNOWN_EVIDENCE` | A photo id that is not in the assessment |
-| `DUPLICATE` | The same indicator and element on the same photos is already registered; for a sign reported without a photo, only when the description is also the same |
+| `DUPLICATE` | The same indicator and element on the same photos is already registered; for a sign reported without a photo, only when the description is also the same. Also a second out-of-scope report for the same photo |
 | `NOT_ALLOWED_IN_THIS_TURN` | See "Turn scope" below |
 | `SUSPENDED_FOR_SAFETY` | `request_additional_photo` after a sign of possible immediate danger was reported (`inspectionPlanFor(...).isSuspendedForSafety`) |
 | `LIMIT_REACHED` | More than 8 observations resting on the same photos, more than 30 observations without a photo in one assessment, or more than 24 tool calls in a turn |
@@ -131,12 +133,49 @@ reasons. Each rule has a test in `InspectionToolboxTest`.
 
 What a call may touch depends on what the turn is about:
 
-- **Photo turn.** Observations and quality apply only to the photo being analysed. Profile answers
-  are refused: nothing read from a photo can change what the owner declared.
+- **Photo turn.** Observations, quality and an out-of-scope report apply only to the photo being
+  analysed. Profile answers are refused: nothing read from a photo can change what the owner declared.
 - **Interview turn with an owner answer.** Profile answers and observations are accepted. Evidence
-  quality is refused, because the model is not looking at a photo.
+  quality and out-of-scope reports are refused, because the model is not looking at a photo.
 - **Interview turn without an owner answer** (the assistant opens or asks again). Profile answers
   and observations are refused: there is nothing from the owner to base them on.
+
+### Photos that are not of a home
+
+StructLens screens homes. Without a way to say "this is not a home", a model shown a bridge would
+have only tools that describe a building's elements, and would be pushed to describe the bridge
+with them. `report_photo_out_of_scope` is that way. It takes one field, `reason`, from the closed
+list `PhotoScopeIssue`; there is no free text.
+
+| Reason | Meaning |
+| --- | --- |
+| `NOT_A_BUILDING` | A bridge, a road, a tower, a vehicle or anything else that is not a building |
+| `NOT_A_RESIDENTIAL_BUILDING` | A building that is clearly not a home, such as a factory or a stadium |
+| `NO_STRUCTURE_VISIBLE` | No construction in the picture: a person, a landscape, a document |
+| `NOT_A_REAL_STRUCTURE` | A drawing, a render, a scale model or a screenshot |
+
+When the call is accepted:
+
+- The photo's `Evidence.scopeIssue` is set to the reason and its quality to `INSUFFICIENT`. An
+  insufficient photo does not count as coverage, so `inspectionPlanFor` still asks for that
+  subject, and the result cannot look better than before.
+- A photo is either described or out of scope, never both. Once a photo is reported,
+  `register_observation` and `set_evidence_quality` for it are refused with
+  `NOT_ALLOWED_IN_THIS_TURN`; if observations already rest on the photo, the report is refused the
+  same way. An observation in a later interview turn cannot cite the photo either.
+- `InspectionAssistant.analysePhoto` returns `AgentTurn.photoOutOfScope` with the reason. The
+  turn's message is the fixed `InspectionAssistant.OUT_OF_SCOPE_MESSAGE`; whatever the model wrote
+  about the photo is dropped. The UI shows its own translated text for the reason.
+- `get_inspection_status` lists the photo with `out_of_scope`, so the interview does not ask
+  about it.
+
+Analysing the same photo again starts afresh: the earlier mark is cleared for the new turn and kept
+only if that turn changes nothing (for example when the provider cannot be reached).
+
+`ScriptedVisionAgent.reportingOutOfScope(reason)` is the scripted counterpart, for tests and for
+the offline path.
+
+Assessment files written before this field existed load unchanged (`scopeIssue` defaults to null).
 
 ### Messages to the owner
 
@@ -296,6 +335,13 @@ keeps a finding's uncertainty beyond that one confirmed run.
   tool has a field for a verdict or a priority.
 - **The model can be wrong about what a photo shows.** Observations carry their source and
   confidence so the report can say where each one came from; a professional has to confirm them.
+- **Whether a photo shows a home is the model's judgement.** A close view of a concrete surface
+  looks the same on a house and on a bridge pier, so some photos that are not of a home will be
+  described as if they were, and a model may wrongly close a photo of a home. A wrong out-of-scope
+  report hides nothing already recorded and leaves that subject requested again; the owner can add
+  the photo again. `NOT_A_RESIDENTIAL_BUILDING` is meant for buildings that are plainly not homes;
+  the profile still allows mixed and commercial use. The out-of-scope path has automated tests
+  with a scripted agent and an opt-in live case, but no live run of it is on record yet.
 - **Image formats.** Only JPEG, PNG and WebP are accepted as evidence. HEIC is rejected. Only JPEG
   keeps its orientation: a PNG or WebP that relies on an EXIF orientation is stored as its pixels
   are. Cameras write JPEG, so this affects only images converted by other software. On Desktop
