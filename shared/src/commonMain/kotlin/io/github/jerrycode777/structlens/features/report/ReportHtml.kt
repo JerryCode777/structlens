@@ -24,6 +24,8 @@ data class ReportHtmlLabels(
     val whatToDoNext: String,
     val limitsOfScreening: String,
     val basedOn: String,
+    /** Marks a finding that rests on a photo that could not be read well. */
+    val basedOnUnclearPhoto: String,
     val nextSteps: String,
     val stillUnknown: String,
     val limitsOfReport: String,
@@ -42,12 +44,14 @@ data class ReportHtmlLabels(
  * from the owner, a model or the engine is escaped, so nothing in an assessment can add markup.
  *
  * @param declaredFacts one line with what the owner declared about the building, or blank.
+ * @param findingsOnUnclearPhotos ids of the findings to mark as resting on an unclear photo.
  */
 fun renderReportHtml(
     report: AssessmentReport,
     findings: List<AssessmentFinding>,
     declaredFacts: String,
     labels: ReportHtmlLabels,
+    findingsOnUnclearPhotos: Set<String> = emptySet(),
 ): String {
     val title = report.title.ifBlank { labels.untitled }
     val numberOf = findings.withIndex().associate { (index, finding) -> finding.id to index + 1 }
@@ -88,7 +92,9 @@ fun renderReportHtml(
 
         if (findings.isNotEmpty()) {
             append("<h2>${escapeHtml(labels.findings)}</h2>\n")
-            findings.forEachIndexed { index, finding -> appendFinding(finding, index + 1, labels) }
+            findings.forEachIndexed { index, finding ->
+                appendFinding(finding, index + 1, labels, finding.id in findingsOnUnclearPhotos)
+            }
         }
 
         appendList(labels.stillUnknown, report.unknowns, boxed = true)
@@ -102,10 +108,13 @@ private fun StringBuilder.appendFinding(
     finding: AssessmentFinding,
     number: Int,
     labels: ReportHtmlLabels,
+    basedOnUnclearPhoto: Boolean,
 ) {
     append("<article>\n<p class=\"mono\">${escapeHtml(labels.findingCode(number))} · ")
     append("${escapeHtml(labels.priority(finding.priority))}</p>\n")
-    append("<h3>${escapeHtml(finding.title)}</h3>\n<p>${escapeHtml(finding.description)}</p>\n")
+    append("<h3>${escapeHtml(finding.title)}</h3>\n")
+    if (basedOnUnclearPhoto) append("<p class=\"mark\">${escapeHtml(labels.basedOnUnclearPhoto)}</p>\n")
+    append("<p>${escapeHtml(finding.description)}</p>\n")
     appendList(labels.whyItMatters, listOf(finding.technicalBasis))
     appendList(labels.possibleExplanations, finding.hypotheses)
     appendList(labels.whatWeDoNotKnow, finding.missingInformation)
@@ -151,6 +160,8 @@ private const val STYLE =
         "p{margin:6px 0}ul,ol{margin:4px 0;padding-left:20px}li{margin:4px 0}" +
         ".mono{font:11px/1.4 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.6px;color:#475467}" +
         ".lead{font-size:17px;font-weight:600}.muted{color:#475467}" +
+        ".mark{display:inline-block;padding:2px 8px;border:1px solid #8A5A00;border-radius:6px}" +
+        ".mark{color:#5F3D00;font-size:12px}" +
         ".notice{padding:10px 12px;border:1px dashed #8A96A8;border-radius:10px;color:#475467}" +
         ".overall{margin:16px 0;padding:16px;border-radius:14px;background:#0B1B33;color:#FFFFFF}" +
         ".overall .mono{color:#B8C7E0}.priority{font-size:20px;font-weight:600;margin:4px 0 0}" +

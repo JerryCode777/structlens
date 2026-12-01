@@ -36,6 +36,7 @@ class ReportHtmlTest {
             whatToDoNext = "What to do next",
             limitsOfScreening = "Limits of this screening",
             basedOn = "BASED ON",
+            basedOnUnclearPhoto = "Based on an unclear photo",
             nextSteps = "NEXT STEPS",
             stillUnknown = "What is still unknown",
             limitsOfReport = "Limits of this report",
@@ -150,6 +151,19 @@ class ReportHtmlTest {
 
         assertFalse(html.contains("structurally safe"))
         assertTrue(html.contains("Peru"))
+    }
+
+    @Test
+    fun aFindingOnAnUnclearPhotoIsMarkedInWordsAndOthersAreNot() {
+        val result = engine.evaluate(hostile)
+        val report = buildAssessmentReport(hostile, result)
+        val marked = setOf(result.findings.first().id)
+
+        val withMark = renderReportHtml(report, result.findings, "", labels, marked)
+        val without = renderReportHtml(report, result.findings, "", labels)
+
+        assertEquals(1, withMark.split("<p class=\"mark\">Based on an unclear photo</p>").size - 1)
+        assertFalse(without.contains("Based on an unclear photo"))
     }
 
     private companion object {

@@ -252,6 +252,7 @@
     <string name="report_findings_heading">Hallazgos</string>
     <string name="report_generated_by">Generado por StructLens</string>
     <string name="finding_based_on">BASADO EN</string>
+    <string name="finding_unclear_photo">Basado en una foto poco clara</string>
     <string name="building_storeys_unknown">número de pisos desconocido</string>
     <string name="notice_storage_failed">No se pudo guardar en este dispositivo. Revisa el espacio libre e inténtalo de nuevo.</string>
     <string name="dismiss">Entendido</string>

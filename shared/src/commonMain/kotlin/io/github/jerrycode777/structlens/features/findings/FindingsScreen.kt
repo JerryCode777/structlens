@@ -166,7 +166,7 @@ private fun CompactFindings(
                 )
             }
         }
-        findingCards(result.findings, selectedId, expandSelected = true, onSelect = onSelect, onAsk = onAsk)
+        findingCards(assessment, result.findings, selectedId, expandSelected = true, onSelect = onSelect, onAsk = onAsk)
         item { Disclaimer() }
     }
 }
@@ -201,7 +201,14 @@ private fun WideFindings(
             }
             item { OverallPriorityCard(assessment, result) }
             if (assessment.isDemo) item { DemoNotice() }
-            findingCards(result.findings, selectedId, expandSelected = false, onSelect = onSelect, onAsk = onAsk)
+            findingCards(
+                assessment,
+                result.findings,
+                selectedId,
+                expandSelected = false,
+                onSelect = onSelect,
+                onAsk = onAsk,
+            )
             item { PrimaryButton(stringResource(Res.string.nav_report), onOpenReport, Modifier.fillMaxWidth()) }
             item { Disclaimer() }
         }
@@ -270,12 +277,14 @@ private fun WideFindings(
 }
 
 private fun LazyListScope.findingCards(
+    assessment: BuildingAssessment,
     findings: List<AssessmentFinding>,
     selectedId: String?,
     expandSelected: Boolean,
     onSelect: (String) -> Unit,
     onAsk: ((AssessmentFinding) -> Unit)?,
 ) {
+    val onUnclearPhotos = assessment.findingIdsBasedOnUnclearPhotos(findings)
     if (findings.isEmpty()) {
         item {
             Text(
@@ -306,7 +315,7 @@ private fun LazyListScope.findingCards(
                     )
                 }
             } else {
-                FindingRow(finding, index + 1)
+                FindingRow(finding, index + 1, basedOnUnclearPhoto = finding.id in onUnclearPhotos)
             }
         }
     }
@@ -317,6 +326,7 @@ private fun LazyListScope.findingCards(
 private fun FindingRow(
     finding: AssessmentFinding,
     number: Int,
+    basedOnUnclearPhoto: Boolean,
 ) {
     val tone = StructLensTheme.palette.toneOf(finding.priority)
     Row(horizontalArrangement = Arrangement.spacedBy(Spacing.Md), modifier = Modifier.padding(14.dp)) {
@@ -340,6 +350,7 @@ private fun FindingRow(
                 fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.onSurface,
             )
+            if (basedOnUnclearPhoto) UnclearPhotoMarker()
             val sources = finding.sources.map { it.label() }
             Text(
                 text = sources.joinToString(" · "),

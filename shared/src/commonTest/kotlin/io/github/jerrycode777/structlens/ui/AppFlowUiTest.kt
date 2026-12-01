@@ -664,6 +664,53 @@ class AppFlowUiTest {
             assertEquals(0, count(hasText("insufficient", substring = true)))
         }
 
+    private fun crackedWallHouse(
+        id: String,
+        title: String,
+        quality: EvidenceQuality,
+    ) = BuildingAssessment(
+        id = id,
+        title = title,
+        evidence = listOf(Evidence("p-wall", ElementType.WALL, "$id/p-wall.jpg", quality)),
+        observations =
+            listOf(
+                StructuralObservation(
+                    id = "o-crack",
+                    indicator = StructuralIndicator.DIAGONAL_CRACK,
+                    element = ElementType.WALL,
+                    description = "A diagonal crack runs from the window corner.",
+                    source = InformationSource.AI_VISUAL_ANALYSIS,
+                    confidence = EvidenceConfidence.MEDIUM,
+                    evidenceIds = listOf("p-wall"),
+                ),
+            ),
+    )
+
+    @Test
+    fun aFindingBackedOnlyByAnUnclearPhotoSaysSoInTheListAndTheReport() =
+        runComposeUiTest {
+            saveBeforeLaunch(crackedWallHouse("unclear-house", "Unclear photo house", EvidenceQuality.UNCLEAR))
+            saveBeforeLaunch(crackedWallHouse("clear-house", "Clear photo house", EvidenceQuality.SUFFICIENT))
+            launchApp()
+            awaitText(WELCOME_TITLE)
+            click("Start an assessment")
+
+            click("Clear photo house")
+            awaitText("OVERALL REVIEW PRIORITY")
+            assertEquals(0, count(hasText(UNCLEAR_PHOTO_MARKER)))
+            click("Report")
+            awaitText("What to verify with a professional")
+            assertEquals(0, count(hasText(UNCLEAR_PHOTO_MARKER)))
+
+            click("Assessments")
+            click("Unclear photo house")
+            awaitText("OVERALL REVIEW PRIORITY")
+            awaitText(UNCLEAR_PHOTO_MARKER)
+            click("Report")
+            awaitText("What to verify with a professional")
+            scrollToText(UNCLEAR_PHOTO_MARKER)
+        }
+
     private fun saveBeforeLaunch(assessment: BuildingAssessment) {
         runTest { FileAssessmentRepository(dataDirectory).save(assessment) }
     }
@@ -756,6 +803,7 @@ class AppFlowUiTest {
         val WIDE_WIDTH = 1000.dp
         val NARROW_WIDTH = 400.dp
         val HEIGHT = 740.dp
+        const val UNCLEAR_PHOTO_MARKER = "Based on an unclear photo"
         const val WELCOME_TITLE = "A first look at the structure of your home"
         const val DEMO_TITLE = "Two-storey family home (synthetic demo)"
     }

@@ -45,7 +45,9 @@ import io.github.jerrycode777.structlens.designsystem.StructLensType.sectionTitl
 import io.github.jerrycode777.structlens.features.building.BuildingOverview
 import io.github.jerrycode777.structlens.features.findings.DemoNotice
 import io.github.jerrycode777.structlens.features.findings.Disclaimer
+import io.github.jerrycode777.structlens.features.findings.UnclearPhotoMarker
 import io.github.jerrycode777.structlens.features.findings.dashedBorder
+import io.github.jerrycode777.structlens.features.findings.findingIdsBasedOnUnclearPhotos
 import io.github.jerrycode777.structlens.features.findings.label
 import io.github.jerrycode777.structlens.features.findings.ordinalCode
 import io.github.jerrycode777.structlens.features.findings.shortLabel
@@ -64,6 +66,7 @@ import io.github.jerrycode777.structlens.resources.finding_code
 import io.github.jerrycode777.structlens.resources.finding_explanations
 import io.github.jerrycode777.structlens.resources.finding_limits
 import io.github.jerrycode777.structlens.resources.finding_next
+import io.github.jerrycode777.structlens.resources.finding_unclear_photo
 import io.github.jerrycode777.structlens.resources.finding_unknown
 import io.github.jerrycode777.structlens.resources.finding_why
 import io.github.jerrycode777.structlens.resources.report_age
@@ -109,6 +112,7 @@ fun ReportScreen(
                     index + 1
             }
         }
+    val onUnclearPhotos = remember(assessment, result) { assessment.findingIdsBasedOnUnclearPhotos(result.findings) }
 
     Column(
         verticalArrangement = Arrangement.spacedBy(if (wide) Spacing.Xxl else Spacing.Lg),
@@ -125,7 +129,7 @@ fun ReportScreen(
         if (wide) {
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.Xxl), verticalAlignment = Alignment.Top) {
                 Column(verticalArrangement = Arrangement.spacedBy(Spacing.Xl), modifier = Modifier.weight(1f)) {
-                    ReportBody(report, numberOfFinding, largeTiles = true)
+                    ReportBody(report, numberOfFinding, onUnclearPhotos, largeTiles = true)
                 }
                 StructLensCard(Modifier.width(OverviewColumnWidth)) {
                     BuildingOverview(assessment.profile, result.findings, Modifier.padding(Spacing.Xl))
@@ -135,9 +139,9 @@ fun ReportScreen(
             StructLensCard(Modifier.fillMaxWidth()) {
                 BuildingOverview(assessment.profile, result.findings, Modifier.padding(Spacing.Lg))
             }
-            ReportBody(report, numberOfFinding, largeTiles = false)
+            ReportBody(report, numberOfFinding, onUnclearPhotos, largeTiles = false)
         }
-        if (export != null) ExportSection(export, report, result.findings, declaredFacts(assessment))
+        if (export != null) ExportSection(export, report, result.findings, onUnclearPhotos, declaredFacts(assessment))
         Disclaimer()
     }
 }
@@ -197,6 +201,7 @@ private fun declaredFacts(assessment: BuildingAssessment): String {
 private fun ReportBody(
     report: AssessmentReport,
     numberOfFinding: Map<String, Int>,
+    onUnclearPhotos: Set<String>,
     largeTiles: Boolean,
 ) {
     // Four across on wide windows, two by two on phones so the labels are never cut.
@@ -225,7 +230,11 @@ private fun ReportBody(
                                     ).background(StructLensTheme.palette.divider),
                             )
                         }
-                        ActionRow(action, numberOfFinding)
+                        ActionRow(
+                            action,
+                            numberOfFinding,
+                            basedOnUnclearPhoto = action.findingIds.any(onUnclearPhotos::contains),
+                        )
                     }
                 }
             }
@@ -281,6 +290,7 @@ private fun CountTile(
 private fun ActionRow(
     action: ReportAction,
     numberOfFinding: Map<String, Int>,
+    basedOnUnclearPhoto: Boolean,
 ) {
     val numbers = action.findingIds.mapNotNull { numberOfFinding[it] }
     Row(
@@ -296,6 +306,7 @@ private fun ActionRow(
             )
             val codes = numbers.map { stringResource(Res.string.finding_code, ordinalCode(it)) }
             MonoLabel("${action.priority.shortLabel().uppercase()} · ${codes.joinToString(" ")}")
+            if (basedOnUnclearPhoto) UnclearPhotoMarker()
         }
     }
 }
@@ -344,6 +355,7 @@ private fun ExportSection(
     export: ReportExport,
     report: AssessmentReport,
     findings: List<AssessmentFinding>,
+    onUnclearPhotos: Set<String>,
     declaredFacts: String,
 ) {
     val labels = reportHtmlLabels()
@@ -351,7 +363,11 @@ private fun ExportSection(
         PrimaryButton(
             text = stringResource(Res.string.report_export),
             // Built on demand, from the same report and findings the screen shows.
-            onClick = { export.onExportReport(renderReportHtml(report, findings, declaredFacts, labels)) },
+            onClick = {
+                export.onExportReport(
+                    renderReportHtml(report, findings, declaredFacts, labels, onUnclearPhotos),
+                )
+            },
             enabled = !export.isBusy,
             modifier = Modifier.fillMaxWidth(),
         )
@@ -395,6 +411,7 @@ private fun reportHtmlLabels(): ReportHtmlLabels {
         whatToDoNext = stringResource(Res.string.finding_next),
         limitsOfScreening = stringResource(Res.string.finding_limits),
         basedOn = stringResource(Res.string.finding_based_on),
+        basedOnUnclearPhoto = stringResource(Res.string.finding_unclear_photo),
         nextSteps = stringResource(Res.string.report_next_steps),
         stillUnknown = stringResource(Res.string.report_unknowns),
         limitsOfReport = stringResource(Res.string.report_limits),
