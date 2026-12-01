@@ -21,6 +21,10 @@ object PreliminaryRules {
         listOf(
             ImmediateDangerRule,
             UnverifiedVerticalExpansionRule,
+            NewOrGrowingDamageRule,
+            RemovedSupportRule,
+            SiteConditionRule,
+            AddedLoadRule,
             VisibleDeteriorationRule,
             SoftStoreyRule,
             ShortColumnRule,

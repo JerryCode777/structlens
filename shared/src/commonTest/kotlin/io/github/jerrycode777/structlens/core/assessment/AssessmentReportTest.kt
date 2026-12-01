@@ -3,6 +3,7 @@ package io.github.jerrycode777.structlens.core.assessment
 import io.github.jerrycode777.structlens.core.demo.DemoAssessments
 import io.github.jerrycode777.structlens.core.domain.Answer
 import io.github.jerrycode777.structlens.core.domain.BuildingAssessment
+import io.github.jerrycode777.structlens.core.domain.BuildingHistory
 import io.github.jerrycode777.structlens.core.domain.BuildingProfile
 import io.github.jerrycode777.structlens.core.domain.BuildingUse
 import io.github.jerrycode777.structlens.core.domain.ConstructionMaterial
@@ -35,6 +36,14 @@ class AssessmentReportTest {
             hasStructuralDrawings = Answer.YES,
             builtWithProfessionalSupervision = Answer.YES,
             hasFoundationInformation = Answer.YES,
+            history =
+                BuildingHistory(
+                    damageNewOrGrowing = Answer.NO,
+                    supportRemovedOrOpened = Answer.NO,
+                    onSlopeCutOrFill = Answer.NO,
+                    excavationOrLostGroundBeside = Answer.NO,
+                    heavyLoadAdded = Answer.NO,
+                ),
         )
 
     private fun crack(id: String) =
@@ -102,7 +111,7 @@ class AssessmentReportTest {
         val report = reportOf(BuildingAssessment(id = "a1", title = "Test", evidence = fullCoverageEvidence()))
 
         assertEquals(
-            10,
+            15,
             report.unknowns.count {
                 it.startsWith("Whether") || it.endsWith("building.") ||
                     it.endsWith("region).") ||

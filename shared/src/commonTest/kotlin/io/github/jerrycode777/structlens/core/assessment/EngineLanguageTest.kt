@@ -5,6 +5,7 @@ import io.github.jerrycode777.structlens.core.demo.DemoAssessments
 import io.github.jerrycode777.structlens.core.domain.Answer
 import io.github.jerrycode777.structlens.core.domain.AssessmentFinding
 import io.github.jerrycode777.structlens.core.domain.BuildingAssessment
+import io.github.jerrycode777.structlens.core.domain.BuildingHistory
 import io.github.jerrycode777.structlens.core.domain.BuildingProfile
 import io.github.jerrycode777.structlens.core.domain.ConstructionMaterial
 import io.github.jerrycode777.structlens.core.domain.ElementType
@@ -36,6 +37,10 @@ class EngineLanguageTest {
         setOf(
             ImmediateDangerRule.id,
             UnverifiedVerticalExpansionRule.id,
+            NewOrGrowingDamageRule.id,
+            RemovedSupportRule.id,
+            SiteConditionRule.id,
+            AddedLoadRule.id,
             UnknownFoundationRule.id,
             IncompleteProfileRule.id,
             MissingEvidenceRule.id,
@@ -69,6 +74,17 @@ class EngineLanguageTest {
                     primaryMaterial = ConstructionMaterial.CONFINED_MASONRY,
                     hasVerticalExpansion = Answer.YES,
                     expansionAssessedByEngineer = Answer.NO,
+                    history =
+                        BuildingHistory(
+                            damageNewOrGrowing = Answer.YES,
+                            damageFollowedAnEvent = Answer.YES,
+                            supportRemovedOrOpened = Answer.YES,
+                            somethingAboveTheRemoval = Answer.YES,
+                            onSlopeCutOrFill = Answer.YES,
+                            excavationOrLostGroundBeside = Answer.YES,
+                            heavyLoadAdded = Answer.YES,
+                            addedLoadIsOnAnUpperFloor = Answer.YES,
+                        ),
                 ),
             evidence =
                 ElementType.entries.map {
