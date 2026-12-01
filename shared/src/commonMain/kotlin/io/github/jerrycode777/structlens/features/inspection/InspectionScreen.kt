@@ -70,6 +70,7 @@ import io.github.jerrycode777.structlens.resources.inspection_synthetic
 import io.github.jerrycode777.structlens.resources.inspection_view_findings
 import io.github.jerrycode777.structlens.resources.notice_analysis_not_set_up
 import io.github.jerrycode777.structlens.resources.notice_assessment_gone
+import io.github.jerrycode777.structlens.resources.notice_photo_out_of_scope
 import io.github.jerrycode777.structlens.resources.notice_photo_too_large
 import io.github.jerrycode777.structlens.resources.notice_picker_failed
 import io.github.jerrycode777.structlens.resources.notice_reply_withheld
@@ -339,6 +340,10 @@ internal fun Note(text: String) {
 internal fun InspectionNotice.text(): String =
     stringResource(
         when (this) {
+            is InspectionNotice.PhotoOutOfScope -> {
+                return "${stringResource(Res.string.notice_photo_out_of_scope)} ${issue.text()}"
+            }
+
             InspectionNotice.UnsupportedImage -> {
                 Res.string.notice_unsupported_image
             }

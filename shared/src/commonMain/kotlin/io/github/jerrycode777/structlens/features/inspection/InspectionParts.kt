@@ -135,7 +135,15 @@ private fun EvidenceThumbnail(
                     .then(if (retake) Modifier.border(1.5.dp, caution.accent, StructLensShapes.Inset) else Modifier),
         )
         Text(
-            text = if (retake) "$subject · ${evidence.quality.label()}" else subject,
+            text =
+                when {
+                    // The subject is what the owner chose, and this photo does not show it.
+                    evidence.scopeIssue != null -> evidence.statusLabel()
+
+                    retake -> "$subject · ${evidence.quality.label()}"
+
+                    else -> subject
+                },
             style = MaterialTheme.typography.labelSmall,
             color = if (retake) caution.content else MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 3,

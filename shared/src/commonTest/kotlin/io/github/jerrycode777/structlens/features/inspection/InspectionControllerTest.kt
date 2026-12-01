@@ -17,6 +17,7 @@ import io.github.jerrycode777.structlens.core.domain.EvidenceQuality
 import io.github.jerrycode777.structlens.core.domain.InformationSource
 import io.github.jerrycode777.structlens.core.domain.InspectionPriority
 import io.github.jerrycode777.structlens.core.domain.Interviewer
+import io.github.jerrycode777.structlens.core.domain.PhotoScopeIssue
 import io.github.jerrycode777.structlens.core.domain.ProfileField
 import io.github.jerrycode777.structlens.core.evidence.EvidencePhotoStore
 import io.github.jerrycode777.structlens.core.evidence.PickedPhoto
@@ -307,6 +308,27 @@ class InspectionControllerTest {
             // The core's English placeholder never becomes the assistant's note.
             assertNull(outcome.note)
             assertEquals(1, outcome.assessment.evidence.size)
+        }
+
+    @Test
+    fun aPhotoThatIsNotOfAHomeIsAnnouncedWithItsReasonInsteadOfTheEnglishPlaceholder() =
+        runTest {
+            val outcome =
+                controller(ScriptedVisionAgent.reportingOutOfScope(PhotoScopeIssue.NOT_A_BUILDING))
+                    .addPhoto(assessment, ElementType.FACADE, validPhoto)
+
+            assertEquals(InspectionNotice.PhotoOutOfScope(PhotoScopeIssue.NOT_A_BUILDING), outcome.notice)
+            assertNull(outcome.note)
+            // The mark is stored with the photo, so it is still there after a restart.
+            assertEquals(
+                PhotoScopeIssue.NOT_A_BUILDING,
+                saved
+                    .last()
+                    .evidence
+                    .single()
+                    .scopeIssue,
+            )
+            assertTrue(outcome.assessment.observations.isEmpty())
         }
 
     @Test
