@@ -326,6 +326,39 @@ class AppFlowUiTest {
         }
 
     @Test
+    fun declaringARemovedWallWithAFloorAboveReachesTheFindings() =
+        runComposeUiTest {
+            launchApp()
+            awaitText(WELCOME_TITLE)
+            click("Start an assessment")
+            click("New assessment")
+            awaitText("Tell us about the building")
+            onAllNodes(hasSetTextAction()).onFirst().performTextInput("House with a new garage")
+
+            // The follow-up appears only after a "yes". Answers repeat per question, so each is found by position.
+            val removedQuestion = "Was a wall, a column or a support ever removed"
+            waitUntil("the history section", TIMEOUT_MILLIS) { count(hasText(removedQuestion, substring = true)) > 0 }
+            assertEquals(0, count(hasText("Is there a floor or a roof above that place?")))
+            val yesBefore = count(hasText("Yes") and hasClickAction())
+            // Questions in order: expansion, foundation, damage, removed support, site, excavation, load.
+            click("Yes", index = 3)
+            awaitText("Is there a floor or a roof above that place?")
+            assertEquals(yesBefore + 1, count(hasText("Yes") and hasClickAction()))
+            click("Yes", index = 4)
+            click("Continue to photos")
+            awaitText("STEP 2 OF 3 · INSPECTION")
+
+            click("Findings")
+            awaitText("OVERALL REVIEW PRIORITY")
+            scrollToText("A wall, column or support was removed or opened, as declared")
+
+            val history = runSavedAssessments().single().profile.history
+            assertEquals(Answer.YES, history.supportRemovedOrOpened)
+            assertEquals(Answer.YES, history.somethingAboveTheRemoval)
+            assertEquals(Answer.UNKNOWN, history.damageNewOrGrowing)
+        }
+
+    @Test
     fun demoInspectionShowsThePlanAndTheInterviewLog() =
         runComposeUiTest {
             openDemoFromWelcome()

@@ -17,7 +17,7 @@ object MissingEvidenceRule : AssessmentRule {
         assessment: BuildingAssessment,
         language: Language,
     ): List<AssessmentFinding> {
-        if (assessment.evidence.isNotEmpty()) return emptyList()
+        if (assessment.evidence.any { it.showsTheBuilding }) return emptyList()
         return listOf(
             AssessmentFinding(
                 id = id,
@@ -67,7 +67,9 @@ object EvidenceQualityRule : AssessmentRule {
         language: Language,
     ): List<AssessmentFinding> =
         assessment.evidence
-            .filter { it.quality in LOW_EVIDENCE_QUALITIES }
+            // A photograph of something that is not a home is not a poor photograph to take again; the
+            // plan and the coverage rule report its subject as not photographed instead.
+            .filter { it.quality in LOW_EVIDENCE_QUALITIES && it.showsTheBuilding }
             .groupBy { it.subject }
             .map { (subject, photos) ->
                 val photoIds = photos.map { it.id }
@@ -205,7 +207,7 @@ object IncompletePhotoCoverageRule : AssessmentRule {
         assessment: BuildingAssessment,
         language: Language,
     ): List<AssessmentFinding> {
-        if (assessment.evidence.isEmpty()) return emptyList()
+        if (assessment.evidence.none { it.showsTheBuilding }) return emptyList()
         val missing =
             inspectionPlanFor(assessment, language)
                 .requests

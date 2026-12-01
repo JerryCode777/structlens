@@ -284,7 +284,6 @@ private fun LazyListScope.findingCards(
     onSelect: (String) -> Unit,
     onAsk: ((AssessmentFinding) -> Unit)?,
 ) {
-    val onUnclearPhotos = assessment.findingIdsBasedOnUnclearPhotos(findings)
     if (findings.isEmpty()) {
         item {
             Text(
@@ -315,7 +314,7 @@ private fun LazyListScope.findingCards(
                     )
                 }
             } else {
-                FindingRow(finding, index + 1, basedOnUnclearPhoto = finding.id in onUnclearPhotos)
+                FindingRow(finding, index + 1, basedOnUnclearPhoto = finding.restsOnLowQualityEvidence)
             }
         }
     }

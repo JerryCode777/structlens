@@ -41,4 +41,10 @@ data class AssessmentFinding(
     val observationIds: List<String> = emptyList(),
     val evidenceIds: List<String> = emptyList(),
     val references: List<EngineeringReference> = emptyList(),
+    /**
+     * True when at least one observation behind this finding is backed only by photographs reviewed
+     * as unclear or insufficient. Set by the rule engine together with the limitation that says so,
+     * so a list can mark the finding without repeating the engine's condition.
+     */
+    val restsOnLowQualityEvidence: Boolean = false,
 )

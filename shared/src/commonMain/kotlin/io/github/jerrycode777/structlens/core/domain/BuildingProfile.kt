@@ -36,6 +36,8 @@ data class BuildingProfile(
     val hasStructuralDrawings: Answer = Answer.UNKNOWN,
     val builtWithProfessionalSupervision: Answer = Answer.UNKNOWN,
     val hasFoundationInformation: Answer = Answer.UNKNOWN,
+    /** What the owner knows about changes to the building and about its site. Everything unknown by default. */
+    val history: BuildingHistory = BuildingHistory(),
 ) {
     /** The declared country when it reads as a place name; null when unknown, blank or anything else. */
     val countryName: String?

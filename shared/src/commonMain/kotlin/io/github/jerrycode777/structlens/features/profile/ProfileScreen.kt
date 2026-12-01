@@ -174,6 +174,8 @@ fun ProfileScreen(
                 }
             }
 
+            HistorySection(profile.history, enabled = !readOnly) { update { copy(history = it) } }
+
             if (readOnly) {
                 Text(
                     text = stringResource(Res.string.profile_busy),
@@ -191,12 +193,19 @@ fun ProfileScreen(
     }
 }
 
-/** An answer about the expansion review is meaningless once the expansion itself is not a "yes". */
+/**
+ * What is saved from the form: an answer about the expansion review is meaningless once the
+ * expansion itself is not a "yes", and the same goes for the follow-ups of the history questions.
+ */
 private fun BuildingProfile.normalized(): BuildingProfile =
-    if (hasVerticalExpansion == Answer.YES) this else copy(expansionAssessedByEngineer = Answer.UNKNOWN)
+    copy(
+        expansionAssessedByEngineer =
+            if (hasVerticalExpansion == Answer.YES) expansionAssessedByEngineer else Answer.UNKNOWN,
+        history = history.normalized(),
+    )
 
 @Composable
-private fun Question(
+internal fun Question(
     text: String,
     content: @Composable () -> Unit,
 ) {
@@ -228,7 +237,7 @@ private fun MaterialChoices(
 }
 
 @Composable
-private fun AnswerSelector(
+internal fun AnswerSelector(
     selected: Answer,
     onSelect: (Answer) -> Unit,
 ) {

@@ -129,6 +129,24 @@ explanations, because the same visible sign can have very different causes.
 | Unreviewed evidence | Photographs that nobody has reviewed yet | Insufficient information | Anything about what those photographs show. |
 | Incomplete photo coverage | Parts of the building the inspection plan asks for that have no photograph | Insufficient information | Anything about the parts that were not photographed. |
 
+### Rules from what the owner knows
+
+Four rules use answers that only the owner can give, asked in an optional section of the profile. Each
+answer is yes, no or "not sure". Only a "yes" produces a finding. "Not sure" produces none and is listed in
+the report under what is still unknown.
+
+| Rule | Reacts to | Priority | What it does **not** conclude |
+| --- | --- | --- | --- |
+| New or growing damage | The owner declares that damage appeared recently, got bigger, or followed an event such as an earthquake, heavy rain, an impact, a fire or nearby works | High | What the damage is or what caused it. It may be in finishes only, or older than it seems. |
+| Removed support | The owner declares that a wall, column or support was removed, or an opening made later | High when a floor or roof is above it; further investigation when nothing is above or that is unknown | That the building was weakened. A beam or lintel may have been designed for it. |
+| Site condition | The owner declares a recent excavation or lost ground next to the building, or a slope, a cut or filled ground | High for an excavation or lost ground; further investigation for a slope, cut or fill alone | That the ground is moving or the foundation affected. |
+| Added load | The owner declares that something heavy was added or a floor is now used for storage | High when it is on an upper floor or the roof; further investigation when where it is was not declared; none when declared to be on the ground | That the floor is overloaded. No weight is measured or estimated. |
+
+These findings say that they rest on what the owner remembers and that nobody observed or verified it.
+They do not replace the immediate-danger rule: cracks reported as growing rapidly still stop the screening.
+None of them asks the owner to look closer; the site findings say to keep away from the edge of an
+excavation, a cut or a slope.
+
 An observation that rests only on unclear or insufficient photographs is **not** discarded. The finding
 built on it is still produced, with the same priority, and the engine adds a limitation to it saying that
 it may change once the photographs are retaken. Separately, the evidence quality rule asks for the retake.
@@ -147,6 +165,9 @@ of the building is unknown, no regional rule is applied.
   photographs.
 - **Photographs only from safe places.** Every photograph request says to take it from a safe, accessible
   place. StructLens never asks the owner to climb, to open up finishes or to approach damaged elements.
+- **Photographs that do not show a home.** When the review finds that a photograph shows something else
+  (a bridge, a landscape, a drawing), it is not described and it does not count as a photograph of its
+  subject: the plan asks for that subject again as not photographed, not as a retake.
 - **Low-quality evidence.** Unclear or insufficient photographs lead to a request to retake them, and
   they never count as covering their part of the building. A sign reported from such a photograph is
   kept as a finding, marked as resting on weak evidence; it is not treated as confirmed and not dropped.

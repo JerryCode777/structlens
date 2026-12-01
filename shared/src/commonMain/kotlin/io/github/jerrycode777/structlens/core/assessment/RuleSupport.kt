@@ -1,6 +1,7 @@
 package io.github.jerrycode777.structlens.core.assessment
 
 import io.github.jerrycode777.structlens.core.domain.BuildingAssessment
+import io.github.jerrycode777.structlens.core.domain.Evidence
 import io.github.jerrycode777.structlens.core.domain.EvidenceQuality
 import io.github.jerrycode777.structlens.core.domain.InformationSource
 import io.github.jerrycode777.structlens.core.domain.Localized
@@ -35,6 +36,14 @@ internal val FOUNDATION_LIMITATION =
             "La configuración completa de una cimentación y aquello sobre lo que se apoya no se pueden " +
                 "establecer con fotografías, aunque una parte esté expuesta.",
     )
+
+/**
+ * False for a photograph the review found not to show a home. Such a photograph is treated as if
+ * its subject had not been photographed: it is not a blurred picture to take again, it is a
+ * picture of something else.
+ */
+internal val Evidence.showsTheBuilding: Boolean
+    get() = scopeIssue == null
 
 /** Photo qualities that cannot support an observation on their own. */
 internal val LOW_EVIDENCE_QUALITIES = setOf(EvidenceQuality.UNCLEAR, EvidenceQuality.INSUFFICIENT)

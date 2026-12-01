@@ -64,7 +64,8 @@ fun inspectionPlanFor(
     if (assessment.observations.any { it.indicator.signalsImmediateDanger }) {
         return InspectionPlan(requests = emptyList(), isSuspendedForSafety = true)
     }
-    val photosBySubject = assessment.evidence.groupBy { it.subject }
+    // A photograph that does not show a home does not count as a photograph of its subject.
+    val photosBySubject = assessment.evidence.filter { it.showsTheBuilding }.groupBy { it.subject }
     val wallBearing = assessment.profile.primaryMaterial in WALL_BEARING_MATERIALS
     val requests =
         PLANNED_SUBJECTS

@@ -45,6 +45,14 @@ photograph, an observation, or an answer. Findings and priorities come exclusive
 Kotlin rules, so the same assessment always gives the same result and a model cannot declare a building
 safe. Unknown information stays unknown and is never read as good news.
 
+**Three layers.** The rules are organised so that the tool works anywhere and can be made local. A
+common core holds the signs and the owner questions that apply in any country, such as new damage, a
+removed wall, the ground beside the building or added weight. A second layer follows how the home is
+built: an adobe or plain brick home is asked for different photographs than one with columns and beams.
+A third layer is for local context, where a rule tied to a territory and its published sources plugs in;
+Peru is the intended first one, and none is included in this version. With an unknown location the
+first two layers work on their own. The core does not implement any country's standards.
+
 The method, the full list of rules and what each rule does **not** conclude are in
 [docs/METHODOLOGY_AND_SAFETY.md](docs/METHODOLOGY_AND_SAFETY.md). The architecture and decision log are
 in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), and what the model can and cannot do is in
@@ -68,8 +76,12 @@ In the app:
 
 - Welcome screen, list of assessments, and the four-step flow above, in a phone layout and a wide layout
   with a navigation rail.
-- A deterministic rule engine with 18 rules. Each finding has a review priority, competing hypotheses,
+- A deterministic rule engine with 22 rules. Each finding has a review priority, competing hypotheses,
   limitations, what is still missing, and a trace of where it came from.
+- Four of those rules work from what the owner knows and a photo does not show, asked in an optional
+  section of the profile: damage that is new or followed an event, a wall or support that was removed,
+  the ground the building stands on, and weight that was added. "Not sure" never produces one of these
+  findings; it is listed in the report as unknown.
 - Photos can be imported and viewed. Location and other metadata are stripped in pure Kotlin before a
   photo is stored. JPEG, PNG and WebP are accepted.
 - The inspection plan shows which photographs are still needed and which need a retake.
@@ -174,7 +186,7 @@ Later builds are much faster.
 ./gradlew :shared:jvmTest
 ```
 
-Runs the shared test suite on the JVM: 386 tests at the time of writing. It includes 25 user-interface
+Runs the shared test suite on the JVM: 414 tests at the time of writing. It includes 29 user-interface
 tests that drive the real app without a window, so they also run on a machine with no display. Two of
 them run with an analysis in progress, using a scripted agent in place of the provider.
 
@@ -307,27 +319,27 @@ cat iosApp/iosApp/*.swift | wc -l          # the iOS launcher
 cat iosApp/iosAppUITests/*.swift | wc -l   # the iOS UI tests
 ```
 
-Result at commit `caed386` (lines include blank lines and comments):
+Result at commit `0244467` (lines include blank lines and comments):
 
 | Source set | Kotlin lines | Files | What it contains |
 | --- | ---: | ---: | --- |
-| `shared/src/commonMain` | 15,812 | 102 | Domain, rule engine, agent, provider client, storage, evidence, all UI |
+| `shared/src/commonMain` | 16,778 | 107 | Domain, rule engine, agent, provider client, storage, evidence, all UI |
 | `shared/src/androidMain` | 253 | 4 | Camera launcher, locale switch, key storage in the Android Keystore, voice |
 | `shared/src/jvmMain` | 121 | 4 | Camera launcher (none on desktop), locale switch, key storage in a user-only file, voice (unavailable) |
 | `shared/src/iosMain` | 138 | 5 | Camera launcher, locale switch, in-memory key storage, read-aloud, `MainViewController` |
 | `androidApp` | 33 | 1 | `MainActivity` |
 | `desktopApp` | 92 | 2 | `main()`, the window and its icon |
-| **Production Kotlin** | **16,449** | **118** | |
-| `shared/src/commonTest` | 8,579 | 44 | Shared tests, including the UI tests |
+| **Production Kotlin** | **17,415** | **123** | |
+| `shared/src/commonTest` | 9,349 | 47 | Shared tests, including the UI tests |
 | `shared/src/jvmTest` | 551 | 6 | JVM-only tests |
 
-`commonMain` holds 15,812 of the 16,449 production Kotlin lines: **96.1%**. The iOS launcher adds 30 lines
-of Swift, and its UI tests 121 more. Of the 9,130 lines of Kotlin tests, 8,579 (94.0%) are in `commonTest`
+`commonMain` holds 16,778 of the 17,415 production Kotlin lines: **96.3%**. The iOS launcher adds 30 lines
+of Swift, and its UI tests 121 more. Of the 9,900 lines of Kotlin tests, 9,349 (94.4%) are in `commonTest`
 and run against the same shared code.
 
 The code was also scanned for the Kotlin coding conventions (public declarations without KDoc, constant
 naming, wildcard imports, non-null assertions, over-long lines, leftover TODOs, files over 450 lines):
-across 168 Kotlin files the scan reports nothing. Formatting is enforced by ktlint through Spotless.
+across 176 Kotlin files the scan reports nothing. Formatting is enforced by ktlint through Spotless.
 
 ## Project layout
 

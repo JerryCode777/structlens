@@ -167,4 +167,29 @@ private fun BuildingProfile.unknownFacts(language: Language): List<String> =
                 english = "Whether any information about the foundation is available.",
                 spanish = "Si hay alguna información disponible sobre la cimentación.",
             ).takeIf { hasFoundationInformation == Answer.UNKNOWN },
+        language
+            .text(
+                english = "Whether any damage is new or growing.",
+                spanish = "Si algún daño es nuevo o está creciendo.",
+            ).takeIf { history.damageNewOrGrowing == Answer.UNKNOWN },
+        language
+            .text(
+                english = "Whether a wall, a column or a support was removed, or an opening made later.",
+                spanish = "Si se quitó un muro, una columna o un apoyo, o si se abrió un vano después.",
+            ).takeIf { history.supportRemovedOrOpened == Answer.UNKNOWN },
+        language
+            .text(
+                english = "Whether the building is on a slope, at the edge of a cut or on filled ground.",
+                spanish = "Si el edificio está en una ladera, al borde de un corte del terreno o sobre relleno.",
+            ).takeIf { history.onSlopeCutOrFill == Answer.UNKNOWN },
+        language
+            .text(
+                english = "Whether there is a recent excavation or lost ground next to the building.",
+                spanish = "Si hay una excavación reciente o terreno perdido al lado del edificio.",
+            ).takeIf { history.excavationOrLostGroundBeside == Answer.UNKNOWN },
+        language
+            .text(
+                english = "Whether something heavy was added or a floor is now used for storage.",
+                spanish = "Si se agregó algo pesado o si algún piso se usa ahora como depósito.",
+            ).takeIf { history.heavyLoadAdded == Answer.UNKNOWN },
     )
