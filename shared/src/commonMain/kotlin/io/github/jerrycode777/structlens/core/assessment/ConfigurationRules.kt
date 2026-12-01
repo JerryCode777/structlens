@@ -23,31 +23,35 @@ object SoftStoreyRule : AssessmentRule by IndicatorRule(
     priority = InspectionPriority.HIGH_INSPECTION_PRIORITY,
     title =
         Localized(
-            english = "Possible soft storey configuration",
-            spanish = "Posible configuración de piso blando",
+            english = "A storey that looks more open than the ones above",
+            spanish = "Un piso que se ve más abierto que los de arriba",
         ),
     technicalBasis =
         Localized(
             english =
                 "When one storey has far fewer walls or much larger openings than the storeys above it, " +
                     "lateral deformation during an earthquake can concentrate in that storey. Whether this " +
-                    "happens depends on elements that a photograph does not show.",
+                    "happens depends on elements that a photograph does not show. Engineers call the " +
+                    "two possibilities a soft storey (more flexible) and a weak storey (less strong).",
             spanish =
                 "Cuando un piso tiene muchos menos muros o aberturas mucho más grandes que los pisos de " +
                     "arriba, la deformación lateral durante un sismo puede concentrarse en ese piso. Que " +
-                    "esto ocurra depende de elementos que una fotografía no muestra.",
+                    "esto ocurra depende de elementos que una fotografía no muestra. Los ingenieros llaman " +
+                    "a las dos posibilidades piso blando (más flexible) y piso débil (menos resistente).",
         ),
     hypotheses =
         Localized(
             english =
                 listOf(
-                    "The open storey may be noticeably more flexible or weaker than the storeys above.",
+                    "The open storey may be noticeably more flexible than the storeys above.",
+                    "The open storey may be noticeably weaker than the storeys above.",
                     "Walls or frames that are not visible in the photographs may provide the missing stiffness.",
                     "The structure may have been designed for this configuration.",
                 ),
             spanish =
                 listOf(
-                    "El piso abierto puede ser notablemente más flexible o más débil que los pisos de arriba.",
+                    "El piso abierto puede ser notablemente más flexible que los pisos de arriba.",
+                    "El piso abierto puede ser notablemente más débil que los pisos de arriba.",
                     "Muros o pórticos que no se ven en las fotografías pueden aportar la rigidez que falta.",
                     "La estructura puede haber sido diseñada para esta configuración.",
                 ),

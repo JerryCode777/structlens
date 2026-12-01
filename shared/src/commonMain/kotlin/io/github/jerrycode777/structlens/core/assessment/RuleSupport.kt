@@ -26,6 +26,16 @@ internal val LOW_QUALITY_EVIDENCE_LIMITATION =
                 "poco claras o insuficientes, así que puede cambiar cuando esas fotografías se vuelvan a tomar.",
     )
 
+internal val FOUNDATION_LIMITATION =
+    Localized(
+        english =
+            "The full layout of a foundation and what it rests on cannot be established from photographs, " +
+                "even where part of it is exposed.",
+        spanish =
+            "La configuración completa de una cimentación y aquello sobre lo que se apoya no se pueden " +
+                "establecer con fotografías, aunque una parte esté expuesta.",
+    )
+
 /** Photo qualities that cannot support an observation on their own. */
 internal val LOW_EVIDENCE_QUALITIES = setOf(EvidenceQuality.UNCLEAR, EvidenceQuality.INSUFFICIENT)
 

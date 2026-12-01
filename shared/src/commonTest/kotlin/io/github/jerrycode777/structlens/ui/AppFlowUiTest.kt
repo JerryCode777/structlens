@@ -192,7 +192,7 @@ class AppFlowUiTest {
         runComposeUiTest {
             openDemoFromWelcome()
 
-            awaitText("Vertical expansion without a documented structural assessment")
+            awaitText("Added storeys: no engineering assessment, as declared")
             awaitText("High inspection priority")
             awaitText("This tells you what to verify, not whether the house is safe.")
             awaitText("Demo data. This case is synthetic and was not produced by live AI analysis.")
@@ -249,7 +249,7 @@ class AppFlowUiTest {
             click("Findings")
 
             awaitText("OVERALL REVIEW PRIORITY")
-            awaitText("Vertical expansion without a documented structural assessment")
+            awaitText("Added storeys: no engineering assessment, as declared")
             awaitText("High inspection priority")
             awaitNoText("Demo data. This case is synthetic")
 
@@ -305,15 +305,15 @@ class AppFlowUiTest {
             click("Evaluaciones")
             click("Casa familiar de dos pisos (demo sintética)")
             awaitText("PRIORIDAD GENERAL DE REVISIÓN")
-            awaitText("Ampliación en altura sin una evaluación estructural documentada")
+            awaitText("Pisos agregados: sin evaluación de ingeniería, según lo declarado")
             awaitText("Se agregaron pisos después de la construcción original")
-            awaitNoText("Vertical expansion without a documented structural assessment")
+            awaitNoText("Added storeys: no engineering assessment, as declared")
             awaitNoText(DEMO_TITLE)
 
             // And back: the same screen, the same finding, in English again.
             click("EN")
-            awaitText("Vertical expansion without a documented structural assessment")
-            awaitNoText("Ampliación en altura sin una evaluación estructural documentada")
+            awaitText("Added storeys: no engineering assessment, as declared")
+            awaitNoText("Pisos agregados: sin evaluación de ingeniería, según lo declarado")
         }
 
     @Test
@@ -384,7 +384,7 @@ class AppFlowUiTest {
             assertEquals(0, count(hasText("Inspection") and hasClickAction()))
             assertTrue(count(hasContentDescription("Back")) > 0)
             // One column: the findings sit below the summary and are reached by scrolling.
-            scrollToText("Vertical expansion without a documented structural assessment")
+            scrollToText("Added storeys: no engineering assessment, as declared")
 
             awaitNoText("OVERALL REVIEW PRIORITY")
             scrollToText("OVERALL REVIEW PRIORITY")

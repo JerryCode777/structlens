@@ -1,9 +1,7 @@
 package io.github.jerrycode777.structlens.core.assessment
 
-import io.github.jerrycode777.structlens.core.domain.Answer
 import io.github.jerrycode777.structlens.core.domain.AssessmentFinding
 import io.github.jerrycode777.structlens.core.domain.BuildingAssessment
-import io.github.jerrycode777.structlens.core.domain.BuildingProfile
 import io.github.jerrycode777.structlens.core.domain.ElementType
 import io.github.jerrycode777.structlens.core.domain.EvidenceConfidence
 import io.github.jerrycode777.structlens.core.domain.InformationSource
@@ -80,7 +78,7 @@ class IndicatorRulesTest {
         BuildingAssessment(
             id = "a1",
             title = "Test",
-            profile = BuildingProfile(hasFoundationInformation = Answer.YES),
+            profile = KNOWN_BUILDING,
             evidence = fullCoverageEvidence(),
             observations = observations.toList(),
         )

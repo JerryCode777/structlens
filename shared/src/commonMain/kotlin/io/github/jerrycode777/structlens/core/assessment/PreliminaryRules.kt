@@ -3,6 +3,7 @@ package io.github.jerrycode777.structlens.core.assessment
 import io.github.jerrycode777.structlens.core.domain.Answer
 import io.github.jerrycode777.structlens.core.domain.AssessmentFinding
 import io.github.jerrycode777.structlens.core.domain.BuildingAssessment
+import io.github.jerrycode777.structlens.core.domain.ConstructionMaterial
 import io.github.jerrycode777.structlens.core.domain.ElementType
 import io.github.jerrycode777.structlens.core.domain.InformationSource
 import io.github.jerrycode777.structlens.core.domain.InspectionPriority
@@ -31,6 +32,7 @@ object PreliminaryRules {
             PoundingGapRule,
             NonStructuralHazardRule,
             UnknownFoundationRule,
+            IncompleteProfileRule,
             MissingEvidenceRule,
             EvidenceQualityRule,
             UnreviewedEvidenceRule,
@@ -117,24 +119,45 @@ object UnverifiedVerticalExpansionRule : AssessmentRule {
         if (profile.hasVerticalExpansion != Answer.YES || profile.expansionAssessedByEngineer == Answer.YES) {
             return emptyList()
         }
+        // The owner either said that no engineer assessed it, or does not know. The finding is the
+        // same; the wording must not turn "I do not know" into "it was not done".
+        val declaredNotAssessed = profile.expansionAssessedByEngineer == Answer.NO
         return listOf(
             AssessmentFinding(
                 id = id,
                 ruleId = id,
                 title =
-                    language.text(
-                        english = "Vertical expansion without a documented structural assessment",
-                        spanish = "Ampliación en altura sin una evaluación estructural documentada",
-                    ),
+                    if (declaredNotAssessed) {
+                        language.text(
+                            english = "Added storeys: no engineering assessment, as declared",
+                            spanish = "Pisos agregados: sin evaluación de ingeniería, según lo declarado",
+                        )
+                    } else {
+                        language.text(
+                            english = "Added storeys: not known whether an engineer assessed them",
+                            spanish = "Pisos agregados: no se sabe si un ingeniero los evaluó",
+                        )
+                    },
                 description =
-                    language.text(
-                        english =
-                            "Storeys were added after the original construction and no engineering assessment " +
-                                "of the original structure is documented.",
-                        spanish =
-                            "Se agregaron pisos después de la construcción original y no hay documentada " +
-                                "una evaluación de ingeniería de la estructura original.",
-                    ),
+                    if (declaredNotAssessed) {
+                        language.text(
+                            english =
+                                "Storeys were added after the original construction, and the owner declares " +
+                                    "that no engineer assessed the original structure for them.",
+                            spanish =
+                                "Se agregaron pisos después de la construcción original, y el propietario " +
+                                    "declara que ningún ingeniero evaluó la estructura original para ellos.",
+                        )
+                    } else {
+                        language.text(
+                            english =
+                                "Storeys were added after the original construction, and the owner does not " +
+                                    "know whether an engineer assessed the original structure for them.",
+                            spanish =
+                                "Se agregaron pisos después de la construcción original, y el propietario no " +
+                                    "sabe si un ingeniero evaluó la estructura original para ellos.",
+                        )
+                    },
                 priority = InspectionPriority.HIGH_INSPECTION_PRIORITY,
                 element = ElementType.EXPANSION,
                 sources = setOf(InformationSource.OWNER_DECLARED, InformationSource.RULE_ENGINE),
@@ -154,12 +177,14 @@ object UnverifiedVerticalExpansionRule : AssessmentRule {
                     language.text(
                         english =
                             listOf(
-                                "The original structure may have reserve capacity for the added load.",
+                                "It is not known how, or whether, the added storeys were considered when the " +
+                                    "original structure was designed.",
                                 "Existing vertical elements or foundations may be carrying more load than intended.",
                             ),
                         spanish =
                             listOf(
-                                "La estructura original puede tener capacidad de reserva para la carga agregada.",
+                                "No se sabe cómo, ni si, los pisos agregados se consideraron cuando se diseñó " +
+                                    "la estructura original.",
                                 "Los elementos verticales o la cimentación existentes pueden estar soportando " +
                                     "más carga de la prevista.",
                             ),
@@ -233,10 +258,7 @@ object UnknownFoundationRule : AssessmentRule {
                     ),
                 limitations =
                     listOf(
-                        language.text(
-                            english = "Foundations are not visible in photographs.",
-                            spanish = "La cimentación no se ve en las fotografías.",
-                        ),
+                        FOUNDATION_LIMITATION[language],
                     ),
                 missingInformation =
                     language.text(
@@ -251,6 +273,79 @@ object UnknownFoundationRule : AssessmentRule {
                         spanish =
                             "Busca registros de la construcción, o pregunta a un profesional si se justifica " +
                                 "una exploración.",
+                    ),
+            ),
+        )
+    }
+}
+
+/**
+ * Without the facts that say what kind of building this is, the screening cannot end with "no
+ * findings": the rules and the inspection plan had too little to work with.
+ *
+ * The decisive facts are the main material and the number of storeys. Both are asked in the profile
+ * form, the material decides which photographs the plan asks for, and the number of storeys decides
+ * whether the building is in scope at all. The use and the location stay in the report's list of
+ * unknowns but do not trigger this rule: no rule reads them yet and the form does not ask for them,
+ * so requiring them would hold every screening made without the AI interview at "insufficient".
+ */
+object IncompleteProfileRule : AssessmentRule {
+    override val id = "incomplete-profile"
+
+    override fun evaluate(
+        assessment: BuildingAssessment,
+        language: Language,
+    ): List<AssessmentFinding> {
+        val profile = assessment.profile
+        val missing =
+            listOfNotNull(
+                language
+                    .text(
+                        english = "What the building is mainly built of.",
+                        spanish = "De qué está construido principalmente el edificio.",
+                    ).takeIf { profile.primaryMaterial == ConstructionMaterial.UNKNOWN },
+                language
+                    .text(english = "How many storeys the building has.", spanish = "Cuántos pisos tiene el edificio.")
+                    .takeIf { profile.storeys == null },
+            )
+        if (missing.isEmpty()) return emptyList()
+        return listOf(
+            AssessmentFinding(
+                id = id,
+                ruleId = id,
+                title =
+                    language.text(
+                        english = "Basic facts about the building are unknown",
+                        spanish = "Se desconocen datos básicos del edificio",
+                    ),
+                description =
+                    language.text(
+                        english =
+                            "The profile does not say what kind of building this is, so the screening " +
+                                "looked for signs without knowing which ones apply to it.",
+                        spanish =
+                            "El perfil no dice qué tipo de edificio es este, así que la evaluación buscó " +
+                                "señales sin saber cuáles le corresponden.",
+                    ),
+                priority = InspectionPriority.INSUFFICIENT_INFORMATION,
+                element = ElementType.WHOLE_BUILDING,
+                sources = setOf(InformationSource.OWNER_DECLARED, InformationSource.RULE_ENGINE),
+                technicalBasis =
+                    language.text(
+                        english =
+                            "Which signs matter, and which parts should be photographed, depend on what a " +
+                                "building is made of and how tall it is. Without those facts, finding " +
+                                "nothing means little.",
+                        spanish =
+                            "Qué señales importan, y qué partes conviene fotografiar, depende de qué está " +
+                                "hecho un edificio y de su altura. Sin esos datos, no encontrar nada " +
+                                "significa poco.",
+                    ),
+                missingInformation = missing,
+                recommendedVerification =
+                    language.text(
+                        english = "Complete the building profile, or ask someone who knows the building.",
+                        spanish = "Completa el perfil del edificio, o pregunta a alguien que conozca el edificio.",
                     ),
             ),
         )

@@ -37,6 +37,7 @@ class EngineLanguageTest {
             ImmediateDangerRule.id,
             UnverifiedVerticalExpansionRule.id,
             UnknownFoundationRule.id,
+            IncompleteProfileRule.id,
             MissingEvidenceRule.id,
             EvidenceQualityRule.id,
             UnreviewedEvidenceRule.id,

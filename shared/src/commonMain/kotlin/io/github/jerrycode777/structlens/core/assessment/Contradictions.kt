@@ -153,16 +153,23 @@ fun detectContradictions(
                     description =
                         language.text(
                             english =
-                                "An observation reports a sign in reinforced concrete, but the declared primary " +
-                                    "material has no reinforced concrete elements.",
+                                "An observation reports a sign in reinforced concrete, and the declared main " +
+                                    "material is not one built with reinforced concrete. Both can be true if " +
+                                    "parts of the building were built with different materials.",
                             spanish =
-                                "Una observación reporta una señal en concreto armado, pero el material " +
-                                    "principal declarado no tiene elementos de concreto armado.",
+                                "Una observación reporta una señal en concreto armado, y el material principal " +
+                                    "declarado no es uno que se construya con concreto armado. Ambas cosas " +
+                                    "pueden ser ciertas si partes del edificio se hicieron con materiales " +
+                                    "distintos.",
                         ),
                     suggestedQuestion =
                         language.text(
-                            english = "Does the building have any reinforced concrete columns, beams or slabs?",
-                            spanish = "¿El edificio tiene columnas, vigas o losas de concreto armado?",
+                            english =
+                                "Which parts of the building are built with which material, and were they " +
+                                    "built at the same time or in different stages?",
+                            spanish =
+                                "¿Qué partes del edificio están hechas con qué material, y se construyeron al " +
+                                    "mismo tiempo o en etapas distintas?",
                         ),
                     profileFields = setOf(ProfileField.PRIMARY_MATERIAL),
                     observationIds = onConcrete.map { it.id },
