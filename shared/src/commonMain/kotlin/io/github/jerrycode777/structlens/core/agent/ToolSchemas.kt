@@ -6,6 +6,7 @@ import io.github.jerrycode777.structlens.core.domain.ConstructionMaterial
 import io.github.jerrycode777.structlens.core.domain.ElementType
 import io.github.jerrycode777.structlens.core.domain.EvidenceConfidence
 import io.github.jerrycode777.structlens.core.domain.EvidenceQuality
+import io.github.jerrycode777.structlens.core.domain.PhotoScopeIssue
 import io.github.jerrycode777.structlens.core.domain.ProfileField
 import io.github.jerrycode777.structlens.core.domain.StructuralIndicator
 import kotlinx.serialization.json.JsonObject
@@ -60,6 +61,17 @@ internal object ToolSchemas {
                         "quality" to
                             enumSchema((EvidenceQuality.entries - EvidenceQuality.NOT_REVIEWED).map { it.name }),
                     ),
+            ),
+            ToolDefinition(
+                name = InspectionToolbox.REPORT_PHOTO_OUT_OF_SCOPE,
+                description =
+                    "Report that the photo being analysed does not show a home or a part of one, so it cannot be " +
+                        "screened. Use it instead of every other tool for this photo. NOT_A_BUILDING: a bridge, " +
+                        "road, tower, vehicle or other thing that is not a building. NOT_A_RESIDENTIAL_BUILDING: " +
+                        "a building that is clearly not a home, such as a factory or a stadium. " +
+                        "NO_STRUCTURE_VISIBLE: no construction in the picture. NOT_A_REAL_STRUCTURE: a drawing, " +
+                        "render, scale model or screenshot.",
+                parameters = objectSchema(required = listOf("reason"), "reason" to enumSchema<PhotoScopeIssue>()),
             ),
             ToolDefinition(
                 name = InspectionToolbox.UPDATE_PROFILE_ANSWER,

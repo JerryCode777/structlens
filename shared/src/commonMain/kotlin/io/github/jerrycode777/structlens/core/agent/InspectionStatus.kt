@@ -44,6 +44,7 @@ internal fun inspectionStatus(assessment: BuildingAssessment): JsonObject =
                         put("id", evidence.id)
                         put("subject", evidence.subject.name)
                         put("quality", evidence.quality.name)
+                        evidence.scopeIssue?.let { put("out_of_scope", it.name) }
                         evidence.caption?.let { put("caption", it) }
                     },
                 )

@@ -40,7 +40,11 @@ object AgentInstructions {
         RULES + "\n\n" +
             """
             Task: analyse the one attached photo.
-            - First call set_evidence_quality for this photo. If it is blurred, dark, too distant or partly
+            - This app screens homes only. If the photo does not show a home or a part of one (for example a
+              bridge, a road, a factory, a person, a landscape, a drawing or a screenshot), call
+              report_photo_out_of_scope with the matching reason and call no other tool for it. A close view of
+              a wall, column, beam or slab can belong to a home: analyse it as usual.
+            - Otherwise first call set_evidence_quality for this photo. If it is blurred, dark, too distant or partly
               hidden, say so instead of guessing.
             - Call register_observation once for each indicator you can actually see, with an honest confidence.
             - If you see no indicator, register nothing. The absence of visible signs is not evidence of safety.

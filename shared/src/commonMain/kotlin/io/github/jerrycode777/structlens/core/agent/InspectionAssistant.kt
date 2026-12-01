@@ -6,6 +6,7 @@ import io.github.jerrycode777.structlens.core.domain.Evidence
 import io.github.jerrycode777.structlens.core.domain.InformationSource
 import io.github.jerrycode777.structlens.core.domain.InterviewEntry
 import io.github.jerrycode777.structlens.core.domain.Interviewer
+import io.github.jerrycode777.structlens.core.domain.PhotoScopeIssue
 import io.github.jerrycode777.structlens.core.domain.ProfileField
 import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
@@ -36,6 +37,11 @@ data class AgentTurn(
     val end: TurnEnd,
     /** True when a scripted agent produced this turn: show it as demo output, not as AI analysis. */
     val isSynthetic: Boolean,
+    /**
+     * Set by a photo turn when the photo does not show a home. The photo was not described;
+     * [message] is then [InspectionAssistant.OUT_OF_SCOPE_MESSAGE], whatever the model wrote.
+     */
+    val photoOutOfScope: PhotoScopeIssue? = null,
 )
 
 /**
@@ -75,6 +81,10 @@ class InspectionAssistant(
      * Analyses one photo. With a live agent this sends the photo, and the recorded profile,
      * captions and observations the model asks for, to the provider, so [consent] for exactly this
      * photo is required.
+     *
+     * A photo that does not show a home is not described: the turn comes back with
+     * [AgentTurn.photoOutOfScope] set, and the photo is marked with the reason and as insufficient,
+     * so it does not count as a photograph of its subject. Analysing the photo again starts afresh.
      */
     suspend fun analysePhoto(
         assessment: BuildingAssessment,
@@ -89,9 +99,22 @@ class InspectionAssistant(
         // A record that points into another assessment's folder is not this assessment's photo.
         val evidence = assessment.evidence.firstOrNull { it.id == evidenceId && it.uri.startsWith("${assessment.id}/") }
         val photo = evidence?.let { loadPhoto(it) } ?: return notStarted(assessment, AgentFailure.PHOTO_UNAVAILABLE)
-        return runTurn(assessment, TurnScope.PhotoAnalysis(evidenceId)) { steps ->
-            agent.analysePhoto(PhotoAnalysisRequest(photo, toolbox.definitions, steps))
-        }.turn
+        // An earlier out-of-scope mark does not bind a new look at the same photo.
+        val fresh =
+            assessment.copy(
+                evidence = assessment.evidence.map { if (it.id == evidenceId) it.copy(scopeIssue = null) else it },
+            )
+        val turn =
+            runTurn(fresh, TurnScope.PhotoAnalysis(evidenceId)) { steps ->
+                agent.analysePhoto(PhotoAnalysisRequest(photo, toolbox.definitions, steps))
+            }.turn
+        // A turn that changed nothing leaves the earlier mark in place.
+        if (turn.assessment == fresh) return turn.copy(assessment = assessment)
+        val issue =
+            turn.assessment.evidence
+                .firstOrNull { it.id == evidenceId }
+                ?.scopeIssue ?: return turn
+        return turn.copy(message = OUT_OF_SCOPE_MESSAGE, messageWithheld = false, photoOutOfScope = issue)
     }
 
     /**
@@ -320,6 +343,10 @@ class InspectionAssistant(
         const val WITHHELD_MESSAGE =
             "The assistant's reply was withheld because it stated a conclusion about the building. " +
                 "Conclusions come only from the rule-based findings and from a qualified professional."
+
+        /** Shown instead of the model's words when a photo does not show a home. */
+        const val OUT_OF_SCOPE_MESSAGE =
+            "StructLens screens homes only. This photo does not appear to show a home, so it was not analysed."
 
         /** Logged as the question when the owner asks for an explanation without typing one. */
         const val GENERAL_EXPLANATION_QUESTION = "What does this finding mean?"

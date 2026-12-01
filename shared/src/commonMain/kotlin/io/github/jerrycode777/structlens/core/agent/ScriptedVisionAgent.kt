@@ -1,5 +1,9 @@
 package io.github.jerrycode777.structlens.core.agent
 
+import io.github.jerrycode777.structlens.core.domain.PhotoScopeIssue
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
+
 /**
  * A [VisionAgent] that replays prepared replies instead of calling a model. Used by tests and by
  * the offline demo. Its proposals go through the same toolbox validation as a real model's.
@@ -50,5 +54,20 @@ class ScriptedVisionAgent(
             val next = { remaining.removeFirstOrNull() ?: AgentReply.Proposal() }
             return ScriptedVisionAgent({ next() }, { next() }, { next() })
         }
+
+        /**
+         * Behaves like a model shown a photo that is not of a home: it reports [reason] for every
+         * photo and describes nothing.
+         */
+        fun reportingOutOfScope(reason: PhotoScopeIssue): ScriptedVisionAgent =
+            ScriptedVisionAgent(photoScript = { request ->
+                if (request.steps.isEmpty()) {
+                    val arguments = buildJsonObject { put("reason", JsonPrimitive(reason.name)) }
+                    val call = ToolCall("out-of-scope", InspectionToolbox.REPORT_PHOTO_OUT_OF_SCOPE, arguments)
+                    AgentReply.Proposal(toolCalls = listOf(call))
+                } else {
+                    AgentReply.Proposal()
+                }
+            })
     }
 }
