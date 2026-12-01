@@ -389,6 +389,9 @@
     <string name="examples_summary_added">Piso agregado después: %1$s</string>
     <string name="examples_record">Registrar esto</string>
     <string name="examples_show">Ver las casas de ejemplo</string>
+    <string name="example_open_ground">Dos pisos, tienda o cochera en la planta baja</string>
+    <string name="examples_summary_open">Planta baja abierta: %1$s</string>
+    <string name="profile_q_open_ground">¿La planta baja es mayormente abierta, como una tienda, una cochera o columnas con pocos muros entre ellas?</string>
     <string name="plan_entry_title">Boceto de la planta (opcional)</string>
     <string name="plan_entry_body">Dibuja el contorno y los muros de tu casa sobre una cuadrícula. Agrega lo que una foto no puede mostrar.</string>
     <string name="plan_entry_open">Dibujar la planta</string>

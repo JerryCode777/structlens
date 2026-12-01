@@ -389,6 +389,9 @@
     <string name="examples_summary_added">Storey added later: %1$s</string>
     <string name="examples_record">Record this</string>
     <string name="examples_show">See the example homes</string>
+    <string name="example_open_ground">Two storeys, a shop or garage on the ground floor</string>
+    <string name="examples_summary_open">Open ground floor: %1$s</string>
+    <string name="profile_q_open_ground">Is the ground floor mostly open, like a shop, a garage or columns with few walls between them?</string>
     <string name="plan_entry_title">Floor plan sketch (optional)</string>
     <string name="plan_entry_body">Draw the outline and the walls of your home on a grid. It adds what a photo cannot show.</string>
     <string name="plan_entry_open">Draw the plan</string>

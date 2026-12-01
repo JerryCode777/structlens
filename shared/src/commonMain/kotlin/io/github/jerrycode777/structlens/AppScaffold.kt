@@ -104,7 +104,7 @@ internal fun AppScaffold(
                 val demo = DemoAssessments.unverifiedExpansion(language.content)
                 WelcomeScreen(
                     demo = demo,
-                    demoFindings = remember(demo) { state.store.evaluate(demo, language.content).findings },
+                    demoResult = remember(demo, language) { state.store.evaluate(demo, language.content) },
                     language = language,
                     wide = wide,
                     onLanguageChange = state.settings::selectLanguage,

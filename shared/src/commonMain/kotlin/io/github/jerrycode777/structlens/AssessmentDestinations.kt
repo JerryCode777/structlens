@@ -212,6 +212,7 @@ internal fun FindingsDestination(
                 navigator.open(Screen.FindingQuestions(assessment.id, finding.id))
             }.takeIf { !assessment.isDemo && shown.hasKey },
         quickProfile = quickProfile(shown, assessment),
+        imageLoader = shown.state.services.thumbnailImages(assessment.id),
     )
 }
 

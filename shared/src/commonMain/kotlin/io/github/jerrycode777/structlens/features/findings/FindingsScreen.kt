@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import io.github.jerrycode777.structlens.core.assessment.AssessmentResult
 import io.github.jerrycode777.structlens.core.domain.AssessmentFinding
 import io.github.jerrycode777.structlens.core.domain.BuildingAssessment
+import io.github.jerrycode777.structlens.core.domain.Evidence
 import io.github.jerrycode777.structlens.core.domain.InspectionPriority
 import io.github.jerrycode777.structlens.designsystem.Dimens
 import io.github.jerrycode777.structlens.designsystem.MonoLabel
@@ -50,6 +51,9 @@ import io.github.jerrycode777.structlens.designsystem.StructLensTheme
 import io.github.jerrycode777.structlens.designsystem.StructLensType.footnote
 import io.github.jerrycode777.structlens.designsystem.StructLensType.priorityHeadline
 import io.github.jerrycode777.structlens.features.building.BuildingSketch
+import io.github.jerrycode777.structlens.features.inspection.EvidenceImageLoader
+import io.github.jerrycode777.structlens.features.inspection.EvidencePhoto
+import io.github.jerrycode777.structlens.features.inspection.StagePanels
 import io.github.jerrycode777.structlens.features.inspection.photosOfTheBuilding
 import io.github.jerrycode777.structlens.features.profile.QuickProfile
 import io.github.jerrycode777.structlens.features.profile.QuickProfileCard
@@ -98,6 +102,7 @@ fun FindingsScreen(
     initialFindingId: String? = null,
     onAskAboutFinding: ((AssessmentFinding) -> Unit)? = null,
     quickProfile: QuickProfile? = null,
+    imageLoader: EvidenceImageLoader? = null,
 ) {
     var selectedId by rememberSaveable(assessment.id, initialFindingId) {
         mutableStateOf(initialFindingId ?: result.findings.firstOrNull()?.id)
@@ -116,6 +121,7 @@ fun FindingsScreen(
                 onOpenReport = onOpenReport,
                 onAsk = onAskAboutFinding,
                 quickProfile = quickProfile,
+                imageLoader = imageLoader,
             )
         } else {
             CompactFindings(
@@ -127,6 +133,7 @@ fun FindingsScreen(
                 onOpenReport = onOpenReport,
                 onAsk = onAskAboutFinding,
                 quickProfile = quickProfile,
+                imageLoader = imageLoader,
             )
         }
     }
@@ -142,6 +149,7 @@ private fun CompactFindings(
     onOpenReport: () -> Unit,
     onAsk: ((AssessmentFinding) -> Unit)?,
     quickProfile: QuickProfile?,
+    imageLoader: EvidenceImageLoader?,
 ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -176,6 +184,22 @@ private fun CompactFindings(
                 )
             }
         }
+        // The photo behind the open finding follows the house, with the same finding marked on it.
+        assessment.photoBehind(result.findings.firstOrNull { it.id == selectedId })?.let { photo ->
+            item(key = "photo-of-selected") {
+                StructLensCard(Modifier.fillMaxWidth()) {
+                    FindingPhoto(
+                        assessment,
+                        photo,
+                        result.findings,
+                        imageLoader,
+                        selectedId,
+                        onSelect,
+                        Modifier.padding(Spacing.Lg),
+                    )
+                }
+            }
+        }
         // "Insufficient information" is the next step, not the end: the two facts are asked right here.
         if (quickProfile != null && assessment.profile.lacksDecisiveFacts) {
             item { QuickProfileCard(assessment.profile, quickProfile) }
@@ -197,6 +221,7 @@ private fun WideFindings(
     onOpenReport: () -> Unit,
     onAsk: ((AssessmentFinding) -> Unit)?,
     quickProfile: QuickProfile?,
+    imageLoader: EvidenceImageLoader?,
 ) {
     val selectedIndex = result.findings.indexOfFirst { it.id == selectedId }
     val selected = result.findings.getOrNull(selectedIndex)
@@ -269,12 +294,26 @@ private fun WideFindings(
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = Spacing.Section, vertical = 28.dp),
         ) {
-            BuildingSketch(
-                assessment = assessment,
-                result = result,
-                selectedFindingId = selectedId,
-                onFindingClick = onSelect,
-                modifier = Modifier.fillMaxWidth(),
+            // The house and the photo behind the selected finding, side by side where both fit. The
+            // list, the pins of the house and the marks on the photo all select the same finding.
+            val photo = assessment.photoBehind(selected)
+            StagePanels(
+                first = { panel ->
+                    BuildingSketch(
+                        assessment = assessment,
+                        result = result,
+                        selectedFindingId = selectedId,
+                        onFindingClick = onSelect,
+                        modifier = panel,
+                    )
+                },
+                second =
+                    photo?.let {
+                        { panel ->
+                            FindingPhoto(assessment, it, result.findings, imageLoader, selectedId, onSelect, panel)
+                        }
+                    },
+                spacing = Spacing.Xl,
             )
             // Without room for a third pane, the selected finding follows the house.
             if (!showDetailPane) detail()
@@ -460,6 +499,34 @@ internal fun Disclaimer(modifier: Modifier = Modifier) {
         text = stringResource(Res.string.disclaimer_full),
         style = MaterialTheme.typography.footnote,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = modifier,
+    )
+}
+
+/** The first photo [finding] rests on, if it rests on one that is still stored with the assessment. */
+private fun BuildingAssessment.photoBehind(finding: AssessmentFinding?): Evidence? =
+    finding?.let { evidence.firstOrNull { photo -> photo.id in it.evidenceIds } }
+
+/** A photo behind the selected finding. Its marks select findings, as the list and the house do. */
+@Composable
+private fun FindingPhoto(
+    assessment: BuildingAssessment,
+    photo: Evidence,
+    findings: List<AssessmentFinding>,
+    imageLoader: EvidenceImageLoader?,
+    selectedId: String?,
+    onSelect: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    EvidencePhoto(
+        assessment = assessment,
+        evidence = photo,
+        imageLoader = imageLoader,
+        findings = findings,
+        onOpenFinding = { onSelect(it.id) },
+        selectedFindingId = selectedId,
+        // In a scrolling page a drag over the photo scrolls the page.
+        zoomable = false,
         modifier = modifier,
     )
 }

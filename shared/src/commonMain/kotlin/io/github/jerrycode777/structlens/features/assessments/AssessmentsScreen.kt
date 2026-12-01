@@ -94,7 +94,7 @@ fun AssessmentsScreen(
 ) {
     // The banner's sketch is the labelled demo case as the rule engine evaluates it, never an invented one.
     val demo = assessments.firstOrNull { it.isDemo }
-    val demoFindings = remember(demo) { demo?.let { resultOf(it).findings }.orEmpty() }
+    val demoResult = remember(demo) { demo?.let(resultOf) }
     val edge = if (wide) Spacing.Section else Spacing.Xl
     val list: @Composable (Modifier) -> Unit = { modifier ->
         LazyVerticalGrid(
@@ -106,7 +106,7 @@ fun AssessmentsScreen(
         ) {
             item(span = { GridItemSpan(maxLineSpan) }) {
                 if (wide) {
-                    AssessmentsHero(demo, demoFindings, photoStart, onNew, onImport, importNotice, isTransferring)
+                    AssessmentsHero(demo, demoResult, photoStart, onNew, onImport, importNotice, isTransferring)
                 } else {
                     CompactHeader(onOpenSettings)
                 }

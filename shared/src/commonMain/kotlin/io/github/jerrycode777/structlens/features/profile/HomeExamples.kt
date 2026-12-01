@@ -1,8 +1,10 @@
 package io.github.jerrycode777.structlens.features.profile
 
 import androidx.compose.foundation.border
-import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -10,8 +12,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.MaterialTheme
@@ -23,12 +23,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.text.rememberTextMeasurer
-import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import io.github.jerrycode777.structlens.core.assessment.AssessmentResult
 import io.github.jerrycode777.structlens.core.domain.Answer
@@ -43,6 +39,7 @@ import io.github.jerrycode777.structlens.designsystem.Spacing
 import io.github.jerrycode777.structlens.designsystem.StructLensShapes
 import io.github.jerrycode777.structlens.designsystem.StructLensTheme
 import io.github.jerrycode777.structlens.features.building.BuildingSketch
+import io.github.jerrycode777.structlens.features.building.SketchStyle
 import io.github.jerrycode777.structlens.features.findings.label
 import io.github.jerrycode777.structlens.resources.Res
 import io.github.jerrycode777.structlens.resources.answer_unknown
@@ -54,18 +51,20 @@ import io.github.jerrycode777.structlens.resources.example_brick_columns_two
 import io.github.jerrycode777.structlens.resources.example_brick_two
 import io.github.jerrycode777.structlens.resources.example_concrete_three
 import io.github.jerrycode777.structlens.resources.example_none
+import io.github.jerrycode777.structlens.resources.example_open_ground
 import io.github.jerrycode777.structlens.resources.examples_caption
 import io.github.jerrycode777.structlens.resources.examples_record
 import io.github.jerrycode777.structlens.resources.examples_record_note
 import io.github.jerrycode777.structlens.resources.examples_record_title
 import io.github.jerrycode777.structlens.resources.examples_summary_added
 import io.github.jerrycode777.structlens.resources.examples_summary_material
+import io.github.jerrycode777.structlens.resources.examples_summary_open
 import io.github.jerrycode777.structlens.resources.examples_summary_storeys
 import io.github.jerrycode777.structlens.resources.examples_title
 import io.github.jerrycode777.structlens.resources.profile_q_expansion
 import io.github.jerrycode777.structlens.resources.profile_q_material
+import io.github.jerrycode777.structlens.resources.profile_q_open_ground
 import io.github.jerrycode777.structlens.resources.profile_q_storeys
-import io.github.jerrycode777.structlens.resources.sketch_caption
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -79,6 +78,8 @@ data class HomeDeclaration(
     val material: ConstructionMaterial,
     val storeys: Int?,
     val storeyAdded: Answer? = null,
+    /** Null when the example says nothing about an open ground floor. */
+    val openGroundFloor: Answer? = null,
 )
 
 /** The profile with [declaration] recorded on it, and nothing else changed. */
@@ -87,11 +88,13 @@ fun BuildingProfile.declaring(declaration: HomeDeclaration): BuildingProfile =
         primaryMaterial = declaration.material,
         storeys = declaration.storeys,
         hasVerticalExpansion = declaration.storeyAdded ?: hasVerticalExpansion,
+        hasOpenGroundFloor = declaration.openGroundFloor ?: hasOpenGroundFloor,
     )
 
 /**
  * Typical homes offered for orientation. Each one differs from the others in something the sketch
- * can draw (storeys, columns, a storey added later); none of them carries a finding or a priority.
+ * can draw (storeys, columns, a storey added later, an open ground floor); none of them carries a
+ * finding or a priority.
  */
 enum class HomeExample(
     internal val label: StringResource,
@@ -110,6 +113,10 @@ enum class HomeExample(
         Res.string.example_brick_columns_added,
         HomeDeclaration(ConstructionMaterial.CONFINED_MASONRY, 2, storeyAdded = Answer.YES),
     ),
+    OPEN_GROUND(
+        Res.string.example_open_ground,
+        HomeDeclaration(ConstructionMaterial.CONFINED_MASONRY, 2, openGroundFloor = Answer.YES),
+    ),
     BRICK_TWO(Res.string.example_brick_two, HomeDeclaration(ConstructionMaterial.UNREINFORCED_MASONRY, 2)),
     CONCRETE_THREE(
         Res.string.example_concrete_three,
@@ -117,7 +124,9 @@ enum class HomeExample(
     ),
 }
 
-private val ExampleCardWidth = 148.dp
+private val ExampleCardMinWidth = 150.dp
+private const val MIN_COLUMNS = 2
+private const val MAX_COLUMNS = 4
 private val NO_FINDINGS = AssessmentResult(emptyList(), InspectionPriority.INSUFFICIENT_INFORMATION)
 
 /**
@@ -147,19 +156,27 @@ internal fun HomeExampleGallery(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(Spacing.Sm),
-            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).selectableGroup(),
-        ) {
-            HomeExample.entries.forEach { example ->
-                ExampleCard(
-                    example = example,
-                    selected = example == chosen,
-                    onClick = {
-                        chosen = example
-                        declaration = example.declaration
-                    },
-                )
+        // A grid, not a sideways-scrolling row: a sideways drag on a sketch turns it.
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            val columns = (maxWidth / ExampleCardMinWidth).toInt().coerceIn(MIN_COLUMNS, MAX_COLUMNS)
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.Sm), modifier = Modifier.selectableGroup()) {
+                HomeExample.entries.chunked(columns).forEach { row ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.Sm)) {
+                        row.forEach { example ->
+                            ExampleCard(
+                                example = example,
+                                selected = example == chosen,
+                                onClick = {
+                                    chosen = example
+                                    declaration = example.declaration
+                                },
+                                modifier = Modifier.weight(1f),
+                            )
+                        }
+                        // An incomplete last row keeps its cards the same width as the others.
+                        repeat(columns - row.size) { Box(Modifier.weight(1f)) }
+                    }
+                }
             }
         }
         val pending = declaration
@@ -188,21 +205,31 @@ private fun ExampleCard(
     example: HomeExample,
     selected: Boolean,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val scheme = MaterialTheme.colorScheme
     val border = if (selected) scheme.primary else StructLensTheme.palette.controlBorder
     Column(
         verticalArrangement = Arrangement.spacedBy(Spacing.Xs),
         modifier =
-            Modifier
-                .width(ExampleCardWidth)
+            modifier
                 .clip(StructLensShapes.Card)
                 .border(if (selected) 2.dp else Dimens.Hairline, border, StructLensShapes.Card)
                 .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
                 .defaultMinSize(minHeight = Dimens.TouchTarget)
                 .padding(Spacing.Sm),
     ) {
-        ExampleSketch(example.declaration)
+        Box {
+            ExampleSketch(example.declaration)
+            // The sketch takes taps and drags for turning it. Here a tap anywhere on the card has to
+            // choose the card, so this layer receives the touches meant for the drawing under it.
+            Box(
+                Modifier
+                    .matchParentSize()
+                    .clearAndSetSemantics {}
+                    .clickable(interactionSource = null, indication = null, onClick = onClick),
+            )
+        }
         Text(
             text = stringResource(example.label),
             style = MaterialTheme.typography.bodySmall,
@@ -212,35 +239,22 @@ private fun ExampleCard(
 }
 
 /**
- * The sketch of an example home, drawn by the same code as a real one from the same kind of
- * profile, with no photos and no findings. The sketch's own caption ("what is known") and its
- * description are about a real home, so here they are cut off and silenced: the gallery has its
- * own caption and each card its own name.
+ * The sketch of an example home: a kind of home, drawn solid and neutral by the same code as a
+ * real one, with nothing about evidence in it. The card's name describes it, so the drawing itself
+ * stays out of the accessibility tree.
  */
 @Composable
 private fun ExampleSketch(declaration: HomeDeclaration) {
-    val measurer = rememberTextMeasurer()
-    val caption = stringResource(Res.string.sketch_caption)
-    val captionStyle = MaterialTheme.typography.bodySmall
     BuildingSketch(
         assessment = BuildingAssessment(id = "example", title = "", profile = BuildingProfile().declaring(declaration)),
         result = NO_FINDINGS,
         animated = false,
+        style = SketchStyle.ILLUSTRATION,
+        contentDescription = "",
+        showCaption = false,
         showLegend = false,
-        modifier =
-            Modifier
-                .clearAndSetSemantics {}
-                .clipToBounds()
-                .layout { measurable, constraints ->
-                    val placeable = measurable.measure(constraints)
-                    val captionHeight =
-                        measurer
-                            .measure(caption, captionStyle, constraints = Constraints(maxWidth = placeable.width))
-                            .size.height + Spacing.Md.roundToPx()
-                    layout(placeable.width, (placeable.height - captionHeight).coerceAtLeast(0)) {
-                        placeable.place(0, 0)
-                    }
-                },
+        showControls = false,
+        modifier = Modifier.fillMaxWidth(),
     )
 }
 
@@ -262,6 +276,7 @@ private fun DeclarationReview(
                 declaration.storeys?.toString() ?: stringResource(Res.string.answer_unknown),
             ),
             declaration.storeyAdded?.let { stringResource(Res.string.examples_summary_added, it.label()) },
+            declaration.openGroundFloor?.let { stringResource(Res.string.examples_summary_open, it.label()) },
         ).joinToString(" · ")
     Column(
         verticalArrangement = Arrangement.spacedBy(Spacing.Lg),
@@ -296,6 +311,11 @@ private fun DeclarationReview(
         declaration.storeyAdded?.let { added ->
             Question(stringResource(Res.string.profile_q_expansion)) {
                 AnswerSelector(added) { onChange(declaration.copy(storeyAdded = it)) }
+            }
+        }
+        declaration.openGroundFloor?.let { open ->
+            Question(stringResource(Res.string.profile_q_open_ground)) {
+                AnswerSelector(open) { onChange(declaration.copy(openGroundFloor = it)) }
             }
         }
         FlowRow(
