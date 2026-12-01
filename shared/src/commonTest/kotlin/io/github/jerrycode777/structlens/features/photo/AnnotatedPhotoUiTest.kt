@@ -24,7 +24,7 @@ import io.github.jerrycode777.structlens.core.domain.InspectionPriority
 import io.github.jerrycode777.structlens.core.domain.PhotoRegion
 import io.github.jerrycode777.structlens.designsystem.StructLensTheme
 import io.github.jerrycode777.structlens.features.settings.AppLanguage
-import io.github.jerrycode777.structlens.features.settings.LocalizedContent
+import io.github.jerrycode777.structlens.ui.setContentIn
 import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -71,22 +71,20 @@ class AnnotatedPhotoUiTest {
         titles: Map<String, String> = mapOf("f-crack" to "Diagonal crack in a wall"),
         onPinClick: (PhotoPin) -> Unit = {},
     ) {
-        setContent {
-            LocalizedContent(language) {
-                StructLensTheme(darkTheme = false) {
-                    Box(Modifier.requiredSize(400.dp, 400.dp)) {
-                        AnnotatedPhoto(
-                            pins = pins,
-                            imageWidth = 400,
-                            imageHeight = 200,
-                            onPinClick = onPinClick,
-                            selectedFindingId = selectedFindingId,
-                            findingTitles = titles,
-                            isReading = isReading,
-                            animated = animated,
-                        ) {
-                            Box(Modifier.fillMaxSize().background(Color.DarkGray))
-                        }
+        setContentIn(language) {
+            StructLensTheme(darkTheme = false) {
+                Box(Modifier.requiredSize(400.dp, 400.dp)) {
+                    AnnotatedPhoto(
+                        pins = pins,
+                        imageWidth = 400,
+                        imageHeight = 200,
+                        onPinClick = onPinClick,
+                        selectedFindingId = selectedFindingId,
+                        findingTitles = titles,
+                        isReading = isReading,
+                        animated = animated,
+                    ) {
+                        Box(Modifier.fillMaxSize().background(Color.DarkGray))
                     }
                 }
             }

@@ -45,7 +45,7 @@ class BuildingSketchUiTest {
         runComposeUiTest {
             val demo = DemoAssessments.unverifiedExpansion
             val result = engine.evaluate(demo)
-            setContent {
+            setContentIn {
                 StructLensTheme {
                     Box(Modifier.requiredWidth(420.dp)) { BuildingSketch(demo, result, animated = false) }
                 }
@@ -71,7 +71,7 @@ class BuildingSketchUiTest {
     fun theSketchDescribesItselfInWords() =
         runComposeUiTest {
             val demo = DemoAssessments.unverifiedExpansion
-            setContent { StructLensTheme { BuildingSketch(demo, engine.evaluate(demo), animated = false) } }
+            setContentIn { StructLensTheme { BuildingSketch(demo, engine.evaluate(demo), animated = false) } }
 
             await(hasContentDescription("Sketch of what is known about the building: 2 storeys.", substring = true))
             val description = hasContentDescription("Sketch of what is known", substring = true)
@@ -91,7 +91,7 @@ class BuildingSketchUiTest {
             val demo = DemoAssessments.unverifiedExpansion
             val result = engine.evaluate(demo)
             val tapped = mutableListOf<String>()
-            setContent {
+            setContentIn {
                 StructLensTheme {
                     Box(Modifier.requiredWidth(420.dp)) {
                         BuildingSketch(demo, result, animated = false, onFindingClick = { tapped += it })
@@ -124,7 +124,7 @@ class BuildingSketchUiTest {
                         ),
                 )
             var shown by mutableStateOf(unknown)
-            setContent { StructLensTheme { BuildingSketch(shown, engine.evaluate(shown), animated = false) } }
+            setContentIn { StructLensTheme { BuildingSketch(shown, engine.evaluate(shown), animated = false) } }
 
             await(hasContentDescription("number of storeys unknown", substring = true))
             assertEquals(1, count(hasContentDescription("Nothing has been seen in a photo yet.", substring = true)))
