@@ -47,6 +47,8 @@ internal data class Face(
     val hasOpening: Boolean = false,
     /** True for a wall face that shows a window once the walls were photographed. */
     val hasWindow: Boolean = false,
+    /** True for a front wall face of a ground floor declared open: it is drawn as a bay, not as a wall. */
+    val isOpenBay: Boolean = false,
     /**
      * Which of the four edges are outlines of the building, in the order bottom, right, top, left.
      * An edge shared with the next cell of the same wall or roof is not one: the grid of the
@@ -131,6 +133,7 @@ internal class SceneMesh(
             // The opening goes on the right-most cell of the front row, on the ground storey.
             val openingCell = footprint.cells.filter { it.z == footprint.maxZ }.maxByOrNull { it.x }
             val withOpening = SceneFeature.OPENING_WHERE_SUPPORT_WAS_REMOVED in scene.features
+            val openGround = SceneFeature.OPEN_GROUND_FLOOR in scene.features
             for (storey in 0 until storeys) {
                 val added = scene.topStoreyAdded && storey == storeys - 1
                 val y0 = storey.toFloat()
@@ -158,7 +161,9 @@ internal class SceneMesh(
                     ) {
                         if (neighbour in footprint) return
                         val (dx, dz) = towardsA
-                        val opening = withOpening && storey == 0 && side == Side.FRONT && cell == openingCell
+                        // A ground floor declared open is open along its whole front; one more opening adds nothing.
+                        val bay = openGround && storey == 0 && side == Side.FRONT
+                        val opening = !bay && withOpening && storey == 0 && side == Side.FRONT && cell == openingCell
                         faces +=
                             Face(
                                 corners = listOf(a, b, b.copy(y = y1), a.copy(y = y1)),
@@ -169,7 +174,8 @@ internal class SceneMesh(
                                 added = added,
                                 hasOpening = opening,
                                 // Every other cell, so the windows read as openings and not as a pattern.
-                                hasWindow = !opening && !added && (cell.x + cell.z + storey) % 2 == 0,
+                                hasWindow = !opening && !bay && !added && (cell.x + cell.z + storey) % 2 == 0,
+                                isOpenBay = bay,
                                 outline =
                                     listOf(true, !continues(neighbour, -dx, -dz), true, !continues(neighbour, dx, dz)),
                             )

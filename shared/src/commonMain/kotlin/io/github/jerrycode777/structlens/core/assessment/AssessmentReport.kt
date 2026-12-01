@@ -197,4 +197,9 @@ private fun BuildingProfile.unknownFacts(language: Language): List<String> =
                 english = "Whether something heavy was added or a floor is now used for storage.",
                 spanish = "Si se agregó algo pesado o si algún piso se usa ahora como depósito.",
             ).takeIf { history.heavyLoadAdded == Answer.UNKNOWN },
+        language
+            .text(
+                english = "Whether the ground floor is mostly open, such as a shop or a garage.",
+                spanish = "Si el primer piso es mayormente abierto, como una tienda o una cochera.",
+            ).takeIf { hasOpenGroundFloor == Answer.UNKNOWN },
     )

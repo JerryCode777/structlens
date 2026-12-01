@@ -73,6 +73,9 @@ enum class SceneFeature {
 
     /** Little or no separation from a neighbouring building was observed. */
     NEIGHBOUR_CLOSE_BY,
+
+    /** The ground floor was declared mostly open, such as a shop or a garage. */
+    OPEN_GROUND_FLOOR,
 }
 
 /** One finding pinned on the sketch. [number] is its position in the findings list, starting at 1. */
@@ -203,6 +206,7 @@ fun buildingSceneOf(
                     history.heavyLoadAdded == Answer.YES && history.addedLoadIsOnAnUpperFloor == Answer.YES
                 },
                 SceneFeature.NEIGHBOUR_CLOSE_BY.takeIf { poundingObserved },
+                SceneFeature.OPEN_GROUND_FLOOR.takeIf { profile.hasOpenGroundFloor == Answer.YES },
             ),
         pins =
             result.findings.mapIndexed { index, finding ->

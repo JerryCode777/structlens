@@ -25,6 +25,7 @@ object PreliminaryRules {
             RemovedSupportRule,
             SiteConditionRule,
             AddedLoadRule,
+            OpenGroundFloorRule,
             VisibleDeteriorationRule,
             SoftStoreyRule,
             ShortColumnRule,

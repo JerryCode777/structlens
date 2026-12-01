@@ -44,6 +44,7 @@ import io.github.jerrycode777.structlens.resources.sketch_a11y_unseen
 import io.github.jerrycode777.structlens.resources.sketch_feature_excavation
 import io.github.jerrycode777.structlens.resources.sketch_feature_load
 import io.github.jerrycode777.structlens.resources.sketch_feature_neighbour
+import io.github.jerrycode777.structlens.resources.sketch_feature_open_ground
 import io.github.jerrycode777.structlens.resources.sketch_feature_opening
 import io.github.jerrycode777.structlens.resources.sketch_feature_slope
 import io.github.jerrycode777.structlens.resources.sketch_legend_added
@@ -112,6 +113,7 @@ private fun SceneFeature.name(): String =
             SceneFeature.EXCAVATION_BESIDE -> Res.string.sketch_feature_excavation
             SceneFeature.ADDED_LOAD_ON_TOP -> Res.string.sketch_feature_load
             SceneFeature.NEIGHBOUR_CLOSE_BY -> Res.string.sketch_feature_neighbour
+            SceneFeature.OPEN_GROUND_FLOOR -> Res.string.sketch_feature_open_ground
         },
     )
 

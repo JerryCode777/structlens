@@ -111,6 +111,7 @@
     <string name="sketch_feature_excavation">an excavation beside it</string>
     <string name="sketch_feature_load">a heavy load on top</string>
     <string name="sketch_feature_neighbour">a neighbouring building close by</string>
+    <string name="sketch_feature_open_ground">an open ground floor</string>
     <string name="sketch_pin">Finding %1$d: %2$s</string>
     <string name="sketch_separate_storeys">Separate the storeys</string>
     <string name="sketch_join_storeys">Join the storeys</string>

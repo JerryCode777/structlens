@@ -111,6 +111,7 @@
     <string name="sketch_feature_excavation">una excavación al lado</string>
     <string name="sketch_feature_load">una carga pesada arriba</string>
     <string name="sketch_feature_neighbour">un edificio vecino muy cerca</string>
+    <string name="sketch_feature_open_ground">un primer piso abierto</string>
     <string name="sketch_pin">Hallazgo %1$d: %2$s</string>
     <string name="sketch_separate_storeys">Separar los pisos</string>
     <string name="sketch_join_storeys">Unir los pisos</string>

@@ -45,6 +45,7 @@ class EngineLanguageTest {
             RemovedSupportRule.id,
             SiteConditionRule.id,
             AddedLoadRule.id,
+            OpenGroundFloorRule.id,
             PlanSketchRule.id,
             UnknownFoundationRule.id,
             IncompleteProfileRule.id,
@@ -113,7 +114,12 @@ class EngineLanguageTest {
             observations = everything.observations.filterNot { it.indicator.signalsImmediateDanger },
         )
 
-    private val withoutPhotographs = BuildingAssessment(id = "no-photos", title = "No photographs")
+    private val withoutPhotographs =
+        BuildingAssessment(
+            id = "no-photos",
+            title = "No photographs",
+            profile = BuildingProfile(hasOpenGroundFloor = Answer.YES),
+        )
 
     /** An L-shaped plan with walls on the back only, so every finding of the plan sketch is written. */
     private val withPlanSketch =

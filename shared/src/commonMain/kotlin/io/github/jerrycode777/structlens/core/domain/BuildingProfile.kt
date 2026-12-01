@@ -38,6 +38,11 @@ data class BuildingProfile(
     val hasFoundationInformation: Answer = Answer.UNKNOWN,
     /** What the owner knows about changes to the building and about its site. Everything unknown by default. */
     val history: BuildingHistory = BuildingHistory(),
+    /**
+     * The ground floor is mostly open, such as a shop, a garage or parking, with fewer walls than
+     * the floors above. An owner statement, like every answer here; it is not an observation.
+     */
+    val hasOpenGroundFloor: Answer = Answer.UNKNOWN,
 ) {
     /** The declared country when it reads as a place name; null when unknown, blank or anything else. */
     val countryName: String?

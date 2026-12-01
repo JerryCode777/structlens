@@ -287,4 +287,19 @@ class BuildingSceneTest {
         assertEquals(demo.features, illustration.features)
         assertNull(sceneOf(assessment()).asIllustration().storeys)
     }
+
+    @Test
+    fun aDeclaredOpenGroundFloorIsAFeatureAndOpensTheFrontOfTheGroundStorey() {
+        fun scene(open: Answer) = sceneOf(assessment(BuildingProfile(storeys = 2, hasOpenGroundFloor = open)))
+
+        assertTrue(SceneFeature.OPEN_GROUND_FLOOR in scene(Answer.YES).features)
+        assertFalse(SceneFeature.OPEN_GROUND_FLOOR in scene(Answer.UNKNOWN).features)
+        assertFalse(SceneFeature.OPEN_GROUND_FLOOR in scene(Answer.NO).features)
+
+        val bays = SceneMesh.of(scene(Answer.YES)).faces.filter { it.isOpenBay }
+        // The whole front of the ground storey, and nothing else.
+        assertEquals(3, bays.size)
+        assertTrue(bays.all { it.storey == 0 && it.side == Side.FRONT && !it.hasWindow && !it.hasOpening })
+        assertTrue(SceneMesh.of(scene(Answer.UNKNOWN)).faces.none { it.isOpenBay })
+    }
 }

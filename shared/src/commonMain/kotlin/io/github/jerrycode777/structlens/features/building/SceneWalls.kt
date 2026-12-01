@@ -98,6 +98,23 @@ internal fun SceneRenderer.wallOpenings(
         scope.drawPath(gap, paint.edge.faded(shown), style = stroke(SceneRenderer.GHOST_EDGE, LineKind.DOTTED))
         return
     }
+    if (f.isOpenBay) {
+        val shown = shownOf(SceneFeature.OPEN_GROUND_FLOOR)
+        if (shown <= 0f) return
+        // Declared, not seen: dotted, and rising from the ground as it appears.
+        val head = BAY_HEIGHT * shown
+        val bay =
+            pathOf(
+                listOf(on(face, BAY_FROM, 0f), on(face, BAY_FROM, head), on(face, BAY_TO, head), on(face, BAY_TO, 0f)),
+                closed = false,
+            )
+        scope.drawPath(
+            bay,
+            paint.hollow.faded(HOLLOW_STRENGTH * shown * (HOLLOW_UNSEEN + (1f - HOLLOW_UNSEEN) * solid)),
+        )
+        scope.drawPath(bay, paint.edge.faded(shown), style = stroke(SceneRenderer.GHOST_EDGE, LineKind.DOTTED))
+        return
+    }
     val walls = scene.stateOf(BuildingPart.WALLS)
     // Windows are a detail of walls somebody photographed; an unseen wall is left blank.
     if (!f.hasWindow || walls.isUnknown || walls == PartState.NOT_APPLICABLE) return
@@ -179,6 +196,9 @@ private const val TEXTURE_STRENGTH = 0.3f
 private const val TEXTURE_UNSEEN = 0.45f
 private const val OPENING_HALF = 0.38f
 private const val OPENING_HEIGHT = 0.74f
+private const val BAY_FROM = 0.1f
+private const val BAY_TO = 0.9f
+private const val BAY_HEIGHT = 0.8f
 private const val HOLLOW_STRENGTH = 0.85f
 private const val HOLLOW_UNSEEN = 0.35f
 private const val WINDOW_FROM = 0.3f
