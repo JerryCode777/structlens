@@ -73,6 +73,9 @@ enum class SceneFeature {
 
     /** Little or no separation from a neighbouring building was observed. */
     NEIGHBOUR_CLOSE_BY,
+
+    /** The ground floor was declared mostly open, such as a shop or a garage. */
+    OPEN_GROUND_FLOOR,
 }
 
 /** One finding pinned on the sketch. [number] is its position in the findings list, starting at 1. */
@@ -107,6 +110,8 @@ data class BuildingScene(
     val features: Set<SceneFeature>,
     /** One pin per finding, in the order of the findings list. */
     val pins: List<ScenePin>,
+    /** The outline on the ground the storeys are raised from. A placeholder rectangle until a plan is known. */
+    val footprint: Footprint = Footprint.Default,
 ) {
     /**
      * Levels the sketch draws. An unknown number of storeys is drawn as one ghost level with a
@@ -126,9 +131,38 @@ data class BuildingScene(
     val unseenParts: List<BuildingPart>
         get() = BuildingPart.entries.filter { stateOf(it) != PartState.SEEN && stateOf(it) != PartState.NOT_APPLICABLE }
 
+    /**
+     * This scene as an illustration of a kind of home, not of one home: every part the building has
+     * is drawn as if seen, and there are no pins. It is for examples and galleries, where there are
+     * no photographs and nothing to say about evidence. The foundation still is not shown as seen.
+     */
+    fun asIllustration(): BuildingScene =
+        copy(
+            parts =
+                parts.mapValues { (_, state) ->
+                    if (state == PartState.NOT_APPLICABLE ||
+                        state == PartState.NOT_VISIBLE_IN_PHOTOS
+                    ) {
+                        state
+                    } else {
+                        PartState.SEEN
+                    }
+                },
+            pins = emptyList(),
+        )
+
     companion object {
         const val MAX_DRAWN_STOREYS = 4
     }
+}
+
+/** What a sketch is a picture of, which decides whether it talks about evidence. */
+enum class SketchStyle {
+    /** One real home: line styles say what was seen, declared or unknown, and findings are pinned on it. */
+    EVIDENCE,
+
+    /** A kind of home, for examples: drawn solid and neutral, with no evidence states, pins or legend. */
+    ILLUSTRATION,
 }
 
 private val FRAME_MATERIALS = setOf(ConstructionMaterial.REINFORCED_CONCRETE, ConstructionMaterial.CONFINED_MASONRY)
@@ -136,10 +170,14 @@ private val FRAME_MATERIALS = setOf(ConstructionMaterial.REINFORCED_CONCRETE, Co
 /**
  * Describes what to draw for [assessment] and the [result] the rule engine gave for it. Pure and
  * deterministic: the same assessment and result always give the same scene.
+ *
+ * [footprint] is the outline on the ground. By default it is taken from the plan the owner drew,
+ * when there is one in one piece, and is otherwise a placeholder rectangle.
  */
 fun buildingSceneOf(
     assessment: BuildingAssessment,
     result: AssessmentResult,
+    footprint: Footprint = footprintFor(assessment),
 ): BuildingScene {
     val profile = assessment.profile
     val history = profile.history
@@ -169,6 +207,7 @@ fun buildingSceneOf(
                     history.heavyLoadAdded == Answer.YES && history.addedLoadIsOnAnUpperFloor == Answer.YES
                 },
                 SceneFeature.NEIGHBOUR_CLOSE_BY.takeIf { poundingObserved },
+                SceneFeature.OPEN_GROUND_FLOOR.takeIf { profile.hasOpenGroundFloor == Answer.YES },
             ),
         pins =
             result.findings.mapIndexed { index, finding ->
@@ -180,6 +219,7 @@ fun buildingSceneOf(
                     restsOnLowQualityEvidence = finding.restsOnLowQualityEvidence,
                 )
             },
+        footprint = footprint,
     )
 }
 

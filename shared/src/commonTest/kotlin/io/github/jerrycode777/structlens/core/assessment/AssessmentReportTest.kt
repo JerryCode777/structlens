@@ -36,6 +36,7 @@ class AssessmentReportTest {
             hasStructuralDrawings = Answer.YES,
             builtWithProfessionalSupervision = Answer.YES,
             hasFoundationInformation = Answer.YES,
+            hasOpenGroundFloor = Answer.NO,
             history =
                 BuildingHistory(
                     damageNewOrGrowing = Answer.NO,
@@ -111,7 +112,7 @@ class AssessmentReportTest {
         val report = reportOf(BuildingAssessment(id = "a1", title = "Test", evidence = fullCoverageEvidence()))
 
         assertEquals(
-            15,
+            16,
             report.unknowns.count {
                 it.startsWith("Whether") || it.endsWith("building.") ||
                     it.endsWith("region).") ||

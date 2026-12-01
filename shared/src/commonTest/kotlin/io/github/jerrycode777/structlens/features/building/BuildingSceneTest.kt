@@ -269,18 +269,37 @@ class BuildingSceneTest {
     }
 
     @Test
-    fun everyPinOfASceneGetsItsOwnPlaceOnTheDrawing() {
-        val scene = sceneOf(DemoAssessments.unverifiedExpansion)
-        val markers = IsoBuildingGeometry(scene.drawnStoreys).placeMarkers(scene.pins)
+    fun anIllustrationDrawsEveryPartTheBuildingHasAsSeenAndCarriesNoPins() {
+        val demo = sceneOf(DemoAssessments.unverifiedExpansion)
+        val adobe = sceneOf(assessment(BuildingProfile(storeys = 1, primaryMaterial = ConstructionMaterial.ADOBE)))
 
-        assertEquals(scene.pins.map { it.findingId }, markers.map { it.findingId })
-        assertEquals(scene.pins.map { it.number }, markers.map { it.number })
-        for (first in markers) {
-            for (second in markers) {
-                if (first !== second) {
-                    assertTrue(first.position.distanceTo(second.position) >= IsoBuildingGeometry.MARKER_SPACING)
-                }
-            }
+        val illustration = demo.asIllustration()
+
+        assertTrue(illustration.pins.isEmpty())
+        for (part in BuildingPart.entries - BuildingPart.FOUNDATION) {
+            assertEquals(PartState.SEEN, illustration.stateOf(part), part.name)
         }
+        // Not even an illustration shows a foundation as seen, and it invents no part the material lacks.
+        assertEquals(PartState.NOT_VISIBLE_IN_PHOTOS, illustration.stateOf(BuildingPart.FOUNDATION))
+        assertEquals(PartState.NOT_APPLICABLE, adobe.asIllustration().stateOf(BuildingPart.COLUMNS))
+        assertEquals(demo.storeys, illustration.storeys)
+        assertEquals(demo.topStoreyAdded, illustration.topStoreyAdded)
+        assertEquals(demo.features, illustration.features)
+        assertNull(sceneOf(assessment()).asIllustration().storeys)
+    }
+
+    @Test
+    fun aDeclaredOpenGroundFloorIsAFeatureAndOpensTheFrontOfTheGroundStorey() {
+        fun scene(open: Answer) = sceneOf(assessment(BuildingProfile(storeys = 2, hasOpenGroundFloor = open)))
+
+        assertTrue(SceneFeature.OPEN_GROUND_FLOOR in scene(Answer.YES).features)
+        assertFalse(SceneFeature.OPEN_GROUND_FLOOR in scene(Answer.UNKNOWN).features)
+        assertFalse(SceneFeature.OPEN_GROUND_FLOOR in scene(Answer.NO).features)
+
+        val bays = SceneMesh.of(scene(Answer.YES)).faces.filter { it.isOpenBay }
+        // The whole front of the ground storey, and nothing else.
+        assertEquals(3, bays.size)
+        assertTrue(bays.all { it.storey == 0 && it.side == Side.FRONT && !it.hasWindow && !it.hasOpening })
+        assertTrue(SceneMesh.of(scene(Answer.UNKNOWN)).faces.none { it.isOpenBay })
     }
 }

@@ -80,6 +80,8 @@ private val FOUNDATION =
     ) { profile, value -> profile.copy(hasFoundationInformation = value) }
 
 private val HISTORY = ProfileFieldAccess({ it.history }) { profile, value -> profile.copy(history = value) }
+private val OPEN_GROUND_FLOOR =
+    ProfileFieldAccess({ it.hasOpenGroundFloor }) { profile, value -> profile.copy(hasOpenGroundFloor = value) }
 
 private val PROFILE_FIELDS: List<ProfileFieldAccess<*>> =
     listOf(
@@ -99,11 +101,12 @@ private val PROFILE_FIELDS: List<ProfileFieldAccess<*>> =
         },
         FOUNDATION,
         HISTORY,
+        OPEN_GROUND_FLOOR,
     )
 
 /** The questions of the profile form. The form can change these and the title, and nothing else. */
 private val FORM_FIELDS: List<ProfileFieldAccess<*>> =
-    listOf(STOREYS, MATERIAL, EXPANSION, ENGINEER, FOUNDATION, HISTORY)
+    listOf(STOREYS, MATERIAL, EXPANSION, ENGINEER, FOUNDATION, HISTORY, OPEN_GROUND_FLOOR)
 
 /**
  * [latest] with what the owner changed in the profile form: the title and those of the form's

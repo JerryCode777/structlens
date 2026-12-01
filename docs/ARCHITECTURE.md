@@ -30,33 +30,66 @@ standards of any country.
 
 ## The building sketch
 
-`features/building` draws what is known about one home. It has two halves, kept apart on purpose.
+`features/building` draws what is known about one home as a small 3D scene that can be turned. It is
+built in four layers, each of which can be tested without the next.
 
-- `buildingSceneOf(assessment, result)` returns a `BuildingScene`: plain data with no Compose in it. It
-  says how many storeys were declared (or that the number is unknown), whether a storey was declared as
-  added, whether the material has a frame to draw, the state of each part of the building from its
-  photographs (seen, waiting for review, unclear, not photographed, photographed something else, not
-  visible in photographs, not applicable), the declared or observed features (an opening where a support
-  was removed, a slope, an excavation, a load on top, a close neighbour) and one pin per finding in the
-  order of the findings list. It assumes nothing: an unknown number of storeys stays unknown, and an
-  unknown answer adds no feature. Which parts apply comes from `plannedSubjectsFor`, the same function
-  the inspection plan uses, so the sketch and the plan cannot disagree about a material.
-- `BuildingSketch(assessment, result, ...)` draws a scene. The line style carries the meaning, so it
-  does not depend on colour: solid was seen in a photograph, dotted was declared or photographed
-  unclearly, dashed grey is unknown, dashed amber was added later. A pin's shape tells its priority, and a
-  dashed ring marks a finding that rests on an unclear photograph. The foundation is never drawn solid.
-  The legend and the caption "A sketch of what is known. Not a survey or a structural model." are part of
-  the component.
+1. **Scene.** `buildingSceneOf(assessment, result, footprint)` returns a `BuildingScene`: plain data with
+   no Compose in it. It says how many storeys were declared (or that the number is unknown), whether a
+   storey was declared as added, whether the material has a frame to draw, the state of each part from
+   its photographs (seen, waiting for review, unclear, not photographed, photographed something else,
+   not visible in photographs, not applicable), the declared or observed features (an opening where a
+   support was removed, an open ground floor, a slope, an excavation, a load on top, a close neighbour) and one pin per finding
+   in the order of the findings list. It assumes nothing: an unknown number of storeys stays unknown, and
+   an unknown answer adds no feature. Which parts apply comes from `plannedSubjectsFor`, the function the
+   inspection plan uses, so the sketch and the plan cannot disagree about a material. The `Footprint` is
+   a set of grid cells; the default is a placeholder rectangle that a drawn plan can replace.
+2. **Mesh.** `SceneMesh.of(scene)` turns the scene into flat four-sided faces in world units (walls only
+   on the outside of the footprint, a top per storey, a block below the ground, and a box for a neighbour
+   or a declared load) and gives every finding a 3D anchor with the direction its surface faces. It is
+   built once per scene.
+3. **Frame.** `SceneFrame.of(mesh, pose, size)` applies the camera (`SketchCamera`: yaw, pitch, zoom, an
+   orthographic projection), how far the storeys have risen and how far they are lifted apart, shades
+   each face from one fixed light, and sorts the faces from the farthest to the nearest. Painting them in
+   that order is the whole hidden-surface method (the painter's algorithm); it is enough because the
+   geometry is boxes. A pin whose surface is turned away is kept and marked as hidden. The frame is held
+   in a `derivedStateOf`, so it is computed once per camera position and shared by the drawing and by the
+   pins' touch targets.
+4. **Paint.** `SceneRenderer` draws a frame on a plain Compose canvas: no shaders, no platform graphics
+   API, no dependency.
 
-Given a new assessment and result, the composable animates what changed between the two scenes: the
-height moves to the new number of storeys, a part fades from outline to solid, a feature grows in, a new
-pin drops into place. With `animated = false`, or when iOS reports "Reduce Motion", every change shows at
-once; on Android, Compose already applies the system's animation scale. The sketch is not a survey, a
-design model or a calculation: it shows nothing that was not declared, photographed or produced by a
-rule.
+What the line means does not change with the angle or the light: a crisp edge was seen in a photograph,
+a dotted one was declared or photographed unclearly, dashed grey is unknown, dashed amber was added later.
+A part nobody has seen is a translucent wireframe whose far side shows through; it gets no texture and
+only a faint shadow. The foundation is a faded block below a translucent ground, labelled "not visible in
+photos", and is never drawn solid. Brick and adobe courses are drawn only where the material was declared
+and the wall was seen, and the number of courses follows the size on screen. A pin's shape tells its
+priority, a dashed ring marks a finding that rests on an unclear photograph, and the legend and the
+caption "A sketch of what is known. Not a survey or a structural model." are part of the component.
 
-The older `IsoBuilding` and `BuildingOverview`, which draw from the profile alone, are still there for
-the screens that use them until those screens move to `BuildingSketch`.
+Motion explains instead of decorating. The first time, the scene assembles in order: ground, storeys
+rising, walls filling in, declared features, pins. Afterwards a new assessment or result moves only what
+changed, with springs. "Separate the storeys" lifts them apart so each floor can be read; selecting a
+finding turns the view to its part of the building and pulses its pin three times. Nothing loops: the
+canvas is redrawn only while a value is moving. With `animated = false`, or when iOS reports "Reduce
+Motion", everything shows at once; on Android, Compose already applies the system's animation scale.
+
+Dragging sideways turns the building and a fling keeps it turning for a moment. Vertical drags are left
+to the page, so a screen with the sketch on it still scrolls. A long press followed by a drag also tilts
+the view, two fingers zoom, a wheel zooms with Ctrl held, and a double tap resets it.
+
+Two options change what the sketch is a picture of. `style = SketchStyle.ILLUSTRATION` draws a kind of
+home instead of one home, for examples: every part the building has is drawn solid, and there are no
+pins, legend, caption or foundation label, because nothing in it is about evidence. `showCaption` and
+`contentDescription` let a caller that already says these things leave them out.
+
+The footprint comes from the plan the owner drew (`footprintOf`), when the plan is in one piece, turned
+so that the side marked as the front is the front of the sketch. A plan wider or deeper than six squares
+is grouped into blocks, so an L, a U or a courtyard keeps its shape while a narrow notch may be lost. The
+walls drawn inside the plan are not shown in the sketch. Without a usable plan the footprint is a
+placeholder rectangle.
+
+The older `IsoBuilding` and `BuildingOverview`, which draw a fixed view from the profile alone, are still
+there for any screen that has not moved to `BuildingSketch`.
 
 ## Modules
 
