@@ -180,6 +180,16 @@
     <string name="field_drawings">structural drawings</string>
     <string name="field_supervision">professional supervision</string>
     <string name="field_foundation">foundation information</string>
+    <string name="field_damage_new">new or growing damage</string>
+    <string name="field_damage_event">whether the damage followed an event</string>
+    <string name="field_damage_note">note about the damage</string>
+    <string name="field_removed">wall or support removed or opened later</string>
+    <string name="field_removed_above">whether a floor or roof is above that place</string>
+    <string name="field_removed_note">note about what was removed or opened</string>
+    <string name="field_site">slope, cut or filled ground</string>
+    <string name="field_excavation">excavation or lost ground beside the building</string>
+    <string name="field_load">heavy load added</string>
+    <string name="field_load_upper">whether the added load is on an upper floor or the roof</string>
     <string name="safety_overline">INSPECTION PAUSED · IMMEDIATE ATTENTION</string>
     <string name="safety_title">Please put your safety first</string>
     <string name="safety_body">A sign was reported that can go with an unstable structure. That cannot be ruled out from photos or answers.</string>

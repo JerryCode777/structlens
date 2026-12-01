@@ -35,6 +35,7 @@ Each guarantee is enforced in shared Kotlin and proved by tests in
 | Explaining a finding is read-only, receives no priority and has no tools | `FindingExplanationTest` |
 | The provider key never appears in a request body, a failure message or a settings text | `openrouter/OpenRouterAgentTest` |
 | A failing or runaway model leaves a valid assessment and the turn is cut off | `InspectionAssistantTest` |
+| History answers (new damage, removed supports, the site, added loads) are recorded only from what the owner just said; a follow-up or a note needs a "yes" to its main question; a note cannot carry a verdict or something that looks like a key | `HistoryAnswersTest` |
 | A photo that does not show a home is not described: it gets a reason from a closed list, no observations, and does not count as a photograph of its subject | `OutOfScopePhotoTest` |
 
 ## The port
@@ -102,7 +103,7 @@ generated from the domain enums (`ToolSchemas`), so they cannot drift from what 
 | `register_observation` | Adds a `StructuralObservation`. Source is `AI_VISUAL_ANALYSIS` in a photo turn and `AI_INFERENCE` in an interview turn; the model cannot choose it |
 | `set_evidence_quality` | Sets the quality of the photo being analysed to `SUFFICIENT`, `UNCLEAR` or `INSUFFICIENT` |
 | `report_photo_out_of_scope` | Closes the photo being analysed because it does not show a home; see "Photos that are not of a home" |
-| `update_profile_answer` | Records one profile answer the owner has just given; `UNKNOWN` clears it |
+| `update_profile_answer` | Records one answer the owner has just given: a profile answer or one of the history answers (see "What only the owner knows"); `UNKNOWN` clears it |
 | `request_additional_photo` | Returns an `AdditionalPhotoRequest` to the caller; stores nothing |
 | `get_inspection_status` | Returns recorded profile answers, photos, observations, contradictions with a suggested question, and the photos still needed |
 
@@ -176,6 +177,37 @@ only if that turn changes nothing (for example when the provider cannot be reach
 the offline path.
 
 Assessment files written before this field existed load unchanged (`scopeIssue` defaults to null).
+
+### What only the owner knows
+
+`BuildingProfile.history` (`BuildingHistory`) holds facts a photo does not show. The interview
+records them through `update_profile_answer`, with one `ProfileField` per answer:
+
+| Main answer (YES, NO or UNKNOWN) | Follow-up, only after YES | Note, only after YES |
+| --- | --- | --- |
+| `DAMAGE_NEW_OR_GROWING` | `DAMAGE_FOLLOWED_AN_EVENT` | `DAMAGE_NOTE` |
+| `SUPPORT_REMOVED_OR_OPENED` | `SOMETHING_ABOVE_THE_REMOVAL` | `REMOVAL_NOTE` |
+| `ON_SLOPE_CUT_OR_FILL` | | |
+| `EXCAVATION_OR_LOST_GROUND_BESIDE` | | |
+| `HEAVY_LOAD_ADDED` | `ADDED_LOAD_IS_ON_AN_UPPER_FLOOR` | |
+
+- These are profile answers, so the turn-scope rule applies: they are accepted only in an
+  interview turn that carries an owner answer, never from a photo.
+- A follow-up or a note whose main answer is not YES is refused with `INVALID_VALUE`.
+- After every accepted answer `BuildingHistory.normalized()` runs, so changing a main answer away
+  from YES clears its follow-up and note.
+- A note is the owner's own words as one line of at most `BuildingHistory.MAX_NOTE_LENGTH`
+  characters. A longer one is refused (`OUT_OF_RANGE`), not cut. Because a note is quoted in a
+  finding, it goes through the verdict-wording check (`VERDICT_NOT_ALLOWED`), and text that looks
+  like an access key (`sk-...`, a bearer token, or 32 or more key characters in a row) is refused
+  (`INVALID_VALUE`).
+- `get_inspection_status` returns all ten under `profile`, with `UNKNOWN` for what is not recorded.
+- The instructions ask for plain yes / no / not sure questions, one at a time, only while an
+  answer is unknown; "not sure" is recorded as `UNKNOWN` and not asked again in the conversation;
+  the owner is never asked to go and look at, measure or approach damage, an edge or an excavation.
+  Like all instructions this is a request to the model; what is enforced is the validation above.
+- The findings come from the rule engine: `HistoryAnswersTest` records "damage is new or growing"
+  in a scripted interview and checks that the `new-or-growing-damage` finding appears.
 
 ### Messages to the owner
 
@@ -342,6 +374,9 @@ keeps a finding's uncertainty beyond that one confirmed run.
   the photo again. `NOT_A_RESIDENTIAL_BUILDING` is meant for buildings that are plainly not homes;
   the profile still allows mixed and commercial use. The out-of-scope path has automated tests
   with a scripted agent and an opt-in live case, but no live run of it is on record yet.
+- **Not asking again is the model's job.** An unknown history answer looks the same whether it was
+  never asked or the owner said "not sure". Within a conversation the model sees the transcript; a
+  later conversation may ask again. No live run of the history questions is on record yet.
 - **Image formats.** Only JPEG, PNG and WebP are accepted as evidence. HEIC is rejected. Only JPEG
   keeps its orientation: a PNG or WebP that relies on an EXIF orientation is stored as its pixels
   are. Cameras write JPEG, so this affects only images converted by other software. On Desktop

@@ -180,6 +180,16 @@
     <string name="field_drawings">planos estructurales</string>
     <string name="field_supervision">supervisión profesional</string>
     <string name="field_foundation">información de la cimentación</string>
+    <string name="field_damage_new">daño nuevo o que ha crecido</string>
+    <string name="field_damage_event">si el daño apareció después de un evento</string>
+    <string name="field_damage_note">nota sobre el daño</string>
+    <string name="field_removed">muro o apoyo quitado o abierto después</string>
+    <string name="field_removed_above">si hay un piso o un techo encima de ese lugar</string>
+    <string name="field_removed_note">nota sobre lo que se quitó o se abrió</string>
+    <string name="field_site">ladera, corte del terreno o relleno</string>
+    <string name="field_excavation">excavación o terreno perdido al lado del edificio</string>
+    <string name="field_load">carga pesada agregada</string>
+    <string name="field_load_upper">si la carga agregada está en un piso alto o en el techo</string>
     <string name="safety_overline">INSPECCIÓN EN PAUSA · ATENCIÓN INMEDIATA</string>
     <string name="safety_title">Por favor, pon tu seguridad primero</string>
     <string name="safety_body">Se reportó una señal compatible con una estructura inestable. Eso no se puede descartar con fotos ni respuestas.</string>
