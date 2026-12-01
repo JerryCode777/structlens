@@ -13,6 +13,8 @@ import io.github.jerrycode777.structlens.core.domain.InformationSource
 import io.github.jerrycode777.structlens.core.domain.InterviewEntry
 import io.github.jerrycode777.structlens.core.domain.Interviewer
 import io.github.jerrycode777.structlens.core.domain.Language
+import io.github.jerrycode777.structlens.core.domain.ObservationLocation
+import io.github.jerrycode777.structlens.core.domain.PhotoRegion
 import io.github.jerrycode777.structlens.core.domain.ProfileField
 import io.github.jerrycode777.structlens.core.domain.StructuralIndicator
 import io.github.jerrycode777.structlens.core.domain.StructuralObservation
@@ -90,6 +92,8 @@ object DemoAssessments {
                         source = InformationSource.AI_VISUAL_ANALYSIS,
                         confidence = EvidenceConfidence.MEDIUM,
                         evidenceIds = listOf("photo-wall"),
+                        // The crack as drawn in the wall illustration, from the window corner to the floor.
+                        locations = listOf(ObservationLocation("photo-wall", PhotoRegion(0.24, 0.52, 0.475, 0.835))),
                     ),
                     StructuralObservation(
                         id = "obs-column-rebar",
@@ -105,6 +109,8 @@ object DemoAssessments {
                         source = InformationSource.AI_VISUAL_ANALYSIS,
                         confidence = EvidenceConfidence.LOW,
                         evidenceIds = listOf("photo-column"),
+                        // The opening with the bars as drawn at the base of the column illustration.
+                        locations = listOf(ObservationLocation("photo-column", PhotoRegion(0.415, 0.54, 0.59, 0.79))),
                     ),
                 ),
             interview =
