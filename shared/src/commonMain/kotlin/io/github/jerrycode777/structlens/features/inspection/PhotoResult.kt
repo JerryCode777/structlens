@@ -1,7 +1,6 @@
 package io.github.jerrycode777.structlens.features.inspection
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -12,12 +11,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
 import io.github.jerrycode777.structlens.core.assessment.InspectionPlan
 import io.github.jerrycode777.structlens.core.domain.AssessmentFinding
 import io.github.jerrycode777.structlens.core.domain.BuildingAssessment
@@ -27,7 +24,6 @@ import io.github.jerrycode777.structlens.designsystem.MonoLabel
 import io.github.jerrycode777.structlens.designsystem.PrimaryButton
 import io.github.jerrycode777.structlens.designsystem.Spacing
 import io.github.jerrycode777.structlens.designsystem.StructLensCard
-import io.github.jerrycode777.structlens.designsystem.StructLensShapes
 import io.github.jerrycode777.structlens.features.profile.lacksDecisiveFacts
 import io.github.jerrycode777.structlens.resources.Res
 import io.github.jerrycode777.structlens.resources.progress_done
@@ -55,8 +51,6 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
-private val ResultPhotoSize = 96.dp
-
 /** The last photo that has been reviewed, whose result leads the inspection screen. */
 internal fun BuildingAssessment.latestReviewedPhoto(): Evidence? =
     evidence.lastOrNull()?.takeIf { it.quality != EvidenceQuality.NOT_REVIEWED }
@@ -70,10 +64,12 @@ internal fun BuildingAssessment.latestReviewedPhoto(): Evidence? =
 internal fun AnalysisProgressCard(
     stage: InspectionStage,
     modifier: Modifier = Modifier,
+    photo: (@Composable () -> Unit)? = null,
 ) {
     StructLensCard(modifier = modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite }) {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.Sm), modifier = Modifier.padding(Spacing.Lg)) {
             MonoLabel(stringResource(Res.string.progress_title))
+            photo?.invoke()
             ProgressStep(Res.string.progress_stored, InspectionStage.STORING_PHOTO, stage)
             ProgressStep(Res.string.progress_reading, InspectionStage.READING_PHOTO, stage)
             ProgressStep(Res.string.progress_rules, InspectionStage.APPLYING_RULES, stage)
@@ -124,6 +120,7 @@ internal fun PhotoResultCard(
     findings: List<AssessmentFinding>,
     imageLoader: EvidenceImageLoader?,
     onOpenFindings: () -> Unit,
+    onOpenFinding: (AssessmentFinding) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val observations = assessment.observations.filter { evidence.id in it.evidenceIds }
@@ -131,36 +128,35 @@ internal fun PhotoResultCard(
     val scopeIssue = evidence.scopeIssue
     StructLensCard(modifier = modifier.fillMaxWidth(), highlighted = true) {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.Lg), modifier = Modifier.padding(Spacing.Lg)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.Lg)) {
-                // A box of its own: marks over the photo for what was seen can be layered here later.
-                Box(Modifier.size(ResultPhotoSize).clip(StructLensShapes.Inset)) {
-                    EvidenceImage(
-                        evidence = evidence,
-                        imageLoader = imageLoader,
-                        contentDescription = evidence.subject.label(),
-                        modifier = Modifier.size(ResultPhotoSize),
-                    )
-                }
-                Column(verticalArrangement = Arrangement.spacedBy(Spacing.Xs), modifier = Modifier.weight(1f)) {
-                    MonoLabel(stringResource(Res.string.result_title, evidence.subject.label().uppercase()))
-                    ResultHeading(Res.string.result_seen)
-                    when {
-                        scopeIssue != null -> {
-                            ResultLine(evidence.statusLabel())
-                            ResultLine(scopeIssue.text())
-                        }
+            MonoLabel(stringResource(Res.string.result_title, evidence.subject.label().uppercase()))
+            // The photo with a mark where each thing was seen; a mark opens its finding.
+            EvidencePhoto(
+                assessment = assessment,
+                evidence = evidence,
+                imageLoader = imageLoader,
+                findings = findings,
+                onOpenFinding = onOpenFinding,
+                // The card sits in a scrolling page: a drag over the photo scrolls the page.
+                zoomable = false,
+            )
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.Xs)) {
+                ResultHeading(Res.string.result_seen)
+                when {
+                    scopeIssue != null -> {
+                        ResultLine(evidence.statusLabel())
+                        ResultLine(scopeIssue.text())
+                    }
 
-                        observations.isNotEmpty() -> {
-                            observations.forEach { ResultLine(it.description) }
-                        }
+                    observations.isNotEmpty() -> {
+                        observations.forEach { ResultLine(it.description) }
+                    }
 
-                        evidence.quality.needsRetake -> {
-                            ResultLine(stringResource(Res.string.result_seen_unclear))
-                        }
+                    evidence.quality.needsRetake -> {
+                        ResultLine(stringResource(Res.string.result_seen_unclear))
+                    }
 
-                        else -> {
-                            ResultLine(stringResource(Res.string.result_seen_nothing))
-                        }
+                    else -> {
+                        ResultLine(stringResource(Res.string.result_seen_nothing))
                     }
                 }
             }

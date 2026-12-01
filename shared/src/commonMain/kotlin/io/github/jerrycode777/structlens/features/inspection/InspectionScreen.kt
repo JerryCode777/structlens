@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
@@ -134,14 +135,16 @@ fun InspectionScreen(
                 Note(stringResource(Res.string.inspection_demo_read_only))
             }
             session?.let { PhotoConsentCard(assessment.firstUnreviewed(), it) }
-            ResultStage(
-                house = { modifier -> HouseCard(assessment, result, onOpenFinding, modifier) },
-                showHouse = assessment.showsHouseOnInspection,
-            ) {
-                if (session != null) {
-                    PhotoOutcome(assessment, plan, findings, session, thumbnailLoader, onOpenFindings, quickProfile)
-                }
-            }
+            InspectionStage(
+                assessment,
+                plan,
+                result,
+                session,
+                thumbnailLoader,
+                onOpenFindings,
+                quickProfile,
+                onOpenFinding,
+            )
             if (nextRequest != null) {
                 NextPhotoCard(nextRequest, session)
                 StillNeeded(plan.requests - nextRequest, onSelect = { selectedSubject = it.subject })
@@ -250,8 +253,79 @@ fun InspectionScreen(
     }
 }
 
+/**
+ * The photo and the house together. With a session it is the outcome of the last photo; the
+ * read-only demo case shows its marked illustration instead, so the two panels are always a pair.
+ *
+ * @param showHouse false where the house would repeat what is already on screen.
+ */
+@Composable
+internal fun InspectionStage(
+    assessment: BuildingAssessment,
+    plan: InspectionPlan,
+    result: AssessmentResult,
+    session: InspectionSession?,
+    imageLoader: EvidenceImageLoader?,
+    onOpenFindings: () -> Unit,
+    quickProfile: QuickProfile?,
+    onOpenFinding: (AssessmentFinding) -> Unit,
+    showHouse: Boolean = true,
+) {
+    val findings = result.findings
+    // Without a session nothing is analysed here: the photo shown is the last one with marks on it.
+    val markedPhoto =
+        assessment.evidence
+            .lastOrNull { photo ->
+                assessment.observations.any {
+                    it.locations.any { place ->
+                        place.evidenceId ==
+                            photo.id
+                    }
+                }
+            }.takeIf { session == null }
+    val hasOutcome =
+        if (session == null) {
+            markedPhoto != null
+        } else {
+            session.stage != null ||
+                assessment.latestReviewedPhoto() != null ||
+                (quickProfile != null && assessment.evidence.isNotEmpty() && assessment.profile.lacksDecisiveFacts)
+        }
+    ResultStage(
+        house = { modifier -> HouseCard(assessment, result, onOpenFinding, modifier) },
+        showHouse = showHouse && assessment.showsHouseOnInspection,
+        hasPhotoOutcome = hasOutcome,
+    ) {
+        if (session != null) {
+            PhotoOutcome(
+                assessment,
+                plan,
+                findings,
+                session,
+                imageLoader,
+                onOpenFindings,
+                quickProfile,
+                onOpenFinding,
+            )
+        } else if (markedPhoto != null) {
+            StructLensCard(Modifier.fillMaxWidth()) {
+                EvidencePhoto(
+                    assessment = assessment,
+                    evidence = markedPhoto,
+                    imageLoader = imageLoader,
+                    findings = findings,
+                    onOpenFinding = onOpenFinding,
+                    zoomable = false,
+                    modifier = Modifier.padding(Spacing.Lg),
+                )
+            }
+        }
+    }
+}
+
 /** Below this width the photo's result and the house are stacked; from it on they sit side by side. */
 private val SideBySideStageMinWidth = 640.dp
+private val LoneHouseMaxWidth = 560.dp
 
 /**
  * True once there is something for the house to show. A brand-new assessment keeps the "take a
@@ -268,10 +342,12 @@ internal val BuildingAssessment.showsHouseOnInspection: Boolean
 internal fun ResultStage(
     house: @Composable (Modifier) -> Unit,
     showHouse: Boolean,
+    hasPhotoOutcome: Boolean,
     photoOutcome: @Composable () -> Unit,
 ) {
     BoxWithConstraints(Modifier.fillMaxWidth()) {
-        if (showHouse && maxWidth >= SideBySideStageMinWidth) {
+        // Side by side only when both halves have something; a lone panel takes the width, up to a limit.
+        if (showHouse && hasPhotoOutcome && maxWidth >= SideBySideStageMinWidth) {
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.Lg)) {
                 Column(verticalArrangement = Arrangement.spacedBy(Spacing.Lg), modifier = Modifier.weight(1f)) {
                     photoOutcome()
@@ -281,7 +357,7 @@ internal fun ResultStage(
         } else {
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.Lg)) {
                 photoOutcome()
-                if (showHouse) house(Modifier.fillMaxWidth())
+                if (showHouse) house(Modifier.widthIn(max = LoneHouseMaxWidth).fillMaxWidth())
             }
         }
     }
@@ -318,13 +394,30 @@ internal fun PhotoOutcome(
     imageLoader: EvidenceImageLoader?,
     onOpenFindings: () -> Unit,
     quickProfile: QuickProfile?,
+    onOpenFinding: (AssessmentFinding) -> Unit,
 ) {
     val stage = session.stage
     val latest = assessment.latestReviewedPhoto()
     if (stage != null) {
-        AnalysisProgressCard(stage)
+        // The photo being read is shown while it is read; its marks arrive when the reading ends.
+        val reading = assessment.firstUnreviewed()
+        AnalysisProgressCard(
+            stage = stage,
+            photo =
+                reading?.let {
+                    {
+                        EvidencePhoto(
+                            assessment = assessment,
+                            evidence = it,
+                            imageLoader = imageLoader,
+                            isReading = stage == InspectionStage.READING_PHOTO,
+                            zoomable = false,
+                        )
+                    }
+                },
+        )
     } else if (latest != null) {
-        PhotoResultCard(assessment, latest, plan, findings, imageLoader, onOpenFindings)
+        PhotoResultCard(assessment, latest, plan, findings, imageLoader, onOpenFindings, onOpenFinding)
     }
     // Asked after the first photo, never before it.
     if (quickProfile != null && assessment.evidence.isNotEmpty()) QuickProfileCard(assessment.profile, quickProfile)

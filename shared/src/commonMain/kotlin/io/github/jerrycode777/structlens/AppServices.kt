@@ -10,6 +10,7 @@ import io.github.jerrycode777.structlens.core.evidence.ThumbnailLoader
 import io.github.jerrycode777.structlens.core.storage.AssessmentStore
 import io.github.jerrycode777.structlens.core.storage.FileAssessmentRepository
 import io.github.jerrycode777.structlens.features.inspection.EvidenceImageLoader
+import io.github.jerrycode777.structlens.features.inspection.FramedPhotoLoader
 import io.github.jerrycode777.structlens.features.inspection.InspectionController
 import io.github.jerrycode777.structlens.features.inspection.evidenceImageLoader
 import io.github.jerrycode777.structlens.features.transfer.ExportStaging
@@ -44,6 +45,13 @@ internal class AppServices(
     /** Small previews of one assessment's photos, for strips and lists; bound to [assessmentId] in the same way. */
     fun thumbnailImages(assessmentId: String): EvidenceImageLoader =
         thumbnailLoaders.getOrPut(assessmentId) { evidenceImageLoader { thumbnails.load(it, assessmentId) } }
+
+    // Larger than a thumbnail: these are looked at closely, with marks placed on them.
+    private val framedPhotos = ThumbnailLoader(photoStore, maxSide = MARKED_PHOTO_MAX_SIDE)
+
+    /** Photos of one assessment sized for the screen, with the orientation their marks need; bound like the others. */
+    fun framedPhotos(assessmentId: String): FramedPhotoLoader =
+        FramedPhotoLoader { framedPhotos.loadFramed(it, assessmentId) }
 
     val store =
         AssessmentStore(
@@ -80,5 +88,6 @@ internal class AppServices(
 
     private companion object {
         const val SECRETS_FOLDER = "secrets"
+        const val MARKED_PHOTO_MAX_SIDE = 1568
     }
 }

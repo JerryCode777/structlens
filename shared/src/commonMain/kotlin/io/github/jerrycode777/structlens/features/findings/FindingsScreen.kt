@@ -110,6 +110,8 @@ fun FindingsScreen(
                 result = result,
                 selectedId = selectedId,
                 showDetailPane = maxWidth >= ThreePaneMinWidth,
+                // A window can be wide enough for two panes and still have no rail to go back with.
+                onBack = onBack.takeIf { showBack },
                 onSelect = { selectedId = it },
                 onOpenReport = onOpenReport,
                 onAsk = onAskAboutFinding,
@@ -190,6 +192,7 @@ private fun WideFindings(
     result: AssessmentResult,
     selectedId: String?,
     showDetailPane: Boolean,
+    onBack: (() -> Unit)?,
     onSelect: (String) -> Unit,
     onOpenReport: () -> Unit,
     onAsk: ((AssessmentFinding) -> Unit)?,
@@ -210,7 +213,7 @@ private fun WideFindings(
                     overline = stringResource(Res.string.nav_findings).uppercase(),
                     title = assessment.title.ifBlank { stringResource(Res.string.assessment_untitled) },
                     backDescription = stringResource(Res.string.back),
-                    onBack = null,
+                    onBack = onBack,
                 )
             }
             item { OverallPriorityCard(assessment, result) }
