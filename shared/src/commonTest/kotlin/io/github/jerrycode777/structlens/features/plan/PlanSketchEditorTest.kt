@@ -31,6 +31,8 @@ import io.github.jerrycode777.structlens.core.domain.PlanSketch
 import io.github.jerrycode777.structlens.core.domain.PlanWall
 import io.github.jerrycode777.structlens.core.domain.WallDirection
 import io.github.jerrycode777.structlens.designsystem.StructLensTheme
+import io.github.jerrycode777.structlens.features.settings.AppLanguage
+import io.github.jerrycode777.structlens.features.settings.LocalizedContent
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -43,10 +45,14 @@ class PlanSketchEditorTest {
 
     private fun ComposeUiTest.showEditor(width: Int = 360) {
         setContent {
-            StructLensTheme {
-                // The test plays the caller that keeps the sketch.
-                Box(Modifier.width(width.dp).verticalScroll(rememberScrollState())) {
-                    PlanSketchEditor(sketch, onSketchChange = { sketch = it })
+            // The language is the process default locale, which an earlier test class may have left in
+            // Spanish. These tests read the English copy, so they set it themselves.
+            LocalizedContent(AppLanguage.ENGLISH) {
+                StructLensTheme {
+                    // The test plays the caller that keeps the sketch.
+                    Box(Modifier.width(width.dp).verticalScroll(rememberScrollState())) {
+                        PlanSketchEditor(sketch, onSketchChange = { sketch = it })
+                    }
                 }
             }
         }
