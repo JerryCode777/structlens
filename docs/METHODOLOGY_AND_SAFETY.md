@@ -165,6 +165,9 @@ of the building is unknown, no regional rule is applied.
   photographs.
 - **Photographs only from safe places.** Every photograph request says to take it from a safe, accessible
   place. StructLens never asks the owner to climb, to open up finishes or to approach damaged elements.
+- **Photographs that do not show a home.** When the review finds that a photograph shows something else
+  (a bridge, a landscape, a drawing), it is not described and it does not count as a photograph of its
+  subject: the plan asks for that subject again as not photographed, not as a retake.
 - **Low-quality evidence.** Unclear or insufficient photographs lead to a request to retake them, and
   they never count as covering their part of the building. A sign reported from such a photograph is
   kept as a finding, marked as resting on weak evidence; it is not treated as confirmed and not dropped.
