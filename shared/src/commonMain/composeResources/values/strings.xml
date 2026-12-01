@@ -371,4 +371,17 @@
         <item quantity="one">%1$d point for a professional to check:</item>
         <item quantity="other">%1$d points for a professional to check:</item>
     </plurals>
+
+    <!-- Marks over a photo (features/photo) -->
+    <string name="photo_marks_caption">Marks show where the assistant pointed in this photo. They are approximate.</string>
+    <string name="photo_marks_none">No places are marked in this photo</string>
+    <string name="photo_marks_reading">The assistant is reading this photo</string>
+    <string name="photo_pin_finding_titled">Mark %1$d: %2$s</string>
+    <string name="photo_pin_finding">Mark %1$d, opens finding %1$d</string>
+    <string name="photo_pin_no_finding">Mark of an observation without a finding</string>
+    <string name="photo_pin_weak_evidence">%1$s. It rests on unclear photos.</string>
+    <plurals name="photo_marks_count">
+        <item quantity="one">%1$d place is marked in this photo</item>
+        <item quantity="other">%1$d places are marked in this photo</item>
+    </plurals>
 </resources>
