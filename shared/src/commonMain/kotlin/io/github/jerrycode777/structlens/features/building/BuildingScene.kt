@@ -107,6 +107,8 @@ data class BuildingScene(
     val features: Set<SceneFeature>,
     /** One pin per finding, in the order of the findings list. */
     val pins: List<ScenePin>,
+    /** The outline on the ground the storeys are raised from. A placeholder rectangle until a plan is known. */
+    val footprint: Footprint = Footprint.Default,
 ) {
     /**
      * Levels the sketch draws. An unknown number of storeys is drawn as one ghost level with a
@@ -136,10 +138,13 @@ private val FRAME_MATERIALS = setOf(ConstructionMaterial.REINFORCED_CONCRETE, Co
 /**
  * Describes what to draw for [assessment] and the [result] the rule engine gave for it. Pure and
  * deterministic: the same assessment and result always give the same scene.
+ *
+ * [footprint] is the outline on the ground; leave the default until the owner has drawn a plan.
  */
 fun buildingSceneOf(
     assessment: BuildingAssessment,
     result: AssessmentResult,
+    footprint: Footprint = Footprint.Default,
 ): BuildingScene {
     val profile = assessment.profile
     val history = profile.history
@@ -180,6 +185,7 @@ fun buildingSceneOf(
                     restsOnLowQualityEvidence = finding.restsOnLowQualityEvidence,
                 )
             },
+        footprint = footprint,
     )
 }
 

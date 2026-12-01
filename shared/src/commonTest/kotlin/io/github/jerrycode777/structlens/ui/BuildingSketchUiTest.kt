@@ -146,6 +146,45 @@ class BuildingSketchUiTest {
             assertTrue(count(pins) != pinsBefore)
         }
 
+    @Test
+    fun theStoreysCanBeLiftedApartAndJoinedAgainAndTheViewReset() =
+        runComposeUiTest {
+            val demo = DemoAssessments.unverifiedExpansion
+            val result = engine.evaluate(demo)
+            setContent { StructLensTheme { BuildingSketch(demo, result, animated = false) } }
+            await(hasText("Separate the storeys"))
+            assertEquals(1, count(hasText("Reset the view") and hasClickAction()))
+
+            onNode(hasText("Separate the storeys")).performClick()
+            await(hasText("Join the storeys"))
+            assertEquals(0, count(hasText("Separate the storeys")))
+            // Lifting the storeys apart moves the pins with them and loses none.
+            assertEquals(result.findings.size, count(pins))
+
+            onNode(hasText("Join the storeys")).performClick()
+            await(hasText("Separate the storeys"))
+            onNode(hasText("Reset the view")).performClick()
+            assertEquals(result.findings.size, count(pins))
+        }
+
+    @Test
+    fun aSingleStoreyHasNothingToLiftApartAndControlsCanBeLeftOut() =
+        runComposeUiTest {
+            val oneStorey = BuildingAssessment(id = "a1", title = "One", profile = BuildingProfile(storeys = 1))
+            var controls by mutableStateOf(true)
+            setContent {
+                StructLensTheme {
+                    BuildingSketch(oneStorey, engine.evaluate(oneStorey), animated = false, showControls = controls)
+                }
+            }
+            await(hasText("Reset the view"))
+            assertEquals(0, count(hasText("Separate the storeys")))
+
+            controls = false
+            waitUntil("the controls to go", TIMEOUT_MILLIS) { count(hasText("Reset the view")) == 0 }
+            assertEquals(1, count(hasText("A sketch of what is known. Not a survey or a structural model.")))
+        }
+
     private companion object {
         const val TIMEOUT_MILLIS = 10_000L
     }

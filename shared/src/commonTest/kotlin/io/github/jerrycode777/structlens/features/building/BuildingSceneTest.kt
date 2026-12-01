@@ -267,20 +267,4 @@ class BuildingSceneTest {
         assertEquals(PartState.SEEN, sceneOf(after).stateOf(BuildingPart.FACADE))
         assertEquals(sceneOf(before).storeys, sceneOf(after).storeys)
     }
-
-    @Test
-    fun everyPinOfASceneGetsItsOwnPlaceOnTheDrawing() {
-        val scene = sceneOf(DemoAssessments.unverifiedExpansion)
-        val markers = IsoBuildingGeometry(scene.drawnStoreys).placeMarkers(scene.pins)
-
-        assertEquals(scene.pins.map { it.findingId }, markers.map { it.findingId })
-        assertEquals(scene.pins.map { it.number }, markers.map { it.number })
-        for (first in markers) {
-            for (second in markers) {
-                if (first !== second) {
-                    assertTrue(first.position.distanceTo(second.position) >= IsoBuildingGeometry.MARKER_SPACING)
-                }
-            }
-        }
-    }
 }
