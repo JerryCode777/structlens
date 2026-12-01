@@ -84,7 +84,8 @@ class InspectionAssistant(
      *
      * A photo that does not show a home is not described: the turn comes back with
      * [AgentTurn.photoOutOfScope] set, and the photo is marked with the reason and as insufficient,
-     * so it does not count as a photograph of its subject. Analysing the photo again starts afresh.
+     * so it does not count as a photograph of its subject. Analysing the photo again starts afresh:
+     * that mark is cleared, and the places pointed at in this photo are replaced by the new ones.
      */
     suspend fun analysePhoto(
         assessment: BuildingAssessment,
@@ -99,13 +100,22 @@ class InspectionAssistant(
         // A record that points into another assessment's folder is not this assessment's photo.
         val evidence = assessment.evidence.firstOrNull { it.id == evidenceId && it.uri.startsWith("${assessment.id}/") }
         val photo = evidence?.let { loadPhoto(it) } ?: return notStarted(assessment, AgentFailure.PHOTO_UNAVAILABLE)
-        // An earlier out-of-scope mark does not bind a new look at the same photo.
+        // A new look at the same photo starts afresh: an earlier out-of-scope mark does not bind it,
+        // and the places pointed at last time are replaced by the ones pointed at now.
         val fresh =
             assessment.copy(
                 evidence = assessment.evidence.map { if (it.id == evidenceId) it.copy(scopeIssue = null) else it },
+                observations =
+                    assessment.observations.map { observation ->
+                        if (observation.locations.none { it.evidenceId == evidenceId }) {
+                            observation
+                        } else {
+                            observation.copy(locations = observation.locations.filter { it.evidenceId != evidenceId })
+                        }
+                    },
             )
         val turn =
-            runTurn(fresh, TurnScope.PhotoAnalysis(evidenceId)) { steps ->
+            runTurn(fresh, TurnScope.PhotoAnalysis(evidenceId, photo.orientation)) { steps ->
                 agent.analysePhoto(PhotoAnalysisRequest(photo, toolbox.definitions, steps))
             }.turn
         // A turn that changed nothing leaves the earlier mark in place.

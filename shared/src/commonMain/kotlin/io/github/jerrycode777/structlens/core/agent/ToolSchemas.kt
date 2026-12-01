@@ -49,6 +49,7 @@ internal object ToolSchemas {
                                 putJsonObject("items") { put("type", "string") }
                                 put("description", "Ids of the photos that show it. Leave out while analysing a photo.")
                             },
+                        "location" to locationSchema(),
                     ),
             ),
             ToolDefinition(
@@ -115,6 +116,29 @@ internal object ToolSchemas {
                 parameters = objectSchema(required = emptyList()),
             ),
         )
+
+    /** Where in the photo: a point or a box. Every member is optional in the schema; the toolbox checks the shape. */
+    private fun locationSchema(): JsonObject =
+        buildJsonObject {
+            put("type", "object")
+            put(
+                "description",
+                "Optional, only while analysing a photo: where in this photo the sign is. Either a point " +
+                    "{x, y} or a box {left, top, right, bottom}. Every value is a fraction of the image from " +
+                    "0 to 1, with 0,0 at the top-left corner, x to the right and y downwards. Approximate is " +
+                    "fine. Leave it out when you cannot point at the sign in this photo; never guess.",
+            )
+            putJsonObject("properties") {
+                listOf("x", "y", "left", "top", "right", "bottom").forEach { name ->
+                    putJsonObject(name) {
+                        put("type", "number")
+                        put("minimum", 0)
+                        put("maximum", 1)
+                    }
+                }
+            }
+            put("additionalProperties", false)
+        }
 
     private inline fun <reified E : Enum<E>> names(): String =
         enumValues<E>().map { it.name }.filter { it != InspectionToolbox.UNKNOWN }.joinToString()

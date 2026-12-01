@@ -46,9 +46,10 @@ class ThumbnailLoader(
     private val store: EvidencePhotoStore,
     private val maxSide: Int = DEFAULT_MAX_SIDE,
     private val shrink: suspend (ByteArray) -> ByteArray = { scaleToJpeg(it, maxSide, JPEG_QUALITY) },
+    private val scalerAppliesOrientation: suspend () -> Boolean = { ScalerOrientation.isApplied() },
 ) {
     private val mutex = Mutex()
-    private val cache = LinkedHashMap<String, ByteArray>()
+    private val cache = LinkedHashMap<String, FramedPhoto>()
 
     /**
      * Encoded image bytes of a preview of [evidence], or null when the photo is missing. When the
@@ -58,17 +59,27 @@ class ThumbnailLoader(
     suspend fun load(
         evidence: Evidence,
         assessmentId: String? = null,
-    ): ByteArray? {
+    ): ByteArray? = loadFramed(evidence, assessmentId)?.bytes
+
+    /**
+     * Like [load], with the frame of the preview. To draw a stored [PhotoRegion][io.github.jerrycode777.structlens.core.domain.PhotoRegion]
+     * over this image, first move it with `fromUpright(orientation)`: on a platform whose scaler
+     * does not turn photos upright the preview is shown as stored, and the region has to follow it.
+     */
+    suspend fun loadFramed(
+        evidence: Evidence,
+        assessmentId: String? = null,
+    ): FramedPhoto? {
         if (store.pathOf(evidence, assessmentId) == null) return null
         mutex.withLock { cache[evidence.uri] }?.let { return it }
         val original = store.read(evidence, assessmentId) ?: return null
         val thumbnail =
             try {
-                shrink(original)
+                framed(original, shrink, scalerAppliesOrientation)
             } catch (cancellation: CancellationException) {
                 throw cancellation
             } catch (_: Exception) {
-                original.takeIf { it.size <= MAX_UNSCALED_BYTES }
+                original.takeIf { it.size <= MAX_UNSCALED_BYTES }?.let(::framedAsStored)
             } ?: return null
         mutex.withLock {
             cache[evidence.uri] = thumbnail

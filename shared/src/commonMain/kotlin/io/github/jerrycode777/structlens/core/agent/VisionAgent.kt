@@ -21,12 +21,17 @@ interface VisionAgent {
     suspend fun explainFinding(request: FindingExplanationRequest): AgentReply
 }
 
-/** A stored evidence photo, already stripped of metadata, ready to be shown to a model. */
+/**
+ * A stored evidence photo, already stripped of metadata, ready to be shown to a model.
+ * [orientation] is the EXIF orientation (1..8) these bytes would still need to be upright; 1 means
+ * the model sees the photo upright. Places the model points at are converted with it.
+ */
 class AgentPhoto(
     val evidenceId: String,
     val subject: ElementType,
     val mimeType: String,
     val bytes: ByteArray,
+    val orientation: Int = 1,
 )
 
 /** Everything a model needs for one step of a photo turn. */

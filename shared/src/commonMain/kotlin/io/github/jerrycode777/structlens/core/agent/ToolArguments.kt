@@ -70,6 +70,13 @@ internal class Arguments(
         return text
     }
 
+    /** A nested object, or null when it is absent. */
+    fun obj(name: String): JsonObject? {
+        val element: JsonElement = values[name] ?: return null
+        if (element is JsonNull) return null
+        return element as? JsonObject ?: reject(ToolRejection.INVALID_VALUE, "'$name' must be an object.")
+    }
+
     fun stringList(name: String): List<String>? {
         val element: JsonElement = values[name] ?: return null
         if (element is JsonNull) return null

@@ -87,9 +87,14 @@ sealed interface ToolOutcome {
 
 /** What a turn is about. Tools use it to decide what the model is allowed to change. */
 sealed interface TurnScope {
-    /** The model is looking at one photo and may only describe that photo. */
+    /**
+     * The model is looking at one photo and may only describe that photo. [frameOrientation] is the
+     * EXIF orientation (1..8) the image it was sent would still need to be upright; places it points
+     * at are moved into the upright frame with it before they are stored.
+     */
     data class PhotoAnalysis(
         val evidenceId: String,
+        val frameOrientation: Int = 1,
     ) : TurnScope
 
     /** The model is talking with the owner. Profile answers are accepted only after the owner spoke. */
