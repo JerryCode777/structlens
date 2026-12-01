@@ -2,6 +2,7 @@ package io.github.jerrycode777.structlens.core.assessment
 
 import io.github.jerrycode777.structlens.core.domain.Answer
 import io.github.jerrycode777.structlens.core.domain.BuildingAssessment
+import io.github.jerrycode777.structlens.core.domain.BuildingProfile
 import io.github.jerrycode777.structlens.core.domain.ConstructionMaterial
 import io.github.jerrycode777.structlens.core.domain.ElementType
 import io.github.jerrycode777.structlens.core.domain.Language
@@ -66,11 +67,11 @@ fun inspectionPlanFor(
     }
     // A photograph that does not show a home does not count as a photograph of its subject.
     val photosBySubject = assessment.evidence.filter { it.showsTheBuilding }.groupBy { it.subject }
-    val wallBearing = assessment.profile.primaryMaterial in WALL_BEARING_MATERIALS
+    val wallBearing = assessment.profile.isWallBearing
+    val subjects = plannedSubjectsFor(assessment.profile)
     val requests =
         PLANNED_SUBJECTS
-            .filter { it.subject != ElementType.EXPANSION || assessment.profile.hasVerticalExpansion != Answer.NO }
-            .filterNot { wallBearing && it.subject in FRAME_SUBJECTS }
+            .filter { it.subject in subjects }
             .map { if (wallBearing && it.subject == ElementType.WALL) WALL_OF_A_WALL_BEARING_BUILDING else it }
             .mapNotNull { planned ->
                 val photos = photosBySubject[planned.subject].orEmpty()
@@ -84,6 +85,21 @@ fun inspectionPlanFor(
             }
     return InspectionPlan(requests)
 }
+
+/**
+ * The parts of the building the plan asks to photograph for [profile], in the order it asks for
+ * them, whether or not they have been photographed yet. The expansion is left out only when the
+ * owner declared that there is none, and a wall-bearing building has no frame to photograph.
+ */
+fun plannedSubjectsFor(profile: BuildingProfile): List<ElementType> =
+    PLANNED_SUBJECTS
+        .map { it.subject }
+        .filter { it != ElementType.EXPANSION || profile.hasVerticalExpansion != Answer.NO }
+        .filterNot { profile.isWallBearing && it in FRAME_SUBJECTS }
+
+/** True when the declared material is one in which the walls, not a frame of columns and beams, carry the building. */
+val BuildingProfile.isWallBearing: Boolean
+    get() = primaryMaterial in WALL_BEARING_MATERIALS
 
 private data class PlannedSubject(
     val subject: ElementType,
