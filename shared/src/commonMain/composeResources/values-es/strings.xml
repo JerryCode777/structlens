@@ -220,6 +220,12 @@
     <string name="ask_empty">Aún no se ha preguntado nada sobre este hallazgo.</string>
     <string name="ask_you">TÚ</string>
     <string name="notice_reply_withheld">La respuesta del asistente se retuvo porque afirmaba una conclusión sobre el edificio. Las conclusiones solo vienen de los hallazgos basados en reglas y de un profesional calificado.</string>
+    <string name="notice_photo_out_of_scope">StructLens solo revisa viviendas. Esta foto no parece mostrar una vivienda, así que no se analizó.</string>
+    <string name="scope_not_a_building">Parece mostrar algo que no es un edificio.</string>
+    <string name="scope_not_a_residential_building">Parece mostrar un edificio que no es una vivienda.</string>
+    <string name="scope_no_structure_visible">No se ve ninguna construcción.</string>
+    <string name="scope_not_a_real_structure">Parece un dibujo, una maqueta o una captura de pantalla, no una foto de una estructura real.</string>
+    <string name="photo_not_a_home">No es una vivienda · no analizada</string>
     <string name="consent_agree_continue">Aceptar y continuar</string>
     <string name="transfer_import">Importar archivo de evaluación</string>
     <string name="transfer_export">Guardar archivo de evaluación</string>
@@ -246,6 +252,7 @@
     <string name="report_findings_heading">Hallazgos</string>
     <string name="report_generated_by">Generado por StructLens</string>
     <string name="finding_based_on">BASADO EN</string>
+    <string name="finding_unclear_photo">Basado en una foto poco clara</string>
     <string name="building_storeys_unknown">número de pisos desconocido</string>
     <string name="notice_storage_failed">No se pudo guardar en este dispositivo. Revisa el espacio libre e inténtalo de nuevo.</string>
     <string name="dismiss">Entendido</string>

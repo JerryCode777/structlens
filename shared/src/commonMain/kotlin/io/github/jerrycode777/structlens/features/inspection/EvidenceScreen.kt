@@ -265,7 +265,13 @@ internal fun ObservationList(
                 }
             }
         }
-        Tag(stringResource(Res.string.evidence_quality, evidence.quality.label()))
+        val scopeIssue = evidence.scopeIssue
+        if (scopeIssue == null) {
+            Tag(stringResource(Res.string.evidence_quality, evidence.quality.label()))
+        } else {
+            Tag(evidence.statusLabel())
+            Note(scopeIssue.text())
+        }
         relatedFindings.forEach { (index, finding) ->
             PrimaryButton(
                 text =

@@ -216,7 +216,7 @@ private fun EvidenceRow(
         if (observations > 0 && !retake) {
             pluralStringResource(Res.plurals.count_observations, observations, observations)
         } else {
-            evidence.quality.label()
+            evidence.statusLabel()
         }
     Row(
         verticalAlignment = Alignment.CenterVertically,

@@ -2,8 +2,10 @@ package io.github.jerrycode777.structlens.features.inspection
 
 import androidx.compose.runtime.Composable
 import io.github.jerrycode777.structlens.core.domain.ElementType
+import io.github.jerrycode777.structlens.core.domain.Evidence
 import io.github.jerrycode777.structlens.core.domain.EvidenceConfidence
 import io.github.jerrycode777.structlens.core.domain.EvidenceQuality
+import io.github.jerrycode777.structlens.core.domain.PhotoScopeIssue
 import io.github.jerrycode777.structlens.core.domain.ProfileField
 import io.github.jerrycode777.structlens.resources.Res
 import io.github.jerrycode777.structlens.resources.confidence_high
@@ -31,10 +33,15 @@ import io.github.jerrycode777.structlens.resources.field_region
 import io.github.jerrycode777.structlens.resources.field_storeys
 import io.github.jerrycode777.structlens.resources.field_supervision
 import io.github.jerrycode777.structlens.resources.field_use
+import io.github.jerrycode777.structlens.resources.photo_not_a_home
 import io.github.jerrycode777.structlens.resources.quality_insufficient
 import io.github.jerrycode777.structlens.resources.quality_not_reviewed
 import io.github.jerrycode777.structlens.resources.quality_sufficient
 import io.github.jerrycode777.structlens.resources.quality_unclear
+import io.github.jerrycode777.structlens.resources.scope_no_structure_visible
+import io.github.jerrycode777.structlens.resources.scope_not_a_building
+import io.github.jerrycode777.structlens.resources.scope_not_a_real_structure
+import io.github.jerrycode777.structlens.resources.scope_not_a_residential_building
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -63,6 +70,23 @@ internal fun EvidenceQuality.label(): String =
             EvidenceQuality.UNCLEAR -> Res.string.quality_unclear
             EvidenceQuality.INSUFFICIENT -> Res.string.quality_insufficient
             EvidenceQuality.NOT_REVIEWED -> Res.string.quality_not_reviewed
+        },
+    )
+
+/** How a photo stands, in a few words: that it is not of a home, or else how well it could be read. */
+@Composable
+internal fun Evidence.statusLabel(): String =
+    if (scopeIssue != null) stringResource(Res.string.photo_not_a_home) else quality.label()
+
+/** Why a photo was not analysed, as one sentence. */
+@Composable
+internal fun PhotoScopeIssue.text(): String =
+    stringResource(
+        when (this) {
+            PhotoScopeIssue.NOT_A_BUILDING -> Res.string.scope_not_a_building
+            PhotoScopeIssue.NOT_A_RESIDENTIAL_BUILDING -> Res.string.scope_not_a_residential_building
+            PhotoScopeIssue.NO_STRUCTURE_VISIBLE -> Res.string.scope_no_structure_visible
+            PhotoScopeIssue.NOT_A_REAL_STRUCTURE -> Res.string.scope_not_a_real_structure
         },
     )
 

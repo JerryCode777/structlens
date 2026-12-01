@@ -26,15 +26,23 @@ import io.github.jerrycode777.structlens.core.agent.AgentReply
 import io.github.jerrycode777.structlens.core.agent.FindingExplanationRequest
 import io.github.jerrycode777.structlens.core.agent.InterviewRequest
 import io.github.jerrycode777.structlens.core.agent.PhotoAnalysisRequest
+import io.github.jerrycode777.structlens.core.agent.ScriptedVisionAgent
 import io.github.jerrycode777.structlens.core.agent.VisionAgent
 import io.github.jerrycode777.structlens.core.domain.Answer
 import io.github.jerrycode777.structlens.core.domain.BuildingAssessment
 import io.github.jerrycode777.structlens.core.domain.BuildingProfile
 import io.github.jerrycode777.structlens.core.domain.ElementType
+import io.github.jerrycode777.structlens.core.domain.Evidence
 import io.github.jerrycode777.structlens.core.domain.EvidenceConfidence
+import io.github.jerrycode777.structlens.core.domain.EvidenceQuality
 import io.github.jerrycode777.structlens.core.domain.InformationSource
+import io.github.jerrycode777.structlens.core.domain.PhotoScopeIssue
 import io.github.jerrycode777.structlens.core.domain.StructuralIndicator
 import io.github.jerrycode777.structlens.core.domain.StructuralObservation
+import io.github.jerrycode777.structlens.core.evidence.EvidencePhotoStore
+import io.github.jerrycode777.structlens.core.evidence.PhotoImportResult
+import io.github.jerrycode777.structlens.core.evidence.PickedPhoto
+import io.github.jerrycode777.structlens.core.evidence.TestImages
 import io.github.jerrycode777.structlens.core.storage.FileAssessmentRepository
 import io.github.jerrycode777.structlens.features.settings.AppLanguage
 import io.github.jerrycode777.structlens.features.settings.AppSettings
@@ -48,6 +56,7 @@ import kotlinx.io.writeString
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
 /**
@@ -579,6 +588,129 @@ class AppFlowUiTest {
             waitUntil("the assessment file to be removed", TIMEOUT_MILLIS) { runSavedAssessments().isEmpty() }
         }
 
+    /** Stands in for a live provider that finds no home in any photo: the owner is asked before a photo is sent. */
+    private class OutOfScopeProvider(
+        reason: PhotoScopeIssue,
+    ) : VisionAgent by ScriptedVisionAgent.reportingOutOfScope(reason) {
+        override val isSynthetic: Boolean = false
+    }
+
+    /** Saves an assessment that has one stored photo nobody has reviewed yet, as if it had just been added. */
+    private fun saveWithAnUnreviewedFacadePhoto(
+        id: String,
+        title: String,
+    ) = runTest {
+        val photo = PickedPhoto(TestImages.jpeg(TestImages.JFIF))
+        val imported = EvidencePhotoStore(dataDirectory).import(id, ElementType.FACADE, photo)
+        val evidence = assertIs<PhotoImportResult.Imported>(imported).evidence
+        FileAssessmentRepository(
+            dataDirectory,
+        ).save(BuildingAssessment(id = id, title = title, evidence = listOf(evidence)))
+    }
+
+    @Test
+    fun aPhotoThatIsNotOfAHomeIsSaidSoAndStillAskedFor() =
+        runComposeUiTest {
+            saveWithAnUnreviewedFacadePhoto("bridge-photo", "Bridge photo house")
+            launchApp(agent = OutOfScopeProvider(PhotoScopeIssue.NOT_A_BUILDING))
+            awaitText(WELCOME_TITLE)
+            click("Start an assessment")
+            click("Bridge photo house")
+            awaitText("OVERALL REVIEW PRIORITY")
+            click("Inspection")
+            awaitText("PHOTO NOT REVIEWED · FACADE")
+
+            click("Send this photo for analysis")
+
+            awaitText(
+                "StructLens screens homes only. This photo does not appear to show a home, so it was not analysed.",
+            )
+            awaitText("It appears to show something that is not a building.")
+            awaitText("Not a home · not analysed")
+            // The core's English sentence is shown only through the translated notice, never as the assistant's note.
+            assertEquals(1, count(hasText("StructLens screens homes only", substring = true)))
+            // The photo does not count as a photograph of the facade, so the plan still asks for one.
+            awaitText("FACADE")
+            assertEquals(0, count(hasText("PHOTO NOT REVIEWED", substring = true)))
+
+            val stored = runSavedAssessments().single()
+            assertEquals(PhotoScopeIssue.NOT_A_BUILDING, stored.evidence.single().scopeIssue)
+            assertTrue(stored.observations.isEmpty())
+        }
+
+    @Test
+    fun aPhotoMarkedAsNotAHomeKeepsItsLabelAfterARestart() =
+        runComposeUiTest {
+            runTest {
+                val marked =
+                    Evidence(
+                        id = "p-1",
+                        subject = ElementType.FACADE,
+                        uri = "marked-house/p-1.jpg",
+                        quality = EvidenceQuality.INSUFFICIENT,
+                        scopeIssue = PhotoScopeIssue.NOT_A_REAL_STRUCTURE,
+                    )
+                FileAssessmentRepository(dataDirectory)
+                    .save(BuildingAssessment(id = "marked-house", title = "Marked house", evidence = listOf(marked)))
+            }
+            launchApp()
+            awaitText(WELCOME_TITLE)
+            click("Start an assessment")
+            click("Marked house")
+            awaitText("OVERALL REVIEW PRIORITY")
+            click("Inspection")
+
+            awaitText("Not a home · not analysed")
+            assertEquals(0, count(hasText("insufficient", substring = true)))
+        }
+
+    private fun crackedWallHouse(
+        id: String,
+        title: String,
+        quality: EvidenceQuality,
+    ) = BuildingAssessment(
+        id = id,
+        title = title,
+        evidence = listOf(Evidence("p-wall", ElementType.WALL, "$id/p-wall.jpg", quality)),
+        observations =
+            listOf(
+                StructuralObservation(
+                    id = "o-crack",
+                    indicator = StructuralIndicator.DIAGONAL_CRACK,
+                    element = ElementType.WALL,
+                    description = "A diagonal crack runs from the window corner.",
+                    source = InformationSource.AI_VISUAL_ANALYSIS,
+                    confidence = EvidenceConfidence.MEDIUM,
+                    evidenceIds = listOf("p-wall"),
+                ),
+            ),
+    )
+
+    @Test
+    fun aFindingBackedOnlyByAnUnclearPhotoSaysSoInTheListAndTheReport() =
+        runComposeUiTest {
+            saveBeforeLaunch(crackedWallHouse("unclear-house", "Unclear photo house", EvidenceQuality.UNCLEAR))
+            saveBeforeLaunch(crackedWallHouse("clear-house", "Clear photo house", EvidenceQuality.SUFFICIENT))
+            launchApp()
+            awaitText(WELCOME_TITLE)
+            click("Start an assessment")
+
+            click("Clear photo house")
+            awaitText("OVERALL REVIEW PRIORITY")
+            assertEquals(0, count(hasText(UNCLEAR_PHOTO_MARKER)))
+            click("Report")
+            awaitText("What to verify with a professional")
+            assertEquals(0, count(hasText(UNCLEAR_PHOTO_MARKER)))
+
+            click("Assessments")
+            click("Unclear photo house")
+            awaitText("OVERALL REVIEW PRIORITY")
+            awaitText(UNCLEAR_PHOTO_MARKER)
+            click("Report")
+            awaitText("What to verify with a professional")
+            scrollToText(UNCLEAR_PHOTO_MARKER)
+        }
+
     private fun saveBeforeLaunch(assessment: BuildingAssessment) {
         runTest { FileAssessmentRepository(dataDirectory).save(assessment) }
     }
@@ -671,6 +803,7 @@ class AppFlowUiTest {
         val WIDE_WIDTH = 1000.dp
         val NARROW_WIDTH = 400.dp
         val HEIGHT = 740.dp
+        const val UNCLEAR_PHOTO_MARKER = "Based on an unclear photo"
         const val WELCOME_TITLE = "A first look at the structure of your home"
         const val DEMO_TITLE = "Two-storey family home (synthetic demo)"
     }

@@ -13,6 +13,7 @@ import io.github.jerrycode777.structlens.core.domain.AssessmentFinding
 import io.github.jerrycode777.structlens.core.domain.BuildingAssessment
 import io.github.jerrycode777.structlens.core.domain.ElementType
 import io.github.jerrycode777.structlens.core.domain.Evidence
+import io.github.jerrycode777.structlens.core.domain.PhotoScopeIssue
 import io.github.jerrycode777.structlens.core.evidence.EvidencePhotoStore
 import io.github.jerrycode777.structlens.core.evidence.PhotoImportResult
 import io.github.jerrycode777.structlens.core.evidence.PickedPhoto
@@ -43,6 +44,11 @@ sealed interface InspectionNotice {
 
     /** The assistant's reply read as a conclusion about the building and was not shown or logged. */
     data object ReplyWithheld : InspectionNotice
+
+    /** The photo does not show a home, for the reason in [issue]; it was marked and not described. */
+    data class PhotoOutOfScope(
+        val issue: PhotoScopeIssue,
+    ) : InspectionNotice
 
     /** The agent turn did not run or did not finish. Whatever was accepted before it failed is kept. */
     data class AssistantFailed(
@@ -161,7 +167,8 @@ class InspectionController(
         val consent = if (ownerAgreedToSend) PhotoConsent.givenByOwnerFor(evidenceId) else null
         val turn = assistant.analysePhoto(assessment, evidenceId, consent)
         val stored = applied(assessment, turn) ?: return InspectionOutcome(assessment, InspectionNotice.AssessmentGone)
-        // A withheld reply is announced in the owner's language; the core's English placeholder is not shown.
+        // Both are announced in the owner's language; the core's English placeholder is not shown.
+        turn.photoOutOfScope?.let { return InspectionOutcome(stored, InspectionNotice.PhotoOutOfScope(it)) }
         if (turn.messageWithheld) return InspectionOutcome(stored, InspectionNotice.ReplyWithheld)
         return InspectionOutcome(stored, turn.notice(), turn.message?.let { AssistantNote(it, turn.isSynthetic) })
     }
