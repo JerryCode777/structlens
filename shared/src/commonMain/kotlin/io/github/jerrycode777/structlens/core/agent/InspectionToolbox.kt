@@ -7,10 +7,12 @@ import io.github.jerrycode777.structlens.core.domain.Evidence
 import io.github.jerrycode777.structlens.core.domain.EvidenceConfidence
 import io.github.jerrycode777.structlens.core.domain.EvidenceQuality
 import io.github.jerrycode777.structlens.core.domain.InformationSource
+import io.github.jerrycode777.structlens.core.domain.ObservationLocation
 import io.github.jerrycode777.structlens.core.domain.PhotoScopeIssue
 import io.github.jerrycode777.structlens.core.domain.ProfileField
 import io.github.jerrycode777.structlens.core.domain.StructuralIndicator
 import io.github.jerrycode777.structlens.core.domain.StructuralObservation
+import io.github.jerrycode777.structlens.core.evidence.toUpright
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -73,8 +75,10 @@ class InspectionToolbox(
         val confidence = arguments.enum<EvidenceConfidence>("confidence")
         val description = arguments.text("description", MAX_DESCRIPTION)
         val requestedEvidence = arguments.stringList("evidence_ids")
+        val pointedAt = arguments.obj("location")?.let(::photoRegion)
         val evidenceIds: List<String>
         val source: InformationSource
+        val locations: List<ObservationLocation>
         when (scope) {
             is TurnScope.PhotoAnalysis -> {
                 if (requestedEvidence != null && requestedEvidence != listOf(scope.evidenceId)) {
@@ -85,6 +89,11 @@ class InspectionToolbox(
                 }
                 evidenceIds = listOf(scope.evidenceId)
                 source = InformationSource.AI_VISUAL_ANALYSIS
+                // The model points on the image it was sent; places are kept in the upright frame.
+                locations =
+                    listOfNotNull(pointedAt).map {
+                        ObservationLocation(scope.evidenceId, it.toUpright(scope.frameOrientation))
+                    }
             }
 
             is TurnScope.Interview -> {
@@ -94,21 +103,62 @@ class InspectionToolbox(
                         "An observation needs an owner answer or a photo to rest on.",
                     )
                 }
+                if (pointedAt != null) {
+                    reject(
+                        ToolRejection.NOT_ALLOWED_IN_THIS_TURN,
+                        "A location can be given only while looking at the photo.",
+                    )
+                }
                 evidenceIds = requestedEvidence.orEmpty().distinct()
                 source = InformationSource.AI_INFERENCE
+                locations = emptyList()
             }
         }
         evidenceIds.forEach { requireInScope(requireEvidence(assessment, it)) }
         // The same sign on the same photos is one claim. Without a photo only the wording tells two
         // reports apart: the owner may describe the same kind of crack in two different walls.
         val sameClaim =
-            assessment.observations.any {
+            assessment.observations.firstOrNull {
                 it.indicator == indicator &&
                     it.element == element &&
                     it.evidenceIds.toSet() == evidenceIds.toSet() &&
                     (evidenceIds.isNotEmpty() || it.description.sameWordingAs(description))
             }
-        if (sameClaim) reject(ToolRejection.DUPLICATE, "This observation is already registered.")
+        if (sameClaim != null) {
+            // Looking at a photo again may add or move the place of a sign already recorded from it.
+            // Nothing else about the observation changes, and it is still one observation.
+            if (locations.isEmpty() || sameClaim.locations.containsAll(locations)) {
+                reject(ToolRejection.DUPLICATE, "This observation is already registered.")
+            }
+            val located =
+                sameClaim.copy(
+                    locations =
+                        sameClaim.locations.filter {
+                            it.evidenceId != locations.first().evidenceId
+                        } + locations,
+                )
+            return ToolExecution(
+                assessment.copy(
+                    observations =
+                        assessment.observations.map {
+                            if (it.id ==
+                                located.id
+                            ) {
+                                located
+                            } else {
+                                it
+                            }
+                        },
+                ),
+                accepted(
+                    call,
+                    buildJsonObject {
+                        put("observation_id", located.id)
+                        put("note", "Already registered; its location in this photo was updated.")
+                    },
+                ),
+            )
+        }
         val onSameEvidence = assessment.observations.count { it.evidenceIds == evidenceIds && it.source == source }
         if (evidenceIds.isNotEmpty() && onSameEvidence >= MAX_OBSERVATIONS_PER_SOURCE) {
             reject(ToolRejection.LIMIT_REACHED, "Too many observations rest on the same evidence.")
@@ -118,7 +168,7 @@ class InspectionToolbox(
             reject(ToolRejection.LIMIT_REACHED, "Too many observations without a photo. Ask for photos instead.")
         }
         val observation =
-            StructuralObservation(newId(), indicator, element, description, source, confidence, evidenceIds)
+            StructuralObservation(newId(), indicator, element, description, source, confidence, evidenceIds, locations)
         return ToolExecution(
             assessment.copy(observations = assessment.observations + observation),
             accepted(call, buildJsonObject { put("observation_id", observation.id) }),
@@ -140,7 +190,7 @@ class InspectionToolbox(
             reject(ToolRejection.INVALID_VALUE, "A reviewed photo cannot go back to NOT_REVIEWED.")
         }
         val photo = requireEvidence(assessment, evidenceId)
-        if (scope != TurnScope.PhotoAnalysis(evidenceId)) {
+        if ((scope as? TurnScope.PhotoAnalysis)?.evidenceId != evidenceId) {
             reject(ToolRejection.NOT_ALLOWED_IN_THIS_TURN, "Quality can only be set for the photo being analysed.")
         }
         requireInScope(photo)

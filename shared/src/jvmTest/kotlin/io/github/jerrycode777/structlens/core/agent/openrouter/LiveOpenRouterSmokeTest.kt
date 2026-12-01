@@ -64,6 +64,11 @@ class LiveOpenRouterSmokeTest {
                     photoTurn.assessment.observations.map { "${it.indicator}/${it.confidence}: ${it.description}" },
             )
             println("  rule engine priority: " + StructuralRuleEngine().evaluate(photoTurn.assessment).overallPriority)
+            // Where the model pointed, in fractions of the image. The drawn crack runs from about
+            // (0.60, 0.47) down to (0.21, 0.98); how close the answer is has to be judged by reading this.
+            val locations = photoTurn.assessment.observations.flatMap { it.locations }
+            println("  locations: " + locations.map { it.region })
+            assertTrue(locations.all { it.evidenceId == "photo-wall" })
 
             val interviewTurn =
                 assistant.continueInterview(

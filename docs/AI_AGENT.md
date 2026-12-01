@@ -36,6 +36,7 @@ Each guarantee is enforced in shared Kotlin and proved by tests in
 | The provider key never appears in a request body, a failure message or a settings text | `openrouter/OpenRouterAgentTest` |
 | A failing or runaway model leaves a valid assessment and the turn is cut off | `InspectionAssistantTest` |
 | History answers (new damage, removed supports, the site, added loads) are recorded only from what the owner just said; a follow-up or a note needs a "yes" to its main question; a note cannot carry a verdict or something that looks like a key | `HistoryAnswersTest` |
+| A place in a photo is stored only when it is a valid point or box inside the image, only for the photo being analysed, and always in the frame the owner sees; pointing creates no observation and no finding by itself | `PhotoLocationTest`, `PhotoFrameTest`, `FramedPhotoTest` (JVM) |
 | A photo that does not show a home is not described: it gets a reason from a closed list, no observations, and does not count as a photograph of its subject | `OutOfScopePhotoTest` |
 
 ## The port
@@ -100,7 +101,7 @@ generated from the domain enums (`ToolSchemas`), so they cannot drift from what 
 
 | Tool | Effect when accepted |
 | --- | --- |
-| `register_observation` | Adds a `StructuralObservation`. Source is `AI_VISUAL_ANALYSIS` in a photo turn and `AI_INFERENCE` in an interview turn; the model cannot choose it |
+| `register_observation` | Adds a `StructuralObservation`, optionally with where in the photo it is (see "Where in the photo"). Source is `AI_VISUAL_ANALYSIS` in a photo turn and `AI_INFERENCE` in an interview turn; the model cannot choose it |
 | `set_evidence_quality` | Sets the quality of the photo being analysed to `SUFFICIENT`, `UNCLEAR` or `INSUFFICIENT` |
 | `report_photo_out_of_scope` | Closes the photo being analysed because it does not show a home; see "Photos that are not of a home" |
 | `update_profile_answer` | Records one answer the owner has just given: a profile answer or one of the history answers (see "What only the owner knows"); `UNKNOWN` clears it |
@@ -177,6 +178,52 @@ only if that turn changes nothing (for example when the provider cannot be reach
 the offline path.
 
 Assessment files written before this field existed load unchanged (`scopeIssue` defaults to null).
+
+### Where in the photo
+
+In a photo turn `register_observation` takes an optional `location`: a point `{x, y}` or a box
+`{left, top, right, bottom}`. It is stored on the observation as an `ObservationLocation`
+(`evidenceId` + `PhotoRegion`), because an observation can rest on several photos and the place
+belongs to the pair. A missing location is valid and expected; nothing fills it in.
+
+**Convention** (`PhotoRegion` KDoc): fractions of the image from 0 to 1, origin at the top-left
+corner, x to the right, y downwards, in the frame of the photo upright, as the owner sees it.
+Fractions do not depend on the size the image was scaled to.
+
+Validation, each with a test:
+
+- every value is a JSON number from 0 to 1 (`OUT_OF_RANGE` otherwise); strings are not converted;
+- the object is exactly `x, y` or exactly `left, top, right, bottom` (`INVALID_VALUE`); any other
+  field is `UNKNOWN_ARGUMENT`, so a place cannot carry a label or a remark;
+- a box must be at least 0.01 wide and high, with right > left and bottom > top (`INVALID_VALUE`);
+- only in a photo turn, and only for the photo being analysed (`NOT_ALLOWED_IN_THIS_TURN` in an
+  interview);
+- one place per observation and photo. With at most 8 observations per photo, a photo has at most
+  8 places.
+
+**The same frame for the model and the screen.** Platforms disagree on whether scaling a photo
+applies its orientation tag (Android does, the JVM does not), so the frame is tracked instead of
+assumed:
+
+- `ScalerOrientation` measures once what this platform's scaler does, by scaling a tiny tagged
+  image and looking at the shape that comes back.
+- `AgentPhotoLoader` sends the photo without an orientation tag, so a provider cannot turn it
+  again, and sets `AgentPhoto.orientation` to what the sent image would still need to be upright.
+- The toolbox moves what the model pointed at into the upright frame (`PhotoRegion.toUpright`)
+  before storing it.
+- A screen that draws over a preview from `ThumbnailLoader.loadFramed` moves the stored region
+  with `fromUpright(framed.orientation)` and places it with `PhotoRegion.placedIn(...)`, which
+  accounts for the bars around an image shown whole.
+
+**Looking again.** Analysing a photo again clears the places recorded for that photo. Registering
+a sign that is already recorded from it is normally `DUPLICATE`; when the call carries a new
+location it is accepted and only moves the place. The observation, its id and its text stay.
+
+**No labels for sound-looking elements.** Marking columns, beams or walls the model merely
+recognises was considered and left out: a pin on a column with nothing attached reads as "this
+was checked and is fine", which the app must never suggest.
+
+The demo case carries places that match its drawn illustrations, so pins can be shown without a key.
 
 ### What only the owner knows
 
@@ -374,6 +421,12 @@ keeps a finding's uncertainty beyond that one confirmed run.
   the photo again. `NOT_A_RESIDENTIAL_BUILDING` is meant for buildings that are plainly not homes;
   the profile still allows mixed and commercial use. The out-of-scope path has automated tests
   with a scripted agent and an opt-in live case, but no live run of it is on record yet.
+- **Location accuracy is unverified.** Whether a real model points at the right place has not been
+  measured: no live run with locations is on record. Validation only guarantees a well-formed
+  place inside the image, not a correct one. Treat pins as "about here".
+- **Frame tracking on Android and iOS is compiled, not run.** The measurement of what the scaler
+  does is tested on the JVM only. A photo sent as stored because it could not be scaled is assumed
+  to be seen by the model without its orientation applied.
 - **Not asking again is the model's job.** An unknown history answer looks the same whether it was
   never asked or the owner said "not sure". Within a conversation the model sees the transcript; a
   later conversation may ask again. No live run of the history questions is on record yet.

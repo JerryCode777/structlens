@@ -47,6 +47,8 @@ object AgentInstructions {
             - Otherwise first call set_evidence_quality for this photo. If it is blurred, dark, too distant or partly
               hidden, say so instead of guessing.
             - Call register_observation once for each indicator you can actually see, with an honest confidence.
+            - When you can point at the sign in this photo, add its location: a box around it, or a point on
+              it. Approximate is fine; a guess is not. If you cannot say where it is, leave the location out.
             - If you see no indicator, register nothing. The absence of visible signs is not evidence of safety.
             - Finish with one or two neutral sentences for the owner about what the photo shows.
             """.trimIndent()
