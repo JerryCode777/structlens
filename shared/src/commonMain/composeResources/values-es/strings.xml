@@ -352,4 +352,17 @@
         <item quantity="one">%1$d punto para que revise un profesional:</item>
         <item quantity="other">%1$d puntos para que revise un profesional:</item>
     </plurals>
+
+    <!-- Marks over a photo (features/photo) -->
+    <string name="photo_marks_caption">Las marcas muestran dónde señaló el asistente en esta foto. Son aproximadas.</string>
+    <string name="photo_marks_none">No hay lugares marcados en esta foto</string>
+    <string name="photo_marks_reading">El asistente está leyendo esta foto</string>
+    <string name="photo_pin_finding_titled">Marca %1$d: %2$s</string>
+    <string name="photo_pin_finding">Marca %1$d, abre el hallazgo %1$d</string>
+    <string name="photo_pin_no_finding">Marca de una observación sin hallazgo</string>
+    <string name="photo_pin_weak_evidence">%1$s. Se apoya en fotos poco claras.</string>
+    <plurals name="photo_marks_count">
+        <item quantity="one">%1$d lugar está marcado en esta foto</item>
+        <item quantity="other">%1$d lugares están marcados en esta foto</item>
+    </plurals>
 </resources>
