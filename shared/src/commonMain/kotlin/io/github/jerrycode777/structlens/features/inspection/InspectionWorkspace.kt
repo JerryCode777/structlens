@@ -30,6 +30,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import io.github.jerrycode777.structlens.core.assessment.AssessmentResult
 import io.github.jerrycode777.structlens.core.assessment.InspectionPlan
 import io.github.jerrycode777.structlens.core.assessment.PhotoRequest
 import io.github.jerrycode777.structlens.core.assessment.PhotoRequestReason
@@ -71,7 +72,7 @@ private val ListThumbnailSize = 44.dp
 internal fun InspectionWorkspace(
     assessment: BuildingAssessment,
     plan: InspectionPlan,
-    findings: List<AssessmentFinding>,
+    result: AssessmentResult,
     session: InspectionSession?,
     thumbnailLoader: EvidenceImageLoader?,
     imageLoader: EvidenceImageLoader?,
@@ -82,6 +83,7 @@ internal fun InspectionWorkspace(
     quickProfile: QuickProfile?,
     onOpenSettings: (() -> Unit)?,
 ) {
+    val findings = result.findings
     var selectedEvidenceId by rememberSaveable(assessment.id) { mutableStateOf<String?>(null) }
     var selectedSubject by rememberSaveable(assessment.id) { mutableStateOf<ElementType?>(null) }
     val selectedRequest = plan.requests.firstOrNull { it.subject == selectedSubject }
@@ -124,12 +126,13 @@ internal fun InspectionWorkspace(
                 DemoNotice()
                 Note(stringResource(Res.string.inspection_demo_read_only))
             }
+            // The house is the centre of the wide inspection, with the result of the last photo beside it.
             // While a photo is selected its own panel already says what was seen in it.
-            if (session != null && shownEvidence == null) {
-                Column(
-                    verticalArrangement = Arrangement.spacedBy(Spacing.Xl),
-                    modifier = Modifier.widthIn(max = 640.dp),
-                ) {
+            ResultStage(
+                house = { modifier -> HouseCard(assessment, result, onOpenFinding, modifier) },
+                showHouse = assessment.showsHouseOnInspection && shownEvidence == null,
+            ) {
+                if (session != null && shownEvidence == null) {
                     PhotoOutcome(assessment, plan, findings, session, thumbnailLoader, onOpenFindings, quickProfile)
                 }
             }

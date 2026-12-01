@@ -216,6 +216,49 @@ class AppFlowUiTest {
         }
 
     @Test
+    fun aPinOnTheHouseSelectsTheSameFindingAsTheList() =
+        runComposeUiTest {
+            openDemoFromWelcome()
+            awaitText(SKETCH_CAPTION)
+            // The first finding is open: its code is on its row, on its title and in its trace.
+            assertEquals(3, count(hasText("F-01")))
+            assertEquals(1, count(hasText("F-02")))
+
+            onAllNodes(hasContentDescription("Finding 2:", substring = true)).onFirst().performClick()
+
+            waitUntil("the second finding to be open", TIMEOUT_MILLIS) { count(hasText("F-02")) == 3 }
+            assertEquals(1, count(hasText("F-01")))
+        }
+
+    @Test
+    fun theHouseOnTheInspectionOpensTheFindingOfItsPin() =
+        runComposeUiTest {
+            openDemoFromWelcome()
+            click("Inspection")
+            awaitText("STILL NEEDED")
+            awaitText(SKETCH_CAPTION)
+
+            onAllNodes(hasContentDescription("Finding 2:", substring = true)).onFirst().performScrollTo().performClick()
+
+            awaitText("OVERALL REVIEW PRIORITY")
+            waitUntil("the second finding to be open", TIMEOUT_MILLIS) { count(hasText("F-02")) == 3 }
+        }
+
+    @Test
+    fun aNewAssessmentKeepsThePhotoRequestOnTopWithoutAnEmptyHouse() =
+        runComposeUiTest {
+            launchApp(NARROW_WIDTH)
+            awaitText(WELCOME_TITLE)
+            click("My assessments")
+            click("New assessment")
+            awaitText("Tell us about the building")
+            click("Continue to photos")
+            awaitText("NEXT PHOTO · FACADE")
+
+            assertEquals(0, count(hasText(SKETCH_CAPTION)))
+        }
+
+    @Test
     fun reportOfTheDemoCaseOpensAndIsLabelledAsDemoData() =
         runComposeUiTest {
             openDemoFromWelcome()
@@ -803,6 +846,8 @@ class AppFlowUiTest {
         runComposeUiTest {
             openInspectionOfQuickHouse()
 
+            // The cards scroll sideways in their own row; bring the row into view first.
+            onAllNodes(hasText("None of these, or not sure")).onFirst().performScrollTo()
             click("Two storeys, the upper one added later")
             awaitText("This will be recorded as your answer")
             awaitText("Main material: Brick with concrete columns · Storeys: 2 · Storey added later: Yes")
@@ -1066,6 +1111,7 @@ class AppFlowUiTest {
         val NARROW_WIDTH = 400.dp
         val HEIGHT = 740.dp
         const val UNCLEAR_PHOTO_MARKER = "Based on an unclear photo"
+        const val SKETCH_CAPTION = "A sketch of what is known. Not a survey or a structural model."
         const val WELCOME_TITLE = "A first look at the structure of your home"
         const val DEMO_TITLE = "Two-storey family home (synthetic demo)"
     }
