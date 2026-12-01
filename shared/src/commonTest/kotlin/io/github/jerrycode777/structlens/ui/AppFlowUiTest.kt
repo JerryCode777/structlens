@@ -779,32 +779,73 @@ class AppFlowUiTest {
             awaitText("No key house")
         }
 
+    private fun ComposeUiTest.openInspectionOfQuickHouse() {
+        saveBeforeLaunch(crackedWallHouse("quick-house", "Quick house", EvidenceQuality.SUFFICIENT))
+        launchApp()
+        awaitText(WELCOME_TITLE)
+        click("My assessments")
+        click("Quick house")
+        awaitText("OVERALL REVIEW PRIORITY")
+        // "Insufficient information" comes with its next step, also on the findings.
+        awaitText("Tell us two things to complete this")
+
+        click("Inspection")
+        awaitText("RESULT · WALL")
+        awaitText("A diagonal crack runs from the window corner.")
+        scrollToText("Possible diagonal crack in a wall")
+        scrollToText("Tell us two things about the building, just below.")
+        scrollToText("Which one looks like your home?")
+        awaitText("Generic sketches to help you choose. They are not examples of safe or unsafe homes.")
+    }
+
     @Test
-    fun theTwoDecisiveFactsAreAskedAfterTheResultAndSavedAtOnce() =
+    fun choosingAnExampleHomeShowsWhatWillBeRecordedAndSavesOnlyWhatIsConfirmed() =
         runComposeUiTest {
-            saveBeforeLaunch(crackedWallHouse("quick-house", "Quick house", EvidenceQuality.SUFFICIENT))
-            launchApp()
-            awaitText(WELCOME_TITLE)
-            click("My assessments")
-            click("Quick house")
-            awaitText("OVERALL REVIEW PRIORITY")
-            // "Insufficient information" comes with its next step, also on the findings.
-            awaitText("Tell us two things to complete this")
+            openInspectionOfQuickHouse()
 
-            click("Inspection")
-            awaitText("RESULT · WALL")
-            awaitText("A diagonal crack runs from the window corner.")
-            scrollToText("Possible diagonal crack in a wall")
-            scrollToText("Tell us two things about the building, just below.")
-            scrollToText("Tell us two things to complete this")
+            click("Two storeys, the upper one added later")
+            awaitText("This will be recorded as your answer")
+            awaitText("Main material: Brick with concrete columns · Storeys: 2 · Storey added later: Yes")
+            // Choosing a picture records nothing by itself.
+            assertEquals(BuildingProfile(), runSavedAssessments().single().profile)
 
+            onAllNodes(hasContentDescription("One storey more")).onFirst().performScrollTo().performClick()
+            awaitText("Main material: Brick with concrete columns · Storeys: 3 · Storey added later: Yes")
+            assertEquals(BuildingProfile(), runSavedAssessments().single().profile)
+
+            click("Record this")
+            val declared =
+                BuildingProfile(
+                    primaryMaterial = ConstructionMaterial.CONFINED_MASONRY,
+                    storeys = 3,
+                    hasVerticalExpansion = Answer.YES,
+                )
+            waitUntil("the declaration to be saved", TIMEOUT_MILLIS) {
+                runSavedAssessments().single().profile ==
+                    declared
+            }
+            // Both facts are known now, so nothing is left to ask here; the photo's observation is untouched.
+            awaitNoText("Tell us two things to complete this")
+            assertEquals(1, runSavedAssessments().single().observations.size)
+        }
+
+    @Test
+    fun noneOfTheExamplesWritesNothingAndLeadsToTheTwoQuestions() =
+        runComposeUiTest {
+            openInspectionOfQuickHouse()
+
+            click("None of these, or not sure")
+            awaitText("What is it mainly built of?")
+            awaitNoText("Which one looks like your home?")
+            assertEquals(BuildingProfile(), runSavedAssessments().single().profile)
+
+            // The two questions still save each answer at once.
             click("Adobe")
             waitUntil("the material to be saved", TIMEOUT_MILLIS) {
                 runSavedAssessments().single().profile.primaryMaterial == ConstructionMaterial.ADOBE
             }
             onAllNodes(hasContentDescription("One storey more")).onFirst().performClick()
             waitUntil("the storeys to be saved", TIMEOUT_MILLIS) { runSavedAssessments().single().profile.storeys == 1 }
-            // Both known: the question is gone and nothing else of the profile was touched.
             awaitNoText("Tell us two things to complete this")
             assertEquals(Answer.UNKNOWN, runSavedAssessments().single().profile.hasVerticalExpansion)
         }
