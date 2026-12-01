@@ -153,6 +153,11 @@ fun ProfileScreen(
                     modifier = Modifier.fillMaxWidth(),
                 )
 
+                // A faster way to the two facts everything else depends on; the questions stay below.
+                if (profile.lacksDecisiveFacts && !readOnly) {
+                    HomeExampleGallery(onDeclare = { declared -> update { declaring(declared) } }, onNone = {})
+                }
+
                 Question(stringResource(Res.string.profile_q_storeys)) {
                     StoreysStepper(profile.storeys) { update { copy(storeys = it) } }
                 }
@@ -298,14 +303,17 @@ internal fun StoreysStepper(
 @Composable
 internal fun MaterialChoices(
     selected: ConstructionMaterial,
+    also: ConstructionMaterial? = null,
     onSelect: (ConstructionMaterial) -> Unit,
 ) {
+    // A material the form does not usually offer is listed too when it is the one being reviewed.
+    val choices = (listOfNotNull(also) + MATERIAL_CHOICES).distinct().sortedBy { it == ConstructionMaterial.UNKNOWN }
     FlowRow(
         horizontalArrangement = Arrangement.spacedBy(Spacing.Sm),
         verticalArrangement = Arrangement.spacedBy(Spacing.Sm),
         modifier = Modifier.selectableGroup(),
     ) {
-        MATERIAL_CHOICES.forEach { material ->
+        choices.forEach { material ->
             ChoicePill(label = material.label(), selected = material == selected, onClick = { onSelect(material) })
         }
     }

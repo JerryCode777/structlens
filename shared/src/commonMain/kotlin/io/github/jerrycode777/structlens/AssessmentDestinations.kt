@@ -18,6 +18,7 @@ import io.github.jerrycode777.structlens.features.inspection.InspectionSession
 import io.github.jerrycode777.structlens.features.inspection.SafetyInterruptScreen
 import io.github.jerrycode777.structlens.features.inspection.rememberInspectionSession
 import io.github.jerrycode777.structlens.features.profile.QuickProfile
+import io.github.jerrycode777.structlens.features.profile.declaring
 import io.github.jerrycode777.structlens.features.report.ReportExport
 import io.github.jerrycode777.structlens.features.report.ReportScreen
 import kotlinx.coroutines.launch
@@ -78,6 +79,15 @@ private fun quickProfile(
                         if (answered.storeys != shownProfile.storeys) profile = profile.copy(storeys = answered.storeys)
                         latest.copy(profile = profile)
                     }
+                }
+            }
+        },
+        onDeclare = { declared ->
+            state.scope.launch {
+                state.storage.guarded {
+                    state.store.update(
+                        assessment.id,
+                    ) { latest -> latest.copy(profile = latest.profile.declaring(declared)) }
                 }
             }
         },

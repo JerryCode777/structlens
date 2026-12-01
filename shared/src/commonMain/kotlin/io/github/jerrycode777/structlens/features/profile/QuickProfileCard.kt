@@ -2,12 +2,18 @@ package io.github.jerrycode777.structlens.features.profile
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import io.github.jerrycode777.structlens.core.domain.BuildingProfile
 import io.github.jerrycode777.structlens.core.domain.ConstructionMaterial
@@ -15,6 +21,7 @@ import io.github.jerrycode777.structlens.designsystem.SecondaryButton
 import io.github.jerrycode777.structlens.designsystem.Spacing
 import io.github.jerrycode777.structlens.designsystem.StructLensCard
 import io.github.jerrycode777.structlens.resources.Res
+import io.github.jerrycode777.structlens.resources.examples_show
 import io.github.jerrycode777.structlens.resources.profile_q_material
 import io.github.jerrycode777.structlens.resources.profile_q_storeys
 import io.github.jerrycode777.structlens.resources.quick_add_details
@@ -26,11 +33,13 @@ import org.jetbrains.compose.resources.stringResource
  * Answering the two facts the screening cannot do without, in place.
  *
  * @param onChange saves the profile with the new answer at once; there is no form to submit.
+ * @param onDeclare saves what the owner confirmed after choosing an example home.
  * @param onAddDetails opens the full profile form.
  */
 @Immutable
 class QuickProfile(
     val onChange: (BuildingProfile) -> Unit,
+    val onDeclare: (HomeDeclaration) -> Unit,
     val onAddDetails: () -> Unit,
 )
 
@@ -39,10 +48,12 @@ internal val BuildingProfile.lacksDecisiveFacts: Boolean
     get() = primaryMaterial == ConstructionMaterial.UNKNOWN || storeys == null
 
 /**
- * Shown after the first result instead of a form before it: the material and the number of
- * storeys, each asked only while it is unknown. It turns "insufficient information" into the next
- * step. The card goes away once both are known; the full form stays one tap away.
+ * Shown after the first result instead of a form before it. While neither fact is known it offers
+ * the example homes, the faster way to both; "none of these" leads to the two questions, each asked
+ * only while it is unknown. It turns "insufficient information" into the next step. The card goes
+ * away once both are known; the full form stays one tap away.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun QuickProfileCard(
     profile: BuildingProfile,
@@ -50,6 +61,8 @@ internal fun QuickProfileCard(
     modifier: Modifier = Modifier,
 ) {
     if (!profile.lacksDecisiveFacts) return
+    val nothingKnown = profile.primaryMaterial == ConstructionMaterial.UNKNOWN && profile.storeys == null
+    var askDirectly by rememberSaveable { mutableStateOf(false) }
     StructLensCard(modifier = modifier.fillMaxWidth(), highlighted = true) {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.Lg), modifier = Modifier.padding(Spacing.Lg)) {
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.Xs)) {
@@ -64,17 +77,29 @@ internal fun QuickProfileCard(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            if (profile.primaryMaterial == ConstructionMaterial.UNKNOWN) {
-                Question(stringResource(Res.string.profile_q_material)) {
-                    MaterialChoices(profile.primaryMaterial) { quick.onChange(profile.copy(primaryMaterial = it)) }
+            if (nothingKnown && !askDirectly) {
+                HomeExampleGallery(onDeclare = quick.onDeclare, onNone = { askDirectly = true })
+            } else {
+                if (profile.primaryMaterial == ConstructionMaterial.UNKNOWN) {
+                    Question(stringResource(Res.string.profile_q_material)) {
+                        MaterialChoices(profile.primaryMaterial) { quick.onChange(profile.copy(primaryMaterial = it)) }
+                    }
+                }
+                if (profile.storeys == null) {
+                    Question(stringResource(Res.string.profile_q_storeys)) {
+                        StoreysStepper(profile.storeys) { quick.onChange(profile.copy(storeys = it)) }
+                    }
                 }
             }
-            if (profile.storeys == null) {
-                Question(stringResource(Res.string.profile_q_storeys)) {
-                    StoreysStepper(profile.storeys) { quick.onChange(profile.copy(storeys = it)) }
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(Spacing.Sm),
+                verticalArrangement = Arrangement.spacedBy(Spacing.Sm),
+            ) {
+                if (nothingKnown && askDirectly) {
+                    SecondaryButton(text = stringResource(Res.string.examples_show), onClick = { askDirectly = false })
                 }
+                SecondaryButton(text = stringResource(Res.string.quick_add_details), onClick = quick.onAddDetails)
             }
-            SecondaryButton(text = stringResource(Res.string.quick_add_details), onClick = quick.onAddDetails)
         }
     }
 }
