@@ -109,7 +109,8 @@ internal fun InspectionDestination(
     val showBack = !shown.wide
     val language = shown.language.content
     val plan = remember(assessment, language) { inspectionPlanFor(assessment, language) }
-    val findings = remember(assessment, language) { state.store.evaluate(assessment, language).findings }
+    val result = remember(assessment, language) { state.store.evaluate(assessment, language) }
+    val findings = result.findings
     val openFindings = { navigator.open(Screen.Findings(assessment.id)) }
     if (plan.isSuspendedForSafety) {
         SafetyInterruptScreen(
@@ -136,7 +137,7 @@ internal fun InspectionDestination(
     InspectionScreen(
         assessment = assessment,
         plan = plan,
-        findings = findings,
+        result = result,
         session = session,
         thumbnailLoader = state.services.thumbnailImages(assessment.id),
         imageLoader = state.services.photoImages(assessment.id),

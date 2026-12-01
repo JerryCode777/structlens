@@ -25,6 +25,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import io.github.jerrycode777.structlens.core.agent.AgentFailure
+import io.github.jerrycode777.structlens.core.assessment.AssessmentResult
 import io.github.jerrycode777.structlens.core.assessment.InspectionPlan
 import io.github.jerrycode777.structlens.core.domain.AssessmentFinding
 import io.github.jerrycode777.structlens.core.domain.BuildingAssessment
@@ -39,10 +40,12 @@ import io.github.jerrycode777.structlens.designsystem.SecondaryButton
 import io.github.jerrycode777.structlens.designsystem.Spacing
 import io.github.jerrycode777.structlens.designsystem.StepProgress
 import io.github.jerrycode777.structlens.designsystem.StructLensCard
+import io.github.jerrycode777.structlens.features.building.BuildingSketch
 import io.github.jerrycode777.structlens.features.findings.DemoNotice
 import io.github.jerrycode777.structlens.features.findings.Disclaimer
 import io.github.jerrycode777.structlens.features.profile.QuickProfile
 import io.github.jerrycode777.structlens.features.profile.QuickProfileCard
+import io.github.jerrycode777.structlens.features.profile.lacksDecisiveFacts
 import io.github.jerrycode777.structlens.features.shell.FlowStep
 import io.github.jerrycode777.structlens.resources.Res
 import io.github.jerrycode777.structlens.resources.assessment_untitled
@@ -105,7 +108,7 @@ private val InterviewPaneWidth = 380.dp
 fun InspectionScreen(
     assessment: BuildingAssessment,
     plan: InspectionPlan,
-    findings: List<AssessmentFinding>,
+    result: AssessmentResult,
     session: InspectionSession?,
     thumbnailLoader: EvidenceImageLoader?,
     imageLoader: EvidenceImageLoader?,
@@ -117,6 +120,7 @@ fun InspectionScreen(
     quickProfile: QuickProfile? = null,
     onOpenSettings: (() -> Unit)? = null,
 ) {
+    val findings = result.findings
     var selectedSubject by rememberSaveable(assessment.id) { mutableStateOf<ElementType?>(null) }
     val nextRequest = plan.requests.firstOrNull { it.subject == selectedSubject } ?: plan.requests.firstOrNull()
 
@@ -130,8 +134,13 @@ fun InspectionScreen(
                 Note(stringResource(Res.string.inspection_demo_read_only))
             }
             session?.let { PhotoConsentCard(assessment.firstUnreviewed(), it) }
-            if (session != null) {
-                PhotoOutcome(assessment, plan, findings, session, thumbnailLoader, onOpenFindings, quickProfile)
+            ResultStage(
+                house = { modifier -> HouseCard(assessment, result, onOpenFinding, modifier) },
+                showHouse = assessment.showsHouseOnInspection,
+            ) {
+                if (session != null) {
+                    PhotoOutcome(assessment, plan, findings, session, thumbnailLoader, onOpenFindings, quickProfile)
+                }
             }
             if (nextRequest != null) {
                 NextPhotoCard(nextRequest, session)
@@ -183,7 +192,7 @@ fun InspectionScreen(
                 InspectionWorkspace(
                     assessment = assessment,
                     plan = plan,
-                    findings = findings,
+                    result = result,
                     session = session,
                     thumbnailLoader = thumbnailLoader,
                     imageLoader = imageLoader,
@@ -238,6 +247,61 @@ fun InspectionScreen(
                 }
             }
         }
+    }
+}
+
+/** Below this width the photo's result and the house are stacked; from it on they sit side by side. */
+private val SideBySideStageMinWidth = 640.dp
+
+/**
+ * True once there is something for the house to show. A brand-new assessment keeps the "take a
+ * photo" card on top instead of an empty outline.
+ */
+internal val BuildingAssessment.showsHouseOnInspection: Boolean
+    get() = isDemo || evidence.isNotEmpty() || !profile.lacksDecisiveFacts
+
+/**
+ * Where a photo's result and the house meet: stacked on a phone, the photo first because it is what
+ * the owner just did; side by side where there is room, as on a tablet held upright.
+ */
+@Composable
+internal fun ResultStage(
+    house: @Composable (Modifier) -> Unit,
+    showHouse: Boolean,
+    photoOutcome: @Composable () -> Unit,
+) {
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        if (showHouse && maxWidth >= SideBySideStageMinWidth) {
+            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.Lg)) {
+                Column(verticalArrangement = Arrangement.spacedBy(Spacing.Lg), modifier = Modifier.weight(1f)) {
+                    photoOutcome()
+                }
+                house(Modifier.weight(1f))
+            }
+        } else {
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.Lg)) {
+                photoOutcome()
+                if (showHouse) house(Modifier.fillMaxWidth())
+            }
+        }
+    }
+}
+
+/** The sketch of what is known about the home. It changes as photos and answers arrive; a pin opens its finding. */
+@Composable
+internal fun HouseCard(
+    assessment: BuildingAssessment,
+    result: AssessmentResult,
+    onOpenFinding: (AssessmentFinding) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    StructLensCard(modifier) {
+        BuildingSketch(
+            assessment = assessment,
+            result = result,
+            onFindingClick = { id -> result.findings.firstOrNull { it.id == id }?.let(onOpenFinding) },
+            modifier = Modifier.fillMaxWidth().padding(Spacing.Lg),
+        )
     }
 }
 

@@ -49,7 +49,7 @@ import io.github.jerrycode777.structlens.designsystem.StructLensShapes
 import io.github.jerrycode777.structlens.designsystem.StructLensTheme
 import io.github.jerrycode777.structlens.designsystem.StructLensType.footnote
 import io.github.jerrycode777.structlens.designsystem.StructLensType.priorityHeadline
-import io.github.jerrycode777.structlens.features.building.BuildingOverview
+import io.github.jerrycode777.structlens.features.building.BuildingSketch
 import io.github.jerrycode777.structlens.features.inspection.photosOfTheBuilding
 import io.github.jerrycode777.structlens.features.profile.QuickProfile
 import io.github.jerrycode777.structlens.features.profile.QuickProfileCard
@@ -75,7 +75,7 @@ import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 private val ListPaneWidth = 360.dp
-private val OverviewPaneWidth = 320.dp
+private val DetailPaneWidth = 400.dp
 private val TwoPaneMinWidth = 760.dp
 private val ThreePaneMinWidth = 1080.dp
 
@@ -109,7 +109,7 @@ fun FindingsScreen(
                 assessment = assessment,
                 result = result,
                 selectedId = selectedId,
-                showOverviewPane = maxWidth >= ThreePaneMinWidth,
+                showDetailPane = maxWidth >= ThreePaneMinWidth,
                 onSelect = { selectedId = it },
                 onOpenReport = onOpenReport,
                 onAsk = onAskAboutFinding,
@@ -162,22 +162,23 @@ private fun CompactFindings(
             )
         }
         item { OverallPriorityCard(assessment, result) }
+        // The house leads: each finding is a numbered pin on it, and a pin opens its finding below.
+        item {
+            StructLensCard(Modifier.fillMaxWidth()) {
+                BuildingSketch(
+                    assessment = assessment,
+                    result = result,
+                    selectedFindingId = selectedId,
+                    onFindingClick = onSelect,
+                    modifier = Modifier.fillMaxWidth().padding(Spacing.Lg),
+                )
+            }
+        }
         // "Insufficient information" is the next step, not the end: the two facts are asked right here.
         if (quickProfile != null && assessment.profile.lacksDecisiveFacts) {
             item { QuickProfileCard(assessment.profile, quickProfile) }
         }
         if (assessment.isDemo) item { DemoNotice() }
-        item {
-            StructLensCard(Modifier.fillMaxWidth()) {
-                BuildingOverview(
-                    profile = assessment.profile,
-                    findings = result.findings,
-                    selectedFindingId = selectedId,
-                    onFindingClick = onSelect,
-                    modifier = Modifier.padding(Spacing.Lg),
-                )
-            }
-        }
         findingCards(assessment, result.findings, selectedId, expandSelected = true, onSelect = onSelect, onAsk = onAsk)
         item { Disclaimer() }
     }
@@ -188,7 +189,7 @@ private fun WideFindings(
     assessment: BuildingAssessment,
     result: AssessmentResult,
     selectedId: String?,
-    showOverviewPane: Boolean,
+    showDetailPane: Boolean,
     onSelect: (String) -> Unit,
     onOpenReport: () -> Unit,
     onAsk: ((AssessmentFinding) -> Unit)?,
@@ -230,15 +231,7 @@ private fun WideFindings(
             item { Disclaimer() }
         }
         Box(Modifier.width(Dimens.Hairline).fillMaxHeight().background(hairline))
-        Column(
-            verticalArrangement = Arrangement.spacedBy(Spacing.Xl),
-            modifier =
-                Modifier
-                    .weight(1f)
-                    .fillMaxHeight()
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = Spacing.Section, vertical = 28.dp),
-        ) {
+        val detail: @Composable () -> Unit = {
             if (selected == null) {
                 Text(
                     text =
@@ -253,42 +246,46 @@ private fun WideFindings(
                     verticalArrangement = Arrangement.spacedBy(Spacing.Xl),
                     modifier = Modifier.widthIn(max = 760.dp),
                 ) {
-                    FindingTitleBlock(selected, selectedIndex + 1, large = true)
+                    FindingTitleBlock(selected, selectedIndex + 1, large = showDetailPane.not())
                     FindingDetail(
                         finding = selected,
                         number = selectedIndex + 1,
-                        sideBySide = true,
+                        sideBySide = !showDetailPane,
                         onAsk = onAsk?.let { ask -> { ask(selected) } },
                     )
                 }
             }
-            if (!showOverviewPane) {
-                StructLensCard(Modifier.widthIn(max = 520.dp)) {
-                    BuildingOverview(
-                        assessment.profile,
-                        result.findings,
-                        Modifier.padding(Spacing.Lg),
-                        selectedId,
-                        onSelect,
-                    )
-                }
-            }
         }
-        if (showOverviewPane) {
-            Box(Modifier.width(Dimens.Hairline).fillMaxHeight().background(hairline))
-            BuildingOverview(
-                profile = assessment.profile,
-                findings = result.findings,
+        // The house is the centre of the screen: its pins and the list select the same finding.
+        Column(
+            verticalArrangement = Arrangement.spacedBy(Spacing.Xl),
+            modifier =
+                Modifier
+                    .weight(1f)
+                    .fillMaxHeight()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = Spacing.Section, vertical = 28.dp),
+        ) {
+            BuildingSketch(
+                assessment = assessment,
+                result = result,
                 selectedFindingId = selectedId,
                 onFindingClick = onSelect,
-                modifier =
-                    Modifier
-                        .width(OverviewPaneWidth)
-                        .fillMaxHeight()
-                        .background(MaterialTheme.colorScheme.surface)
-                        .verticalScroll(rememberScrollState())
-                        .padding(horizontal = Spacing.Xl, vertical = Spacing.Xxl),
+                modifier = Modifier.fillMaxWidth(),
             )
+            // Without room for a third pane, the selected finding follows the house.
+            if (!showDetailPane) detail()
+        }
+        if (showDetailPane) {
+            Box(Modifier.width(Dimens.Hairline).fillMaxHeight().background(hairline))
+            Column(
+                Modifier
+                    .width(DetailPaneWidth)
+                    .fillMaxHeight()
+                    .background(MaterialTheme.colorScheme.surface)
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = Spacing.Xl, vertical = Spacing.Xxl),
+            ) { detail() }
         }
     }
 }
