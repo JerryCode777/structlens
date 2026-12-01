@@ -348,6 +348,7 @@
     <string name="quick_title">Tell us two things to complete this</string>
     <string name="quick_body">They decide which photos matter and which rules apply. Until then the result stays at “insufficient information”.</string>
     <string name="quick_add_details">Add details</string>
+    <string name="inspection_open_settings">Open settings</string>
     <plurals name="result_adds_count">
         <item quantity="one">%1$d point for a professional to check:</item>
         <item quantity="other">%1$d points for a professional to check:</item>

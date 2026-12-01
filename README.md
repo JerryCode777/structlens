@@ -244,8 +244,9 @@ xcodebuild test -project iosApp/iosApp.xcodeproj -scheme iosApp \
   -derivedDataPath iosApp/build
 ```
 
-It runs three tests: the demo case with its findings and read-only inspection; a new assessment from the
-profile to the inspection; and choosing a photo from the library, which must be stored as "not reviewed"
+It runs four tests: the demo case with its findings and read-only inspection; a new assessment from the
+profile to the inspection; choosing a photo on the welcome screen, which must open the photo library
+without any form first; and choosing a photo from the library, which must be stored as "not reviewed"
 and open in the evidence viewer. The tests find controls by their English text, so the simulator has to
 be set to English. The photo test is skipped with a message when the simulator's photo library is empty.
 Each run leaves assessments named "Untitled building" in the simulator app.

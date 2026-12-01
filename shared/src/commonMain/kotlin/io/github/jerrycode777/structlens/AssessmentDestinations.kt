@@ -136,6 +136,8 @@ internal fun InspectionDestination(
         onOpenFinding = { navigator.open(Screen.Findings(assessment.id, it.id)) },
         onOpenFindings = openFindings,
         quickProfile = quickProfile(shown, assessment),
+        // Settings open on top of this inspection, so going back returns to the same assessment.
+        onOpenSettings = { navigator.open(Screen.Settings) },
     )
 }
 

@@ -760,6 +760,26 @@ class AppFlowUiTest {
         }
 
     @Test
+    fun withoutAKeyTheInspectionOffersSettingsAndComesBackToTheSameAssessment() =
+        runComposeUiTest {
+            saveBeforeLaunch(crackedWallHouse("no-key-house", "No key house", EvidenceQuality.SUFFICIENT))
+            launchApp(NARROW_WIDTH)
+            awaitText(WELCOME_TITLE)
+            click("My assessments")
+            click("No key house")
+            onAllNodes(hasContentDescription("Back")).onFirst().performClick()
+            awaitText("STEP 2 OF 3 · INSPECTION")
+            scrollToText("No AI assistant is set up")
+
+            click("Open settings")
+            awaitText("Your AI provider key")
+            onAllNodes(hasContentDescription("Back")).onFirst().performClick()
+
+            awaitText("STEP 2 OF 3 · INSPECTION")
+            awaitText("No key house")
+        }
+
+    @Test
     fun theTwoDecisiveFactsAreAskedAfterTheResultAndSavedAtOnce() =
         runComposeUiTest {
             saveBeforeLaunch(crackedWallHouse("quick-house", "Quick house", EvidenceQuality.SUFFICIENT))

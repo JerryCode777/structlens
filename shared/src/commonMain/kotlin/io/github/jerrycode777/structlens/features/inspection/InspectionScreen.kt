@@ -35,6 +35,7 @@ import io.github.jerrycode777.structlens.designsystem.Dimens
 import io.github.jerrycode777.structlens.designsystem.MonoLabel
 import io.github.jerrycode777.structlens.designsystem.PrimaryButton
 import io.github.jerrycode777.structlens.designsystem.ScreenHeader
+import io.github.jerrycode777.structlens.designsystem.SecondaryButton
 import io.github.jerrycode777.structlens.designsystem.Spacing
 import io.github.jerrycode777.structlens.designsystem.StepProgress
 import io.github.jerrycode777.structlens.designsystem.StructLensCard
@@ -67,6 +68,7 @@ import io.github.jerrycode777.structlens.resources.inspection_demo_read_only
 import io.github.jerrycode777.structlens.resources.inspection_interview
 import io.github.jerrycode777.structlens.resources.inspection_no_assistant
 import io.github.jerrycode777.structlens.resources.inspection_note_label
+import io.github.jerrycode777.structlens.resources.inspection_open_settings
 import io.github.jerrycode777.structlens.resources.inspection_photos_complete
 import io.github.jerrycode777.structlens.resources.inspection_synthetic
 import io.github.jerrycode777.structlens.resources.inspection_view_findings
@@ -113,6 +115,7 @@ fun InspectionScreen(
     onOpenFinding: (AssessmentFinding) -> Unit,
     onOpenFindings: () -> Unit,
     quickProfile: QuickProfile? = null,
+    onOpenSettings: (() -> Unit)? = null,
 ) {
     var selectedSubject by rememberSaveable(assessment.id) { mutableStateOf<ElementType?>(null) }
     val nextRequest = plan.requests.firstOrNull { it.subject == selectedSubject } ?: plan.requests.firstOrNull()
@@ -136,7 +139,7 @@ fun InspectionScreen(
             } else if (plan.isComplete) {
                 Note(stringResource(Res.string.inspection_photos_complete))
             }
-            session?.let { SessionStatus(it) }
+            session?.let { SessionStatus(it, onOpenSettings) }
         }
     }
     val interview: @Composable () -> Unit = {
@@ -189,6 +192,7 @@ fun InspectionScreen(
                     onOpenFinding = onOpenFinding,
                     onOpenFindings = onOpenFindings,
                     quickProfile = quickProfile,
+                    onOpenSettings = onOpenSettings,
                 )
             } else if (maxWidth >= TwoPaneMinWidth) {
                 Row(Modifier.fillMaxSize()) {
@@ -292,7 +296,10 @@ internal fun PhotoConsentCard(
 
 /** Progress, the assistant's remark on the last photo and the result of the last action. */
 @Composable
-internal fun SessionStatus(session: InspectionSession) {
+internal fun SessionStatus(
+    session: InspectionSession,
+    onOpenSettings: (() -> Unit)? = null,
+) {
     // A photo being analysed has its own card with the steps; this is for everything else.
     if (session.isBusy && session.stage == null) MonoLabel(stringResource(Res.string.inspection_busy).uppercase())
     session.note?.let { note ->
@@ -313,6 +320,10 @@ internal fun SessionStatus(session: InspectionSession) {
     // Said once: the notice after adding a photo already explains that nothing reviews it.
     if (!session.hasAssistant && session.notice != InspectionNotice.NoAssistant) {
         Note(stringResource(Res.string.inspection_no_assistant))
+    }
+    // Where the missing key is the reason nothing happens, the way to add it is right here.
+    if (!session.hasAssistant && onOpenSettings != null) {
+        SecondaryButton(text = stringResource(Res.string.inspection_open_settings), onClick = onOpenSettings)
     }
 }
 
