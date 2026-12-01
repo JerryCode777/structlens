@@ -283,7 +283,8 @@ class OutOfScopePhotoTest {
             val turn = assistant(agent).analysePhoto(assessment, "photo-facade")
 
             val request = inspectionPlanFor(turn.assessment).requests.single { it.subject == ElementType.FACADE }
-            assertEquals(PhotoRequestReason.RETAKE_NEEDED, request.reason)
+            // Asked for again as not photographed: it is a picture of something else, not a poor picture to retake.
+            assertEquals(PhotoRequestReason.NOT_PHOTOGRAPHED, request.reason)
         }
 
     @Test
