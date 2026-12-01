@@ -17,6 +17,7 @@ import io.github.jerrycode777.structlens.core.voice.FakeSpeechOutput
 import io.github.jerrycode777.structlens.core.voice.SpeechInput
 import io.github.jerrycode777.structlens.core.voice.SpeechResult
 import io.github.jerrycode777.structlens.designsystem.StructLensTheme
+import io.github.jerrycode777.structlens.ui.setContentIn
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -28,7 +29,7 @@ class VoiceTest {
     private val sent = mutableListOf<String>()
 
     private fun ComposeUiTest.showAnswerField(speechInput: SpeechInput) {
-        setContent {
+        setContentIn {
             StructLensTheme {
                 // The field is stateless; the test plays the caller that keeps the text.
                 var draft by remember { mutableStateOf("") }
