@@ -14,8 +14,12 @@ import io.github.jerrycode777.structlens.core.domain.EvidenceConfidence
 import io.github.jerrycode777.structlens.core.domain.EvidenceQuality
 import io.github.jerrycode777.structlens.core.domain.InformationSource
 import io.github.jerrycode777.structlens.core.domain.Language
+import io.github.jerrycode777.structlens.core.domain.PlanCell
+import io.github.jerrycode777.structlens.core.domain.PlanSketch
+import io.github.jerrycode777.structlens.core.domain.PlanWall
 import io.github.jerrycode777.structlens.core.domain.StructuralIndicator
 import io.github.jerrycode777.structlens.core.domain.StructuralObservation
+import io.github.jerrycode777.structlens.core.domain.WallDirection
 import io.github.jerrycode777.structlens.core.knowledge.KnowledgeCatalogue
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -41,6 +45,7 @@ class EngineLanguageTest {
             RemovedSupportRule.id,
             SiteConditionRule.id,
             AddedLoadRule.id,
+            PlanSketchRule.id,
             UnknownFoundationRule.id,
             IncompleteProfileRule.id,
             MissingEvidenceRule.id,
@@ -110,7 +115,21 @@ class EngineLanguageTest {
 
     private val withoutPhotographs = BuildingAssessment(id = "no-photos", title = "No photographs")
 
-    private val cases = listOf(everything, withoutDanger, withoutPhotographs, DemoAssessments.unverifiedExpansion)
+    /** An L-shaped plan with walls on the back only, so every finding of the plan sketch is written. */
+    private val withPlanSketch =
+        withoutPhotographs.copy(
+            id = "sketch",
+            planSketch =
+                PlanSketch(
+                    cells =
+                        (0..3).flatMapTo(mutableSetOf()) { column -> (0..3).map { row -> PlanCell(column, row) } } -
+                            setOf(PlanCell(2, 2), PlanCell(3, 2), PlanCell(2, 3), PlanCell(3, 3)),
+                    walls = (0..3).mapTo(mutableSetOf()) { PlanWall(it, 0, WallDirection.HORIZONTAL) },
+                ),
+        )
+
+    private val cases =
+        listOf(everything, withoutDanger, withoutPhotographs, withPlanSketch, DemoAssessments.unverifiedExpansion)
 
     private fun AssessmentFinding.texts(): List<String> =
         listOf(title, description, technicalBasis, recommendedVerification) + hypotheses + limitations +

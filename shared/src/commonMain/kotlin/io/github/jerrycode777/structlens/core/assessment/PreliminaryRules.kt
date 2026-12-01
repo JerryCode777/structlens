@@ -33,6 +33,7 @@ object PreliminaryRules {
             DifferentialSettlementRule,
             CrackingRule,
             PlanIrregularityRule,
+            PlanSketchRule,
             PoundingGapRule,
             NonStructuralHazardRule,
             UnknownFoundationRule,

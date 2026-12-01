@@ -79,7 +79,12 @@ fun buildAssessmentReport(
                 .filter { it != InspectionPriority.NO_CONCERNING_INDICATORS }
                 .associateWith { priority -> findings.count { it.priority == priority } },
         actions = actions,
-        unknowns = (assessment.profile.unknownFacts(language) + findings.flatMap { it.missingInformation }).distinct(),
+        unknowns =
+            (
+                assessment.profile.unknownFacts(language) +
+                    planSketchUnknowns(assessment.planSketch, language) +
+                    findings.flatMap { it.missingInformation }
+            ).distinct(),
         limitations =
             (
                 listOfNotNull(

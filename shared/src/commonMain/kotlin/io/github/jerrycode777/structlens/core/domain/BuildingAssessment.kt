@@ -13,4 +13,6 @@ data class BuildingAssessment(
     /** Questions asked and answers given, in order. Empty for files written before the log existed. */
     val interview: List<InterviewEntry> = emptyList(),
     val isDemo: Boolean = false,
+    /** The plan the owner drew on a grid, or null when they drew none. See [PlanSketch] for what it is not. */
+    val planSketch: PlanSketch? = null,
 )
