@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -28,7 +27,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import io.github.jerrycode777.structlens.core.domain.AssessmentFinding
@@ -47,8 +45,6 @@ import io.github.jerrycode777.structlens.features.findings.ordinalCode
 import io.github.jerrycode777.structlens.resources.Res
 import io.github.jerrycode777.structlens.resources.back
 import io.github.jerrycode777.structlens.resources.evidence_confidence
-import io.github.jerrycode777.structlens.resources.evidence_demo_image
-import io.github.jerrycode777.structlens.resources.evidence_no_image
 import io.github.jerrycode777.structlens.resources.evidence_no_observation
 import io.github.jerrycode777.structlens.resources.evidence_observed
 import io.github.jerrycode777.structlens.resources.evidence_open_finding
@@ -62,7 +58,6 @@ private val SideSheetShape = RoundedCornerShape(topStart = 20.dp, bottomStart = 
 private val SideBySideMinWidth = 820.dp
 private val SideSheetWidth = 400.dp
 private val ThumbnailSize = 56.dp
-private const val PHOTO_ASPECT_RATIO = 4f / 3f
 
 /**
  * One photo with what was observed in it. The photo sits on ink like a viewer; the sheet lists the
@@ -87,10 +82,12 @@ fun EvidenceScreen(
         PhotoViewer(
             assessment = assessment,
             evidence = evidence,
+            findings = findings,
             thumbnailLoader = thumbnailLoader,
             imageLoader = imageLoader,
             onBack = onBack.takeIf { showBack },
             onSelectEvidence = onSelectEvidence,
+            onOpenFinding = onOpenFinding,
             modifier = modifier,
         )
     }
@@ -121,10 +118,12 @@ fun EvidenceScreen(
 private fun PhotoViewer(
     assessment: BuildingAssessment,
     evidence: Evidence,
+    findings: List<AssessmentFinding>,
     thumbnailLoader: EvidenceImageLoader?,
     imageLoader: EvidenceImageLoader?,
     onBack: (() -> Unit)?,
     onSelectEvidence: (Evidence) -> Unit,
+    onOpenFinding: (AssessmentFinding) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val position = assessment.evidence.indexOf(evidence) + 1
@@ -152,6 +151,8 @@ private fun PhotoViewer(
                 evidence = evidence,
                 imageLoader = imageLoader,
                 modifier = Modifier.widthIn(max = 720.dp).align(Alignment.CenterHorizontally),
+                findings = findings,
+                onOpenFinding = onOpenFinding,
             )
             Row(
                 horizontalArrangement = Arrangement.spacedBy(Spacing.Sm),
@@ -179,31 +180,6 @@ private fun PhotoViewer(
             }
         }
     }
-}
-
-/** The whole photo inside a 4:3 frame, or the labelled placeholder when there is no file to show. */
-@Composable
-internal fun EvidencePhoto(
-    assessment: BuildingAssessment,
-    evidence: Evidence,
-    imageLoader: EvidenceImageLoader?,
-    modifier: Modifier = Modifier,
-) {
-    EvidenceImage(
-        evidence = evidence,
-        imageLoader = imageLoader,
-        contentDescription = evidence.caption ?: evidence.subject.label(),
-        placeholderLabel =
-            stringResource(if (assessment.isDemo) Res.string.evidence_demo_image else Res.string.evidence_no_image),
-        // Evidence is shown whole, never cropped: what is outside a crop could be what matters.
-        contentScale = ContentScale.Fit,
-        modifier =
-            modifier
-                .fillMaxWidth()
-                .aspectRatio(PHOTO_ASPECT_RATIO)
-                .clip(StructLensShapes.Card)
-                .background(MaterialTheme.colorScheme.surfaceVariant),
-    )
 }
 
 @Composable

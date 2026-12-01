@@ -245,6 +245,35 @@ class AppFlowUiTest {
         }
 
     @Test
+    fun aMarkOnAPhotoOpensItsFinding() =
+        runComposeUiTest {
+            openDemoFromWelcome()
+            click("Inspection")
+            awaitText("STILL NEEDED")
+            // The demo's marked illustration stands beside the house, labelled as a drawing.
+            awaitText(MARKS_CAPTION)
+            awaitText("ILLUSTRATION OF THE SYNTHETIC DEMO · NOT A PHOTO")
+
+            onAllNodes(hasContentDescription("Mark 2", substring = true)).onFirst().performScrollTo().performClick()
+
+            awaitText("OVERALL REVIEW PRIORITY")
+            waitUntil("the second finding to be open", TIMEOUT_MILLIS) { count(hasText("F-02")) == 3 }
+        }
+
+    @Test
+    fun thePhotoViewerShowsWhereTheObservationPoints() =
+        runComposeUiTest {
+            openDemoFromWelcome()
+            click("Inspection")
+            awaitText("STILL NEEDED")
+            click("Wall")
+
+            awaitText("WHAT WAS OBSERVED · NOT A DIAGNOSIS")
+            awaitText(MARKS_CAPTION)
+            assertTrue(count(hasContentDescription("Mark 3", substring = true)) > 0)
+        }
+
+    @Test
     fun aNewAssessmentKeepsThePhotoRequestOnTopWithoutAnEmptyHouse() =
         runComposeUiTest {
             launchApp(NARROW_WIDTH)
@@ -1112,6 +1141,7 @@ class AppFlowUiTest {
         val HEIGHT = 740.dp
         const val UNCLEAR_PHOTO_MARKER = "Based on an unclear photo"
         const val SKETCH_CAPTION = "A sketch of what is known. Not a survey or a structural model."
+        const val MARKS_CAPTION = "Marks show where the assistant pointed in this photo. They are approximate."
         const val WELCOME_TITLE = "A first look at the structure of your home"
         const val DEMO_TITLE = "Two-storey family home (synthetic demo)"
     }

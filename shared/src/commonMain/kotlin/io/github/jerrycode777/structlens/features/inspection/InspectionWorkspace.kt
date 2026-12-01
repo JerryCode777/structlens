@@ -128,13 +128,17 @@ internal fun InspectionWorkspace(
             }
             // The house is the centre of the wide inspection, with the result of the last photo beside it.
             // While a photo is selected its own panel already says what was seen in it.
-            ResultStage(
-                house = { modifier -> HouseCard(assessment, result, onOpenFinding, modifier) },
-                showHouse = assessment.showsHouseOnInspection && shownEvidence == null,
-            ) {
-                if (session != null && shownEvidence == null) {
-                    PhotoOutcome(assessment, plan, findings, session, thumbnailLoader, onOpenFindings, quickProfile)
-                }
+            if (shownEvidence == null) {
+                InspectionStage(
+                    assessment = assessment,
+                    plan = plan,
+                    result = result,
+                    session = session,
+                    imageLoader = thumbnailLoader,
+                    onOpenFindings = onOpenFindings,
+                    quickProfile = quickProfile,
+                    onOpenFinding = onOpenFinding,
+                )
             }
             when {
                 shownEvidence != null -> {
@@ -323,7 +327,7 @@ private fun SelectedPhoto(
                 stringResource(Res.string.evidence_overline, position, assessment.evidence.size, subject.uppercase()),
             )
         }
-        EvidencePhoto(assessment, evidence, imageLoader)
+        EvidencePhoto(assessment, evidence, imageLoader, findings = findings, onOpenFinding = onOpenFinding)
         StructLensCard(Modifier.fillMaxWidth()) {
             ObservationList(evidence, assessment, findings, onOpenFinding, Modifier.padding(Spacing.Lg))
         }

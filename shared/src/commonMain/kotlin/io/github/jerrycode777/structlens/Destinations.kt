@@ -1,9 +1,12 @@
 package io.github.jerrycode777.structlens
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import io.github.jerrycode777.structlens.core.domain.BuildingAssessment
+import io.github.jerrycode777.structlens.features.inspection.LocalFramedPhotoLoader
 import io.github.jerrycode777.structlens.features.inspection.PhotoStart
 import io.github.jerrycode777.structlens.features.settings.AppLanguage
 import io.github.jerrycode777.structlens.features.transfer.AssessmentFileTransfer
@@ -48,7 +51,13 @@ private fun BuildingAssessment?.orLeave(
     shown: Shown,
     content: @Composable (BuildingAssessment) -> Unit,
 ) {
-    if (this == null) LeaveIfGone(shown.state) else content(this)
+    if (this == null) {
+        LeaveIfGone(shown.state)
+    } else {
+        // Every screen of an assessment can show its photos with their marks, from its own folder only.
+        val framedPhotos = remember(shown.state.services, id) { shown.state.services.framedPhotos(id) }
+        CompositionLocalProvider(LocalFramedPhotoLoader provides framedPhotos) { content(this) }
+    }
 }
 
 /**
