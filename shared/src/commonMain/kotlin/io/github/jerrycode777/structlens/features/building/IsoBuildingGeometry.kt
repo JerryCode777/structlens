@@ -3,6 +3,7 @@ package io.github.jerrycode777.structlens.features.building
 import io.github.jerrycode777.structlens.core.domain.AssessmentFinding
 import io.github.jerrycode777.structlens.core.domain.ElementType
 import io.github.jerrycode777.structlens.core.domain.InspectionPriority
+import kotlin.jvm.JvmName
 import kotlin.math.hypot
 
 /** A point in drawing units. Kept free of Compose types so the geometry can be unit-tested anywhere. */
@@ -85,7 +86,21 @@ internal class IsoBuildingGeometry(
      * A marker that would cover an earlier one steps sideways along its face until it is clear, so
      * the sketch stays readable when several findings concern the same or neighbouring elements.
      */
-    fun placeMarkers(findings: List<AssessmentFinding>): List<BuildingMarker> {
+    fun placeMarkers(findings: List<AssessmentFinding>): List<BuildingMarker> =
+        place(findings.map { PinnedFinding(it.id, it.priority, it.element) })
+
+    /** Pins the findings of a scene the same way, so the old and the new sketch agree on every position. */
+    @JvmName("placeScenePins")
+    fun placeMarkers(pins: List<ScenePin>): List<BuildingMarker> =
+        place(pins.map { PinnedFinding(it.findingId, it.priority, it.element) })
+
+    private class PinnedFinding(
+        val id: String,
+        val priority: InspectionPriority,
+        val element: ElementType,
+    )
+
+    private fun place(findings: List<PinnedFinding>): List<BuildingMarker> {
         val placed = mutableListOf<IsoPoint>()
         return findings.mapIndexed { index, finding ->
             val anchor = anchorOf(finding.element)

@@ -28,6 +28,36 @@ strategy never decides by material alone. An unknown location matches no regiona
 first two layers always work on their own. The common core does not implement or claim to cover the
 standards of any country.
 
+## The building sketch
+
+`features/building` draws what is known about one home. It has two halves, kept apart on purpose.
+
+- `buildingSceneOf(assessment, result)` returns a `BuildingScene`: plain data with no Compose in it. It
+  says how many storeys were declared (or that the number is unknown), whether a storey was declared as
+  added, whether the material has a frame to draw, the state of each part of the building from its
+  photographs (seen, waiting for review, unclear, not photographed, photographed something else, not
+  visible in photographs, not applicable), the declared or observed features (an opening where a support
+  was removed, a slope, an excavation, a load on top, a close neighbour) and one pin per finding in the
+  order of the findings list. It assumes nothing: an unknown number of storeys stays unknown, and an
+  unknown answer adds no feature. Which parts apply comes from `plannedSubjectsFor`, the same function
+  the inspection plan uses, so the sketch and the plan cannot disagree about a material.
+- `BuildingSketch(assessment, result, ...)` draws a scene. The line style carries the meaning, so it
+  does not depend on colour: solid was seen in a photograph, dotted was declared or photographed
+  unclearly, dashed grey is unknown, dashed amber was added later. A pin's shape tells its priority, and a
+  dashed ring marks a finding that rests on an unclear photograph. The foundation is never drawn solid.
+  The legend and the caption "A sketch of what is known. Not a survey or a structural model." are part of
+  the component.
+
+Given a new assessment and result, the composable animates what changed between the two scenes: the
+height moves to the new number of storeys, a part fades from outline to solid, a feature grows in, a new
+pin drops into place. With `animated = false`, or when iOS reports "Reduce Motion", every change shows at
+once; on Android, Compose already applies the system's animation scale. The sketch is not a survey, a
+design model or a calculation: it shows nothing that was not declared, photographed or produced by a
+rule.
+
+The older `IsoBuilding` and `BuildingOverview`, which draw from the profile alone, are still there for
+the screens that use them until those screens move to `BuildingSketch`.
+
 ## Modules
 
 Three Gradle modules plus an Xcode project; boundaries inside `shared` are packages, not modules.
