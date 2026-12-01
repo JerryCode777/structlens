@@ -12,6 +12,22 @@ The model can only call typed tools that add evidence quality, observations and 
 input is validated by the domain. Findings and priorities are produced only by deterministic Kotlin rules,
 so the same assessment always produces the same result and a model cannot declare a building safe.
 
+## Three layers of rules
+
+StructLens is a preliminary screening tool meant to work in any country, with room for local
+applications. The rules are split by what they depend on, and the code keeps the three apart.
+
+| Layer | Depends on | Where it lives | Today |
+| --- | --- | --- | --- |
+| Common core | Nothing but what was declared and observed | `PreliminaryRules.all` | Signs seen in photographs, evidence and profile completeness, and the four owner questions: new or post-event damage, a removed support, the site, added load |
+| Construction system | The declared main material | Base rules and `inspectionPlanFor`, never a regional strategy | The inspection plan asks wall-bearing buildings (adobe, brick without columns) for their walls, corners and roof meeting instead of columns, beams and joints |
+| Local context | The declared country or region, with an identified source | `RegionalAssessmentStrategy` implementations, and only there | The seam exists and is tested; no local rule is included in this version. Peru is the intended first application |
+
+The rule that keeps them apart: geography appears only in a regional strategy's `appliesTo`, and a
+strategy never decides by material alone. An unknown location matches no regional strategy, so the
+first two layers always work on their own. The common core does not implement or claim to cover the
+standards of any country.
+
 ## Modules
 
 Three Gradle modules plus an Xcode project; boundaries inside `shared` are packages, not modules.
@@ -125,6 +141,14 @@ nothing else. Nothing in `core/domain` imports Compose, I/O or networking.
     under the same id. What is sent to the AI model stays in English whatever the app language. The
     rules do not use the UI's string resources: `core` has no dependency on Compose, and a rule's
     English and Spanish are easier to keep equivalent next to each other than in two XML files.
+13. **What only the owner knows is asked as typed questions.** Whether damage is new, whether a wall
+    was removed, what ground the building stands on and whether weight was added cannot be seen in
+    a photograph. They are stored as `BuildingHistory` on the profile: yes, no or unknown, with a
+    follow-up that only counts after a "yes" and, for two of them, a short note in the owner's
+    words. One rule per question fires only on a "yes"; an unknown answer produces no finding and is
+    listed among the report's unknowns, so not knowing is neither good news nor an accusation. The
+    findings carry the source "owner declared", say that nobody verified them, and never tell the
+    owner to go and look: the excavation and slope findings say to keep away from the edge.
 
 ## SOLID in this codebase
 

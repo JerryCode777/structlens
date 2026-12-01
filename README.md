@@ -45,6 +45,14 @@ photograph, an observation, or an answer. Findings and priorities come exclusive
 Kotlin rules, so the same assessment always gives the same result and a model cannot declare a building
 safe. Unknown information stays unknown and is never read as good news.
 
+**Three layers.** The rules are organised so that the tool works anywhere and can be made local. A
+common core holds the signs and the owner questions that apply in any country, such as new damage, a
+removed wall, the ground beside the building or added weight. A second layer follows how the home is
+built: an adobe or plain brick home is asked for different photographs than one with columns and beams.
+A third layer is for local context, where a rule tied to a territory and its published sources plugs in;
+Peru is the intended first one, and none is included in this version. With an unknown location the
+first two layers work on their own. The core does not implement any country's standards.
+
 The method, the full list of rules and what each rule does **not** conclude are in
 [docs/METHODOLOGY_AND_SAFETY.md](docs/METHODOLOGY_AND_SAFETY.md). The architecture and decision log are
 in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), and what the model can and cannot do is in
@@ -68,8 +76,12 @@ In the app:
 
 - Welcome screen, list of assessments, and the four-step flow above, in a phone layout and a wide layout
   with a navigation rail.
-- A deterministic rule engine with 18 rules. Each finding has a review priority, competing hypotheses,
+- A deterministic rule engine with 22 rules. Each finding has a review priority, competing hypotheses,
   limitations, what is still missing, and a trace of where it came from.
+- Four of those rules work from what the owner knows and a photo does not show, asked in an optional
+  section of the profile: damage that is new or followed an event, a wall or support that was removed,
+  the ground the building stands on, and weight that was added. "Not sure" never produces one of these
+  findings; it is listed in the report as unknown.
 - Photos can be imported and viewed. Location and other metadata are stripped in pure Kotlin before a
   photo is stored. JPEG, PNG and WebP are accepted.
 - The inspection plan shows which photographs are still needed and which need a retake.
