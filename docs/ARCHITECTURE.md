@@ -88,8 +88,17 @@ is grouped into blocks, so an L, a U or a courtyard keeps its shape while a narr
 walls drawn inside the plan are not shown in the sketch. Without a usable plan the footprint is a
 placeholder rectangle.
 
-The older `IsoBuilding` and `BuildingOverview`, which draw a fixed view from the profile alone, are still
-there for any screen that has not moved to `BuildingSketch`.
+On a sketch at least 760 dp wide, each finding's title is written in a gutter beside the building and
+joined to its pin by a thin line. `layoutPinLabels` stacks the titles on the side of their pins, in the
+pins' order from top to bottom so that no two lines cross, and returns nothing when they do not fit: no
+labels is better than overlapping ones. The building is fitted to the middle and never under a title.
+
+The camera is fitted to the building, not to a sphere around everything, and the picture's aspect follows
+the building's height, so a one-storey home fills its card. The size comes from an ordinary layout
+modifier, not from subcomposition, so the sketch can be measured with intrinsic sizes. With
+`interactive = false` it installs no pointer input at all, for a sketch inside something that is itself
+pressed. The view's yaw, pitch and zoom live in `SketchView`: a finger changes them at once, and whatever
+moves the view by itself (a fling, an ease to a finding, a reset) runs one at a time.
 
 ## Modules
 

@@ -91,9 +91,6 @@
     <string name="finding_references">Referencias</string>
     <string name="trace_title">TRAZA · CÓMO SE PRODUJO ESTE HALLAZGO</string>
     <string name="trace_note">Ningún modelo de IA decidió esta prioridad. Las mismas respuestas y observaciones producen siempre el mismo hallazgo.</string>
-    <string name="building_overview">VISTA DEL EDIFICIO · SIN ESCALA</string>
-    <string name="building_description">Boceto del edificio, %1$s, con %2$s marcados</string>
-    <string name="building_note">Un boceto para ubicar hallazgos. No es un levantamiento ni un modelo estructural.</string>
     <string name="sketch_caption">Un esquema de lo que se sabe. No es un levantamiento ni un modelo estructural.</string>
     <string name="sketch_legend_seen">Visto en una foto</string>
     <string name="sketch_legend_declared">Declarado, o foto poco clara</string>
@@ -118,9 +115,6 @@
     <string name="sketch_reset_view">Restablecer la vista</string>
     <string name="sketch_front">FRENTE</string>
     <string name="sketch_foundation_label">Cimentación · no visible en fotos</string>
-    <string name="legend_declared">Como lo describiste</string>
-    <string name="legend_added">Agregado después</string>
-    <string name="legend_unknown">Desconocido</string>
     <string name="report_overline">INFORME DE EVALUACIÓN PRELIMINAR</string>
     <string name="report_title">Qué verificar con un profesional</string>
     <string name="report_next_steps">PRÓXIMOS PASOS</string>

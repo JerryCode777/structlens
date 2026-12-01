@@ -354,12 +354,15 @@ class Sketch3dTest {
         val expansion = scene.pins.indexOfFirst { it.element == ElementType.EXPANSION }
         assertTrue(expansion >= 0)
 
-        val joined = frame(mesh).pins[expansion].anchor
-        val apart = frame(mesh, explode = 1f).pins[expansion].anchor
+        // Measured from the ground in world units, because lifting the storeys apart also zooms out.
+        fun heightAboveGround(frame: SceneFrame) =
+            (frame.project(Vec3(0f, 0f, 0f)).y - frame.pins[expansion].anchor.y) / frame.scale
 
-        // Up on the screen is a smaller y.
-        assertTrue(apart.y < joined.y)
-        near(joined.x, apart.x, tolerance = 0.01f)
+        val joined = heightAboveGround(frame(mesh))
+        val apart = heightAboveGround(frame(mesh, explode = 1f))
+
+        // The top storey of three is lifted by two gaps; on screen that height is foreshortened by the tilt.
+        assertTrue(apart > joined + SceneMesh.EXPLODE_GAP, "$joined then $apart")
     }
 
     // Detail that must not turn to noise, and the outline of the shadow
@@ -390,5 +393,116 @@ class Sketch3dTest {
 
         assertEquals(square.toSet(), hull.toSet())
         assertEquals(4, hull.size)
+    }
+
+    // Fit: the building fills the picture, whatever its height
+
+    @Test
+    fun aLowHomeFillsTheWidthAndGetsAWiderPictureThanATallOne() {
+        val low = SceneMesh.of(storeys(1))
+        val tall = SceneMesh.of(storeys(BuildingScene.MAX_DRAWN_STOREYS))
+
+        assertTrue(low.aspect > tall.aspect)
+        assertTrue(low.aspect in SceneMesh.MIN_ASPECT..SceneMesh.MAX_ASPECT)
+        assertEquals(SceneMesh.MIN_ASPECT, tall.aspect)
+
+        // In a picture of its own aspect, the one-storey building spans most of the width.
+        val width = 800f
+        val frame = SceneFrame.of(low, FramePose(height = 1f), width, width / low.aspect, pinSpacing = 28f)
+        val xs =
+            frame.faces
+                .filter { it.face.surface == Surface.WALL }
+                .flatMap { it.points }
+                .map { it.x }
+        assertTrue(xs.max() - xs.min() > 0.6f * width, "spans ${xs.max() - xs.min()} of $width")
+    }
+
+    @Test
+    fun thePictureIsCentredOnWhatIsDrawnAndFollowsTheStoreysWhenTheyAreLiftedApart() {
+        val mesh = SceneMesh.of(storeys(3))
+
+        val joined = frame(mesh)
+        val apart = frame(mesh, explode = 1f)
+
+        near((3f - SceneMesh.FOUNDATION_DEPTH) / 2f, joined.centerHeight)
+        near((3f + 2 * SceneMesh.EXPLODE_GAP - SceneMesh.FOUNDATION_DEPTH) / 2f, apart.centerHeight)
+        // Lifted apart it needs more room, so it is drawn smaller, not cut off.
+        assertTrue(apart.scale < joined.scale)
+    }
+
+    @Test
+    fun gutterWidthLeavesTheBuildingUnchangedAndNarrowerFitMakesItSmaller() {
+        val mesh = SceneMesh.of(storeys(1))
+        val whole = SceneFrame.of(mesh, FramePose(height = 1f), 1000f, 420f, pinSpacing = 28f)
+        val withGutters = SceneFrame.of(mesh, FramePose(height = 1f), 1000f, 420f, pinSpacing = 28f, fitWidth = 300f)
+
+        assertTrue(withGutters.scale < whole.scale)
+        val xs =
+            withGutters.faces
+                .filter { it.face.surface == Surface.WALL }
+                .flatMap { it.points }
+                .map { it.x }
+        // Still in the middle of the frame, and inside the part it was fitted to.
+        assertTrue(xs.min() >= 350f && xs.max() <= 650f, "from ${xs.min()} to ${xs.max()}")
+    }
+
+    // Labels beside the building
+
+    private fun pinAt(
+        index: Int,
+        x: Float,
+        y: Float,
+    ) = FramePin(index, ScreenPoint(x, y), ScreenPoint(x, y), isVisible = true)
+
+    @Test
+    fun labelsGoToTheSideOfTheirPinAndNeverOverlap() {
+        val pins = listOf(pinAt(0, 300f, 100f), pinAt(1, 320f, 104f), pinAt(2, 700f, 100f), pinAt(3, 310f, 108f))
+        val heights = listOf(40f, 40f, 40f, 40f)
+
+        val boxes = assertNotNull(layoutPinLabels(pins, heights, frameWidth = 1000f, frameHeight = 400f, gap = 6f))
+
+        assertEquals(listOf(0, 1, 2, 3), boxes.map { it.index })
+        assertEquals(listOf(true, true, false, true), boxes.map { it.onLeft })
+        for (side in listOf(true, false)) {
+            val stack = boxes.filter { it.onLeft == side }.sortedBy { it.top }
+            stack.zipWithNext().forEach { (upper, lower) -> assertTrue(lower.top >= upper.bottom + 6f - 1e-3f) }
+            assertTrue(stack.all { it.top >= 0f && it.bottom <= 400f })
+        }
+        // Top to bottom in the order of the pins, so no two leader lines cross.
+        val left = boxes.filter { it.onLeft }.sortedBy { it.top }.map { it.index }
+        assertEquals(listOf(0, 1, 3), left)
+        // The lone label on the right sits level with its pin.
+        near(100f, boxes[2].middle)
+    }
+
+    @Test
+    fun labelsNearTheBottomArePushedUpInsteadOfLeavingThePicture() {
+        val pins = listOf(pinAt(0, 100f, 380f), pinAt(1, 110f, 390f), pinAt(2, 120f, 395f))
+
+        val boxes = assertNotNull(layoutPinLabels(pins, listOf(50f, 50f, 50f), 1000f, 400f, gap = 10f))
+
+        assertEquals(400f, boxes.maxOf { it.bottom })
+        assertTrue(boxes.minOf { it.top } >= 0f)
+        boxes.sortedBy { it.top }.zipWithNext().forEach { (upper, lower) ->
+            assertTrue(lower.top >= upper.bottom + 10f - 1e-3f)
+        }
+    }
+
+    @Test
+    fun whenTheLabelsDoNotFitThereAreNone() {
+        val crowded = (0 until 9).map { pinAt(it, 100f, 50f + it * 10f) }
+
+        assertNull(layoutPinLabels(crowded, List(9) { 50f }, 1000f, 400f, gap = 6f))
+        assertEquals(emptyList(), layoutPinLabels(emptyList(), emptyList(), 1000f, 400f, gap = 6f))
+    }
+
+    @Test
+    fun onlyAWideSketchHasGuttersForLabels() {
+        assertEquals(0f, labelGutterDp(420f))
+        assertEquals(0f, labelGutterDp(LABELS_MIN_WIDTH_DP - 1f))
+        assertTrue(labelGutterDp(LABELS_MIN_WIDTH_DP) >= 150f)
+        assertEquals(230f, labelGutterDp(1400f))
+        // What is left in the middle is always enough for the building.
+        for (width in listOf(760f, 840f, 980f)) assertTrue(width - 2 * labelGutterDp(width) >= 440f)
     }
 }
