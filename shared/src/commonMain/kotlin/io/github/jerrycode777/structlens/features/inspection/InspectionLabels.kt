@@ -1,6 +1,8 @@
 package io.github.jerrycode777.structlens.features.inspection
 
 import androidx.compose.runtime.Composable
+import io.github.jerrycode777.structlens.core.assessment.showsTheBuilding
+import io.github.jerrycode777.structlens.core.domain.BuildingAssessment
 import io.github.jerrycode777.structlens.core.domain.ElementType
 import io.github.jerrycode777.structlens.core.domain.Evidence
 import io.github.jerrycode777.structlens.core.domain.EvidenceConfidence
@@ -72,6 +74,13 @@ internal fun EvidenceQuality.label(): String =
             EvidenceQuality.NOT_REVIEWED -> Res.string.quality_not_reviewed
         },
     )
+
+/**
+ * How many photos count as photographs of the building. A photo found not to show a home is kept
+ * and shown, but it covers nothing, so it is left out wherever photos are counted, as in the plan.
+ */
+internal val BuildingAssessment.photosOfTheBuilding: Int
+    get() = evidence.count { it.showsTheBuilding }
 
 /** How a photo stands, in a few words: that it is not of a home, or else how well it could be read. */
 @Composable

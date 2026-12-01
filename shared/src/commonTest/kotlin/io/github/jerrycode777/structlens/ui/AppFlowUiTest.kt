@@ -746,12 +746,17 @@ class AppFlowUiTest {
             launchApp()
             awaitText(WELCOME_TITLE)
             click("Start an assessment")
+            // The photo is kept and shown, but it is not counted as a photo of the building.
+            awaitText("0 photos")
             click("Marked house")
             awaitText("OVERALL REVIEW PRIORITY")
+            assertEquals(0, count(hasText("1 photo", substring = true)))
             click("Inspection")
 
             awaitText("Not a home · not analysed")
             assertEquals(0, count(hasText("insufficient", substring = true)))
+            awaitText("0 / ")
+            assertEquals(0, count(hasText("1 / ", substring = true)))
         }
 
     private fun crackedWallHouse(
