@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
@@ -22,9 +21,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import io.github.jerrycode777.structlens.core.domain.AssessmentFinding
 import io.github.jerrycode777.structlens.core.domain.BuildingAssessment
-import io.github.jerrycode777.structlens.designsystem.Dimens
 import io.github.jerrycode777.structlens.designsystem.MonoLabel
-import io.github.jerrycode777.structlens.designsystem.PrimaryButton
 import io.github.jerrycode777.structlens.designsystem.SecondaryButton
 import io.github.jerrycode777.structlens.designsystem.Spacing
 import io.github.jerrycode777.structlens.designsystem.StructLensColors
@@ -32,6 +29,8 @@ import io.github.jerrycode777.structlens.designsystem.StructLensTheme
 import io.github.jerrycode777.structlens.designsystem.gridBackground
 import io.github.jerrycode777.structlens.features.building.IsoBuilding
 import io.github.jerrycode777.structlens.features.building.buildingDescription
+import io.github.jerrycode777.structlens.features.inspection.PhotoStart
+import io.github.jerrycode777.structlens.features.inspection.PhotoStartButtons
 import io.github.jerrycode777.structlens.features.transfer.TransferNotice
 import io.github.jerrycode777.structlens.features.transfer.TransferStatus
 import io.github.jerrycode777.structlens.resources.Res
@@ -48,14 +47,16 @@ private val SketchMinHeroWidth = 760.dp
 private val SketchWidth = 260.dp
 
 /**
- * Ink banner of the wide dashboard: what the desktop is for, the two ways to start, and the sketch
- * of the demo case with its real findings, labelled as synthetic.
+ * Ink banner of the wide dashboard: what you get, the ways to start (a photo first, then the
+ * form-first flow and the import), and the sketch of the demo case with its real findings, labelled
+ * as synthetic.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun AssessmentsHero(
     demo: BuildingAssessment?,
     demoFindings: List<AssessmentFinding>,
+    photoStart: PhotoStart,
     onNew: () -> Unit,
     onImport: () -> Unit,
     importNotice: TransferNotice?,
@@ -96,17 +97,24 @@ internal fun AssessmentsHero(
                         verticalArrangement = Arrangement.spacedBy(10.dp),
                         modifier = Modifier.padding(top = Spacing.Xs),
                     ) {
-                        PrimaryButton(
-                            text = stringResource(Res.string.transfer_import),
-                            onClick = onImport,
-                            enabled = !isTransferring,
-                            containerColor = StructLensColors.OnInk,
-                            contentColor = StructLensColors.Ink,
-                            modifier = Modifier.height(Dimens.SecondaryButtonHeight),
+                        PhotoStartButtons(
+                            start = photoStart,
+                            modifier = Modifier.widthIn(max = if (photoStart.canTakePhoto) 420.dp else 240.dp),
+                            primaryContainer = StructLensColors.OnInk,
+                            primaryContent = StructLensColors.Ink,
+                            secondaryContent = StructLensColors.OnInk,
+                            secondaryBorder = StructLensColors.InkBorder,
                         )
                         SecondaryButton(
                             text = stringResource(Res.string.assessments_new),
                             onClick = onNew,
+                            contentColor = StructLensColors.OnInk,
+                            borderColor = StructLensColors.InkBorder,
+                        )
+                        SecondaryButton(
+                            text = stringResource(Res.string.transfer_import),
+                            onClick = onImport,
+                            enabled = !isTransferring,
                             contentColor = StructLensColors.OnInk,
                             borderColor = StructLensColors.InkBorder,
                         )

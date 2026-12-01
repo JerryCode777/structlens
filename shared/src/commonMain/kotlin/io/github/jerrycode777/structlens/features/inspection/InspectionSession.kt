@@ -46,6 +46,10 @@ class InspectionMemory internal constructor(
     var isBusy by mutableStateOf(false)
         internal set
 
+    /** What is being done to a photo right now; null when idle or when the work is not about a photo. */
+    var stage by mutableStateOf<InspectionStage?>(null)
+        internal set
+
     /** Outcome of the last action that the owner should be told about. */
     var notice by mutableStateOf<InspectionNotice?>(null)
         internal set
@@ -159,6 +163,9 @@ class InspectionSession internal constructor(
 
     val notice: InspectionNotice? get() = memory.notice
 
+    /** The step a photo is at while it is stored and analysed; null otherwise. */
+    val stage: InspectionStage? get() = memory.stage
+
     /** What the assistant said about the last photo. */
     val note: AssistantNote? get() = memory.note
 
@@ -213,7 +220,7 @@ class InspectionSession internal constructor(
 
     /** Called only from the owner's "send this photo" button for [evidenceId]. */
     fun sendPhotoForAnalysis(evidenceId: String) =
-        run { controller.analysePhoto(currentAssessment(), evidenceId, ownerAgreedToSend = true) }
+        run { controller.analysePhoto(currentAssessment(), evidenceId, ownerAgreedToSend = true, ::onStage) }
 
     /** Called only from the owner's "agree" buttons. */
     fun agreeToShareAnswers() {
@@ -266,7 +273,11 @@ class InspectionSession internal constructor(
         val subject = memory.pendingSubject ?: return
         memory.pendingSubject = null
         // A photo is never dropped: if something else is running, it waits its turn.
-        run(queueIfBusy = true) { controller.addPhoto(currentAssessment(), subject, photo) }
+        run(queueIfBusy = true) { controller.addPhoto(currentAssessment(), subject, photo, ::onStage) }
+    }
+
+    private fun onStage(stage: InspectionStage) {
+        memory.stage = stage
     }
 
     internal fun onPickerFailed() {
@@ -293,6 +304,7 @@ class InspectionSession internal constructor(
                 }
             } finally {
                 memory.isBusy = false
+                memory.stage = null
             }
         }
     }
@@ -301,6 +313,7 @@ class InspectionSession internal constructor(
     private suspend fun perform(action: suspend () -> InspectionOutcome) {
         try {
             val outcome = action()
+            memory.stage = null
             memory.notice = outcome.notice
             if (outcome.note != null) memory.note = outcome.note
         } catch (cancellation: CancellationException) {

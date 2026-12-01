@@ -154,22 +154,7 @@ fun ProfileScreen(
                 )
 
                 Question(stringResource(Res.string.profile_q_storeys)) {
-                    NumberStepper(
-                        value = profile.storeys,
-                        unknownLabel = stringResource(Res.string.answer_unknown),
-                        decreaseDescription = stringResource(Res.string.profile_storey_less),
-                        increaseDescription = stringResource(Res.string.profile_storey_more),
-                        // Going below the range returns to "not sure" rather than inventing a value.
-                        onDecrease = { update { copy(storeys = storeys?.minus(1)?.takeIf { it in STOREYS_RANGE }) } },
-                        onIncrease = {
-                            update {
-                                copy(
-                                    storeys =
-                                        storeys?.plus(1)?.coerceAtMost(STOREYS_RANGE.last) ?: STOREYS_RANGE.first,
-                                )
-                            }
-                        },
-                    )
+                    StoreysStepper(profile.storeys) { update { copy(storeys = it) } }
                 }
                 Question(stringResource(Res.string.profile_q_material)) {
                     MaterialChoices(profile.primaryMaterial) { update { copy(primaryMaterial = it) } }
@@ -293,9 +278,25 @@ internal fun Question(
     }
 }
 
+/** The number of storeys. Stepping below the range returns to "not sure" rather than inventing a value. */
+@Composable
+internal fun StoreysStepper(
+    storeys: Int?,
+    onChange: (Int?) -> Unit,
+) {
+    NumberStepper(
+        value = storeys,
+        unknownLabel = stringResource(Res.string.answer_unknown),
+        decreaseDescription = stringResource(Res.string.profile_storey_less),
+        increaseDescription = stringResource(Res.string.profile_storey_more),
+        onDecrease = { onChange(storeys?.minus(1)?.takeIf { it in STOREYS_RANGE }) },
+        onIncrease = { onChange(storeys?.plus(1)?.coerceAtMost(STOREYS_RANGE.last) ?: STOREYS_RANGE.first) },
+    )
+}
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun MaterialChoices(
+internal fun MaterialChoices(
     selected: ConstructionMaterial,
     onSelect: (ConstructionMaterial) -> Unit,
 ) {

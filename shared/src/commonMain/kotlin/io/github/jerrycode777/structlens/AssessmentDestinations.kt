@@ -1,21 +1,26 @@
 package io.github.jerrycode777.structlens
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import io.github.jerrycode777.structlens.core.assessment.ImmediateDangerRule
 import io.github.jerrycode777.structlens.core.assessment.inspectionPlanFor
 import io.github.jerrycode777.structlens.core.domain.AssessmentFinding
 import io.github.jerrycode777.structlens.core.domain.BuildingAssessment
+import io.github.jerrycode777.structlens.core.domain.ElementType
 import io.github.jerrycode777.structlens.core.domain.Language
 import io.github.jerrycode777.structlens.features.findings.FindingsScreen
+import io.github.jerrycode777.structlens.features.inspection.CaptureMode
 import io.github.jerrycode777.structlens.features.inspection.EvidenceScreen
 import io.github.jerrycode777.structlens.features.inspection.FindingQuestionsScreen
 import io.github.jerrycode777.structlens.features.inspection.InspectionScreen
 import io.github.jerrycode777.structlens.features.inspection.InspectionSession
 import io.github.jerrycode777.structlens.features.inspection.SafetyInterruptScreen
 import io.github.jerrycode777.structlens.features.inspection.rememberInspectionSession
+import io.github.jerrycode777.structlens.features.profile.QuickProfile
 import io.github.jerrycode777.structlens.features.report.ReportExport
 import io.github.jerrycode777.structlens.features.report.ReportScreen
+import kotlinx.coroutines.launch
 
 /** The inspection session of [assessment]: its actions run in the app scope and read the stored state. */
 @Composable
@@ -49,6 +54,38 @@ private fun Shown.findings(
 ): List<AssessmentFinding> = result(assessment, language).findings
 
 /**
+ * Lets the owner answer the two decisive profile questions where the result is shown. Each answer
+ * is written onto the stored assessment at once, field by field, so it never overwrites what an
+ * analysis running at the same time records. The synthetic demo case is read-only.
+ */
+private fun quickProfile(
+    shown: Shown,
+    assessment: BuildingAssessment,
+): QuickProfile? {
+    if (assessment.isDemo) return null
+    val state = shown.state
+    return QuickProfile(
+        onChange = { answered ->
+            state.scope.launch {
+                state.storage.guarded {
+                    state.store.update(assessment.id) { latest ->
+                        // Only the answer just given: the other fact may have been recorded meanwhile.
+                        val shownProfile = assessment.profile
+                        var profile = latest.profile
+                        if (answered.primaryMaterial != shownProfile.primaryMaterial) {
+                            profile = profile.copy(primaryMaterial = answered.primaryMaterial)
+                        }
+                        if (answered.storeys != shownProfile.storeys) profile = profile.copy(storeys = answered.storeys)
+                        latest.copy(profile = profile)
+                    }
+                }
+            }
+        },
+        onAddDetails = { state.openProfile(state.store.find(assessment.id) ?: assessment) },
+    )
+}
+
+/**
  * The inspection of one assessment: the safety interrupt when the engine reports possible immediate
  * danger, otherwise the guided inspection. The synthetic demo case is shown read-only.
  */
@@ -73,11 +110,24 @@ internal fun InspectionDestination(
         )
         return
     }
+    val session = if (assessment.isDemo) null else inspectionSession(shown, assessment)
+    // A photo-first start lands here and goes straight on to the camera or the library.
+    LaunchedEffect(session, state.pendingCapture) {
+        val mode = session?.let { state.takePendingCapture(assessment.id) } ?: return@LaunchedEffect
+        val subject = plan.requests.firstOrNull()?.subject ?: ElementType.FACADE
+        if (mode == CaptureMode.CAMERA &&
+            session.canTakePhoto
+        ) {
+            session.takePhoto(subject)
+        } else {
+            session.choosePhoto(subject)
+        }
+    }
     InspectionScreen(
         assessment = assessment,
         plan = plan,
         findings = findings,
-        session = if (assessment.isDemo) null else inspectionSession(shown, assessment),
+        session = session,
         thumbnailLoader = state.services.thumbnailImages(assessment.id),
         imageLoader = state.services.photoImages(assessment.id),
         showBack = showBack,
@@ -85,6 +135,7 @@ internal fun InspectionDestination(
         onOpenEvidence = { navigator.open(Screen.Evidence(assessment.id, it.id)) },
         onOpenFinding = { navigator.open(Screen.Findings(assessment.id, it.id)) },
         onOpenFindings = openFindings,
+        quickProfile = quickProfile(shown, assessment),
     )
 }
 
@@ -135,6 +186,7 @@ internal fun FindingsDestination(
             { finding: AssessmentFinding ->
                 navigator.open(Screen.FindingQuestions(assessment.id, finding.id))
             }.takeIf { !assessment.isDemo && shown.hasKey },
+        quickProfile = quickProfile(shown, assessment),
     )
 }
 

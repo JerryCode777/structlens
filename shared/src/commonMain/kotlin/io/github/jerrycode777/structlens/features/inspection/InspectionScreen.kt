@@ -40,6 +40,8 @@ import io.github.jerrycode777.structlens.designsystem.StepProgress
 import io.github.jerrycode777.structlens.designsystem.StructLensCard
 import io.github.jerrycode777.structlens.features.findings.DemoNotice
 import io.github.jerrycode777.structlens.features.findings.Disclaimer
+import io.github.jerrycode777.structlens.features.profile.QuickProfile
+import io.github.jerrycode777.structlens.features.profile.QuickProfileCard
 import io.github.jerrycode777.structlens.features.shell.FlowStep
 import io.github.jerrycode777.structlens.resources.Res
 import io.github.jerrycode777.structlens.resources.assessment_untitled
@@ -110,6 +112,7 @@ fun InspectionScreen(
     onOpenEvidence: (Evidence) -> Unit,
     onOpenFinding: (AssessmentFinding) -> Unit,
     onOpenFindings: () -> Unit,
+    quickProfile: QuickProfile? = null,
 ) {
     var selectedSubject by rememberSaveable(assessment.id) { mutableStateOf<ElementType?>(null) }
     val nextRequest = plan.requests.firstOrNull { it.subject == selectedSubject } ?: plan.requests.firstOrNull()
@@ -124,6 +127,9 @@ fun InspectionScreen(
                 Note(stringResource(Res.string.inspection_demo_read_only))
             }
             session?.let { PhotoConsentCard(assessment.firstUnreviewed(), it) }
+            if (session != null) {
+                PhotoOutcome(assessment, plan, findings, session, thumbnailLoader, onOpenFindings, quickProfile)
+            }
             if (nextRequest != null) {
                 NextPhotoCard(nextRequest, session)
                 StillNeeded(plan.requests - nextRequest, onSelect = { selectedSubject = it.subject })
@@ -181,6 +187,8 @@ fun InspectionScreen(
                     header = header,
                     interview = interview,
                     onOpenFinding = onOpenFinding,
+                    onOpenFindings = onOpenFindings,
+                    quickProfile = quickProfile,
                 )
             } else if (maxWidth >= TwoPaneMinWidth) {
                 Row(Modifier.fillMaxSize()) {
@@ -229,6 +237,31 @@ fun InspectionScreen(
     }
 }
 
+/**
+ * The payoff of a photo, in the order it happens: the named steps while it is analysed, then its
+ * result in plain words, then the two facts still missing for the screening to say more.
+ */
+@Composable
+internal fun PhotoOutcome(
+    assessment: BuildingAssessment,
+    plan: InspectionPlan,
+    findings: List<AssessmentFinding>,
+    session: InspectionSession,
+    imageLoader: EvidenceImageLoader?,
+    onOpenFindings: () -> Unit,
+    quickProfile: QuickProfile?,
+) {
+    val stage = session.stage
+    val latest = assessment.latestReviewedPhoto()
+    if (stage != null) {
+        AnalysisProgressCard(stage)
+    } else if (latest != null) {
+        PhotoResultCard(assessment, latest, plan, findings, imageLoader, onOpenFindings)
+    }
+    // Asked after the first photo, never before it.
+    if (quickProfile != null && assessment.evidence.isNotEmpty()) QuickProfileCard(assessment.profile, quickProfile)
+}
+
 /** The first photo nobody has reviewed yet, if any. */
 internal fun BuildingAssessment.firstUnreviewed(): Evidence? =
     evidence.firstOrNull { it.quality == EvidenceQuality.NOT_REVIEWED }
@@ -260,7 +293,8 @@ internal fun PhotoConsentCard(
 /** Progress, the assistant's remark on the last photo and the result of the last action. */
 @Composable
 internal fun SessionStatus(session: InspectionSession) {
-    if (session.isBusy) MonoLabel(stringResource(Res.string.inspection_busy).uppercase())
+    // A photo being analysed has its own card with the steps; this is for everything else.
+    if (session.isBusy && session.stage == null) MonoLabel(stringResource(Res.string.inspection_busy).uppercase())
     session.note?.let { note ->
         StructLensCard(Modifier.fillMaxWidth()) {
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.Xs), modifier = Modifier.padding(14.dp)) {

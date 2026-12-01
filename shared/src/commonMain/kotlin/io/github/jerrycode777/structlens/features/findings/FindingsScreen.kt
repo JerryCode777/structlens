@@ -51,6 +51,9 @@ import io.github.jerrycode777.structlens.designsystem.StructLensType.footnote
 import io.github.jerrycode777.structlens.designsystem.StructLensType.priorityHeadline
 import io.github.jerrycode777.structlens.features.building.BuildingOverview
 import io.github.jerrycode777.structlens.features.inspection.photosOfTheBuilding
+import io.github.jerrycode777.structlens.features.profile.QuickProfile
+import io.github.jerrycode777.structlens.features.profile.QuickProfileCard
+import io.github.jerrycode777.structlens.features.profile.lacksDecisiveFacts
 import io.github.jerrycode777.structlens.features.shell.FlowStep
 import io.github.jerrycode777.structlens.resources.Res
 import io.github.jerrycode777.structlens.resources.assessment_untitled
@@ -94,6 +97,7 @@ fun FindingsScreen(
     onOpenReport: () -> Unit,
     initialFindingId: String? = null,
     onAskAboutFinding: ((AssessmentFinding) -> Unit)? = null,
+    quickProfile: QuickProfile? = null,
 ) {
     var selectedId by rememberSaveable(assessment.id, initialFindingId) {
         mutableStateOf(initialFindingId ?: result.findings.firstOrNull()?.id)
@@ -109,6 +113,7 @@ fun FindingsScreen(
                 onSelect = { selectedId = it },
                 onOpenReport = onOpenReport,
                 onAsk = onAskAboutFinding,
+                quickProfile = quickProfile,
             )
         } else {
             CompactFindings(
@@ -119,6 +124,7 @@ fun FindingsScreen(
                 onBack = onBack.takeIf { showBack },
                 onOpenReport = onOpenReport,
                 onAsk = onAskAboutFinding,
+                quickProfile = quickProfile,
             )
         }
     }
@@ -133,6 +139,7 @@ private fun CompactFindings(
     onBack: (() -> Unit)?,
     onOpenReport: () -> Unit,
     onAsk: ((AssessmentFinding) -> Unit)?,
+    quickProfile: QuickProfile?,
 ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -155,6 +162,10 @@ private fun CompactFindings(
             )
         }
         item { OverallPriorityCard(assessment, result) }
+        // "Insufficient information" is the next step, not the end: the two facts are asked right here.
+        if (quickProfile != null && assessment.profile.lacksDecisiveFacts) {
+            item { QuickProfileCard(assessment.profile, quickProfile) }
+        }
         if (assessment.isDemo) item { DemoNotice() }
         item {
             StructLensCard(Modifier.fillMaxWidth()) {
@@ -181,6 +192,7 @@ private fun WideFindings(
     onSelect: (String) -> Unit,
     onOpenReport: () -> Unit,
     onAsk: ((AssessmentFinding) -> Unit)?,
+    quickProfile: QuickProfile?,
 ) {
     val selectedIndex = result.findings.indexOfFirst { it.id == selectedId }
     val selected = result.findings.getOrNull(selectedIndex)
@@ -201,6 +213,10 @@ private fun WideFindings(
                 )
             }
             item { OverallPriorityCard(assessment, result) }
+            // "Insufficient information" is the next step, not the end: the two facts are asked right here.
+            if (quickProfile != null && assessment.profile.lacksDecisiveFacts) {
+                item { QuickProfileCard(assessment.profile, quickProfile) }
+            }
             if (assessment.isDemo) item { DemoNotice() }
             findingCards(
                 assessment,

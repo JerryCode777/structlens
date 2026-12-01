@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import io.github.jerrycode777.structlens.core.domain.BuildingAssessment
+import io.github.jerrycode777.structlens.features.inspection.PhotoStart
 import io.github.jerrycode777.structlens.features.settings.AppLanguage
 import io.github.jerrycode777.structlens.features.transfer.AssessmentFileTransfer
 
@@ -21,6 +22,7 @@ internal class Shown(
     /** True when a provider key is saved, so live analysis is possible. */
     val hasKey: Boolean,
     val fileTransfer: AssessmentFileTransfer,
+    val photoStart: PhotoStart,
 )
 
 /** Shows the screen of the current destination. Welcome is drawn full-bleed by the scaffold instead. */

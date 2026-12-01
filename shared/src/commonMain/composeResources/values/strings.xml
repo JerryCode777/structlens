@@ -18,16 +18,14 @@
     <string name="demo_data">DEMO DATA</string>
     <string name="demo_notice">Demo data. This case is synthetic and was not produced by live AI analysis.</string>
     <string name="welcome_title">A first look at the structure of your home</string>
-    <string name="welcome_body">Take a few photos, answer a few questions, and learn what a professional should check.</string>
-    <string name="welcome_start">Start an assessment</string>
     <string name="welcome_demo">Explore the demo case</string>
     <string name="welcome_sketch_caption">SKETCH OF THE SYNTHETIC DEMO CASE</string>
     <string name="assessments_title">Your assessments</string>
     <string name="assessments_subtitle">A first look at your home, with photos and a short conversation.</string>
     <string name="assessments_new">New assessment</string>
     <string name="assessments_count">YOUR ASSESSMENTS · %1$d</string>
-    <string name="assessments_hero_title">Review an assessment in detail, on a bigger screen</string>
-    <string name="assessments_hero_body">Start an assessment here, or open one you saved to go through its findings and report.</string>
+    <string name="assessments_hero_title">Take a photo and get a list of what a professional should check</string>
+    <string name="assessments_hero_body">A photo and a few answers are enough to start. Or open an assessment you saved to go through its findings and its report.</string>
     <string name="assessment_untitled">Untitled building</string>
     <string name="assessment_code">A-%1$s</string>
     <string name="assessment_saved">SAVED</string>
@@ -309,5 +307,39 @@
     <plurals name="transfer_photos_not_restored">
         <item quantity="one">%1$d photo could not be restored.</item>
         <item quantity="other">%1$d photos could not be restored.</item>
+    </plurals>
+
+    <!-- Photo-first start, result summary and analysis progress (ui lane). -->
+    <string name="photo_take">Take a photo</string>
+    <string name="welcome_step_1">Take a photo of your home.</string>
+    <string name="welcome_step_2">Answer a few questions.</string>
+    <string name="welcome_step_3">Get a list of what a professional should check, with the reasons.</string>
+    <string name="welcome_my_assessments">My assessments</string>
+    <string name="progress_title">ANALYSING THE PHOTO</string>
+    <string name="progress_stored">Photo saved on this device</string>
+    <string name="progress_reading">The assistant is reading the photo</string>
+    <string name="progress_rules">The rules are applied to what was seen</string>
+    <string name="progress_done">Done</string>
+    <string name="progress_now">In progress</string>
+    <string name="progress_waiting">Waiting</string>
+    <string name="result_title">RESULT · %1$s</string>
+    <string name="result_seen">What was seen in this photo</string>
+    <string name="result_seen_nothing">Nothing was recorded from this photo.</string>
+    <string name="result_seen_unclear">The photo could not be read well, so nothing can be said from it.</string>
+    <string name="result_adds">What it adds to your list</string>
+    <string name="result_adds_none">Nothing new for the list from this photo.</string>
+    <string name="result_next">What to do next</string>
+    <string name="result_next_retake">Take this photo again: closer, in focus and in good light.</string>
+    <string name="result_next_other_photo">Take a photo of your home instead.</string>
+    <string name="result_next_profile">Tell us two things about the building, just below.</string>
+    <string name="result_next_photo">Next photo: %1$s.</string>
+    <string name="result_next_list">Go through the list and show it to a professional.</string>
+    <string name="result_open_list">See the list</string>
+    <string name="quick_title">Tell us two things to complete this</string>
+    <string name="quick_body">They decide which photos matter and which rules apply. Until then the result stays at “insufficient information”.</string>
+    <string name="quick_add_details">Add details</string>
+    <plurals name="result_adds_count">
+        <item quantity="one">%1$d point for a professional to check:</item>
+        <item quantity="other">%1$d points for a professional to check:</item>
     </plurals>
 </resources>

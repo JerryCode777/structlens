@@ -34,6 +34,7 @@ internal fun AssessmentsDestination(shown: Shown) {
         resultOf = { state.store.evaluate(it, shown.language.content) },
         wide = shown.wide,
         onOpen = { navigator.openFindings(it.id) },
+        photoStart = shown.photoStart,
         onNew = { state.openProfile(state.store.newAssessment(), isNew = true) },
         onOpenSettings = { navigator.open(Screen.Settings) },
         onImport = shown.fileTransfer::importAssessment,

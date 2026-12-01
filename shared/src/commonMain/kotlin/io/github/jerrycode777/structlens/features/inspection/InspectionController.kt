@@ -56,6 +56,18 @@ sealed interface InspectionNotice {
     ) : InspectionNotice
 }
 
+/** Where the work on a photo stands, so the screen can say what is happening instead of only "busy". */
+enum class InspectionStage {
+    /** The picked photo is being cleaned of metadata and stored on the device. */
+    STORING_PHOTO,
+
+    /** The photo is with the assistant, which is describing what is visible. */
+    READING_PHOTO,
+
+    /** What the assistant recorded is being saved, and the rule engine works from it. */
+    APPLYING_RULES,
+}
+
 /** What the assistant said about a photo. Shown for this session only; it is not an interview question. */
 data class AssistantNote(
     val text: String,
@@ -110,7 +122,9 @@ class InspectionController(
         assessment: BuildingAssessment,
         subject: ElementType,
         photo: PickedPhoto,
+        onStage: (InspectionStage) -> Unit = {},
     ): InspectionOutcome {
+        onStage(InspectionStage.STORING_PHOTO)
         // Storing the file and recording it in the assessment are one step for the owner: it is not
         // interrupted half-way, and a photo that cannot be recorded is removed again.
         val (notice, recorded, evidence) =
@@ -143,7 +157,7 @@ class InspectionController(
         return when {
             !hasAssistant -> InspectionOutcome(recorded, InspectionNotice.NoAssistant)
             requiresConsent -> InspectionOutcome(recorded)
-            else -> analysePhoto(recorded, evidence.id, ownerAgreedToSend = false)
+            else -> analysePhoto(recorded, evidence.id, ownerAgreedToSend = false, onStage)
         }
     }
 
@@ -162,10 +176,13 @@ class InspectionController(
         assessment: BuildingAssessment,
         evidenceId: String,
         ownerAgreedToSend: Boolean,
+        onStage: (InspectionStage) -> Unit = {},
     ): InspectionOutcome {
         val assistant = assistant ?: return InspectionOutcome(assessment, InspectionNotice.NoAssistant)
         val consent = if (ownerAgreedToSend) PhotoConsent.givenByOwnerFor(evidenceId) else null
+        onStage(InspectionStage.READING_PHOTO)
         val turn = assistant.analysePhoto(assessment, evidenceId, consent)
+        onStage(InspectionStage.APPLYING_RULES)
         val stored = applied(assessment, turn) ?: return InspectionOutcome(assessment, InspectionNotice.AssessmentGone)
         // Both are announced in the owner's language; the core's English placeholder is not shown.
         turn.photoOutOfScope?.let { return InspectionOutcome(stored, InspectionNotice.PhotoOutOfScope(it)) }

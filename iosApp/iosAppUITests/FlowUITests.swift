@@ -68,7 +68,7 @@ final class FlowUITests: XCTestCase {
     /// Welcome, list, profile, then the inspection of a new assessment.
     private func openInspectionOfNewAssessment() {
         expect("A first look at the structure")
-        tap("Start an assessment")
+        tap("My assessments")
         tap("New assessment", expecting: "Tell us about the building")
         tap("Continue to photos", expecting: "NEXT PHOTO · FACADE")
     }
@@ -93,6 +93,19 @@ final class FlowUITests: XCTestCase {
 
         expect("No AI assistant is set up")
         expect("STILL NEEDED")
+    }
+
+    /// The photo-first start: one tap on the welcome screen creates the assessment and opens the library.
+    func testChoosingAPhotoOnWelcomeOpensThePickerWithoutAnyForm() {
+        expect("A first look at the structure")
+        expect("Get a list of what a professional should check")
+
+        tap("Choose a photo")
+        XCTAssertTrue(app.buttons["Cancel"].waitForExistence(timeout: timeout), "The system photo picker did not open")
+
+        // Cancelling leaves the owner on the inspection of the new assessment, never on a form.
+        app.buttons["Cancel"].tap()
+        expect("NEXT PHOTO · FACADE")
     }
 
     func testLibraryPhotoIsImportedUnreviewedAndOpensInTheViewer() throws {
