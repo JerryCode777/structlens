@@ -30,6 +30,14 @@ The AI proposes; the rule engine decides. The model cannot create, remove or cha
 priority. The same assessment always produces the same findings: rules use no clock, no randomness and
 no network or file access.
 
+## Two languages, one result
+
+The rule engine writes its findings, photo requests and report sentences in English or in Spanish. The
+language changes the wording and nothing else: the same assessment produces the same findings, with the
+same priorities, sources and order, in both. The Spanish wording follows the same limits as the English:
+it never says that a building is safe or unsafe. Answers and observations are kept in the language they
+were recorded in and are not translated.
+
 ## Four kinds of information, kept apart
 
 | Kind | Where it comes from | How it is treated |

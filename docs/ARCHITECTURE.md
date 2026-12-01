@@ -32,7 +32,7 @@ Core, with no user interface:
 
 - `core/domain` — `BuildingAssessment` aggregate: profile, evidence, observations, interview log,
   findings. Immutable and serializable. It also owns the shared input rules, such as the storey and
-  age ranges and what reads as a place name.
+  age ranges and what reads as a place name, and `Language`, the languages the engine writes in.
 - `core/assessment` — `AssessmentRule`, `StructuralRuleEngine` and the preliminary rules, plus pure
   functions built on them: `inspectionPlanFor` (which photos are still needed),
   `buildAssessmentReport` (counts, ordered actions, unknowns, limitations), `detectContradictions`
@@ -116,6 +116,15 @@ nothing else. Nothing in `core/domain` imports Compose, I/O or networking.
     running when the owner leaves the screen. Each writer applies only what it changed, through
     `AssessmentStore.update`, to the assessment as stored at that moment, and a late writer never
     brings back an assessment that was deleted meanwhile.
+12. **The engine's text is chosen when it is computed.** Findings, photo requests, contradictions and
+    the report are never stored, so each of them takes a `Language` (English by default) and writes
+    its sentences in it. English and Spanish sit side by side in the rule, in a `Localized` pair, so a
+    rule cannot gain a sentence in one language only without the test noticing. The language changes
+    wording only: which findings exist, their ids, priorities, sources and order are identical, and a
+    test compares them. The built-in demo case is not stored either and exists once per language
+    under the same id. What is sent to the AI model stays in English whatever the app language. The
+    rules do not use the UI's string resources: `core` has no dependency on Compose, and a rule's
+    English and Spanish are easier to keep equivalent next to each other than in two XML files.
 
 ## SOLID in this codebase
 

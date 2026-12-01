@@ -86,8 +86,9 @@ In the app:
 - Voice, where the platform offers it: dictating an answer through the Android system dialog, and
   reading the assistant's reply aloud on Android and iOS. Desktop has neither. This code is compiled on
   every platform but has not been exercised on a device.
-- English and Spanish, switchable at runtime. Findings are written by the rule engine and are shown in
-  English for now.
+- English and Spanish, switchable at runtime. The switch covers the interface and everything the rule
+  engine writes: findings, photo requests, the report and the demo case. Rule ids, priorities and the
+  order of findings are the same in both languages.
 
 AI analysis:
 
@@ -132,8 +133,12 @@ These are limits of the current design, not bugs waiting for a fix.
 - **Photo formats.** JPEG, PNG and WebP are accepted; HEIC is rejected. A PNG or WebP that depends on an
   embedded orientation tag is stored without it and may show rotated; photos from a camera are JPEG and
   keep their orientation.
-- **Findings are in English.** The rule engine writes its findings in English even when the app is in
-  Spanish; the assistant's explanations follow the app language.
+- **Recorded words are not translated.** Switching the language rewrites what the rule engine writes,
+  but not what was recorded: the owner's answers and the assistant's observations stay in the language
+  they were written in, so a finding built on an observation can show a Spanish title over an English
+  description. The published references keep their original titles.
+- **The Spanish engine text has not been reviewed by a second reader.** It is checked by tests for
+  completeness and for wording that reads as a verdict, not for style.
 - **Live AI analysis is lightly exercised.** See "What works today"; no photo of a real building has been
   analysed.
 
