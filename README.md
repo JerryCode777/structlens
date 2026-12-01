@@ -68,7 +68,7 @@ In the app:
 
 - Welcome screen, list of assessments, and the four-step flow above, in a phone layout and a wide layout
   with a navigation rail.
-- A deterministic rule engine with 17 rules. Each finding has a review priority, competing hypotheses,
+- A deterministic rule engine with 18 rules. Each finding has a review priority, competing hypotheses,
   limitations, what is still missing, and a trace of where it came from.
 - Photos can be imported and viewed. Location and other metadata are stripped in pure Kotlin before a
   photo is stored. JPEG, PNG and WebP are accepted.
@@ -174,7 +174,7 @@ Later builds are much faster.
 ./gradlew :shared:jvmTest
 ```
 
-Runs the shared test suite on the JVM: 354 tests at the time of writing. It includes 25 user-interface
+Runs the shared test suite on the JVM: 386 tests at the time of writing. It includes 25 user-interface
 tests that drive the real app without a window, so they also run on a machine with no display. Two of
 them run with an analysis in progress, using a scripted agent in place of the provider.
 
@@ -307,27 +307,27 @@ cat iosApp/iosApp/*.swift | wc -l          # the iOS launcher
 cat iosApp/iosAppUITests/*.swift | wc -l   # the iOS UI tests
 ```
 
-Result at commit `c63bf5b` (lines include blank lines and comments):
+Result at commit `caed386` (lines include blank lines and comments):
 
 | Source set | Kotlin lines | Files | What it contains |
 | --- | ---: | ---: | --- |
-| `shared/src/commonMain` | 15,498 | 102 | Domain, rule engine, agent, provider client, storage, evidence, all UI |
+| `shared/src/commonMain` | 15,812 | 102 | Domain, rule engine, agent, provider client, storage, evidence, all UI |
 | `shared/src/androidMain` | 253 | 4 | Camera launcher, locale switch, key storage in the Android Keystore, voice |
 | `shared/src/jvmMain` | 121 | 4 | Camera launcher (none on desktop), locale switch, key storage in a user-only file, voice (unavailable) |
 | `shared/src/iosMain` | 138 | 5 | Camera launcher, locale switch, in-memory key storage, read-aloud, `MainViewController` |
 | `androidApp` | 33 | 1 | `MainActivity` |
 | `desktopApp` | 92 | 2 | `main()`, the window and its icon |
-| **Production Kotlin** | **16,135** | **118** | |
-| `shared/src/commonTest` | 7,857 | 42 | Shared tests, including the UI tests |
-| `shared/src/jvmTest` | 507 | 6 | JVM-only tests |
+| **Production Kotlin** | **16,449** | **118** | |
+| `shared/src/commonTest` | 8,579 | 44 | Shared tests, including the UI tests |
+| `shared/src/jvmTest` | 551 | 6 | JVM-only tests |
 
-`commonMain` holds 15,498 of the 16,135 production Kotlin lines: **96.1%**. The iOS launcher adds 30 lines
-of Swift, and its UI tests 121 more. Of the 8,364 lines of Kotlin tests, 7,857 (93.9%) are in `commonTest`
+`commonMain` holds 15,812 of the 16,449 production Kotlin lines: **96.1%**. The iOS launcher adds 30 lines
+of Swift, and its UI tests 121 more. Of the 9,130 lines of Kotlin tests, 8,579 (94.0%) are in `commonTest`
 and run against the same shared code.
 
 The code was also scanned for the Kotlin coding conventions (public declarations without KDoc, constant
 naming, wildcard imports, non-null assertions, over-long lines, leftover TODOs, files over 450 lines):
-across 166 Kotlin files the scan reports nothing. Formatting is enforced by ktlint through Spotless.
+across 168 Kotlin files the scan reports nothing. Formatting is enforced by ktlint through Spotless.
 
 ## Project layout
 
