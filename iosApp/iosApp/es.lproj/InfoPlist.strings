@@ -1,0 +1,2 @@
+/* Shown by iOS when the app first asks for the camera. */
+"NSCameraUsageDescription" = "StructLens usa la cámara para fotografiar partes del edificio para la evaluación preliminar.";
