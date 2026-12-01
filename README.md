@@ -76,12 +76,16 @@ In the app:
 
 - Welcome screen, list of assessments, and the four-step flow above, in a phone layout and a wide layout
   with a navigation rail.
-- A deterministic rule engine with 22 rules. Each finding has a review priority, competing hypotheses,
+- A deterministic rule engine with 23 rules. Each finding has a review priority, competing hypotheses,
   limitations, what is still missing, and a trace of where it came from.
 - Four of those rules work from what the owner knows and a photo does not show, asked in an optional
   section of the profile: damage that is new or followed an event, a wall or support that was removed,
   the ground the building stands on, and weight that was added. "Not sure" never produces one of these
   findings; it is listed in the report as unknown.
+- A plan sketch on a grid that Kotlin reads without any AI: outline, inward corners, wall length in each
+  direction and where the walls sit, with three screening findings whose thresholds are StructLens's own
+  and unvalidated. The editor and the rule are built and tested; the editor is not yet reachable from
+  the app's navigation.
 - Photos can be imported and viewed. Location and other metadata are stripped in pure Kotlin before a
   photo is stored. JPEG, PNG and WebP are accepted.
 - The inspection plan shows which photographs are still needed and which need a retake.

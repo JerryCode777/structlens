@@ -153,6 +153,53 @@ it may change once the photographs are retaken. Separately, the evidence quality
 The alternative, dropping the finding, would let a blurred photograph of exposed reinforcement end in a
 quieter result than a sharp one.
 
+### The plan sketch
+
+The owner can draw the plan of the home on a grid of 12 by 12 squares: which squares the building
+covers, where there are walls (on the lines of the grid), how big one square is (0.5, 1, 1.5 or 2 m, or
+"not sure") and which side of the drawing faces the street. No AI is involved. Kotlin reads the drawing
+with plain geometry (`readPlan` in `core/assessment/PlanReading.kt`) and one rule, `PlanSketchRule`,
+turns three clear cases into findings.
+
+**What the sketch is.** A drawing from memory. It gives the outline of one storey, the typical floor, and
+where the owner remembers walls.
+
+**What it is not.** It is not a survey and it measures nothing. Sizes are rounded to whole squares. A
+wall in the sketch has no thickness, material, height or openings, and a light partition counts the same
+as a structural wall. Columns, beams, floors and other storeys are not in it. A side drawn without a wall
+may be open or may simply not have been drawn.
+
+**What is read from it.** Whether the squares form one piece; the bounding box and the plan area; the
+parts of the bounding box that are not building (a missing corner, a bite out of a side, a courtyard),
+each with its size as a share of the bounding box; the number of inward corners; the total length of
+wall parallel to the front and from front to back; the shorter of those two divided by the longer; and
+how far the walls of each direction sit, on average, from the middle of the drawn squares, as a share of
+the plan's size in that direction. Lengths and areas are in metres only when the owner set the size of a
+square.
+
+**The three heuristics.** They are StructLens's own screening thresholds: round numbers chosen to catch
+only clear cases. They are **not taken from any building code**, they have **not been validated by
+structural engineers**, and they are stated here so they can be reviewed and changed. Each finding
+prints the numbers it used.
+
+| Finding | Fires when | Does **not** conclude |
+| --- | --- | --- |
+| Plan with inward corners | A part missing from the bounding box takes at least a quarter (0.25) of the plan in both directions | That the building twists or that the corner is damaged. How the parts are tied together is not in a drawing. |
+| Far fewer walls in one direction | The direction with less wall has less than half (0.5) of the wall length of the other | That the building lacks resistance in that direction. Frames, wall material and thickness are not in the sketch. |
+| Walls gathered on one side | The average position of the walls of one direction is at least a fifth (0.2) of the plan away from its middle | That the building will twist. Each wall segment counts the same, whatever it is made of. |
+
+All three are "further investigation", carry the sources *owner declared* and *rule engine*, and carry the
+limitation that the plan was drawn by the owner on a grid and is not a survey.
+
+**Silence is not a result.** When none of the three fires, the rule produces nothing. It never says that
+a plan is regular, balanced or acceptable. A sketch with nothing drawn asks for nothing. A sketch drawn
+in several separate pieces produces no finding; that, missing walls, sides without a wall and an unknown
+square size are listed among the report's unknowns.
+
+**Not done.** No wall density is computed. The reading exposes the plan area and the wall length in each
+direction (`PlanReading.wallQuantities`) so such a check could be added later with values a qualified
+person has verified.
+
 Rules for a specific country or region can be added later through a regional strategy. When the location
 of the building is unknown, no regional rule is applied.
 
@@ -182,6 +229,8 @@ of the building is unknown, no regional rule is applied.
   can be screened.
 - Owner answers are not verified.
 - AI observations can be wrong: a model can miss a sign that is present or report one that is not.
+- The plan sketch is the owner's drawing from memory on a coarse grid. Its three heuristics use thresholds
+  chosen by StructLens, not validated and not from a building code.
 - The rule set is small and generic. It does not cover every structural system, material or hazard, and it
   does not implement any building code or standard.
 

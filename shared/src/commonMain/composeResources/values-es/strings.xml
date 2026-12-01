@@ -400,4 +400,42 @@
         <item quantity="one">%1$d lugar está marcado en esta foto</item>
         <item quantity="other">%1$d lugares están marcados en esta foto</item>
     </plurals>
+    <!-- Plan sketch on a grid (features/plan). -->
+    <string name="plan_understood">LO QUE SE ENTENDIÓ DEL DIBUJO</string>
+    <string name="plan_summary_empty">Todavía no hay nada dibujado. Toca o arrastra sobre la cuadrícula para marcar los cuadros que ocupa tu vivienda.</string>
+    <string name="plan_shape_rectangle">Planta rectangular</string>
+    <string name="plan_shape_l">Planta en forma de L</string>
+    <string name="plan_shape_u">Planta en forma de U</string>
+    <string name="plan_shape_courtyard">Planta alrededor de un patio</string>
+    <string name="plan_shape_pieces">Planta dibujada en %1$d pedazos separados</string>
+    <string name="plan_walls">%1$s de muro a lo largo del frente, %2$s de frente a fondo</string>
+    <string name="plan_walls_none">todavía sin muros dibujados</string>
+    <string name="plan_size">%1$s a lo largo del frente por %2$s de frente a fondo</string>
+    <string name="plan_gap_no_walls">Todavía no hay muros dibujados.</string>
+    <string name="plan_gap_pieces">Los cuadros están en pedazos separados, así que el contorno no se puede leer como un solo edificio.</string>
+    <string name="plan_gap_open_outline">Algunos lados no tienen muro dibujado: cuentan como abiertos.</string>
+    <string name="plan_gap_size">No se indicó el tamaño de un cuadro, así que las medidas están en cuadros.</string>
+    <string name="plan_not_a_survey">Un dibujo de memoria sobre una cuadrícula, de un solo piso. No es un levantamiento y no mide nada.</string>
+    <string name="plan_tool_rooms">Dibujar el edificio</string>
+    <string name="plan_tool_walls">Dibujar muros</string>
+    <string name="plan_hint_rooms">Toca o arrastra sobre los cuadros que ocupa tu vivienda. Empieza en un cuadro lleno para borrar.</string>
+    <string name="plan_hint_walls">Toca o arrastra sobre las líneas de la cuadrícula donde hay muros. Empieza en un muro para borrar.</string>
+    <string name="plan_undo">Deshacer</string>
+    <string name="plan_clear">Borrar el dibujo</string>
+    <string name="plan_size_label">Tamaño de un cuadro</string>
+    <string name="plan_size_unknown">No lo sé</string>
+    <string name="plan_front_label">Lado del dibujo que da a la calle</string>
+    <string name="plan_front_top">Arriba</string>
+    <string name="plan_front_right">Derecha</string>
+    <string name="plan_front_bottom">Abajo</string>
+    <string name="plan_front_left">Izquierda</string>
+    <string name="plan_grid_description">Cuadrícula de la planta. %1$s</string>
+    <plurals name="plan_squares">
+        <item quantity="one">%1$d cuadro</item>
+        <item quantity="other">%1$d cuadros</item>
+    </plurals>
+    <plurals name="plan_shape_inward">
+        <item quantity="one">Planta con %1$d esquina entrante</item>
+        <item quantity="other">Planta con %1$d esquinas entrantes</item>
+    </plurals>
 </resources>
