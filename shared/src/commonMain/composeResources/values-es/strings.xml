@@ -58,12 +58,12 @@
     <string name="priority_high">Prioridad alta de inspección</string>
     <string name="priority_investigate">Requiere más investigación</string>
     <string name="priority_insufficient">Información insuficiente</string>
-    <string name="priority_none">Sin indicadores preocupantes en la evidencia disponible</string>
+    <string name="priority_none">Las reglas no produjeron hallazgos con lo registrado</string>
     <string name="priority_immediate_short">Atención inmediata</string>
     <string name="priority_high_short">Prioridad alta</string>
     <string name="priority_investigate_short">Investigar más</string>
     <string name="priority_insufficient_short">Desconocido</string>
-    <string name="priority_none_short">Sin indicadores</string>
+    <string name="priority_none_short">Sin hallazgos</string>
     <string name="source_owner">Tus respuestas</string>
     <string name="source_ai_visual">Análisis visual de IA</string>
     <string name="source_ai_inference">Inferencia de IA</string>
@@ -112,7 +112,7 @@
     <string name="inspection_retake">REPETIR FOTO · %1$s</string>
     <string name="inspection_take_photo">Tomar foto</string>
     <string name="inspection_choose_photo">Elegir una foto</string>
-    <string name="inspection_photos_complete">Cada elemento previsto tiene una foto utilizable. Más fotos nunca sobran.</string>
+    <string name="inspection_photos_complete">Se recibió una foto de cada elemento solicitado. Más fotos nunca sobran.</string>
     <string name="inspection_interview">ENTREVISTA</string>
     <string name="inspection_no_interview">Aún no se ha hecho ninguna pregunta.</string>
     <string name="inspection_asked_by_app">STRUCTLENS</string>

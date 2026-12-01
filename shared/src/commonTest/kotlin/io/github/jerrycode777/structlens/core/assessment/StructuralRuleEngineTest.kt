@@ -145,7 +145,7 @@ class StructuralRuleEngineTest {
     fun noConcerningIndicatorsRequiresEvidenceAndKnownFoundation() {
         val result =
             engine.evaluate(
-                assessment(BuildingProfile(hasFoundationInformation = Answer.YES), evidence = fullCoverageEvidence()),
+                assessment(KNOWN_BUILDING, evidence = fullCoverageEvidence()),
             )
 
         assertTrue(result.findings.isEmpty())

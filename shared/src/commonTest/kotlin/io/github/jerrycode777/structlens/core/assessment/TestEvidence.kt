@@ -1,5 +1,8 @@
 package io.github.jerrycode777.structlens.core.assessment
 
+import io.github.jerrycode777.structlens.core.domain.Answer
+import io.github.jerrycode777.structlens.core.domain.BuildingProfile
+import io.github.jerrycode777.structlens.core.domain.ConstructionMaterial
 import io.github.jerrycode777.structlens.core.domain.ElementType
 import io.github.jerrycode777.structlens.core.domain.Evidence
 import io.github.jerrycode777.structlens.core.domain.EvidenceQuality
@@ -22,3 +25,15 @@ internal fun fullCoverageEvidence(): List<Evidence> =
         val id = if (subject == ElementType.WALL) "p1" else "p-${subject.name.lowercase()}"
         Evidence(id = id, subject = subject, uri = "test://$id", quality = EvidenceQuality.SUFFICIENT)
     }
+
+/**
+ * A profile that says what kind of building it is and has foundation information, so neither the
+ * profile rule nor the foundation rule speaks. Its material has columns and beams, so the plan asks
+ * for every subject.
+ */
+internal val KNOWN_BUILDING =
+    BuildingProfile(
+        storeys = 2,
+        primaryMaterial = ConstructionMaterial.CONFINED_MASONRY,
+        hasFoundationInformation = Answer.YES,
+    )

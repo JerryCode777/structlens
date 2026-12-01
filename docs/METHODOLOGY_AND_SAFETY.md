@@ -23,7 +23,10 @@ Treat every output as a reason to ask a professional, never as an answer.
    tools: the quality of a photograph, an observation of a visible sign, and an answer the owner gave.
 4. A deterministic rule engine written in Kotlin reads the profile, the photographs and the observations
    and produces findings. Each finding has a review priority.
-5. The inspection plan lists which photographs are still missing or need to be retaken.
+5. The inspection plan lists which photographs are still missing or need to be retaken. Which parts it
+   asks for follows the declared material: a building whose walls carry the weight (adobe, or brick
+   without columns) is asked for its walls, their corners and their meeting with the roof, not for
+   columns, beams and beam-column joints. When the material is unknown, everything is requested.
 6. The report rearranges the findings into counts, next steps, unknowns and limitations.
 
 The AI proposes; the rule engine decides. The model cannot create, remove or change a finding or a
@@ -89,10 +92,13 @@ priority among its findings.
 | High inspection priority | Something was declared or observed that a professional should review soon. |
 | Further investigation required | Something was observed whose cause or importance cannot be told from a photograph. |
 | Insufficient information | Something needed for the screening is missing or unusable. |
-| No concerning indicators | No rule produced a finding. This is **not** a statement that the building is safe. |
+| No findings | No rule produced a finding from what was recorded. This is **not** a statement that the building is safe, and the app words it as "the rules produced no findings from what was recorded". |
 
-"Insufficient information" is deliberately placed above "no concerning indicators": while anything
-required is missing, the screening cannot end with "no concerning indicators".
+"Insufficient information" is deliberately placed above "no findings": while anything required is
+missing, the screening cannot end with "no findings". What is required: at least one photograph, a
+photograph of every part the plan asks for, every photograph reviewed and usable, some information about
+the foundation, and the two facts that say what kind of building it is, its main material and its number
+of storeys.
 
 A priority is an order for review. It is not a measure of risk and says nothing about how likely damage
 or collapse is.
@@ -107,7 +113,7 @@ explanations, because the same visible sign can have very different causes.
 | Immediate danger | A reported sign of leaning, partial collapse or rapidly growing cracks | Immediate professional attention | That the building is about to fail, or that it is not. It cannot confirm or dismiss an emergency. |
 | Unverified vertical expansion | The owner declared added storeys and no engineering assessment is confirmed | High | That the original structure is overloaded. It may have reserve capacity; this is unknown. |
 | Visible deterioration | Observed damaged concrete, exposed reinforcement or corrosion | High | How deep or extensive the deterioration is, or whether the element has lost strength. |
-| Soft storey | An observed storey that looks much more open than those above | High | That the storey is actually weaker or more flexible. Hidden walls or frames may provide stiffness. |
+| Open storey | An observed storey that looks much more open than those above | High | That the storey is actually more flexible (a soft storey) or weaker (a weak storey). The title describes what is seen; hidden walls or frames may provide stiffness. |
 | Short column | An observed column that seems restrained over part of its height | High | That the wall really restrains the column, or that the column is inadequate. |
 | Vertical discontinuity | An observed column or wall that seems not to continue to the ground | High | That the load path is interrupted. The element may continue out of view or be properly supported. |
 | Unconfined masonry | Observed masonry that seems to lack confining columns and beams | High | That confinement is absent. It is often hidden under plaster. |
@@ -117,13 +123,17 @@ explanations, because the same visible sign can have very different causes.
 | Pounding gap | Observed little or no separation from a neighbouring building | Further investigation | The actual separation, or anything about the neighbouring building. |
 | Non-structural hazard | An observed element that could fall, such as a parapet or roof tank | Further investigation | That the element is unanchored. Fixings are rarely visible. |
 | Unknown foundation | No foundation information is confirmed | Insufficient information | Anything about the foundation, good or bad. |
+| Incomplete profile | The main material or the number of storeys is unknown | Insufficient information | Anything. Without them the rules did not know which signs apply. The use and the location stay listed as unknowns in the report but do not trigger this rule: no rule reads them and the profile form does not ask for them. |
 | Missing evidence | The screening has no photographs | Insufficient information | Anything about the visible condition of the building. |
 | Evidence quality | Photographs reviewed as unclear or insufficient | Insufficient information | Anything about the part of the building shown in those photographs. |
 | Unreviewed evidence | Photographs that nobody has reviewed yet | Insufficient information | Anything about what those photographs show. |
 | Incomplete photo coverage | Parts of the building the inspection plan asks for that have no photograph | Insufficient information | Anything about the parts that were not photographed. |
 
-In addition, the engine itself adds a limitation to any finding that relies on an observation backed only
-by unclear or insufficient photographs.
+An observation that rests only on unclear or insufficient photographs is **not** discarded. The finding
+built on it is still produced, with the same priority, and the engine adds a limitation to it saying that
+it may change once the photographs are retaken. Separately, the evidence quality rule asks for the retake.
+The alternative, dropping the finding, would let a blurred photograph of exposed reinforcement end in a
+quieter result than a sharp one.
 
 Rules for a specific country or region can be added later through a regional strategy. When the location
 of the building is unknown, no regional rule is applied.
@@ -137,8 +147,9 @@ of the building is unknown, no regional rule is applied.
   photographs.
 - **Photographs only from safe places.** Every photograph request says to take it from a safe, accessible
   place. StructLens never asks the owner to climb, to open up finishes or to approach damaged elements.
-- **Low-quality evidence.** Unclear or insufficient photographs lead to a request to retake them. Nothing
-  is concluded from them.
+- **Low-quality evidence.** Unclear or insufficient photographs lead to a request to retake them, and
+  they never count as covering their part of the building. A sign reported from such a photograph is
+  kept as a finding, marked as resting on weak evidence; it is not treated as confirmed and not dropped.
 - **Synthetic demo data.** The built-in demo case is flagged as synthetic in its data and its title, and
   its report says so. It does not describe a real building or a live AI analysis.
 

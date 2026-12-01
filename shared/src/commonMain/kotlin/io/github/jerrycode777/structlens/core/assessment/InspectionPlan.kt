@@ -2,6 +2,7 @@ package io.github.jerrycode777.structlens.core.assessment
 
 import io.github.jerrycode777.structlens.core.domain.Answer
 import io.github.jerrycode777.structlens.core.domain.BuildingAssessment
+import io.github.jerrycode777.structlens.core.domain.ConstructionMaterial
 import io.github.jerrycode777.structlens.core.domain.ElementType
 import io.github.jerrycode777.structlens.core.domain.Language
 import io.github.jerrycode777.structlens.core.domain.Localized
@@ -49,6 +50,11 @@ data class InspectionPlan(
  * for review. The expansion is requested unless the owner declared that there is none; an unknown
  * answer is not treated as "no".
  *
+ * Which parts are requested follows the declared material. A building whose walls carry the weight
+ * (adobe, or brick without columns) is not asked for columns, beams and beam-column joints it does
+ * not rely on; its wall request asks for the corners and the meeting with the roof instead. When
+ * the material is unknown everything is requested.
+ *
  * [language] chooses the wording of each request; which photographs are requested never depends on it.
  */
 fun inspectionPlanFor(
@@ -59,9 +65,12 @@ fun inspectionPlanFor(
         return InspectionPlan(requests = emptyList(), isSuspendedForSafety = true)
     }
     val photosBySubject = assessment.evidence.groupBy { it.subject }
+    val wallBearing = assessment.profile.primaryMaterial in WALL_BEARING_MATERIALS
     val requests =
         PLANNED_SUBJECTS
             .filter { it.subject != ElementType.EXPANSION || assessment.profile.hasVerticalExpansion != Answer.NO }
+            .filterNot { wallBearing && it.subject in FRAME_SUBJECTS }
+            .map { if (wallBearing && it.subject == ElementType.WALL) WALL_OF_A_WALL_BEARING_BUILDING else it }
             .mapNotNull { planned ->
                 val photos = photosBySubject[planned.subject].orEmpty()
                 val reason =
@@ -80,6 +89,12 @@ private data class PlannedSubject(
     val purpose: Localized<String>,
     val guidance: Localized<String>,
 )
+
+/** Materials in which the walls, not a frame of columns and beams, carry the building. */
+private val WALL_BEARING_MATERIALS = setOf(ConstructionMaterial.ADOBE, ConstructionMaterial.UNREINFORCED_MASONRY)
+
+/** Parts of a frame, which a wall-bearing building is not asked to photograph. */
+private val FRAME_SUBJECTS = setOf(ElementType.COLUMN, ElementType.BEAM, ElementType.JOINT)
 
 private const val SAFE_PLACE = "Take it from a safe, accessible place"
 private const val SAFE_PLACE_ES = "Tómala desde un lugar seguro y accesible"
@@ -109,10 +124,11 @@ private val PLANNED_SUBJECTS =
             purpose =
                 Localized(
                     english =
-                        "Columns carry the building's weight to the ground, so visible damage in them matters most.",
+                        "Where a building has columns, they carry weight down to the ground, so visible " +
+                            "damage in them deserves a close look by a professional.",
                     spanish =
-                        "Las columnas llevan el peso del edificio hasta el suelo, así que un daño visible en " +
-                            "ellas es lo que más importa.",
+                        "Donde un edificio tiene columnas, estas llevan peso hasta el suelo, así que un daño " +
+                            "visible en ellas merece que un profesional lo mire con atención.",
                 ),
             guidance =
                 Localized(
@@ -204,4 +220,27 @@ private val PLANNED_SUBJECTS =
                         "$SAFE_PLACE_ES en la calle, mostrando el lado donde este edificio se junta con su vecino.",
                 ),
         ),
+    )
+
+private val WALL_OF_A_WALL_BEARING_BUILDING =
+    PlannedSubject(
+        subject = ElementType.WALL,
+        purpose =
+            Localized(
+                english =
+                    "In this kind of building the walls carry the weight. The photo shows crack patterns, " +
+                        "how the wall meets the walls beside it and how it meets the roof.",
+                spanish =
+                    "En este tipo de edificio los muros llevan el peso. La foto muestra los patrones de " +
+                        "grietas, cómo el muro se une con los muros de al lado y cómo se une con el techo.",
+            ),
+        guidance =
+            Localized(
+                english =
+                    "$SAFE_PLACE, showing a whole wall from the floor to the roof, with a corner where it " +
+                        "meets another wall.",
+                spanish =
+                    "$SAFE_PLACE_ES, mostrando un muro completo desde el piso hasta el techo, con una esquina " +
+                        "donde se une con otro muro.",
+            ),
     )

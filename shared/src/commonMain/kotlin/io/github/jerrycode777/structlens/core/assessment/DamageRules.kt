@@ -29,13 +29,18 @@ object VisibleDeteriorationRule : AssessmentRule {
     private val TECHNICAL_BASIS =
         Localized(
             english =
-                "Damaged concrete cover and corroding reinforcement can reduce the cross-section " +
-                    "and bond of a load-bearing element over time. The extent cannot be judged " +
-                    "from the surface alone.",
+                "Deterioration on a surface can be several different things: damaged concrete cover, rust " +
+                    "on reinforcement that the cover no longer protects, rust on bars left exposed for " +
+                    "a future storey, or rust on a steel section. In an element that carries load, what " +
+                    "matters is how much section or bond between steel and concrete has been lost, and " +
+                    "that cannot be judged from the surface alone.",
             spanish =
-                "El recubrimiento de concreto dañado y el acero de refuerzo corroído pueden reducir, con el " +
-                    "tiempo, la sección y la adherencia de un elemento que soporta carga. Su alcance no se " +
-                    "puede juzgar solo desde la superficie.",
+                "Un deterioro en la superficie puede ser varias cosas distintas: recubrimiento de concreto " +
+                    "dañado, óxido en acero de refuerzo que el recubrimiento ya no protege, óxido en " +
+                    "fierros dejados expuestos para un piso futuro, u óxido en un perfil de acero. En un " +
+                    "elemento que soporta carga, lo que importa es cuánta sección o cuánta adherencia " +
+                    "entre el acero y el concreto se ha perdido, y eso no se puede juzgar solo desde la " +
+                    "superficie.",
         )
 
     private val HYPOTHESES =
@@ -43,19 +48,38 @@ object VisibleDeteriorationRule : AssessmentRule {
             english =
                 listOf(
                     "Deterioration may be limited to the surface or finishes.",
-                    "Reinforcement may have lost section due to corrosion.",
+                    "Reinforcement of an element in use may be exposed and may have lost section to corrosion.",
+                    "The rust may be on bars left waiting for a future storey; that says little about the " +
+                        "element below, and matters if someone builds on them.",
+                    "The rust may be on a steel section, where what matters is how much thickness remains.",
                 ),
             spanish =
                 listOf(
                     "El deterioro puede limitarse a la superficie o a los acabados.",
-                    "El acero de refuerzo puede haber perdido sección por corrosión.",
+                    "El acero de refuerzo de un elemento en uso puede estar expuesto y haber perdido sección " +
+                        "por corrosión.",
+                    "El óxido puede estar en fierros dejados en espera para un piso futuro; eso dice poco " +
+                        "del elemento de abajo, e importa si alguien construye sobre ellos.",
+                    "El óxido puede estar en un perfil de acero, donde lo que importa es cuánto espesor queda.",
                 ),
         )
 
     private val MISSING_INFORMATION =
         Localized(
-            english = listOf("Depth and extent of the deterioration.", "Cause of moisture exposure."),
-            spanish = listOf("Profundidad y extensión del deterioro.", "Causa de la exposición a la humedad."),
+            english =
+                listOf(
+                    "What exactly is deteriorated: concrete, reinforcement inside an element, waiting bars " +
+                        "or a steel section.",
+                    "Depth and extent of the deterioration.",
+                    "Cause of moisture exposure.",
+                ),
+            spanish =
+                listOf(
+                    "Qué es exactamente lo deteriorado: concreto, acero de refuerzo dentro de un elemento, " +
+                        "fierros en espera o un perfil de acero.",
+                    "Profundidad y extensión del deterioro.",
+                    "Causa de la exposición a la humedad.",
+                ),
         )
 
     private val RECOMMENDED_VERIFICATION =
@@ -143,8 +167,12 @@ object CrackingRule : AssessmentRule {
 
     private val RECOMMENDED_VERIFICATION =
         Localized(
-            english = "Monitor the crack and have a qualified professional determine its cause on site.",
-            spanish = "Vigila la grieta y haz que un profesional calificado determine su causa en el lugar.",
+            english =
+                "Have a qualified professional determine the cause of the crack on site. Until that visit, " +
+                    "write down its length and width with the date, so any change can be shown to them.",
+            spanish =
+                "Haz que un profesional calificado determine la causa de la grieta en el lugar. Hasta esa " +
+                    "visita, anota su largo y su ancho con la fecha, para poder mostrarle cualquier cambio.",
         )
 
     private val DIAGONAL_HYPOTHESES =

@@ -2,7 +2,6 @@ package io.github.jerrycode777.structlens.core.assessment
 
 import io.github.jerrycode777.structlens.core.domain.Answer
 import io.github.jerrycode777.structlens.core.domain.BuildingAssessment
-import io.github.jerrycode777.structlens.core.domain.BuildingProfile
 import io.github.jerrycode777.structlens.core.domain.ElementType
 import io.github.jerrycode777.structlens.core.domain.Evidence
 import io.github.jerrycode777.structlens.core.domain.EvidenceQuality
@@ -20,7 +19,7 @@ class EvidenceCoverageRulesTest {
     ) = BuildingAssessment(
         id = "a1",
         title = "Test",
-        profile = BuildingProfile(hasFoundationInformation = Answer.YES, hasVerticalExpansion = hasVerticalExpansion),
+        profile = KNOWN_BUILDING.copy(hasVerticalExpansion = hasVerticalExpansion),
         evidence = evidence,
     )
 
