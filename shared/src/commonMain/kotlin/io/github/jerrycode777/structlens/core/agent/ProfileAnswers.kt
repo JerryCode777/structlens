@@ -65,6 +65,10 @@ internal fun BuildingProfile.withAnswer(
             )
         }
 
+        ProfileField.HAS_OPEN_GROUND_FLOOR -> {
+            copy(hasOpenGroundFloor = enumValue<Answer>("value", value))
+        }
+
         in HISTORY_FIELDS -> {
             copy(history = history.withAnswer(field, value))
         }

@@ -212,6 +212,7 @@
     <string name="field_excavation">excavación o terreno perdido al lado del edificio</string>
     <string name="field_load">carga pesada agregada</string>
     <string name="field_load_upper">si la carga agregada está en un piso alto o en el techo</string>
+    <string name="field_open_ground">si el primer piso es mayormente abierto</string>
     <string name="safety_overline">INSPECCIÓN EN PAUSA · ATENCIÓN INMEDIATA</string>
     <string name="safety_title">Por favor, pon tu seguridad primero</string>
     <string name="safety_body">Se reportó una señal compatible con una estructura inestable. Eso no se puede descartar con fotos ni respuestas.</string>
