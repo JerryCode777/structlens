@@ -174,7 +174,7 @@ Later builds are much faster.
 ./gradlew :shared:jvmTest
 ```
 
-Runs the shared test suite on the JVM: 336 tests at the time of writing. It includes 24 user-interface
+Runs the shared test suite on the JVM: 354 tests at the time of writing. It includes 25 user-interface
 tests that drive the real app without a window, so they also run on a machine with no display. Two of
 them run with an analysis in progress, using a scripted agent in place of the provider.
 
@@ -307,27 +307,27 @@ cat iosApp/iosApp/*.swift | wc -l          # the iOS launcher
 cat iosApp/iosAppUITests/*.swift | wc -l   # the iOS UI tests
 ```
 
-Result at commit `eb183a7` (lines include blank lines and comments):
+Result at commit `c63bf5b` (lines include blank lines and comments):
 
 | Source set | Kotlin lines | Files | What it contains |
 | --- | ---: | ---: | --- |
-| `shared/src/commonMain` | 14,439 | 99 | Domain, rule engine, agent, provider client, storage, evidence, all UI |
+| `shared/src/commonMain` | 15,498 | 102 | Domain, rule engine, agent, provider client, storage, evidence, all UI |
 | `shared/src/androidMain` | 253 | 4 | Camera launcher, locale switch, key storage in the Android Keystore, voice |
 | `shared/src/jvmMain` | 121 | 4 | Camera launcher (none on desktop), locale switch, key storage in a user-only file, voice (unavailable) |
 | `shared/src/iosMain` | 138 | 5 | Camera launcher, locale switch, in-memory key storage, read-aloud, `MainViewController` |
 | `androidApp` | 33 | 1 | `MainActivity` |
 | `desktopApp` | 92 | 2 | `main()`, the window and its icon |
-| **Production Kotlin** | **15,076** | **115** | |
-| `shared/src/commonTest` | 7,433 | 41 | Shared tests, including the UI tests |
-| `shared/src/jvmTest` | 408 | 5 | JVM-only tests |
+| **Production Kotlin** | **16,135** | **118** | |
+| `shared/src/commonTest` | 7,857 | 42 | Shared tests, including the UI tests |
+| `shared/src/jvmTest` | 507 | 6 | JVM-only tests |
 
-`commonMain` holds 14,439 of the 15,076 production Kotlin lines: **95.8%**. The iOS launcher adds 30 lines
-of Swift, and its UI tests 121 more. Of the 7,841 lines of Kotlin tests, 7,433 (94.8%) are in `commonTest`
+`commonMain` holds 15,498 of the 16,135 production Kotlin lines: **96.1%**. The iOS launcher adds 30 lines
+of Swift, and its UI tests 121 more. Of the 8,364 lines of Kotlin tests, 7,857 (93.9%) are in `commonTest`
 and run against the same shared code.
 
 The code was also scanned for the Kotlin coding conventions (public declarations without KDoc, constant
 naming, wildcard imports, non-null assertions, over-long lines, leftover TODOs, files over 450 lines):
-across 161 Kotlin files the scan reports nothing. Formatting is enforced by ktlint through Spotless.
+across 166 Kotlin files the scan reports nothing. Formatting is enforced by ktlint through Spotless.
 
 ## Project layout
 
