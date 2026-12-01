@@ -352,4 +352,42 @@
         <item quantity="one">%1$d point for a professional to check:</item>
         <item quantity="other">%1$d points for a professional to check:</item>
     </plurals>
+    <!-- Plan sketch on a grid (features/plan). -->
+    <string name="plan_understood">WHAT WAS UNDERSTOOD FROM THE DRAWING</string>
+    <string name="plan_summary_empty">Nothing drawn yet. Tap or drag on the grid to mark the squares your home covers.</string>
+    <string name="plan_shape_rectangle">Rectangular plan</string>
+    <string name="plan_shape_l">L-shaped plan</string>
+    <string name="plan_shape_u">U-shaped plan</string>
+    <string name="plan_shape_courtyard">Plan around a courtyard</string>
+    <string name="plan_shape_pieces">Plan drawn in %1$d separate pieces</string>
+    <string name="plan_walls">%1$s of wall along the front, %2$s across</string>
+    <string name="plan_walls_none">no walls drawn yet</string>
+    <string name="plan_size">%1$s along the front by %2$s from front to back</string>
+    <string name="plan_gap_no_walls">No walls are drawn yet.</string>
+    <string name="plan_gap_pieces">The squares are in separate pieces, so the outline cannot be read as one building.</string>
+    <string name="plan_gap_open_outline">Some sides have no wall drawn: they count as open.</string>
+    <string name="plan_gap_size">The size of a square is not set, so lengths are in squares.</string>
+    <string name="plan_not_a_survey">A drawing from memory on a grid, one storey only. It is not a survey and it measures nothing.</string>
+    <string name="plan_tool_rooms">Draw the building</string>
+    <string name="plan_tool_walls">Draw walls</string>
+    <string name="plan_hint_rooms">Tap or drag over the squares your home covers. Start on a filled square to erase.</string>
+    <string name="plan_hint_walls">Tap or drag along the grid lines where there are walls. Start on a wall to erase.</string>
+    <string name="plan_undo">Undo</string>
+    <string name="plan_clear">Clear the drawing</string>
+    <string name="plan_size_label">Size of one square</string>
+    <string name="plan_size_unknown">Not sure</string>
+    <string name="plan_front_label">Side of the drawing that faces the street</string>
+    <string name="plan_front_top">Top</string>
+    <string name="plan_front_right">Right</string>
+    <string name="plan_front_bottom">Bottom</string>
+    <string name="plan_front_left">Left</string>
+    <string name="plan_grid_description">Plan grid. %1$s</string>
+    <plurals name="plan_squares">
+        <item quantity="one">%1$d square</item>
+        <item quantity="other">%1$d squares</item>
+    </plurals>
+    <plurals name="plan_shape_inward">
+        <item quantity="one">Plan with %1$d inward corner</item>
+        <item quantity="other">Plan with %1$d inward corners</item>
+    </plurals>
 </resources>
