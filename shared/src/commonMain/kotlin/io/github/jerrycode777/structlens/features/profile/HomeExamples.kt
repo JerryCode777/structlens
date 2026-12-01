@@ -1,7 +1,6 @@
 package io.github.jerrycode777.structlens.features.profile
 
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -24,7 +23,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 import io.github.jerrycode777.structlens.core.assessment.AssessmentResult
 import io.github.jerrycode777.structlens.core.domain.Answer
@@ -219,17 +217,8 @@ private fun ExampleCard(
                 .defaultMinSize(minHeight = Dimens.TouchTarget)
                 .padding(Spacing.Sm),
     ) {
-        Box {
-            ExampleSketch(example.declaration)
-            // The sketch takes taps and drags for turning it. Here a tap anywhere on the card has to
-            // choose the card, so this layer receives the touches meant for the drawing under it.
-            Box(
-                Modifier
-                    .matchParentSize()
-                    .clearAndSetSemantics {}
-                    .clickable(interactionSource = null, indication = null, onClick = onClick),
-            )
-        }
+        // Not interactive: a tap anywhere on the card, the drawing included, chooses the card.
+        ExampleSketch(example.declaration)
         Text(
             text = stringResource(example.label),
             style = MaterialTheme.typography.bodySmall,
@@ -254,6 +243,7 @@ private fun ExampleSketch(declaration: HomeDeclaration) {
         showCaption = false,
         showLegend = false,
         showControls = false,
+        interactive = false,
         modifier = Modifier.fillMaxWidth(),
     )
 }

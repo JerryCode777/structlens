@@ -53,11 +53,13 @@ internal class SceneFrame(
     val height: Float,
     /** Pixels per world unit. */
     val scale: Float,
+    /** The world height at the middle of the picture: halfway between the lowest and the highest thing drawn. */
+    val centerHeight: Float,
     val faces: List<FrameFace>,
     val pins: List<FramePin>,
 ) {
     /** Projects a world point that stays on the ground or below it. */
-    fun project(point: Vec3): ScreenPoint = toScreen(pose.camera.view(point - Vec3(0f, mesh.centerHeight, 0f)))
+    fun project(point: Vec3): ScreenPoint = toScreen(pose.camera.view(point - Vec3(0f, centerHeight, 0f)))
 
     /** Projects a point of [storey] as it is right now: not above what has risen, and lifted when exploded. */
     fun project(
@@ -68,8 +70,8 @@ internal class SceneFrame(
     private fun toScreen(view: ViewPoint) = ScreenPoint(width / 2f + view.x * scale, height / 2f - view.y * scale)
 
     companion object {
-        /** Share of the smaller side of the frame that the sketch may fill at zoom 1. */
-        const val FILL = 0.94f
+        /** Share of the frame that the building may fill at zoom 1. */
+        const val FILL = 0.92f
 
         /** Light from the front-left and above, fixed to the world so the shading changes as the sketch turns. */
         val LIGHT = Vec3(-0.45f, 0.8f, 0.55f).normalized()
@@ -84,10 +86,20 @@ internal class SceneFrame(
             width: Float,
             height: Float,
             pinSpacing: Float,
+            /** Width the building is fitted to, in the middle of the frame; less than [width] leaves room at the sides. */
+            fitWidth: Float = width,
         ): SceneFrame {
-            val scale = minOf(width, height) * FILL / (2f * mesh.radius) * pose.camera.zoom
             val camera = pose.camera
-            val center = Vec3(0f, mesh.centerHeight, 0f)
+            // Fitted to the building, not to a sphere around everything: a low home fills the width.
+            val range = mesh.verticalRange(pose.explode)
+            val fit =
+                minOf(
+                    fitWidth / (2f * mesh.horizontalRadius),
+                    height / (2f * mesh.viewHalfHeight(camera.pitch, pose.explode)),
+                )
+            val scale = fit * FILL * camera.zoom
+            val centerHeight = (range.start + range.endInclusive) / 2f
+            val center = Vec3(0f, centerHeight, 0f)
 
             fun screen(point: Vec3): ScreenPoint {
                 val view = camera.view(point - center)
@@ -124,7 +136,7 @@ internal class SceneFrame(
                     // What is below the ground is drawn as a ghost from every side, so its pin is never hidden.
                     FramePin(index, at, position, anchor.storey < 0 || camera.facing(anchor.normal) > PIN_FACING_LIMIT)
                 }
-            return SceneFrame(mesh, pose, width, height, scale, faces, pins)
+            return SceneFrame(mesh, pose, width, height, scale, centerHeight, faces, pins)
         }
 
         /**

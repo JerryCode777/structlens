@@ -85,6 +85,8 @@ data class ScenePin(
     val priority: InspectionPriority,
     val element: ElementType,
     val restsOnLowQualityEvidence: Boolean,
+    /** The finding's title, shown beside the sketch where there is room for labels. */
+    val label: String = "",
 )
 
 /**
@@ -217,6 +219,7 @@ fun buildingSceneOf(
                     priority = finding.priority,
                     element = finding.element,
                     restsOnLowQualityEvidence = finding.restsOnLowQualityEvidence,
+                    label = finding.title,
                 )
             },
         footprint = footprint,

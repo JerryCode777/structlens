@@ -1,6 +1,8 @@
 package io.github.jerrycode777.structlens.features.building
 
 import io.github.jerrycode777.structlens.core.domain.ElementType
+import kotlin.math.cos
+import kotlin.math.sin
 
 /** What a face of the mesh belongs to, which decides how it is drawn. */
 internal enum class Surface {
@@ -95,12 +97,41 @@ internal class SceneMesh(
     val storeys: Int,
     /** Half the side of the ground plane. */
     val groundHalf: Float,
-    /** Radius of a sphere around everything that can be drawn, so no camera angle cuts the sketch. */
-    val radius: Float,
+    /**
+     * Radius of an upright cylinder around the building and a little ground: however the sketch is
+     * turned, the building stays inside it, so the fit does not change while it turns.
+     */
+    val horizontalRadius: Float,
+    /** Height above the roof taken by what stands on it, such as a declared load. */
+    val extraTop: Float,
 ) {
-    /** The middle of the building's height, which the camera looks at. */
-    val centerHeight: Float
-        get() = storeys / 2f
+    /** The lowest and the highest point that can be drawn when the storeys are lifted apart by [explode]. */
+    fun verticalRange(explode: Float): ClosedFloatingPointRange<Float> =
+        -FOUNDATION_DEPTH..(storeys + (storeys - 1) * EXPLODE_GAP * explode + extraTop)
+
+    /** Half the height the building takes on the view plane at [pitch], in world units. */
+    fun viewHalfHeight(
+        pitch: Float,
+        explode: Float,
+    ): Float {
+        val range = verticalRange(explode)
+        return (range.endInclusive - range.start) / 2f * cos(pitch) + horizontalRadius * sin(pitch)
+    }
+
+    /**
+     * Width over height of the picture that fits this building from the default view: wide for a
+     * low building, so a one-storey home does not sit under empty space, and never narrower or
+     * wider than a card can use.
+     */
+    val aspect: Float
+        get() =
+            (
+                horizontalRadius /
+                    viewHalfHeight(
+                        SketchCamera.DEFAULT_PITCH,
+                        explode = 0f,
+                    )
+            ).coerceIn(MIN_ASPECT, MAX_ASPECT)
 
     companion object {
         /** Side of a footprint cell in world units; a storey is one unit high. */
@@ -109,7 +140,9 @@ internal class SceneMesh(
         const val GROUND_MARGIN = 1.1f
 
         /** Ground kept in view around the building, for its shadow and what stands beside it. */
-        const val VIEW_MARGIN = 0.35f
+        const val VIEW_MARGIN = 0.3f
+        const val MIN_ASPECT = 1.1f
+        const val MAX_ASPECT = 1.7f
 
         /** How far apart the storeys are lifted when the sketch is fully exploded. */
         const val EXPLODE_GAP = 0.55f
@@ -243,9 +276,6 @@ internal class SceneMesh(
                     )
             }
             val groundHalf = maxOf(halfWidth, halfDepth) + GROUND_MARGIN
-            // Room for the storeys lifted apart and for the load on the roof, at any camera angle. The
-            // ground and a neighbour may run off the edge of the picture; the building itself never does.
-            val tallest = height / 2f + (storeys - 1) * EXPLODE_GAP / 2f + LOAD_HEIGHT
             return SceneMesh(
                 faces = faces,
                 anchors = scene.pins.map { anchorOf(it.element, halfWidth, halfDepth, storeys) },
@@ -253,12 +283,8 @@ internal class SceneMesh(
                 halfDepth = halfDepth,
                 storeys = storeys,
                 groundHalf = groundHalf,
-                radius =
-                    Vec3(
-                        halfWidth + VIEW_MARGIN,
-                        maxOf(tallest, height / 2f + FOUNDATION_DEPTH),
-                        halfDepth + VIEW_MARGIN,
-                    ).length,
+                horizontalRadius = Vec3(halfWidth, 0f, halfDepth).length + VIEW_MARGIN,
+                extraTop = if (SceneFeature.ADDED_LOAD_ON_TOP in scene.features) LOAD_HEIGHT else 0f,
             )
         }
 
