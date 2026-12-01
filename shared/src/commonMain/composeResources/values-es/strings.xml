@@ -348,6 +348,7 @@
     <string name="quick_title">Cuéntanos dos cosas para completar esto</string>
     <string name="quick_body">De ellas depende qué fotos importan y qué reglas se aplican. Hasta entonces el resultado queda en «información insuficiente».</string>
     <string name="quick_add_details">Agregar detalles</string>
+    <string name="inspection_open_settings">Abrir ajustes</string>
     <plurals name="result_adds_count">
         <item quantity="one">%1$d punto para que revise un profesional:</item>
         <item quantity="other">%1$d puntos para que revise un profesional:</item>

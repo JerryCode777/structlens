@@ -80,6 +80,7 @@ internal fun InspectionWorkspace(
     onOpenFinding: (AssessmentFinding) -> Unit,
     onOpenFindings: () -> Unit,
     quickProfile: QuickProfile?,
+    onOpenSettings: (() -> Unit)?,
 ) {
     var selectedEvidenceId by rememberSaveable(assessment.id) { mutableStateOf<String?>(null) }
     var selectedSubject by rememberSaveable(assessment.id) { mutableStateOf<ElementType?>(null) }
@@ -148,7 +149,7 @@ internal fun InspectionWorkspace(
             session?.let {
                 val unreviewed = shownEvidence?.takeIf { it.quality == EvidenceQuality.NOT_REVIEWED }
                 PhotoConsentCard(unreviewed ?: assessment.firstUnreviewed(), it)
-                SessionStatus(it)
+                SessionStatus(it, onOpenSettings)
             }
             Disclaimer()
         }
