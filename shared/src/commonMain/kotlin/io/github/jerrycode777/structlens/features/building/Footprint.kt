@@ -1,5 +1,10 @@
 package io.github.jerrycode777.structlens.features.building
 
+import io.github.jerrycode777.structlens.core.assessment.readPlan
+import io.github.jerrycode777.structlens.core.domain.BuildingAssessment
+import io.github.jerrycode777.structlens.core.domain.PlanSide
+import io.github.jerrycode777.structlens.core.domain.PlanSketch
+
 /** One square of the grid a footprint is drawn on. [x] counts along the front, [z] from back to front. */
 data class FootprintCell(
     val x: Int,
@@ -42,3 +47,44 @@ data class Footprint(
         val Default: Footprint = rectangle(width = 3, depth = 2)
     }
 }
+
+/** The footprint the sketch of [assessment] is raised from: its plan when it has a usable one, else the placeholder. */
+fun footprintFor(assessment: BuildingAssessment): Footprint = footprintOf(assessment.planSketch) ?: Footprint.Default
+
+/**
+ * The outline of a plan the owner drew, as a footprint for the sketch, or null when there is no
+ * plan to take it from: nothing was drawn, or it was drawn in several separate pieces, which is not
+ * one building's outline.
+ *
+ * The plan is turned so that the side its owner marked as the front is the front of the sketch. A
+ * plan wider or deeper than [MAX_FOOTPRINT_SPAN] squares is drawn coarser: squares are grouped into
+ * blocks, and a block belongs to the building when at least half of it does. An L, a U or a
+ * courtyard keeps its shape; a notch narrower than a block may be lost. The sketch stays a sketch of
+ * the plan, not the plan.
+ */
+fun footprintOf(sketch: PlanSketch?): Footprint? {
+    if (sketch == null) return null
+    val plan = sketch.normalized()
+    if (plan.isEmpty || readPlan(plan).pieces != 1) return null
+    // Turned without mirroring, so the building keeps its handedness.
+    val turned =
+        plan.cells.map { cell ->
+            when (plan.front) {
+                PlanSide.BOTTOM -> FootprintCell(cell.column, cell.row)
+                PlanSide.TOP -> FootprintCell(-cell.column, -cell.row)
+                PlanSide.RIGHT -> FootprintCell(-cell.row, cell.column)
+                PlanSide.LEFT -> FootprintCell(cell.row, -cell.column)
+            }
+        }
+    val minX = turned.minOf { it.x }
+    val minZ = turned.minOf { it.z }
+    val span = maxOf(turned.maxOf { it.x } - minX, turned.maxOf { it.z } - minZ) + 1
+    val block = (span + MAX_FOOTPRINT_SPAN - 1) / MAX_FOOTPRINT_SPAN
+    val blocks = turned.groupingBy { FootprintCell((it.x - minX) / block, (it.z - minZ) / block) }.eachCount()
+    val half = (block * block + 1) / 2
+    val kept = blocks.filterValues { it >= half }.keys.ifEmpty { blocks.keys }
+    return Footprint(kept)
+}
+
+/** Most squares a footprint is wide or deep, which keeps the number of faces, and the cost of a frame, bounded. */
+const val MAX_FOOTPRINT_SPAN = 6

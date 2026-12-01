@@ -171,12 +171,13 @@ private val FRAME_MATERIALS = setOf(ConstructionMaterial.REINFORCED_CONCRETE, Co
  * Describes what to draw for [assessment] and the [result] the rule engine gave for it. Pure and
  * deterministic: the same assessment and result always give the same scene.
  *
- * [footprint] is the outline on the ground; leave the default until the owner has drawn a plan.
+ * [footprint] is the outline on the ground. By default it is taken from the plan the owner drew,
+ * when there is one in one piece, and is otherwise a placeholder rectangle.
  */
 fun buildingSceneOf(
     assessment: BuildingAssessment,
     result: AssessmentResult,
-    footprint: Footprint = Footprint.Default,
+    footprint: Footprint = footprintFor(assessment),
 ): BuildingScene {
     val profile = assessment.profile
     val history = profile.history

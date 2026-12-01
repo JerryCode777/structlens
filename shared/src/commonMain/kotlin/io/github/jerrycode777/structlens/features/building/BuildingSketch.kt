@@ -116,7 +116,8 @@ private val ChangeSpring = spring<Float>(dampingRatio = 0.72f, stiffness = 140f)
  * @param showCaption false where the caller says elsewhere that this is a sketch and not a survey.
  * @param showLegend false where the sketch is a small illustration and the legend is shown elsewhere.
  * @param showControls false to leave out the buttons that lift the storeys apart and reset the view.
- * @param footprint the outline on the ground; the default is a placeholder rectangle.
+ * @param footprint the outline on the ground; by default the owner's plan when there is one in one piece,
+ *   and otherwise a placeholder rectangle.
  * @param onFindingClick called with the finding id when a pin is tapped; null makes the pins inert.
  */
 @Composable
@@ -131,7 +132,7 @@ fun BuildingSketch(
     showCaption: Boolean = true,
     showLegend: Boolean = true,
     showControls: Boolean = true,
-    footprint: Footprint = Footprint.Default,
+    footprint: Footprint = footprintFor(assessment),
     onFindingClick: ((String) -> Unit)? = null,
 ) {
     val evidence = style == SketchStyle.EVIDENCE
