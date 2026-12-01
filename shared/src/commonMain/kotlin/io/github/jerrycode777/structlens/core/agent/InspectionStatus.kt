@@ -36,6 +36,17 @@ internal fun inspectionStatus(assessment: BuildingAssessment): JsonObject =
             put("HAS_STRUCTURAL_DRAWINGS", profile.hasStructuralDrawings.name)
             put("BUILT_WITH_PROFESSIONAL_SUPERVISION", profile.builtWithProfessionalSupervision.name)
             put("HAS_FOUNDATION_INFORMATION", profile.hasFoundationInformation.name)
+            val history = profile.history
+            put("DAMAGE_NEW_OR_GROWING", history.damageNewOrGrowing.name)
+            put("DAMAGE_FOLLOWED_AN_EVENT", history.damageFollowedAnEvent.name)
+            put("DAMAGE_NOTE", history.damageNote ?: InspectionToolbox.UNKNOWN)
+            put("SUPPORT_REMOVED_OR_OPENED", history.supportRemovedOrOpened.name)
+            put("SOMETHING_ABOVE_THE_REMOVAL", history.somethingAboveTheRemoval.name)
+            put("REMOVAL_NOTE", history.removalNote ?: InspectionToolbox.UNKNOWN)
+            put("ON_SLOPE_CUT_OR_FILL", history.onSlopeCutOrFill.name)
+            put("EXCAVATION_OR_LOST_GROUND_BESIDE", history.excavationOrLostGroundBeside.name)
+            put("HEAVY_LOAD_ADDED", history.heavyLoadAdded.name)
+            put("ADDED_LOAD_IS_ON_AN_UPPER_FLOOR", history.addedLoadIsOnAnUpperFloor.name)
         }
         putJsonArray("evidence") {
             assessment.evidence.forEach { evidence ->

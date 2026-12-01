@@ -1,5 +1,6 @@
 package io.github.jerrycode777.structlens.core.agent
 
+import io.github.jerrycode777.structlens.core.domain.BuildingHistory
 import io.github.jerrycode777.structlens.core.domain.BuildingProfile
 import io.github.jerrycode777.structlens.core.domain.BuildingUse
 import io.github.jerrycode777.structlens.core.domain.ConstructionMaterial
@@ -23,6 +24,7 @@ import kotlinx.serialization.json.putJsonObject
 internal object ToolSchemas {
     private const val MAX_DESCRIPTION = InspectionToolbox.MAX_DESCRIPTION
     private const val MAX_REASON = InspectionToolbox.MAX_REASON
+    private const val MAX_NOTE = BuildingHistory.MAX_NOTE_LENGTH
     private val STOREYS = BuildingProfile.STOREYS_RANGE.run { "$first to $last" }
     private val AGE_YEARS = BuildingProfile.AGE_YEARS_RANGE.run { "$first to $last" }
 
@@ -77,7 +79,10 @@ internal object ToolSchemas {
                 name = InspectionToolbox.UPDATE_PROFILE_ANSWER,
                 description =
                     "Record an answer the owner has just given about the building. Never guess: if the owner " +
-                        "does not know, use UNKNOWN.",
+                        "does not know or is not sure, use UNKNOWN. DAMAGE_FOLLOWED_AN_EVENT and DAMAGE_NOTE " +
+                        "are accepted only after DAMAGE_NEW_OR_GROWING is YES; SOMETHING_ABOVE_THE_REMOVAL and " +
+                        "REMOVAL_NOTE only after SUPPORT_REMOVED_OR_OPENED is YES; ADDED_LOAD_IS_ON_AN_UPPER_FLOOR " +
+                        "only after HEAVY_LOAD_ADDED is YES.",
                 parameters =
                     objectSchema(
                         required = listOf("field", "value"),
@@ -87,7 +92,8 @@ internal object ToolSchemas {
                                 "COUNTRY, REGION: the name. STOREYS: $STOREYS. APPROXIMATE_AGE_YEARS: $AGE_YEARS. " +
                                     "PRIMARY_MATERIAL: ${names<ConstructionMaterial>()}. " +
                                     "USE: ${names<BuildingUse>()}. " +
-                                    "Every other field: YES or NO. Any field: UNKNOWN.",
+                                    "DAMAGE_NOTE, REMOVAL_NOTE: the owner's own words about what happened, at most " +
+                                    "$MAX_NOTE characters. Every other field: YES or NO. Any field: UNKNOWN.",
                             ),
                     ),
             ),

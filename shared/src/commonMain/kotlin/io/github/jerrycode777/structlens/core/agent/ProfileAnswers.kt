@@ -64,6 +64,14 @@ internal fun BuildingProfile.withAnswer(
                 hasFoundationInformation = enumValue<Answer>("value", value),
             )
         }
+
+        in HISTORY_FIELDS -> {
+            copy(history = history.withAnswer(field, value))
+        }
+
+        else -> {
+            this
+        }
     }
 
 /** A country or region. The domain decides what reads as a place name; "UNKNOWN" clears the answer. */

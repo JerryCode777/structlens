@@ -26,12 +26,22 @@ import io.github.jerrycode777.structlens.resources.element_wall
 import io.github.jerrycode777.structlens.resources.element_whole_building
 import io.github.jerrycode777.structlens.resources.field_age
 import io.github.jerrycode777.structlens.resources.field_country
+import io.github.jerrycode777.structlens.resources.field_damage_event
+import io.github.jerrycode777.structlens.resources.field_damage_new
+import io.github.jerrycode777.structlens.resources.field_damage_note
 import io.github.jerrycode777.structlens.resources.field_drawings
 import io.github.jerrycode777.structlens.resources.field_engineer
+import io.github.jerrycode777.structlens.resources.field_excavation
 import io.github.jerrycode777.structlens.resources.field_expansion
 import io.github.jerrycode777.structlens.resources.field_foundation
+import io.github.jerrycode777.structlens.resources.field_load
+import io.github.jerrycode777.structlens.resources.field_load_upper
 import io.github.jerrycode777.structlens.resources.field_material
 import io.github.jerrycode777.structlens.resources.field_region
+import io.github.jerrycode777.structlens.resources.field_removed
+import io.github.jerrycode777.structlens.resources.field_removed_above
+import io.github.jerrycode777.structlens.resources.field_removed_note
+import io.github.jerrycode777.structlens.resources.field_site
 import io.github.jerrycode777.structlens.resources.field_storeys
 import io.github.jerrycode777.structlens.resources.field_supervision
 import io.github.jerrycode777.structlens.resources.field_use
@@ -124,6 +134,16 @@ internal fun ProfileField.label(): String =
             ProfileField.HAS_STRUCTURAL_DRAWINGS -> Res.string.field_drawings
             ProfileField.BUILT_WITH_PROFESSIONAL_SUPERVISION -> Res.string.field_supervision
             ProfileField.HAS_FOUNDATION_INFORMATION -> Res.string.field_foundation
+            ProfileField.DAMAGE_NEW_OR_GROWING -> Res.string.field_damage_new
+            ProfileField.DAMAGE_FOLLOWED_AN_EVENT -> Res.string.field_damage_event
+            ProfileField.DAMAGE_NOTE -> Res.string.field_damage_note
+            ProfileField.SUPPORT_REMOVED_OR_OPENED -> Res.string.field_removed
+            ProfileField.SOMETHING_ABOVE_THE_REMOVAL -> Res.string.field_removed_above
+            ProfileField.REMOVAL_NOTE -> Res.string.field_removed_note
+            ProfileField.ON_SLOPE_CUT_OR_FILL -> Res.string.field_site
+            ProfileField.EXCAVATION_OR_LOST_GROUND_BESIDE -> Res.string.field_excavation
+            ProfileField.HEAVY_LOAD_ADDED -> Res.string.field_load
+            ProfileField.ADDED_LOAD_IS_ON_AN_UPPER_FLOOR -> Res.string.field_load_upper
         },
     )
 

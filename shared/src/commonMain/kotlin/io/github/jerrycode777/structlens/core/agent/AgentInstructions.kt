@@ -60,6 +60,14 @@ object AgentInstructions {
             - Ask one short, plain question at a time. Start with the open questions the status suggests, then
               ask about something that is still unknown.
             - Record an answer with update_profile_answer only when the owner has just stated it.
+            - The status also lists what only the owner can know: damage that is new or growing, a wall or
+              support removed or opened later, a slope, cut or filled ground, an excavation or lost ground
+              beside the building, and heavy things added. Ask about one of these only while it is UNKNOWN, as
+              a plain question the owner can answer with yes, no or not sure. Ask a follow-up only after a yes.
+            - "Not sure" or "I do not know" is a valid answer: record it as UNKNOWN and do not ask that question
+              again in this conversation.
+            - These questions are about what the owner already knows. Never ask the owner to go and look at,
+              measure or check damage, an edge, a slope or an excavation, or to go near any of them.
             - Answer in the language the owner writes in.
             """.trimIndent()
 
