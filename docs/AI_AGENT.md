@@ -238,6 +238,11 @@ records them through `update_profile_answer`, with one `ProfileField` per answer
 | `EXCAVATION_OR_LOST_GROUND_BESIDE` | | |
 | `HEAVY_LOAD_ADDED` | `ADDED_LOAD_IS_ON_AN_UPPER_FLOOR` | |
 
+`HAS_OPEN_GROUND_FLOOR` (`BuildingProfile.hasOpenGroundFloor`: a ground floor that is mostly open, such
+as a shop, a garage or parking) is recorded the same way. It is a main answer with no follow-up and
+no note, it is listed in the status, and a "yes" lets the rule engine produce its `open-ground-floor`
+finding. The model records what the owner says; it is not an observation from a photo.
+
 - These are profile answers, so the turn-scope rule applies: they are accepted only in an
   interview turn that carries an owner answer, never from a photo.
 - A follow-up or a note whose main answer is not YES is refused with `INVALID_VALUE`.

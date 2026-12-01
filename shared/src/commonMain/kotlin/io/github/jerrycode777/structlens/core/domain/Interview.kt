@@ -38,6 +38,9 @@ enum class ProfileField {
     EXCAVATION_OR_LOST_GROUND_BESIDE,
     HEAVY_LOAD_ADDED,
     ADDED_LOAD_IS_ON_AN_UPPER_FLOOR,
+
+    // [BuildingProfile.hasOpenGroundFloor]. Added last so that recorded logs keep reading the same.
+    HAS_OPEN_GROUND_FLOOR,
 }
 
 /**

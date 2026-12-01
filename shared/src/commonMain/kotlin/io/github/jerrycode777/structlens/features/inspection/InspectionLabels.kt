@@ -37,6 +37,7 @@ import io.github.jerrycode777.structlens.resources.field_foundation
 import io.github.jerrycode777.structlens.resources.field_load
 import io.github.jerrycode777.structlens.resources.field_load_upper
 import io.github.jerrycode777.structlens.resources.field_material
+import io.github.jerrycode777.structlens.resources.field_open_ground
 import io.github.jerrycode777.structlens.resources.field_region
 import io.github.jerrycode777.structlens.resources.field_removed
 import io.github.jerrycode777.structlens.resources.field_removed_above
@@ -144,6 +145,7 @@ internal fun ProfileField.label(): String =
             ProfileField.EXCAVATION_OR_LOST_GROUND_BESIDE -> Res.string.field_excavation
             ProfileField.HEAVY_LOAD_ADDED -> Res.string.field_load
             ProfileField.ADDED_LOAD_IS_ON_AN_UPPER_FLOOR -> Res.string.field_load_upper
+            ProfileField.HAS_OPEN_GROUND_FLOOR -> Res.string.field_open_ground
         },
     )
 

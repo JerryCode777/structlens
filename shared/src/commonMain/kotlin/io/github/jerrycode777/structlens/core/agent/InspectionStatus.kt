@@ -36,6 +36,7 @@ internal fun inspectionStatus(assessment: BuildingAssessment): JsonObject =
             put("HAS_STRUCTURAL_DRAWINGS", profile.hasStructuralDrawings.name)
             put("BUILT_WITH_PROFESSIONAL_SUPERVISION", profile.builtWithProfessionalSupervision.name)
             put("HAS_FOUNDATION_INFORMATION", profile.hasFoundationInformation.name)
+            put("HAS_OPEN_GROUND_FLOOR", profile.hasOpenGroundFloor.name)
             val history = profile.history
             put("DAMAGE_NEW_OR_GROWING", history.damageNewOrGrowing.name)
             put("DAMAGE_FOLLOWED_AN_EVENT", history.damageFollowedAnEvent.name)

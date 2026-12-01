@@ -14,6 +14,7 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.performClick
@@ -110,7 +111,7 @@ class PlanSketchEditorTest {
             showEditor()
             drawAnL()
 
-            tap("Draw walls")
+            tap("Walls")
             strokeAlongWalls((0..3).map { PlanWall(it, 4, WallDirection.HORIZONTAL) })
             strokeAlongWalls((0..3).map { PlanWall(0, it, WallDirection.VERTICAL) })
             strokeAlongWalls(listOf(PlanWall(0, 0, WallDirection.HORIZONTAL)))
@@ -133,7 +134,7 @@ class PlanSketchEditorTest {
         runComposeUiTest {
             showEditor()
             strokeOverCells(listOf(PlanCell(0, 0), PlanCell(1, 0)))
-            tap("Draw walls")
+            tap("Walls")
 
             strokeAlongWalls(listOf(PlanWall(6, 6, WallDirection.HORIZONTAL)))
             assertTrue(sketch.walls.isEmpty())
@@ -141,7 +142,7 @@ class PlanSketchEditorTest {
             strokeAlongWalls(listOf(PlanWall(0, 0, WallDirection.HORIZONTAL), PlanWall(1, 0, WallDirection.HORIZONTAL)))
             assertEquals(wallAcross(0, 0..1), sketch.walls)
 
-            tap("Draw the building")
+            tap("Building")
             strokeOverCells(listOf(PlanCell(1, 0)))
             assertEquals(wallAcross(0, 0..0), sketch.walls)
         }
@@ -158,7 +159,7 @@ class PlanSketchEditorTest {
             tap("Undo")
             assertEquals(block(0..3, 0..0), sketch.cells)
 
-            tap("Clear the drawing")
+            tap("Clear")
             assertTrue(sketch.isEmpty)
             tap("Undo")
             assertEquals(block(0..3, 0..0), sketch.cells)
@@ -179,4 +180,88 @@ class PlanSketchEditorTest {
             assertSummary("L-shaped plan · no walls drawn yet")
             assertNull(sketch.cellSizeMetres)
         }
+
+    @Test
+    fun aSloppyDragNearALineDrawsOneStraightWall() =
+        runComposeUiTest {
+            showEditor()
+            for (row in 0..3) strokeOverCells((0..5).map { PlanCell(it, row) })
+            tap("Walls")
+            val geometry = geometry()
+            val cell = geometry.cell
+
+            // Along the bottom of the building, but a third of a square off the line and wobbling.
+            val y = geometry.rowLine(4)
+            stroke(
+                listOf(
+                    geometry.columnLine(0) + cell * 0.3f to y - cell * 0.3f,
+                    geometry.columnLine(2) to y + cell * 0.35f,
+                    geometry.columnLine(4) to y - cell * 0.4f,
+                    geometry.columnLine(6) - cell * 0.3f to y + cell * 0.2f,
+                ),
+            )
+
+            assertEquals(wallAcross(4, 0..5), sketch.walls)
+            assertSummary("Rectangular plan · 6 squares of wall along the front, 0 squares across")
+        }
+
+    @Test
+    fun theToolsAreRightAboveTheGridAndTheReadOutRightBelowItOnAPhone() =
+        runComposeUiTest {
+            showEditor(width = 360)
+
+            val grid = onNode(hasTestTag(PLAN_GRID_TAG)).fetchSemanticsNode().boundsInRoot
+            val summary = onNode(hasTestTag(PLAN_SUMMARY_TAG)).fetchSemanticsNode().boundsInRoot
+            val tools =
+                listOf("Building", "Walls", "Undo", "Clear", "Zoom in").map { label ->
+                    onNode(hasText(label)).fetchSemanticsNode().boundsInRoot
+                }
+
+            assertTrue(tools.all { it.bottom <= grid.top }, "Every tool sits above the grid")
+            assertTrue(summary.top >= grid.bottom)
+            // Tools, grid and read-out together fit a small phone screen (360 x 640 dp) without scrolling.
+            val density =
+                onNode(hasTestTag(PLAN_GRID_TAG))
+                    .fetchSemanticsNode()
+                    .layoutInfo.density.density
+            assertTrue(summary.bottom / density <= 640f, "Bottom of the read-out at ${summary.bottom / density} dp")
+            assertTrue(grid.top - tools.minOf { it.top } < grid.height / 2, "The tools take little room")
+        }
+
+    @Test
+    fun zoomingInDoublesTheSquaresAndTheViewCanBeMoved() =
+        runComposeUiTest {
+            showEditor()
+            val whole = geometry().cell
+            assertEquals(0, onAllNodes(hasContentDescription("Move the view right")).fetchSemanticsNodes().size)
+
+            tap("Zoom in")
+
+            // Nothing is drawn, so the view opens on the middle of the grid: squares 3 to 8 each way.
+            assertEquals(whole * 2, zoomed(3, 3).cell, 0.01f)
+            stroke(listOf(zoomed(3, 3).centreOf(PlanCell(3, 3))))
+            assertEquals(setOf(PlanCell(3, 3)), sketch.cells)
+
+            onNode(hasContentDescription("Move the view right")).performScrollTo().performClick()
+            onNode(hasContentDescription("Move the view down")).performClick()
+            waitForIdle()
+            stroke(listOf(zoomed(6, 6).centreOf(PlanCell(11, 11))))
+            assertTrue(PlanCell(11, 11) in sketch.cells)
+
+            // The view stops at the edge of the grid.
+            onNode(hasContentDescription("Move the view right")).performClick()
+            waitForIdle()
+            stroke(listOf(zoomed(6, 6).centreOf(PlanCell(10, 10))))
+            assertTrue(PlanCell(10, 10) in sketch.cells)
+
+            tap("Whole grid")
+            assertEquals(whole, geometry().cell, 0.01f)
+            stroke(listOf(geometry().centreOf(PlanCell(0, 0))))
+            assertTrue(PlanCell(0, 0) in sketch.cells)
+        }
+
+    private fun ComposeUiTest.zoomed(
+        firstColumn: Int,
+        firstRow: Int,
+    ) = PlanGridGeometry(geometry().side, GridWindow(firstColumn, firstRow, GridWindow.ZOOMED_SIZE))
 }
