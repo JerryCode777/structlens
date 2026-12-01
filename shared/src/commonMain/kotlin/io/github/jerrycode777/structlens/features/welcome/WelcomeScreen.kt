@@ -23,7 +23,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import io.github.jerrycode777.structlens.core.domain.AssessmentFinding
+import io.github.jerrycode777.structlens.core.assessment.AssessmentResult
 import io.github.jerrycode777.structlens.core.domain.BuildingAssessment
 import io.github.jerrycode777.structlens.designsystem.BrandLockup
 import io.github.jerrycode777.structlens.designsystem.MonoLabel
@@ -32,8 +32,7 @@ import io.github.jerrycode777.structlens.designsystem.Spacing
 import io.github.jerrycode777.structlens.designsystem.StructLensColors
 import io.github.jerrycode777.structlens.designsystem.StructLensTheme
 import io.github.jerrycode777.structlens.designsystem.gridBackground
-import io.github.jerrycode777.structlens.features.building.IsoBuilding
-import io.github.jerrycode777.structlens.features.building.buildingDescription
+import io.github.jerrycode777.structlens.features.building.BuildingSketch
 import io.github.jerrycode777.structlens.features.inspection.PhotoStart
 import io.github.jerrycode777.structlens.features.inspection.PhotoStartButtons
 import io.github.jerrycode777.structlens.features.settings.AppLanguage
@@ -58,7 +57,7 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 fun WelcomeScreen(
     demo: BuildingAssessment,
-    demoFindings: List<AssessmentFinding>,
+    demoResult: AssessmentResult,
     language: AppLanguage,
     wide: Boolean,
     onLanguageChange: (AppLanguage) -> Unit,
@@ -111,11 +110,11 @@ fun WelcomeScreen(
                             Pitch(large = true)
                             Actions(photoStart, onOpenAssessments, onOpenDemo, Modifier.widthIn(max = 420.dp))
                         }
-                        DemoSketch(demo, demoFindings, Modifier.widthIn(max = 400.dp).weight(0.8f))
+                        DemoSketch(demo, demoResult, Modifier.widthIn(max = 440.dp).weight(0.9f))
                     }
                     Box(Modifier)
                 } else {
-                    DemoSketch(demo, demoFindings, Modifier.widthIn(max = 280.dp).padding(vertical = Spacing.Sm))
+                    DemoSketch(demo, demoResult, Modifier.widthIn(max = 320.dp).padding(vertical = Spacing.Sm))
                     Pitch(large = false, modifier = Modifier.fillMaxWidth().padding(bottom = Spacing.Xxl))
                     Actions(photoStart, onOpenAssessments, onOpenDemo, Modifier.widthIn(max = 480.dp))
                 }
@@ -124,17 +123,24 @@ fun WelcomeScreen(
     }
 }
 
+/**
+ * The first thing anyone sees: the demo case assembling itself, and it can be turned. Its pins are
+ * the real findings of the rule engine for the synthetic case, and the caption says it is one.
+ */
 @Composable
 private fun DemoSketch(
     demo: BuildingAssessment,
-    findings: List<AssessmentFinding>,
+    result: AssessmentResult,
     modifier: Modifier = Modifier,
 ) {
     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = modifier) {
-        IsoBuilding(
-            profile = demo.profile,
-            findings = findings,
-            contentDescription = buildingDescription(demo.profile, findings),
+        BuildingSketch(
+            assessment = demo,
+            result = result,
+            showCaption = false,
+            showLegend = false,
+            showControls = false,
+            modifier = Modifier.fillMaxWidth(),
         )
         MonoLabel(
             text = stringResource(Res.string.welcome_sketch_caption),

@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
@@ -298,41 +297,49 @@ internal fun InspectionStage(
                 assessment.latestReviewedPhoto() != null ||
                 (quickProfile != null && assessment.evidence.isNotEmpty() && assessment.profile.lacksDecisiveFacts)
         }
-    ResultStage(
-        house = { modifier -> HouseCard(assessment, result, onOpenFinding, modifier) },
-        showHouse = showHouse && assessment.showsHouseOnInspection,
-        hasPhotoOutcome = hasOutcome,
-    ) {
-        if (session != null) {
-            PhotoOutcome(
-                assessment,
-                plan,
-                findings,
-                session,
-                imageLoader,
-                onOpenFindings,
-                quickProfile,
-                onOpenFinding,
-            )
-        } else if (markedPhoto != null) {
-            StructLensCard(Modifier.fillMaxWidth()) {
-                EvidencePhoto(
-                    assessment = assessment,
-                    evidence = markedPhoto,
-                    imageLoader = imageLoader,
-                    findings = findings,
-                    onOpenFinding = onOpenFinding,
-                    zoomable = false,
-                    modifier = Modifier.padding(Spacing.Lg),
-                )
-            }
-        }
-    }
+    // The photo first: it is what the owner just did.
+    StagePanels(
+        first =
+            if (!hasOutcome) {
+                null
+            } else {
+                { panel ->
+                    Column(verticalArrangement = Arrangement.spacedBy(Spacing.Lg), modifier = panel) {
+                        if (session != null) {
+                            PhotoOutcome(
+                                assessment,
+                                plan,
+                                findings,
+                                session,
+                                imageLoader,
+                                onOpenFindings,
+                                quickProfile,
+                                onOpenFinding,
+                            )
+                        } else if (markedPhoto != null) {
+                            StructLensCard(Modifier.fillMaxWidth()) {
+                                EvidencePhoto(
+                                    assessment = assessment,
+                                    evidence = markedPhoto,
+                                    imageLoader = imageLoader,
+                                    findings = findings,
+                                    onOpenFinding = onOpenFinding,
+                                    zoomable = false,
+                                    modifier = Modifier.padding(Spacing.Lg),
+                                )
+                            }
+                        }
+                    }
+                }
+            },
+        second =
+            if (showHouse && assessment.showsHouseOnInspection) {
+                { panel -> HouseCard(assessment, result, onOpenFinding, panel) }
+            } else {
+                null
+            },
+    )
 }
-
-/** Below this width the photo's result and the house are stacked; from it on they sit side by side. */
-private val SideBySideStageMinWidth = 640.dp
-private val LoneHouseMaxWidth = 560.dp
 
 /**
  * True once there is something for the house to show. A brand-new assessment keeps the "take a
@@ -340,35 +347,6 @@ private val LoneHouseMaxWidth = 560.dp
  */
 internal val BuildingAssessment.showsHouseOnInspection: Boolean
     get() = isDemo || evidence.isNotEmpty() || !profile.lacksDecisiveFacts
-
-/**
- * Where a photo's result and the house meet: stacked on a phone, the photo first because it is what
- * the owner just did; side by side where there is room, as on a tablet held upright.
- */
-@Composable
-internal fun ResultStage(
-    house: @Composable (Modifier) -> Unit,
-    showHouse: Boolean,
-    hasPhotoOutcome: Boolean,
-    photoOutcome: @Composable () -> Unit,
-) {
-    BoxWithConstraints(Modifier.fillMaxWidth()) {
-        // Side by side only when both halves have something; a lone panel takes the width, up to a limit.
-        if (showHouse && hasPhotoOutcome && maxWidth >= SideBySideStageMinWidth) {
-            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.Lg)) {
-                Column(verticalArrangement = Arrangement.spacedBy(Spacing.Lg), modifier = Modifier.weight(1f)) {
-                    photoOutcome()
-                }
-                house(Modifier.weight(1f))
-            }
-        } else {
-            Column(verticalArrangement = Arrangement.spacedBy(Spacing.Lg)) {
-                photoOutcome()
-                if (showHouse) house(Modifier.widthIn(max = LoneHouseMaxWidth).fillMaxWidth())
-            }
-        }
-    }
-}
 
 /** The sketch of what is known about the home. It changes as photos and answers arrive; a pin opens its finding. */
 @Composable

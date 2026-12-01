@@ -42,7 +42,7 @@ import io.github.jerrycode777.structlens.designsystem.StructLensShapes
 import io.github.jerrycode777.structlens.designsystem.StructLensTheme
 import io.github.jerrycode777.structlens.designsystem.StructLensType.screenTitle
 import io.github.jerrycode777.structlens.designsystem.StructLensType.sectionTitle
-import io.github.jerrycode777.structlens.features.building.BuildingOverview
+import io.github.jerrycode777.structlens.features.building.BuildingSketch
 import io.github.jerrycode777.structlens.features.findings.DemoNotice
 import io.github.jerrycode777.structlens.features.findings.Disclaimer
 import io.github.jerrycode777.structlens.features.findings.UnclearPhotoMarker
@@ -132,12 +132,12 @@ fun ReportScreen(
                     ReportBody(report, numberOfFinding, onUnclearPhotos, largeTiles = true)
                 }
                 StructLensCard(Modifier.width(OverviewColumnWidth)) {
-                    BuildingOverview(assessment.profile, result.findings, Modifier.padding(Spacing.Xl))
+                    ReportSketch(assessment, result, Modifier.padding(Spacing.Xl))
                 }
             }
         } else {
             StructLensCard(Modifier.fillMaxWidth()) {
-                BuildingOverview(assessment.profile, result.findings, Modifier.padding(Spacing.Lg))
+                ReportSketch(assessment, result, Modifier.padding(Spacing.Lg))
             }
             ReportBody(report, numberOfFinding, onUnclearPhotos, largeTiles = false)
         }
@@ -425,3 +425,13 @@ private fun reportHtmlLabels(): ReportHtmlLabels {
 
 // Stands in for the number while the localized code pattern ("F-%s", "H-%s") is resolved once.
 private const val CODE_PLACEHOLDER = "{n}"
+
+/** The sketch as the report shows it: the finished state at once, with its legend and caption. */
+@Composable
+private fun ReportSketch(
+    assessment: BuildingAssessment,
+    result: AssessmentResult,
+    modifier: Modifier = Modifier,
+) {
+    BuildingSketch(assessment = assessment, result = result, animated = false, modifier = modifier.fillMaxWidth())
+}

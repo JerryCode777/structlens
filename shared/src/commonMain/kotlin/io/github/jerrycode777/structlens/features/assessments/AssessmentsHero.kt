@@ -19,7 +19,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
-import io.github.jerrycode777.structlens.core.domain.AssessmentFinding
+import io.github.jerrycode777.structlens.core.assessment.AssessmentResult
 import io.github.jerrycode777.structlens.core.domain.BuildingAssessment
 import io.github.jerrycode777.structlens.designsystem.MonoLabel
 import io.github.jerrycode777.structlens.designsystem.SecondaryButton
@@ -27,8 +27,7 @@ import io.github.jerrycode777.structlens.designsystem.Spacing
 import io.github.jerrycode777.structlens.designsystem.StructLensColors
 import io.github.jerrycode777.structlens.designsystem.StructLensTheme
 import io.github.jerrycode777.structlens.designsystem.gridBackground
-import io.github.jerrycode777.structlens.features.building.IsoBuilding
-import io.github.jerrycode777.structlens.features.building.buildingDescription
+import io.github.jerrycode777.structlens.features.building.BuildingSketch
 import io.github.jerrycode777.structlens.features.inspection.PhotoStart
 import io.github.jerrycode777.structlens.features.inspection.PhotoStartButtons
 import io.github.jerrycode777.structlens.features.transfer.TransferNotice
@@ -55,7 +54,7 @@ private val SketchWidth = 260.dp
 @Composable
 internal fun AssessmentsHero(
     demo: BuildingAssessment?,
-    demoFindings: List<AssessmentFinding>,
+    demoResult: AssessmentResult?,
     photoStart: PhotoStart,
     onNew: () -> Unit,
     onImport: () -> Unit,
@@ -121,12 +120,15 @@ internal fun AssessmentsHero(
                     }
                     TransferStatus(importNotice, isTransferring)
                 }
-                if (demo != null && roomForSketch) {
+                if (demo != null && demoResult != null && roomForSketch) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(SketchWidth)) {
-                        IsoBuilding(
-                            profile = demo.profile,
-                            findings = demoFindings,
-                            contentDescription = buildingDescription(demo.profile, demoFindings),
+                        BuildingSketch(
+                            assessment = demo,
+                            result = demoResult,
+                            showCaption = false,
+                            showLegend = false,
+                            showControls = false,
+                            modifier = Modifier.fillMaxWidth(),
                         )
                         MonoLabel(
                             stringResource(Res.string.welcome_sketch_caption),

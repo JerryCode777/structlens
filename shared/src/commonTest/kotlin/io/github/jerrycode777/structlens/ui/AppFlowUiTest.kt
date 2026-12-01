@@ -462,11 +462,12 @@ class AppFlowUiTest {
             waitUntil("the history section", TIMEOUT_MILLIS) { count(hasText(removedQuestion, substring = true)) > 0 }
             assertEquals(0, count(hasText("Is there a floor or a roof above that place?")))
             val yesBefore = count(hasText("Yes") and hasClickAction())
-            // Questions in order: expansion, foundation, damage, removed support, site, excavation, load.
-            click("Yes", index = 3)
+            // Questions in order: expansion, open ground floor, foundation, damage, removed support, site,
+            // excavation, load.
+            click("Yes", index = 4)
             awaitText("Is there a floor or a roof above that place?")
             assertEquals(yesBefore + 1, count(hasText("Yes") and hasClickAction()))
-            click("Yes", index = 4)
+            click("Yes", index = 5)
             click("HIDE")
             awaitText("1 of 5 answered")
             click("Continue to photos")
@@ -940,6 +941,45 @@ class AppFlowUiTest {
         }
 
     @Test
+    fun theOpenGroundFloorExampleRecordsThatFactOnlyAfterConfirming() =
+        runComposeUiTest {
+            openInspectionOfQuickHouse()
+            onAllNodes(hasText("None of these, or not sure")).onFirst().performScrollTo()
+
+            click("Two storeys, a shop or garage on the ground floor")
+            awaitText("Main material: Brick with concrete columns · Storeys: 2 · Open ground floor: Yes")
+            assertEquals(BuildingProfile(), runSavedAssessments().single().profile)
+
+            click("Record this")
+            val declared =
+                BuildingProfile(
+                    primaryMaterial = ConstructionMaterial.CONFINED_MASONRY,
+                    storeys = 2,
+                    hasOpenGroundFloor = Answer.YES,
+                )
+            waitUntil("the declaration to be saved", TIMEOUT_MILLIS) {
+                runSavedAssessments().single().profile ==
+                    declared
+            }
+            // A picture is a declared fact about the profile, never an observation.
+            assertEquals(1, runSavedAssessments().single().observations.size)
+        }
+
+    @Test
+    fun theProfileFormAsksAboutAnOpenGroundFloor() =
+        runComposeUiTest {
+            launchApp()
+            awaitText(WELCOME_TITLE)
+            click("My assessments")
+            click("New assessment")
+            awaitText("Tell us about the building")
+
+            scrollToText(
+                "Is the ground floor mostly open, like a shop, a garage or columns with few walls between them?",
+            )
+        }
+
+    @Test
     fun noneOfTheExamplesWritesNothingAndLeadsToTheTwoQuestions() =
         runComposeUiTest {
             openInspectionOfQuickHouse()
@@ -954,7 +994,7 @@ class AppFlowUiTest {
             waitUntil("the material to be saved", TIMEOUT_MILLIS) {
                 runSavedAssessments().single().profile.primaryMaterial == ConstructionMaterial.ADOBE
             }
-            onAllNodes(hasContentDescription("One storey more")).onFirst().performClick()
+            onAllNodes(hasContentDescription("One storey more")).onFirst().performScrollTo().performClick()
             waitUntil("the storeys to be saved", TIMEOUT_MILLIS) { runSavedAssessments().single().profile.storeys == 1 }
             awaitNoText("Tell us two things to complete this")
             assertEquals(Answer.UNKNOWN, runSavedAssessments().single().profile.hasVerticalExpansion)

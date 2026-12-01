@@ -51,6 +51,7 @@ import io.github.jerrycode777.structlens.resources.profile_q_engineer
 import io.github.jerrycode777.structlens.resources.profile_q_expansion
 import io.github.jerrycode777.structlens.resources.profile_q_foundation
 import io.github.jerrycode777.structlens.resources.profile_q_material
+import io.github.jerrycode777.structlens.resources.profile_q_open_ground
 import io.github.jerrycode777.structlens.resources.profile_q_storeys
 import io.github.jerrycode777.structlens.resources.profile_storey_less
 import io.github.jerrycode777.structlens.resources.profile_storey_more
@@ -178,6 +179,9 @@ fun ProfileScreen(
                             }
                         }
                     }
+                }
+                Question(stringResource(Res.string.profile_q_open_ground)) {
+                    AnswerSelector(profile.hasOpenGroundFloor) { update { copy(hasOpenGroundFloor = it) } }
                 }
                 Question(stringResource(Res.string.profile_q_foundation)) {
                     AnswerSelector(profile.hasFoundationInformation) { update { copy(hasFoundationInformation = it) } }

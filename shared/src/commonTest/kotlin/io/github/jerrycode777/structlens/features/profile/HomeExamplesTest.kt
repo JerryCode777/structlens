@@ -6,10 +6,10 @@ import io.github.jerrycode777.structlens.core.domain.BuildingAssessment
 import io.github.jerrycode777.structlens.core.domain.BuildingHistory
 import io.github.jerrycode777.structlens.core.domain.BuildingProfile
 import io.github.jerrycode777.structlens.core.domain.ConstructionMaterial
+import io.github.jerrycode777.structlens.features.building.SceneFeature
 import io.github.jerrycode777.structlens.features.building.buildingSceneOf
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertTrue
 
 class HomeExamplesTest {
     private val engine = StructuralRuleEngine()
@@ -26,8 +26,26 @@ class HomeExamplesTest {
     }
 
     @Test
-    fun anExampleShowsNoDeclaredFeatureOfARealHome() {
-        HomeExample.entries.forEach { example -> assertTrue(sceneOf(example).features.isEmpty(), example.name) }
+    fun onlyTheOpenGroundFloorExampleShowsADeclaredFeature() {
+        HomeExample.entries.forEach { example ->
+            val expected = if (example == HomeExample.OPEN_GROUND) setOf(SceneFeature.OPEN_GROUND_FLOOR) else emptySet()
+            assertEquals(expected, sceneOf(example).features, example.name)
+        }
+    }
+
+    @Test
+    fun theOpenGroundFloorExampleRecordsThatFactAndNoObservation() {
+        val declared = BuildingProfile().declaring(HomeExample.OPEN_GROUND.declaration)
+
+        assertEquals(Answer.YES, declared.hasOpenGroundFloor)
+        assertEquals(
+            BuildingProfile(
+                primaryMaterial = ConstructionMaterial.CONFINED_MASONRY,
+                storeys = 2,
+                hasOpenGroundFloor = Answer.YES,
+            ),
+            declared,
+        )
     }
 
     @Test
