@@ -15,12 +15,14 @@ import io.github.jerrycode777.structlens.core.agent.VisionAgent
 import io.github.jerrycode777.structlens.core.domain.BuildingAssessment
 import io.github.jerrycode777.structlens.core.storage.AssessmentCodec
 import io.github.jerrycode777.structlens.core.storage.AssessmentStore
+import io.github.jerrycode777.structlens.features.inspection.CaptureMode
 import io.github.jerrycode777.structlens.features.inspection.InspectionMemories
 import io.github.jerrycode777.structlens.features.profile.ProfileSection
 import io.github.jerrycode777.structlens.features.settings.AppSettings
 import io.github.jerrycode777.structlens.features.transfer.AssessmentFileTransfer
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
 
 /**
  * What the app keeps for longer than one screen. Everything here lives above the language switch,
@@ -47,6 +49,33 @@ internal class AppState(
      */
     var storeLoaded by mutableStateOf(false)
         internal set
+
+    /** The photo-first start waiting for its inspection screen: which assessment, and camera or library. */
+    var pendingCapture: Pair<String, CaptureMode>? by mutableStateOf(null)
+        private set
+
+    /**
+     * Starts with a photo: an assessment is created without asking anything and its inspection
+     * opens straight into the camera or the library. An untouched assessment left by an earlier,
+     * cancelled start is used again, so cancelling never piles up empty ones.
+     */
+    fun startWithPhoto(mode: CaptureMode) {
+        scope.launch {
+            val untouched =
+                store.assessments.value.firstOrNull {
+                    !it.isDemo &&
+                        it == store.newAssessment().copy(id = it.id)
+                }
+            val assessment = untouched ?: store.newAssessment()
+            if (untouched == null && !storage.guarded { store.save(assessment) }) return@launch
+            pendingCapture = assessment.id to mode
+            navigator.jumpTo(Screen.Assessments, Screen.Inspection(assessment.id))
+        }
+    }
+
+    /** Hands the waiting capture to the inspection of [assessmentId], once. */
+    fun takePendingCapture(assessmentId: String): CaptureMode? =
+        pendingCapture?.takeIf { it.first == assessmentId }?.second?.also { pendingCapture = null }
 
     /** Opens the profile form on [assessment]; [isNew] when the form is creating it. */
     fun openProfile(

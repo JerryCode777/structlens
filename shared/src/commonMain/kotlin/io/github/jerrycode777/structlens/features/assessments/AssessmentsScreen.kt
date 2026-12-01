@@ -32,7 +32,6 @@ import io.github.jerrycode777.structlens.core.domain.ConstructionMaterial
 import io.github.jerrycode777.structlens.designsystem.BrandLockup
 import io.github.jerrycode777.structlens.designsystem.Dimens
 import io.github.jerrycode777.structlens.designsystem.MonoLabel
-import io.github.jerrycode777.structlens.designsystem.PrimaryButton
 import io.github.jerrycode777.structlens.designsystem.PriorityChip
 import io.github.jerrycode777.structlens.designsystem.SecondaryButton
 import io.github.jerrycode777.structlens.designsystem.SettingsButton
@@ -45,6 +44,8 @@ import io.github.jerrycode777.structlens.features.findings.label
 import io.github.jerrycode777.structlens.features.findings.ordinalCode
 import io.github.jerrycode777.structlens.features.inspection.EvidenceImage
 import io.github.jerrycode777.structlens.features.inspection.EvidenceImageLoader
+import io.github.jerrycode777.structlens.features.inspection.PhotoStart
+import io.github.jerrycode777.structlens.features.inspection.PhotoStartButtons
 import io.github.jerrycode777.structlens.features.inspection.photosOfTheBuilding
 import io.github.jerrycode777.structlens.features.transfer.TransferNotice
 import io.github.jerrycode777.structlens.features.transfer.TransferStatus
@@ -73,14 +74,17 @@ private val CodeBadgeShape = RoundedCornerShape(6.dp)
 
 /**
  * Home screen: every saved assessment plus the labelled demo case, as an adaptive grid. On narrow
- * windows "New assessment" and "Import" are pinned under the list, so they are always in reach.
+ * windows the ways to start (a photo first, the form-first "New assessment", an import) are pinned
+ * under the list, so they are always in reach.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun AssessmentsScreen(
     assessments: List<BuildingAssessment>,
     resultOf: (BuildingAssessment) -> AssessmentResult,
     wide: Boolean,
     onOpen: (BuildingAssessment) -> Unit,
+    photoStart: PhotoStart,
     onNew: () -> Unit,
     onOpenSettings: () -> Unit,
     onImport: () -> Unit,
@@ -102,7 +106,7 @@ fun AssessmentsScreen(
         ) {
             item(span = { GridItemSpan(maxLineSpan) }) {
                 if (wide) {
-                    AssessmentsHero(demo, demoFindings, onNew, onImport, importNotice, isTransferring)
+                    AssessmentsHero(demo, demoFindings, photoStart, onNew, onImport, importNotice, isTransferring)
                 } else {
                     CompactHeader(onOpenSettings)
                 }
@@ -145,17 +149,19 @@ fun AssessmentsScreen(
                             horizontal = edge,
                         ).padding(top = Spacing.Md, bottom = Spacing.Xl),
             ) {
-                PrimaryButton(
-                    text = stringResource(Res.string.assessments_new),
-                    onClick = onNew,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                SecondaryButton(
-                    text = stringResource(Res.string.transfer_import),
-                    onClick = onImport,
-                    enabled = !isTransferring,
-                    modifier = Modifier.fillMaxWidth(),
-                )
+                // A photo is the quick way in; the form-first flow and the import stay beside it.
+                PhotoStartButtons(photoStart)
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.Sm),
+                    verticalArrangement = Arrangement.spacedBy(Spacing.Sm),
+                ) {
+                    SecondaryButton(text = stringResource(Res.string.assessments_new), onClick = onNew)
+                    SecondaryButton(
+                        text = stringResource(Res.string.transfer_import),
+                        onClick = onImport,
+                        enabled = !isTransferring,
+                    )
+                }
                 TransferStatus(importNotice, isTransferring)
                 Text(
                     text = stringResource(Res.string.disclaimer_short),

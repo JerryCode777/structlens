@@ -32,6 +32,7 @@ import io.github.jerrycode777.structlens.core.agent.VisionAgent
 import io.github.jerrycode777.structlens.core.domain.Answer
 import io.github.jerrycode777.structlens.core.domain.BuildingAssessment
 import io.github.jerrycode777.structlens.core.domain.BuildingProfile
+import io.github.jerrycode777.structlens.core.domain.ConstructionMaterial
 import io.github.jerrycode777.structlens.core.domain.ElementType
 import io.github.jerrycode777.structlens.core.domain.Evidence
 import io.github.jerrycode777.structlens.core.domain.EvidenceConfidence
@@ -116,7 +117,7 @@ class AppFlowUiTest {
     private fun ComposeUiTest.startASlowTurn(agent: SlowAgent) {
         launchApp(agent = agent)
         awaitText(WELCOME_TITLE)
-        click("Start an assessment")
+        click("My assessments")
         click("New assessment")
         awaitText("Tell us about the building")
         onAllNodes(hasSetTextAction()).onFirst().performTextInput("Busy house")
@@ -179,8 +180,14 @@ class AppFlowUiTest {
             launchApp()
             awaitText(WELCOME_TITLE)
             awaitText("Preliminary screening and guidance. Not a safety certificate.")
+            // What you do and what you get, before anything is asked.
+            awaitText("Take a photo of your home.")
+            awaitText("Answer a few questions.")
+            awaitText("Get a list of what a professional should check, with the reasons.")
+            // The photo is the first action; the desktop test window has no camera, so it is the library.
+            assertEquals(1, count(hasText("Choose a photo") and hasClickAction()))
 
-            click("Start an assessment")
+            click("My assessments")
 
             awaitText("New assessment")
             awaitText(DEMO_TITLE)
@@ -191,7 +198,7 @@ class AppFlowUiTest {
         runComposeUiTest {
             launchApp()
             awaitText(WELCOME_TITLE)
-            click("Start an assessment")
+            click("My assessments")
 
             awaitText(DEMO_TITLE)
             awaitText("DEMO DATA")
@@ -224,7 +231,7 @@ class AppFlowUiTest {
     private fun ComposeUiTest.fillProfileWithUnassessedExpansion() {
         launchApp()
         awaitText(WELCOME_TITLE)
-        click("Start an assessment")
+        click("My assessments")
         click("New assessment")
         awaitText("Tell us about the building")
 
@@ -291,7 +298,7 @@ class AppFlowUiTest {
             awaitText(WELCOME_TITLE)
             click("ES")
 
-            click("Iniciar una evaluación")
+            click("Mis evaluaciones")
 
             awaitText("DATOS DE DEMOSTRACIÓN")
             assertTrue(count(hasText("DEMO DATA")) == 0)
@@ -331,7 +338,7 @@ class AppFlowUiTest {
         runComposeUiTest {
             launchApp()
             awaitText(WELCOME_TITLE)
-            click("Start an assessment")
+            click("My assessments")
             click("New assessment")
             awaitText("Tell us about the building")
             onAllNodes(hasSetTextAction()).onFirst().performTextInput("House with a new garage")
@@ -402,7 +409,7 @@ class AppFlowUiTest {
         runComposeUiTest {
             launchApp()
             awaitText(WELCOME_TITLE)
-            click("Start an assessment")
+            click("My assessments")
 
             click("Settings")
 
@@ -470,7 +477,7 @@ class AppFlowUiTest {
             )
             launchApp()
             awaitText(WELCOME_TITLE)
-            click("Start an assessment")
+            click("My assessments")
             click("Leaning house")
             awaitText("Immediate professional attention")
 
@@ -490,7 +497,7 @@ class AppFlowUiTest {
             saveBeforeLaunch(BuildingAssessment(id = "saved-house", title = "Saved house"))
             launchApp()
             awaitText(WELCOME_TITLE)
-            click("Start an assessment")
+            click("My assessments")
             click("Saved house")
             awaitText("OVERALL REVIEW PRIORITY")
             click("Profile")
@@ -511,7 +518,7 @@ class AppFlowUiTest {
             saveBeforeLaunch(BuildingAssessment(id = "saved-house", title = "Saved house"))
             launchApp()
             awaitText(WELCOME_TITLE)
-            click("Start an assessment")
+            click("My assessments")
             click("Saved house")
             awaitText("OVERALL REVIEW PRIORITY")
             click("Profile")
@@ -543,7 +550,7 @@ class AppFlowUiTest {
         runComposeUiTest {
             launchApp(NARROW_WIDTH)
             awaitText(WELCOME_TITLE)
-            click("Start an assessment")
+            click("My assessments")
             click("New assessment")
             awaitText("Tell us about the building")
 
@@ -558,7 +565,7 @@ class AppFlowUiTest {
         runComposeUiTest {
             launchApp()
             awaitText(WELCOME_TITLE)
-            click("Start an assessment")
+            click("My assessments")
             click("New assessment")
             awaitText("Tell us about the building")
 
@@ -590,7 +597,7 @@ class AppFlowUiTest {
             )
             launchApp(NARROW_WIDTH)
             awaitText(WELCOME_TITLE)
-            click("Start an assessment")
+            click("My assessments")
             click("Leaning house")
             awaitText("OVERALL REVIEW PRIORITY")
             // The inspection sits under the findings; for this case it is the safety interrupt.
@@ -629,7 +636,7 @@ class AppFlowUiTest {
             SystemFileSystem.sink(Path(parent, "secrets")).buffered().use { it.writeString("not a folder") }
             launchApp()
             awaitText(WELCOME_TITLE)
-            click("Start an assessment")
+            click("My assessments")
             click("Settings")
             awaitText("Your AI provider key")
 
@@ -663,7 +670,7 @@ class AppFlowUiTest {
             saveBeforeLaunch(BuildingAssessment(id = "saved-house", title = "Saved house"))
             launchApp()
             awaitText(WELCOME_TITLE)
-            click("Start an assessment")
+            click("My assessments")
             awaitText("Saved house")
             click("Settings")
             awaitText("Delete all assessments")
@@ -698,13 +705,97 @@ class AppFlowUiTest {
         ).save(BuildingAssessment(id = id, title = title, evidence = listOf(evidence)))
     }
 
+    /** Like [OutOfScopeProvider], but the photo turn waits until [release], so the progress can be looked at. */
+    private class GatedOutOfScopeProvider : VisionAgent {
+        private val gate = CompletableDeferred<Unit>()
+        private val scripted = ScriptedVisionAgent.reportingOutOfScope(PhotoScopeIssue.NOT_A_BUILDING)
+
+        override val isSynthetic: Boolean = false
+
+        fun release() {
+            gate.complete(Unit)
+        }
+
+        override suspend fun analysePhoto(request: PhotoAnalysisRequest): AgentReply {
+            gate.await()
+            return scripted.analysePhoto(request)
+        }
+
+        override suspend fun continueInterview(request: InterviewRequest): AgentReply = AgentReply.Proposal()
+
+        override suspend fun explainFinding(request: FindingExplanationRequest): AgentReply = AgentReply.Proposal()
+    }
+
+    @Test
+    fun analysingAPhotoNamesItsStepsAndEndsInAResultWithOneTapToTheList() =
+        runComposeUiTest {
+            saveWithAnUnreviewedFacadePhoto("first-photo", "First photo house")
+            val agent = GatedOutOfScopeProvider()
+            launchApp(agent = agent)
+            awaitText(WELCOME_TITLE)
+            click("My assessments")
+            click("First photo house")
+            awaitText("OVERALL REVIEW PRIORITY")
+            click("Inspection")
+            // Nothing has been reviewed yet, so there is no result to show.
+            assertEquals(0, count(hasText("RESULT · FACADE")))
+
+            click("Send this photo for analysis")
+            awaitText("ANALYSING THE PHOTO")
+            awaitText("Photo saved on this device")
+            awaitText("The assistant is reading the photo")
+            awaitText("IN PROGRESS")
+            assertEquals(0, count(hasText("WORKING ON IT")))
+
+            agent.release()
+            awaitText("RESULT · FACADE")
+            awaitNoText("ANALYSING THE PHOTO")
+            awaitText("What was seen in this photo")
+            awaitText("What it adds to your list")
+            awaitText("Nothing new for the list from this photo.")
+            awaitText("Take a photo of your home instead.")
+
+            click("See the list")
+            awaitText("OVERALL REVIEW PRIORITY")
+        }
+
+    @Test
+    fun theTwoDecisiveFactsAreAskedAfterTheResultAndSavedAtOnce() =
+        runComposeUiTest {
+            saveBeforeLaunch(crackedWallHouse("quick-house", "Quick house", EvidenceQuality.SUFFICIENT))
+            launchApp()
+            awaitText(WELCOME_TITLE)
+            click("My assessments")
+            click("Quick house")
+            awaitText("OVERALL REVIEW PRIORITY")
+            // "Insufficient information" comes with its next step, also on the findings.
+            awaitText("Tell us two things to complete this")
+
+            click("Inspection")
+            awaitText("RESULT · WALL")
+            awaitText("A diagonal crack runs from the window corner.")
+            scrollToText("Possible diagonal crack in a wall")
+            scrollToText("Tell us two things about the building, just below.")
+            scrollToText("Tell us two things to complete this")
+
+            click("Adobe")
+            waitUntil("the material to be saved", TIMEOUT_MILLIS) {
+                runSavedAssessments().single().profile.primaryMaterial == ConstructionMaterial.ADOBE
+            }
+            onAllNodes(hasContentDescription("One storey more")).onFirst().performClick()
+            waitUntil("the storeys to be saved", TIMEOUT_MILLIS) { runSavedAssessments().single().profile.storeys == 1 }
+            // Both known: the question is gone and nothing else of the profile was touched.
+            awaitNoText("Tell us two things to complete this")
+            assertEquals(Answer.UNKNOWN, runSavedAssessments().single().profile.hasVerticalExpansion)
+        }
+
     @Test
     fun aPhotoThatIsNotOfAHomeIsSaidSoAndStillAskedFor() =
         runComposeUiTest {
             saveWithAnUnreviewedFacadePhoto("bridge-photo", "Bridge photo house")
             launchApp(agent = OutOfScopeProvider(PhotoScopeIssue.NOT_A_BUILDING))
             awaitText(WELCOME_TITLE)
-            click("Start an assessment")
+            click("My assessments")
             click("Bridge photo house")
             awaitText("OVERALL REVIEW PRIORITY")
             click("Inspection")
@@ -745,7 +836,7 @@ class AppFlowUiTest {
             }
             launchApp()
             awaitText(WELCOME_TITLE)
-            click("Start an assessment")
+            click("My assessments")
             // The photo is kept and shown, but it is not counted as a photo of the building.
             awaitText("0 photos")
             click("Marked house")
@@ -754,7 +845,7 @@ class AppFlowUiTest {
             click("Inspection")
 
             awaitText("Not a home · not analysed")
-            assertEquals(0, count(hasText("insufficient", substring = true)))
+            assertEquals(0, count(hasText("· insufficient", substring = true)))
             awaitText("0 / ")
             assertEquals(0, count(hasText("1 / ", substring = true)))
         }
@@ -788,7 +879,7 @@ class AppFlowUiTest {
             saveBeforeLaunch(crackedWallHouse("clear-house", "Clear photo house", EvidenceQuality.SUFFICIENT))
             launchApp()
             awaitText(WELCOME_TITLE)
-            click("Start an assessment")
+            click("My assessments")
 
             click("Clear photo house")
             awaitText("OVERALL REVIEW PRIORITY")
@@ -798,6 +889,7 @@ class AppFlowUiTest {
             assertEquals(0, count(hasText(UNCLEAR_PHOTO_MARKER)))
 
             click("Assessments")
+            scrollToText("Unclear photo house")
             click("Unclear photo house")
             awaitText("OVERALL REVIEW PRIORITY")
             awaitText(UNCLEAR_PHOTO_MARKER)
@@ -812,7 +904,7 @@ class AppFlowUiTest {
             saveBeforeLaunch(crackedWallHouse("unclear-house", "Unclear photo house", EvidenceQuality.UNCLEAR))
             launchApp(NARROW_WIDTH)
             awaitText(WELCOME_TITLE)
-            click("Start an assessment")
+            click("My assessments")
             click("Unclear photo house")
 
             // On a phone the first finding is shown open, without its collapsed row.
@@ -838,7 +930,7 @@ class AppFlowUiTest {
             }
             launchApp()
             awaitText(WELCOME_TITLE)
-            click("Start an assessment")
+            click("My assessments")
 
             awaitText("Region check house")
             awaitText("Peru")

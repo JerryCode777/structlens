@@ -332,6 +332,30 @@ class InspectionControllerTest {
         }
 
     @Test
+    fun addingAPhotoReportsItsStagesInOrder() =
+        runTest {
+            val stages = mutableListOf<InspectionStage>()
+
+            controller(AgentReply.Proposal(message = "A wall with a window."))
+                .addPhoto(assessment, ElementType.FACADE, validPhoto, stages::add)
+
+            assertEquals(
+                listOf(InspectionStage.STORING_PHOTO, InspectionStage.READING_PHOTO, InspectionStage.APPLYING_RULES),
+                stages,
+            )
+        }
+
+    @Test
+    fun aPhotoStoredWithoutAnAssistantOnlyReportsThatItIsStored() =
+        runTest {
+            val stages = mutableListOf<InspectionStage>()
+
+            controller(agent = null).addPhoto(assessment, ElementType.FACADE, validPhoto, stages::add)
+
+            assertEquals(listOf(InspectionStage.STORING_PHOTO), stages)
+        }
+
+    @Test
     fun aWithheldInterviewReplyIsAnnouncedAndAsksNoQuestion() =
         runTest {
             val outcome =

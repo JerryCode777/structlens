@@ -18,16 +18,14 @@
     <string name="demo_data">DATOS DE DEMOSTRACIÓN</string>
     <string name="demo_notice">Datos de demostración. Este caso es sintético y no proviene de un análisis de IA en vivo.</string>
     <string name="welcome_title">Una primera mirada a la estructura de tu casa</string>
-    <string name="welcome_body">Toma unas fotos, responde unas preguntas y descubre qué debería revisar un profesional.</string>
-    <string name="welcome_start">Iniciar una evaluación</string>
     <string name="welcome_demo">Ver el caso de demostración</string>
     <string name="welcome_sketch_caption">BOCETO DEL CASO SINTÉTICO DE DEMOSTRACIÓN</string>
     <string name="assessments_title">Tus evaluaciones</string>
     <string name="assessments_subtitle">Una primera mirada a tu casa, con fotos y una conversación breve.</string>
     <string name="assessments_new">Nueva evaluación</string>
     <string name="assessments_count">TUS EVALUACIONES · %1$d</string>
-    <string name="assessments_hero_title">Revisa una evaluación en detalle, en una pantalla más grande</string>
-    <string name="assessments_hero_body">Inicia una evaluación aquí, o abre una guardada para recorrer sus hallazgos y su informe.</string>
+    <string name="assessments_hero_title">Toma una foto y recibe una lista de lo que un profesional debería revisar</string>
+    <string name="assessments_hero_body">Una foto y unas pocas respuestas bastan para empezar. O abre una evaluación guardada para recorrer sus hallazgos y su informe.</string>
     <string name="assessment_untitled">Edificio sin nombre</string>
     <string name="assessment_code">A-%1$s</string>
     <string name="assessment_saved">GUARDADA</string>
@@ -319,5 +317,39 @@
     <plurals name="transfer_photos_not_restored">
         <item quantity="one">%1$d foto no se pudo restaurar.</item>
         <item quantity="other">%1$d fotos no se pudieron restaurar.</item>
+    </plurals>
+
+    <!-- Photo-first start, result summary and analysis progress (ui lane). -->
+    <string name="photo_take">Tomar una foto</string>
+    <string name="welcome_step_1">Toma una foto de tu casa.</string>
+    <string name="welcome_step_2">Responde unas preguntas.</string>
+    <string name="welcome_step_3">Recibe una lista de lo que un profesional debería revisar, con las razones.</string>
+    <string name="welcome_my_assessments">Mis evaluaciones</string>
+    <string name="progress_title">ANALIZANDO LA FOTO</string>
+    <string name="progress_stored">Foto guardada en este dispositivo</string>
+    <string name="progress_reading">El asistente está leyendo la foto</string>
+    <string name="progress_rules">Se aplican las reglas a lo que se vio</string>
+    <string name="progress_done">Listo</string>
+    <string name="progress_now">En curso</string>
+    <string name="progress_waiting">En espera</string>
+    <string name="result_title">RESULTADO · %1$s</string>
+    <string name="result_seen">Lo que se vio en esta foto</string>
+    <string name="result_seen_nothing">No se registró nada a partir de esta foto.</string>
+    <string name="result_seen_unclear">La foto no se pudo leer bien, así que no se puede decir nada a partir de ella.</string>
+    <string name="result_adds">Lo que agrega a tu lista</string>
+    <string name="result_adds_none">Esta foto no agrega nada nuevo a la lista.</string>
+    <string name="result_next">Qué hacer ahora</string>
+    <string name="result_next_retake">Vuelve a tomar esta foto: más cerca, enfocada y con buena luz.</string>
+    <string name="result_next_other_photo">Toma en su lugar una foto de tu casa.</string>
+    <string name="result_next_profile">Cuéntanos dos cosas sobre el edificio, aquí abajo.</string>
+    <string name="result_next_photo">Próxima foto: %1$s.</string>
+    <string name="result_next_list">Recorre la lista y muéstrasela a un profesional.</string>
+    <string name="result_open_list">Ver la lista</string>
+    <string name="quick_title">Cuéntanos dos cosas para completar esto</string>
+    <string name="quick_body">De ellas depende qué fotos importan y qué reglas se aplican. Hasta entonces el resultado queda en «información insuficiente».</string>
+    <string name="quick_add_details">Agregar detalles</string>
+    <plurals name="result_adds_count">
+        <item quantity="one">%1$d punto para que revise un profesional:</item>
+        <item quantity="other">%1$d puntos para que revise un profesional:</item>
     </plurals>
 </resources>

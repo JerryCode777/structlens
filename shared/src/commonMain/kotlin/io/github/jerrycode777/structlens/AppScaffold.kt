@@ -40,6 +40,8 @@ import io.github.jerrycode777.structlens.designsystem.StructLensColors
 import io.github.jerrycode777.structlens.designsystem.StructLensShapes
 import io.github.jerrycode777.structlens.designsystem.StructLensTheme
 import io.github.jerrycode777.structlens.designsystem.WideLayoutMinWidth
+import io.github.jerrycode777.structlens.features.inspection.PhotoStart
+import io.github.jerrycode777.structlens.features.inspection.rememberCanTakePhoto
 import io.github.jerrycode777.structlens.features.settings.AppLanguage
 import io.github.jerrycode777.structlens.features.shell.NavigationRail
 import io.github.jerrycode777.structlens.features.shell.SystemBarAppearance
@@ -76,6 +78,8 @@ internal fun AppScaffold(
             discardPhotos = state.services.photoStore::deleteAll,
         )
 
+    val canTakePhoto = rememberCanTakePhoto()
+
     BoxWithConstraints(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         val wide = maxWidth >= WideLayoutMinWidth
         val current = navigator.current
@@ -90,6 +94,7 @@ internal fun AppScaffold(
                 language = language,
                 hasKey = agentConfiguration.hasKey,
                 fileTransfer = fileTransfer,
+                photoStart = PhotoStart(canTakePhoto, state::startWithPhoto),
             )
 
         SystemBarIcons(current, onSystemBarAppearanceChange)
@@ -103,7 +108,8 @@ internal fun AppScaffold(
                     language = language,
                     wide = wide,
                     onLanguageChange = state.settings::selectLanguage,
-                    onStart = { navigator.open(Screen.Assessments) },
+                    photoStart = shown.photoStart,
+                    onOpenAssessments = { navigator.open(Screen.Assessments) },
                     onOpenDemo = { navigator.openFindings(demo.id) },
                 )
             }

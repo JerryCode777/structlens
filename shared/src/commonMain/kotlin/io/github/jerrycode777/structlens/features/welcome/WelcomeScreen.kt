@@ -27,7 +27,6 @@ import io.github.jerrycode777.structlens.core.domain.AssessmentFinding
 import io.github.jerrycode777.structlens.core.domain.BuildingAssessment
 import io.github.jerrycode777.structlens.designsystem.BrandLockup
 import io.github.jerrycode777.structlens.designsystem.MonoLabel
-import io.github.jerrycode777.structlens.designsystem.PrimaryButton
 import io.github.jerrycode777.structlens.designsystem.SecondaryButton
 import io.github.jerrycode777.structlens.designsystem.Spacing
 import io.github.jerrycode777.structlens.designsystem.StructLensColors
@@ -35,16 +34,20 @@ import io.github.jerrycode777.structlens.designsystem.StructLensTheme
 import io.github.jerrycode777.structlens.designsystem.gridBackground
 import io.github.jerrycode777.structlens.features.building.IsoBuilding
 import io.github.jerrycode777.structlens.features.building.buildingDescription
+import io.github.jerrycode777.structlens.features.inspection.PhotoStart
+import io.github.jerrycode777.structlens.features.inspection.PhotoStartButtons
 import io.github.jerrycode777.structlens.features.settings.AppLanguage
 import io.github.jerrycode777.structlens.features.shell.LanguageToggle
 import io.github.jerrycode777.structlens.resources.Res
 import io.github.jerrycode777.structlens.resources.app_name
 import io.github.jerrycode777.structlens.resources.disclaimer_short
 import io.github.jerrycode777.structlens.resources.tagline
-import io.github.jerrycode777.structlens.resources.welcome_body
 import io.github.jerrycode777.structlens.resources.welcome_demo
+import io.github.jerrycode777.structlens.resources.welcome_my_assessments
 import io.github.jerrycode777.structlens.resources.welcome_sketch_caption
-import io.github.jerrycode777.structlens.resources.welcome_start
+import io.github.jerrycode777.structlens.resources.welcome_step_1
+import io.github.jerrycode777.structlens.resources.welcome_step_2
+import io.github.jerrycode777.structlens.resources.welcome_step_3
 import io.github.jerrycode777.structlens.resources.welcome_title
 import org.jetbrains.compose.resources.stringResource
 
@@ -59,7 +62,8 @@ fun WelcomeScreen(
     language: AppLanguage,
     wide: Boolean,
     onLanguageChange: (AppLanguage) -> Unit,
-    onStart: () -> Unit,
+    photoStart: PhotoStart,
+    onOpenAssessments: () -> Unit,
     onOpenDemo: () -> Unit,
 ) {
     // The welcome screen is always ink, whatever the system theme.
@@ -105,7 +109,7 @@ fun WelcomeScreen(
                             modifier = Modifier.weight(1f),
                         ) {
                             Pitch(large = true)
-                            Actions(onStart, onOpenDemo, Modifier.widthIn(max = 360.dp))
+                            Actions(photoStart, onOpenAssessments, onOpenDemo, Modifier.widthIn(max = 420.dp))
                         }
                         DemoSketch(demo, demoFindings, Modifier.widthIn(max = 400.dp).weight(0.8f))
                     }
@@ -113,7 +117,7 @@ fun WelcomeScreen(
                 } else {
                     DemoSketch(demo, demoFindings, Modifier.widthIn(max = 280.dp).padding(vertical = Spacing.Sm))
                     Pitch(large = false, modifier = Modifier.fillMaxWidth().padding(bottom = Spacing.Xxl))
-                    Actions(onStart, onOpenDemo, Modifier.widthIn(max = 480.dp))
+                    Actions(photoStart, onOpenAssessments, onOpenDemo, Modifier.widthIn(max = 480.dp))
                 }
             }
         }
@@ -152,31 +156,53 @@ private fun Pitch(
             style = if (large) MaterialTheme.typography.displaySmall else MaterialTheme.typography.headlineMedium,
             color = StructLensColors.OnInk,
         )
-        Text(
-            text = stringResource(Res.string.welcome_body),
-            style = MaterialTheme.typography.bodyLarge,
-            color = StructLensColors.OnInkMuted,
-        )
+        // What happens and what comes back, before anything is asked.
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.Xs), modifier = Modifier.padding(top = Spacing.Xs)) {
+            listOf(Res.string.welcome_step_1, Res.string.welcome_step_2, Res.string.welcome_step_3)
+                .forEachIndexed { index, step ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.Md)) {
+                        Text(
+                            text = (index + 1).toString(),
+                            style = MaterialTheme.typography.titleMedium,
+                            color = StructLensColors.InkAccent,
+                        )
+                        Text(
+                            text = stringResource(step),
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = StructLensColors.OnInkMuted,
+                        )
+                    }
+                }
+        }
     }
 }
 
+/** The photo is the way in. The saved assessments and the demo case stay one tap away. */
 @Composable
 private fun Actions(
-    onStart: () -> Unit,
+    photoStart: PhotoStart,
+    onOpenAssessments: () -> Unit,
     onOpenDemo: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = modifier.fillMaxWidth()) {
-        PrimaryButton(
-            text = stringResource(Res.string.welcome_start),
-            onClick = onStart,
-            containerColor = StructLensColors.OnInk,
-            contentColor = StructLensColors.Ink,
-            modifier = Modifier.fillMaxWidth(),
+        PhotoStartButtons(
+            start = photoStart,
+            primaryContainer = StructLensColors.OnInk,
+            primaryContent = StructLensColors.Ink,
+            secondaryContent = StructLensColors.OnInk,
+            secondaryBorder = StructLensColors.InkBorder,
         )
         SecondaryButton(
             text = stringResource(Res.string.welcome_demo),
             onClick = onOpenDemo,
+            contentColor = StructLensColors.OnInk,
+            borderColor = StructLensColors.InkBorder,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        SecondaryButton(
+            text = stringResource(Res.string.welcome_my_assessments),
+            onClick = onOpenAssessments,
             contentColor = StructLensColors.OnInk,
             borderColor = StructLensColors.InkBorder,
             modifier = Modifier.fillMaxWidth(),
