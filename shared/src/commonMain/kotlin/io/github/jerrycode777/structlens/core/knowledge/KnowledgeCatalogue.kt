@@ -1,11 +1,15 @@
 package io.github.jerrycode777.structlens.core.knowledge
 
 import io.github.jerrycode777.structlens.core.domain.EngineeringReference
+import io.github.jerrycode777.structlens.core.domain.Language
 
 /**
  * Curated background reading attached to findings. Entries identify real, published documents by
  * title and publisher only. StructLens does not quote them, does not cite clauses and does not
  * apply their procedures: they tell the reader where the topic is treated by professionals.
+ *
+ * Titles and publishers stay as published. Only the note, which is StructLens's own sentence about
+ * the document, exists in every [Language].
  */
 object KnowledgeCatalogue {
     val RAPID_VISUAL_SCREENING =
@@ -45,4 +49,30 @@ object KnowledgeCatalogue {
             SEISMIC_EVALUATION_OF_EXISTING_BUILDINGS,
             NON_STRUCTURAL_EARTHQUAKE_DAMAGE,
         )
+
+    private val SPANISH_NOTES: Map<EngineeringReference, String> =
+        mapOf(
+            RAPID_VISUAL_SCREENING to
+                "Manual para la revisión visual rápida de edificios desde la calle, hecha por personal " +
+                "capacitado. Contexto sobre la configuración del edificio y los peligros exteriores.",
+            EXISTING_STRUCTURES_ASSESSMENT to
+                "Norma internacional sobre cómo los profesionales evalúan las estructuras existentes.",
+            SEISMIC_EVALUATION_OF_EXISTING_BUILDINGS to
+                "Norma que usan los ingenieros para la evaluación sísmica de edificios existentes.",
+            NON_STRUCTURAL_EARTHQUAKE_DAMAGE to
+                "Guía sobre los peligros de los elementos y contenidos del edificio que no son parte de la estructura.",
+        )
+
+    /**
+     * [reference] with its note in [language]. A reference that is not one of the catalogue's
+     * entries, for example one added by a regional rule, is returned unchanged.
+     */
+    fun inLanguage(
+        reference: EngineeringReference,
+        language: Language,
+    ): EngineeringReference =
+        when (language) {
+            Language.ENGLISH -> reference
+            Language.SPANISH -> SPANISH_NOTES[reference]?.let { reference.copy(note = it) } ?: reference
+        }
 }

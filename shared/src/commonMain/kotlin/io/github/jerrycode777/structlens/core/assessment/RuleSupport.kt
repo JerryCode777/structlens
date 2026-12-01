@@ -3,14 +3,28 @@ package io.github.jerrycode777.structlens.core.assessment
 import io.github.jerrycode777.structlens.core.domain.BuildingAssessment
 import io.github.jerrycode777.structlens.core.domain.EvidenceQuality
 import io.github.jerrycode777.structlens.core.domain.InformationSource
+import io.github.jerrycode777.structlens.core.domain.Localized
 import io.github.jerrycode777.structlens.core.domain.StructuralObservation
 
-internal const val PHOTO_LIMITATION =
-    "Photographs show surfaces only; hidden reinforcement, material strength and foundations cannot be assessed."
+internal val PHOTO_LIMITATION =
+    Localized(
+        english =
+            "Photographs show surfaces only; hidden reinforcement, material strength and foundations " +
+                "cannot be assessed.",
+        spanish =
+            "Las fotografías solo muestran superficies; no permiten evaluar el acero de refuerzo oculto, " +
+                "la resistencia de los materiales ni la cimentación.",
+    )
 
-internal const val LOW_QUALITY_EVIDENCE_LIMITATION =
-    "At least one observation behind this finding is backed only by photographs marked as unclear or " +
-        "insufficient, so it may change once those photographs are retaken."
+internal val LOW_QUALITY_EVIDENCE_LIMITATION =
+    Localized(
+        english =
+            "At least one observation behind this finding is backed only by photographs marked as unclear or " +
+                "insufficient, so it may change once those photographs are retaken.",
+        spanish =
+            "Al menos una observación detrás de este hallazgo se apoya solo en fotografías marcadas como " +
+                "poco claras o insuficientes, así que puede cambiar cuando esas fotografías se vuelvan a tomar.",
+    )
 
 /** Photo qualities that cannot support an observation on their own. */
 internal val LOW_EVIDENCE_QUALITIES = setOf(EvidenceQuality.UNCLEAR, EvidenceQuality.INSUFFICIENT)

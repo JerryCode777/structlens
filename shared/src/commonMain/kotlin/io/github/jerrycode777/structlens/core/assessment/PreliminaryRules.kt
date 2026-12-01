@@ -6,7 +6,8 @@ import io.github.jerrycode777.structlens.core.domain.BuildingAssessment
 import io.github.jerrycode777.structlens.core.domain.ElementType
 import io.github.jerrycode777.structlens.core.domain.InformationSource
 import io.github.jerrycode777.structlens.core.domain.InspectionPriority
-import io.github.jerrycode777.structlens.core.domain.StructuralIndicator
+import io.github.jerrycode777.structlens.core.domain.Language
+import io.github.jerrycode777.structlens.core.domain.text
 import io.github.jerrycode777.structlens.core.knowledge.KnowledgeCatalogue
 
 /**
@@ -41,27 +42,62 @@ object PreliminaryRules {
 object ImmediateDangerRule : AssessmentRule {
     override val id = "immediate-danger"
 
-    override fun evaluate(assessment: BuildingAssessment): List<AssessmentFinding> {
+    override fun evaluate(
+        assessment: BuildingAssessment,
+        language: Language,
+    ): List<AssessmentFinding> {
         val signals = assessment.observations.filter { it.indicator.signalsImmediateDanger }
         if (signals.isEmpty()) return emptyList()
         return listOf(
             AssessmentFinding(
                 id = id,
                 ruleId = id,
-                title = "Possible immediate danger reported",
+                title =
+                    language.text(
+                        english = "Possible immediate danger reported",
+                        spanish = "Se reportó un posible peligro inmediato",
+                    ),
                 description =
-                    "One or more reported signs are compatible with an unstable condition. " +
-                        "Stay in or move to a safe place if you can do so without exposing yourself, " +
-                        "do not re-enter the building, and contact local emergency services or a " +
-                        "qualified structural engineer.",
+                    language.text(
+                        english =
+                            "One or more reported signs are compatible with an unstable condition. " +
+                                "Stay in or move to a safe place if you can do so without exposing yourself, " +
+                                "do not re-enter the building, and contact local emergency services or a " +
+                                "qualified structural engineer.",
+                        spanish =
+                            "Una o más señales reportadas son compatibles con una condición inestable. " +
+                                "Quédate en un lugar seguro, o ve a uno, si puedes hacerlo sin exponerte; " +
+                                "no vuelvas a entrar al edificio y contacta a los servicios de emergencia " +
+                                "locales o a un ingeniero estructural calificado.",
+                    ),
                 priority = InspectionPriority.IMMEDIATE_PROFESSIONAL_ATTENTION,
                 element = ElementType.WHOLE_BUILDING,
                 sources = signals.sourcesWithRuleEngine(),
                 technicalBasis =
-                    "Leaning, partial collapse or cracks that grow quickly can indicate ongoing loss of " +
-                        "stability. This cannot be ruled out remotely, so the screening stops here.",
-                limitations = listOf("StructLens cannot confirm or dismiss an emergency from photos or answers."),
-                recommendedVerification = "Urgent on-site evaluation by a qualified professional or local authority.",
+                    language.text(
+                        english =
+                            "Leaning, partial collapse or cracks that grow quickly can indicate ongoing loss of " +
+                                "stability. This cannot be ruled out remotely, so the screening stops here.",
+                        spanish =
+                            "Una inclinación, un derrumbe parcial o grietas que crecen rápido pueden indicar " +
+                                "una pérdida de estabilidad en curso. Esto no se puede descartar a distancia, " +
+                                "así que la evaluación se detiene aquí.",
+                    ),
+                limitations =
+                    listOf(
+                        language.text(
+                            english = "StructLens cannot confirm or dismiss an emergency from photos or answers.",
+                            spanish =
+                                "StructLens no puede confirmar ni descartar una emergencia a partir de fotos " +
+                                    "o respuestas.",
+                        ),
+                    ),
+                recommendedVerification =
+                    language.text(
+                        english = "Urgent on-site evaluation by a qualified professional or local authority.",
+                        spanish =
+                            "Evaluación urgente en el lugar por un profesional calificado o por la autoridad local.",
+                    ),
                 observationIds = signals.map { it.id },
                 evidenceIds = signals.evidenceIds(),
             ),
@@ -73,7 +109,10 @@ object ImmediateDangerRule : AssessmentRule {
 object UnverifiedVerticalExpansionRule : AssessmentRule {
     override val id = "unverified-vertical-expansion"
 
-    override fun evaluate(assessment: BuildingAssessment): List<AssessmentFinding> {
+    override fun evaluate(
+        assessment: BuildingAssessment,
+        language: Language,
+    ): List<AssessmentFinding> {
         val profile = assessment.profile
         if (profile.hasVerticalExpansion != Answer.YES || profile.expansionAssessedByEngineer == Answer.YES) {
             return emptyList()
@@ -82,175 +121,137 @@ object UnverifiedVerticalExpansionRule : AssessmentRule {
             AssessmentFinding(
                 id = id,
                 ruleId = id,
-                title = "Vertical expansion without a documented structural assessment",
+                title =
+                    language.text(
+                        english = "Vertical expansion without a documented structural assessment",
+                        spanish = "Ampliación en altura sin una evaluación estructural documentada",
+                    ),
                 description =
-                    "Storeys were added after the original construction and no engineering assessment " +
-                        "of the original structure is documented.",
+                    language.text(
+                        english =
+                            "Storeys were added after the original construction and no engineering assessment " +
+                                "of the original structure is documented.",
+                        spanish =
+                            "Se agregaron pisos después de la construcción original y no hay documentada " +
+                                "una evaluación de ingeniería de la estructura original.",
+                    ),
                 priority = InspectionPriority.HIGH_INSPECTION_PRIORITY,
                 element = ElementType.EXPANSION,
                 sources = setOf(InformationSource.OWNER_DECLARED, InformationSource.RULE_ENGINE),
                 technicalBasis =
-                    "An added storey increases the gravity load carried by the existing columns, walls " +
-                        "and foundations, and adds mass that raises seismic demand. Whether the original " +
-                        "structure has enough reserve capacity is unknown until it is evaluated.",
-                hypotheses =
-                    listOf(
-                        "The original structure may have reserve capacity for the added load.",
-                        "Existing vertical elements or foundations may be carrying more load than intended.",
+                    language.text(
+                        english =
+                            "An added storey increases the gravity load carried by the existing columns, walls " +
+                                "and foundations, and adds mass that raises seismic demand. Whether the original " +
+                                "structure has enough reserve capacity is unknown until it is evaluated.",
+                        spanish =
+                            "Un piso agregado aumenta la carga de gravedad que soportan las columnas, los muros " +
+                                "y la cimentación existentes, y añade masa que eleva la demanda sísmica. No se " +
+                                "sabe si la estructura original tiene suficiente capacidad de reserva hasta " +
+                                "que se evalúe.",
                     ),
-                limitations = listOf(PHOTO_LIMITATION),
+                hypotheses =
+                    language.text(
+                        english =
+                            listOf(
+                                "The original structure may have reserve capacity for the added load.",
+                                "Existing vertical elements or foundations may be carrying more load than intended.",
+                            ),
+                        spanish =
+                            listOf(
+                                "La estructura original puede tener capacidad de reserva para la carga agregada.",
+                                "Los elementos verticales o la cimentación existentes pueden estar soportando " +
+                                    "más carga de la prevista.",
+                            ),
+                    ),
+                limitations = listOf(PHOTO_LIMITATION[language]),
                 missingInformation =
-                    listOf(
-                        "Dimensions and reinforcement of the original columns and walls.",
-                        "Foundation type and soil conditions.",
-                        "How the new storey is connected to the original structure.",
+                    language.text(
+                        english =
+                            listOf(
+                                "Dimensions and reinforcement of the original columns and walls.",
+                                "Foundation type and soil conditions.",
+                                "How the new storey is connected to the original structure.",
+                            ),
+                        spanish =
+                            listOf(
+                                "Dimensiones y refuerzo de las columnas y los muros originales.",
+                                "Tipo de cimentación y condiciones del suelo.",
+                                "Cómo se conecta el piso nuevo con la estructura original.",
+                            ),
                     ),
                 recommendedVerification =
-                    "Ask a structural engineer to review the capacity of the original structure and " +
-                        "foundation for the loads of the expansion.",
+                    language.text(
+                        english =
+                            "Ask a structural engineer to review the capacity of the original structure and " +
+                                "foundation for the loads of the expansion.",
+                        spanish =
+                            "Pide a un ingeniero estructural que revise la capacidad de la estructura original " +
+                                "y de la cimentación para las cargas de la ampliación.",
+                    ),
                 references = listOf(KnowledgeCatalogue.EXISTING_STRUCTURES_ASSESSMENT),
             ),
         )
     }
 }
 
-/** Damaged concrete, exposed reinforcement or corrosion, reported once per affected element type. */
-object VisibleDeteriorationRule : AssessmentRule {
-    override val id = "visible-deterioration"
-
-    private val INDICATORS =
-        setOf(
-            StructuralIndicator.CONCRETE_DETERIORATION,
-            StructuralIndicator.EXPOSED_REINFORCEMENT,
-            StructuralIndicator.CORROSION,
-        )
-
-    override fun evaluate(assessment: BuildingAssessment): List<AssessmentFinding> =
-        assessment.observations
-            .filter { it.indicator in INDICATORS }
-            .groupBy { it.element }
-            .map { (element, observations) ->
-                AssessmentFinding(
-                    id = "$id:${element.name.lowercase()}",
-                    ruleId = id,
-                    title = "Visible deterioration in a ${element.displayName()}",
-                    description = observations.joinToString(separator = " ") { it.description },
-                    priority = InspectionPriority.HIGH_INSPECTION_PRIORITY,
-                    element = element,
-                    sources = observations.sourcesWithRuleEngine(),
-                    technicalBasis =
-                        "Damaged concrete cover and corroding reinforcement can reduce the cross-section " +
-                            "and bond of a load-bearing element over time. The extent cannot be judged " +
-                            "from the surface alone.",
-                    hypotheses =
-                        listOf(
-                            "Deterioration may be limited to the surface or finishes.",
-                            "Reinforcement may have lost section due to corrosion.",
-                        ),
-                    limitations = listOf(PHOTO_LIMITATION),
-                    missingInformation =
-                        listOf(
-                            "Depth and extent of the deterioration.",
-                            "Cause of moisture exposure.",
-                        ),
-                    recommendedVerification =
-                        "Have a qualified professional inspect the element on site before any repair is decided.",
-                    observationIds = observations.map { it.id },
-                    evidenceIds = observations.evidenceIds(),
-                    references = listOf(KnowledgeCatalogue.EXISTING_STRUCTURES_ASSESSMENT),
-                )
-            }
-}
-
-/** One finding per observed crack, listing the possible causes instead of choosing one. */
-object CrackingRule : AssessmentRule {
-    override val id = "cracking"
-
-    private val INDICATORS =
-        setOf(
-            StructuralIndicator.DIAGONAL_CRACK,
-            StructuralIndicator.VERTICAL_CRACK,
-            StructuralIndicator.HORIZONTAL_CRACK,
-        )
-
-    override fun evaluate(assessment: BuildingAssessment): List<AssessmentFinding> =
-        assessment.observations
-            .filter { it.indicator in INDICATORS }
-            .map { observation ->
-                AssessmentFinding(
-                    id = "$id:${observation.id}",
-                    ruleId = id,
-                    title = "Possible ${observation.indicator.displayName()} in a ${observation.element.displayName()}",
-                    description = observation.description,
-                    priority = InspectionPriority.FURTHER_INVESTIGATION_REQUIRED,
-                    element = observation.element,
-                    sources = setOf(observation.source, InformationSource.RULE_ENGINE),
-                    technicalBasis =
-                        "A crack pattern alone does not identify its cause. The same pattern can come from " +
-                            "structural actions or from non-structural movement of finishes.",
-                    hypotheses = hypothesesFor(observation.indicator),
-                    limitations =
-                        listOf(
-                            PHOTO_LIMITATION,
-                            "Crack width, depth and activity cannot be measured from a photo.",
-                        ),
-                    missingInformation =
-                        listOf(
-                            "Whether the crack goes through the element or only the finish.",
-                            "When it appeared and whether it is growing.",
-                            "Whether similar cracks exist in other elements.",
-                        ),
-                    recommendedVerification =
-                        "Monitor the crack and have a qualified professional determine its cause on site.",
-                    observationIds = listOf(observation.id),
-                    evidenceIds = observation.evidenceIds,
-                    references = listOf(KnowledgeCatalogue.EXISTING_STRUCTURES_ASSESSMENT),
-                )
-            }
-
-    private fun hypothesesFor(indicator: StructuralIndicator): List<String> =
-        when (indicator) {
-            StructuralIndicator.DIAGONAL_CRACK -> {
-                listOf(
-                    "In-plane shear demand, for example from past earthquakes.",
-                    "Differential settlement of the foundation.",
-                    "Shrinkage or thermal movement.",
-                    "Cracking limited to plaster or finishes.",
-                )
-            }
-
-            else -> {
-                listOf(
-                    "Shrinkage or thermal movement.",
-                    "Separation between different materials or construction stages.",
-                    "Structural action that requires on-site evaluation.",
-                )
-            }
-        }
-}
-
 /** Without confirmed foundation information the screening cannot be complete. */
 object UnknownFoundationRule : AssessmentRule {
     override val id = "unknown-foundation"
 
-    override fun evaluate(assessment: BuildingAssessment): List<AssessmentFinding> {
+    override fun evaluate(
+        assessment: BuildingAssessment,
+        language: Language,
+    ): List<AssessmentFinding> {
         if (assessment.profile.hasFoundationInformation == Answer.YES) return emptyList()
         return listOf(
             AssessmentFinding(
                 id = id,
                 ruleId = id,
-                title = "Foundation capacity is unknown",
-                description = "No information about the foundation type, depth or soil is available.",
+                title =
+                    language.text(
+                        english = "Foundation capacity is unknown",
+                        spanish = "Se desconoce la capacidad de la cimentación",
+                    ),
+                description =
+                    language.text(
+                        english = "No information about the foundation type, depth or soil is available.",
+                        spanish = "No hay información sobre el tipo de cimentación, su profundidad ni el suelo.",
+                    ),
                 priority = InspectionPriority.INSUFFICIENT_INFORMATION,
                 element = ElementType.FOUNDATION,
                 sources = setOf(InformationSource.OWNER_DECLARED, InformationSource.RULE_ENGINE),
                 technicalBasis =
-                    "Every load in the building reaches the ground through the foundation. Without " +
-                        "information about it, no conclusion about the load path can be complete.",
-                limitations = listOf("Foundations are not visible in photographs."),
-                missingInformation = listOf("Foundation type and depth.", "Soil conditions."),
+                    language.text(
+                        english =
+                            "Every load in the building reaches the ground through the foundation. Without " +
+                                "information about it, no conclusion about the load path can be complete.",
+                        spanish =
+                            "Todas las cargas del edificio llegan al suelo a través de la cimentación. Sin " +
+                                "información sobre ella, ninguna conclusión sobre el recorrido de las cargas " +
+                                "puede estar completa.",
+                    ),
+                limitations =
+                    listOf(
+                        language.text(
+                            english = "Foundations are not visible in photographs.",
+                            spanish = "La cimentación no se ve en las fotografías.",
+                        ),
+                    ),
+                missingInformation =
+                    language.text(
+                        english = listOf("Foundation type and depth.", "Soil conditions."),
+                        spanish = listOf("Tipo y profundidad de la cimentación.", "Condiciones del suelo."),
+                    ),
                 recommendedVerification =
-                    "Look for construction records, or ask a professional whether an exploration is warranted.",
+                    language.text(
+                        english =
+                            "Look for construction records, or ask a professional whether an exploration is " +
+                                "warranted.",
+                        spanish =
+                            "Busca registros de la construcción, o pregunta a un profesional si se justifica " +
+                                "una exploración.",
+                    ),
             ),
         )
     }

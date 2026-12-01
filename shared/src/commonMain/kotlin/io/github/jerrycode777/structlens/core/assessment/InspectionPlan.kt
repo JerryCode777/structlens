@@ -3,6 +3,8 @@ package io.github.jerrycode777.structlens.core.assessment
 import io.github.jerrycode777.structlens.core.domain.Answer
 import io.github.jerrycode777.structlens.core.domain.BuildingAssessment
 import io.github.jerrycode777.structlens.core.domain.ElementType
+import io.github.jerrycode777.structlens.core.domain.Language
+import io.github.jerrycode777.structlens.core.domain.Localized
 import kotlinx.serialization.Serializable
 
 /** Why the inspection plan asks for a photograph. */
@@ -46,8 +48,13 @@ data class InspectionPlan(
  * A subject counts as covered when at least one of its photographs is sufficient or still waiting
  * for review. The expansion is requested unless the owner declared that there is none; an unknown
  * answer is not treated as "no".
+ *
+ * [language] chooses the wording of each request; which photographs are requested never depends on it.
  */
-fun inspectionPlanFor(assessment: BuildingAssessment): InspectionPlan {
+fun inspectionPlanFor(
+    assessment: BuildingAssessment,
+    language: Language = Language.ENGLISH,
+): InspectionPlan {
     if (assessment.observations.any { it.indicator.signalsImmediateDanger }) {
         return InspectionPlan(requests = emptyList(), isSuspendedForSafety = true)
     }
@@ -63,60 +70,138 @@ fun inspectionPlanFor(assessment: BuildingAssessment): InspectionPlan {
                         photos.all { it.quality in LOW_EVIDENCE_QUALITIES } -> PhotoRequestReason.RETAKE_NEEDED
                         else -> null
                     }
-                reason?.let { PhotoRequest(planned.subject, it, planned.purpose, planned.guidance) }
+                reason?.let { PhotoRequest(planned.subject, it, planned.purpose[language], planned.guidance[language]) }
             }
     return InspectionPlan(requests)
 }
 
 private data class PlannedSubject(
     val subject: ElementType,
-    val purpose: String,
-    val guidance: String,
+    val purpose: Localized<String>,
+    val guidance: Localized<String>,
 )
 
 private const val SAFE_PLACE = "Take it from a safe, accessible place"
+private const val SAFE_PLACE_ES = "Tómala desde un lugar seguro y accesible"
 
 private val PLANNED_SUBJECTS =
     listOf(
         PlannedSubject(
             subject = ElementType.FACADE,
             purpose =
-                "Shows the overall shape of the building: number of storeys, openings and whether one " +
-                    "storey looks different from the others.",
-            guidance = "$SAFE_PLACE across the street, with the whole front of the building in the frame.",
+                Localized(
+                    english =
+                        "Shows the overall shape of the building: number of storeys, openings and whether one " +
+                            "storey looks different from the others.",
+                    spanish =
+                        "Muestra la forma general del edificio: número de pisos, aberturas y si algún piso " +
+                            "se ve distinto de los demás.",
+                ),
+            guidance =
+                Localized(
+                    english = "$SAFE_PLACE across the street, with the whole front of the building in the frame.",
+                    spanish =
+                        "$SAFE_PLACE_ES al otro lado de la calle, con todo el frente del edificio en el encuadre.",
+                ),
         ),
         PlannedSubject(
             subject = ElementType.COLUMN,
-            purpose = "Columns carry the building's weight to the ground, so visible damage in them matters most.",
-            guidance = "$SAFE_PLACE, showing a ground-floor column from base to top, and its base up close.",
+            purpose =
+                Localized(
+                    english =
+                        "Columns carry the building's weight to the ground, so visible damage in them matters most.",
+                    spanish =
+                        "Las columnas llevan el peso del edificio hasta el suelo, así que un daño visible en " +
+                            "ellas es lo que más importa.",
+                ),
+            guidance =
+                Localized(
+                    english = "$SAFE_PLACE, showing a ground-floor column from base to top, and its base up close.",
+                    spanish =
+                        "$SAFE_PLACE_ES, mostrando una columna del primer piso desde la base hasta arriba, y " +
+                            "su base de cerca.",
+                ),
         ),
         PlannedSubject(
             subject = ElementType.BEAM,
-            purpose = "Beams carry the floors to the columns; cracks, sagging or exposed steel show there.",
-            guidance = "$SAFE_PLACE, showing a beam along its length and where it meets a column.",
+            purpose =
+                Localized(
+                    english = "Beams carry the floors to the columns; cracks, sagging or exposed steel show there.",
+                    spanish =
+                        "Las vigas llevan el peso de los pisos a las columnas; ahí se notan las grietas, " +
+                            "las deflexiones o el acero expuesto.",
+                ),
+            guidance =
+                Localized(
+                    english = "$SAFE_PLACE, showing a beam along its length and where it meets a column.",
+                    spanish = "$SAFE_PLACE_ES, mostrando una viga a lo largo y el punto donde se une con una columna.",
+                ),
         ),
         PlannedSubject(
             subject = ElementType.WALL,
-            purpose = "Walls show crack patterns and whether the masonry is framed by columns and beams.",
-            guidance = "$SAFE_PLACE, showing a whole wall including its corners and any window or door.",
+            purpose =
+                Localized(
+                    english = "Walls show crack patterns and whether the masonry is framed by columns and beams.",
+                    spanish =
+                        "Los muros muestran los patrones de grietas y si los muros de ladrillo (albañilería) " +
+                            "están enmarcados por columnas y vigas.",
+                ),
+            guidance =
+                Localized(
+                    english = "$SAFE_PLACE, showing a whole wall including its corners and any window or door.",
+                    spanish =
+                        "$SAFE_PLACE_ES, mostrando un muro completo con sus esquinas y cualquier ventana o puerta.",
+                ),
         ),
         PlannedSubject(
             subject = ElementType.JOINT,
-            purpose = "The meeting point of beams and columns is where damage tends to concentrate.",
-            guidance = "$SAFE_PLACE, showing closely where a beam meets a column.",
+            purpose =
+                Localized(
+                    english = "The meeting point of beams and columns is where damage tends to concentrate.",
+                    spanish = "En la unión entre vigas y columnas es donde el daño tiende a concentrarse.",
+                ),
+            guidance =
+                Localized(
+                    english = "$SAFE_PLACE, showing closely where a beam meets a column.",
+                    spanish = "$SAFE_PLACE_ES, mostrando de cerca el punto donde una viga se une con una columna.",
+                ),
         ),
         PlannedSubject(
             subject = ElementType.EXPANSION,
             purpose =
-                "Added storeys change the load on the original structure; the photo shows how the newer " +
-                    "part sits on the older one.",
-            guidance = "$SAFE_PLACE, showing the upper storeys and the line where newer and older construction meet.",
+                Localized(
+                    english =
+                        "Added storeys change the load on the original structure; the photo shows how the newer " +
+                            "part sits on the older one.",
+                    spanish =
+                        "Los pisos agregados cambian la carga sobre la estructura original; la foto muestra " +
+                            "cómo la parte más nueva se apoya sobre la más antigua.",
+                ),
+            guidance =
+                Localized(
+                    english =
+                        "$SAFE_PLACE, showing the upper storeys and the line where newer and older construction meet.",
+                    spanish =
+                        "$SAFE_PLACE_ES, mostrando los pisos superiores y la línea donde se juntan la " +
+                            "construcción nueva y la antigua.",
+                ),
         ),
         PlannedSubject(
             subject = ElementType.ADJACENT_BUILDING,
             purpose =
-                "Shows how close the neighbouring buildings are and whether their floors line up with " +
-                    "this building's floors.",
-            guidance = "$SAFE_PLACE in the street, showing the side where this building meets its neighbour.",
+                Localized(
+                    english =
+                        "Shows how close the neighbouring buildings are and whether their floors line up with " +
+                            "this building's floors.",
+                    spanish =
+                        "Muestra qué tan cerca están los edificios vecinos y si sus pisos coinciden en altura " +
+                            "con los de este edificio.",
+                ),
+            guidance =
+                Localized(
+                    english = "$SAFE_PLACE in the street, showing the side where this building meets its neighbour.",
+                    spanish =
+                        "$SAFE_PLACE_ES en la calle, mostrando el lado donde este edificio se junta con su vecino.",
+                ),
         ),
     )

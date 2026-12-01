@@ -7,7 +7,6 @@
     <string name="language_label">IDIOMA</string>
     <string name="language_group">Idioma</string>
     <string name="language_note">La app y el asistente usan este idioma.</string>
-    <string name="language_engine_note">Los hallazgos los redacta el motor de reglas y por ahora se muestran en inglés.</string>
     <string name="nav_main">Navegación principal</string>
     <string name="nav_assessments">Evaluaciones</string>
     <string name="nav_profile">Perfil</string>

@@ -7,7 +7,6 @@
     <string name="language_label">LANGUAGE</string>
     <string name="language_group">Language</string>
     <string name="language_note">The app and the assistant both use this language.</string>
-    <string name="language_engine_note">Findings are written by the rule engine and are shown in English for now.</string>
     <string name="nav_main">Main navigation</string>
     <string name="nav_assessments">Assessments</string>
     <string name="nav_profile">Profile</string>

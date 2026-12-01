@@ -7,6 +7,7 @@ import io.github.jerrycode777.structlens.core.domain.BuildingProfile
 import io.github.jerrycode777.structlens.core.domain.ElementType
 import io.github.jerrycode777.structlens.core.domain.InformationSource
 import io.github.jerrycode777.structlens.core.domain.InspectionPriority
+import io.github.jerrycode777.structlens.core.domain.Language
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -16,7 +17,10 @@ class RegionalAssessmentStrategyTest {
     private object TestRegionalRule : AssessmentRule {
         override val id = "test-regional-rule"
 
-        override fun evaluate(assessment: BuildingAssessment): List<AssessmentFinding> =
+        override fun evaluate(
+            assessment: BuildingAssessment,
+            language: Language,
+        ): List<AssessmentFinding> =
             listOf(
                 AssessmentFinding(
                     id = id,

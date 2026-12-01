@@ -53,7 +53,7 @@ class AssessmentReportTest {
         val report = reportOf(DemoAssessments.unverifiedExpansion)
 
         assertTrue(report.isDemo)
-        assertTrue(DEMO_LIMITATION in report.limitations)
+        assertTrue(DEMO_LIMITATION.english in report.limitations)
         assertEquals(InspectionPriority.HIGH_INSPECTION_PRIORITY, report.overallPriority)
         assertEquals(
             mapOf(
@@ -151,7 +151,7 @@ class AssessmentReportTest {
             )
 
         assertTrue(report.actions.isEmpty())
-        assertEquals(listOf(SCREENING_LIMITATION, NO_FINDING_LIMITATION), report.limitations)
+        assertEquals(listOf(SCREENING_LIMITATION.english, NO_FINDING_LIMITATION.english), report.limitations)
         assertFalse(report.isDemo)
         assertFalse(report.requiresSafetyInterrupt)
     }
@@ -160,8 +160,8 @@ class AssessmentReportTest {
     fun findingLimitationsAreCollectedWithoutDuplicates() {
         val report = reportOf(DemoAssessments.unverifiedExpansion)
 
-        assertTrue(PHOTO_LIMITATION in report.limitations)
-        assertTrue(LOW_QUALITY_EVIDENCE_LIMITATION in report.limitations)
+        assertTrue(PHOTO_LIMITATION.english in report.limitations)
+        assertTrue(LOW_QUALITY_EVIDENCE_LIMITATION.english in report.limitations)
         assertEquals(report.limitations.distinct(), report.limitations)
     }
 

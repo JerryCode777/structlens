@@ -61,7 +61,9 @@ internal fun AppScaffold(
     onSystemBarAppearanceChange: (SystemBarAppearance) -> Unit,
 ) {
     val navigator = state.navigator
-    val assessments by state.store.assessments.collectAsState()
+    val stored by state.store.assessments.collectAsState()
+    // The demo case is built in, not stored, so it is shown in the language the app is in right now.
+    val assessments = remember(stored, language) { stored.map { DemoAssessments.inLanguage(it, language.content) } }
     val agentConfiguration by state.services.agentSettings.configuration
         .collectAsState()
     val fileTransfer =
@@ -94,10 +96,10 @@ internal fun AppScaffold(
 
         when {
             current == Screen.Welcome -> {
-                val demo = DemoAssessments.unverifiedExpansion
+                val demo = DemoAssessments.unverifiedExpansion(language.content)
                 WelcomeScreen(
                     demo = demo,
-                    demoFindings = remember(demo) { state.store.evaluate(demo).findings },
+                    demoFindings = remember(demo) { state.store.evaluate(demo, language.content).findings },
                     language = language,
                     wide = wide,
                     onLanguageChange = state.settings::selectLanguage,

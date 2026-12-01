@@ -129,7 +129,7 @@ class CriticalCasesAcceptanceTest {
         assertEquals(ElementType.COLUMN, finding.element)
         assertEquals(listOf("p-column"), finding.evidenceIds)
         assertEquals(setOf(InformationSource.AI_VISUAL_ANALYSIS, InformationSource.RULE_ENGINE), finding.sources)
-        assertFalse(LOW_QUALITY_EVIDENCE_LIMITATION in finding.limitations)
+        assertFalse(LOW_QUALITY_EVIDENCE_LIMITATION.english in finding.limitations)
         assertEquals(InspectionPriority.HIGH_INSPECTION_PRIORITY, screening.result.overallPriority)
 
         assertTrue(screening.plan.isComplete)
@@ -140,7 +140,7 @@ class CriticalCasesAcceptanceTest {
                 .single()
                 .priority,
         )
-        assertTrue(PHOTO_LIMITATION in screening.report.limitations)
+        assertTrue(PHOTO_LIMITATION.english in screening.report.limitations)
         assertTrue("Depth and extent of the deterioration." in screening.report.unknowns)
     }
 
@@ -161,7 +161,7 @@ class CriticalCasesAcceptanceTest {
         val retakes = screening.result.findings.filter { it.ruleId == EvidenceQualityRule.id }
         assertEquals(listOf(ElementType.BEAM, ElementType.COLUMN), retakes.map { it.element })
         assertTrue(retakes.all { it.priority == InspectionPriority.INSUFFICIENT_INFORMATION })
-        assertTrue(LOW_QUALITY_EVIDENCE_LIMITATION in screening.finding(CrackingRule.id).limitations)
+        assertTrue(LOW_QUALITY_EVIDENCE_LIMITATION.english in screening.finding(CrackingRule.id).limitations)
         assertEquals(InspectionPriority.FURTHER_INVESTIGATION_REQUIRED, screening.result.overallPriority)
 
         assertEquals(
@@ -173,7 +173,7 @@ class CriticalCasesAcceptanceTest {
         )
 
         assertEquals(2, screening.report.findingCounts[InspectionPriority.INSUFFICIENT_INFORMATION])
-        assertTrue(LOW_QUALITY_EVIDENCE_LIMITATION in screening.report.limitations)
+        assertTrue(LOW_QUALITY_EVIDENCE_LIMITATION.english in screening.report.limitations)
         assertTrue(screening.report.actions.any { "Retake" in it.action })
     }
 
@@ -213,7 +213,7 @@ class CriticalCasesAcceptanceTest {
             assertTrue(screening.result.findings.isNotEmpty(), name)
             assertTrue(screening.report.actions.isNotEmpty(), name)
             assertTrue(screening.report.unknowns.isNotEmpty(), name)
-            assertTrue(SCREENING_LIMITATION in screening.report.limitations, name)
+            assertTrue(SCREENING_LIMITATION.english in screening.report.limitations, name)
         }
 
         assertEquals(setOf(MissingEvidenceRule.id), Screening(assessment(evidence = emptyList())).ruleIds())
@@ -229,7 +229,7 @@ class CriticalCasesAcceptanceTest {
         val clean = Screening(assessment())
         assertTrue(clean.result.findings.isEmpty())
         assertEquals(InspectionPriority.NO_CONCERNING_INDICATORS, clean.result.overallPriority)
-        assertEquals(listOf(SCREENING_LIMITATION, NO_FINDING_LIMITATION), clean.report.limitations)
+        assertEquals(listOf(SCREENING_LIMITATION.english, NO_FINDING_LIMITATION.english), clean.report.limitations)
     }
 
     @Test

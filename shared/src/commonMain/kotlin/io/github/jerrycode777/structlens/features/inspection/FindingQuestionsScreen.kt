@@ -61,6 +61,8 @@ private val BubbleMaxWidth = 560.dp
  * explanations. The assistant is shown only what the rule engine recorded for this finding and has
  * no way to change it; the finding and its priority stay exactly as the engine produced them.
  *
+ * @param findingForAssistant the same finding as the assistant is told about it. It is in English
+ *   whatever language [finding] is shown in, so what reaches the model does not depend on the app language.
  * @param number the finding's position in the engine's list, as on the sketch and in the report.
  */
 @Composable
@@ -69,6 +71,7 @@ fun FindingQuestionsScreen(
     finding: AssessmentFinding,
     number: Int,
     session: InspectionSession,
+    findingForAssistant: AssessmentFinding = finding,
     onBack: () -> Unit,
 ) {
     val exchanges = assessment.interview.filter { it.findingId == finding.id }
@@ -133,7 +136,7 @@ fun FindingQuestionsScreen(
                         if (exchanges.isEmpty()) {
                             PrimaryButton(
                                 text = stringResource(Res.string.ask_explain),
-                                onClick = { session.explainFinding(finding) },
+                                onClick = { session.explainFinding(findingForAssistant) },
                                 enabled = !session.isBusy,
                                 modifier = Modifier.fillMaxWidth(),
                             )
@@ -142,7 +145,7 @@ fun FindingQuestionsScreen(
                             value = session.questionDraft(finding),
                             onValueChange = { session.updateQuestionDraft(finding, it) },
                             enabled = !session.isBusy,
-                            onSend = { session.sendQuestion(finding) },
+                            onSend = { session.sendQuestion(findingForAssistant) },
                             hint = stringResource(Res.string.ask_hint),
                         )
                     }

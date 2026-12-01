@@ -1,5 +1,6 @@
 package io.github.jerrycode777.structlens.features.settings
 
+import io.github.jerrycode777.structlens.core.domain.Language
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -11,9 +12,11 @@ enum class AppLanguage(
     val nativeName: String,
     /** The language's name in English, as an AI model is told which language to answer in. */
     val englishName: String,
+    /** The language the rule engine, the inspection plan, the report and the demo case write in. */
+    val content: Language,
 ) {
-    ENGLISH("en", "English", "English"),
-    SPANISH("es", "Español", "Spanish"),
+    ENGLISH("en", "English", "English", Language.ENGLISH),
+    SPANISH("es", "Español", "Spanish", Language.SPANISH),
     ;
 
     companion object {

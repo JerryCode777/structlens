@@ -20,7 +20,7 @@ internal fun AssessmentsDestination(shown: Shown) {
     val navigator = state.navigator
     AssessmentsScreen(
         assessments = shown.assessments,
-        resultOf = state.store::evaluate,
+        resultOf = { state.store.evaluate(it, shown.language.content) },
         wide = shown.wide,
         onOpen = { navigator.openFindings(it.id) },
         onNew = { state.openProfile(state.store.newAssessment(), isNew = true) },
