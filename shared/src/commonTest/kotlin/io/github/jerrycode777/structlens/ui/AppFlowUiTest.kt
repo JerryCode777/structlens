@@ -6,6 +6,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToNodeAction
@@ -335,8 +336,14 @@ class AppFlowUiTest {
             awaitText("Tell us about the building")
             onAllNodes(hasSetTextAction()).onFirst().performTextInput("House with a new garage")
 
-            // The follow-up appears only after a "yes". Answers repeat per question, so each is found by position.
+            // The optional section is closed until opened, and says how much of it is answered.
             val removedQuestion = "Was a wall, a column or a support ever removed"
+            scrollToText("Changes and surroundings (optional)")
+            awaitText("Nothing answered yet")
+            assertEquals(0, count(hasText(removedQuestion, substring = true)))
+            click("SHOW")
+
+            // The follow-up appears only after a "yes". Answers repeat per question, so each is found by position.
             waitUntil("the history section", TIMEOUT_MILLIS) { count(hasText(removedQuestion, substring = true)) > 0 }
             assertEquals(0, count(hasText("Is there a floor or a roof above that place?")))
             val yesBefore = count(hasText("Yes") and hasClickAction())
@@ -345,6 +352,8 @@ class AppFlowUiTest {
             awaitText("Is there a floor or a roof above that place?")
             assertEquals(yesBefore + 1, count(hasText("Yes") and hasClickAction()))
             click("Yes", index = 4)
+            click("HIDE")
+            awaitText("1 of 5 answered")
             click("Continue to photos")
             awaitText("STEP 2 OF 3 · INSPECTION")
 
@@ -494,6 +503,54 @@ class AppFlowUiTest {
             waitForIdle()
             awaitText("Tell us about the building")
             awaitText("Edited ")
+        }
+
+    @Test
+    fun leavingTheProfileWithUnsavedChangesAsksFirst() =
+        runComposeUiTest {
+            saveBeforeLaunch(BuildingAssessment(id = "saved-house", title = "Saved house"))
+            launchApp()
+            awaitText(WELCOME_TITLE)
+            click("Start an assessment")
+            click("Saved house")
+            awaitText("OVERALL REVIEW PRIORITY")
+            click("Profile")
+            awaitText("Tell us about the building")
+
+            // Nothing changed yet: leaving needs no question.
+            click("Findings")
+            awaitText("OVERALL REVIEW PRIORITY")
+            assertEquals(0, count(hasText("Leave without saving?")))
+
+            click("Profile")
+            awaitText("Tell us about the building")
+            onAllNodes(hasSetTextAction()).onFirst().performTextInput("Edited ")
+            awaitText("Edited ")
+            click("Findings")
+            awaitText("Leave without saving?")
+            click("Keep editing")
+            awaitNoText("Leave without saving?")
+            awaitText("Edited ")
+
+            click("Findings")
+            click("Discard changes")
+            awaitText("OVERALL REVIEW PRIORITY")
+            assertEquals("Saved house", runSavedAssessments().single().title)
+        }
+
+    @Test
+    fun theSaveButtonOfTheProfileStaysInViewOnAPhone() =
+        runComposeUiTest {
+            launchApp(NARROW_WIDTH)
+            awaitText(WELCOME_TITLE)
+            click("Start an assessment")
+            click("New assessment")
+            awaitText("Tell us about the building")
+
+            // Without scrolling: the button is outside the scrolling part of the form.
+            onNode(hasText("Continue to photos") and hasClickAction()).assertIsDisplayed()
+            scrollToText("Changes and surroundings (optional)")
+            onNode(hasText("Continue to photos") and hasClickAction()).assertIsDisplayed()
         }
 
     @Test
@@ -741,6 +798,20 @@ class AppFlowUiTest {
             awaitText(UNCLEAR_PHOTO_MARKER)
             click("Report")
             awaitText("What to verify with a professional")
+            scrollToText(UNCLEAR_PHOTO_MARKER)
+        }
+
+    @Test
+    fun theUnclearPhotoMarkerIsAlsoShownOnTheFindingOpenedOnAPhone() =
+        runComposeUiTest {
+            saveBeforeLaunch(crackedWallHouse("unclear-house", "Unclear photo house", EvidenceQuality.UNCLEAR))
+            launchApp(NARROW_WIDTH)
+            awaitText(WELCOME_TITLE)
+            click("Start an assessment")
+            click("Unclear photo house")
+
+            // On a phone the first finding is shown open, without its collapsed row.
+            scrollToText("Possible diagonal crack in a wall")
             scrollToText(UNCLEAR_PHOTO_MARKER)
         }
 
