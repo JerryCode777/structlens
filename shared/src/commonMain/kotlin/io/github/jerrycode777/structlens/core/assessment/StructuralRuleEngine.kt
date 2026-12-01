@@ -59,5 +59,8 @@ private fun AssessmentFinding.withEvidenceQualityLimitation(
     if (ruleId == EvidenceQualityRule.id || observationIds.none { it in weakObservationIds }) {
         this
     } else {
-        copy(limitations = limitations + LOW_QUALITY_EVIDENCE_LIMITATION[language])
+        copy(
+            limitations = limitations + LOW_QUALITY_EVIDENCE_LIMITATION[language],
+            restsOnLowQualityEvidence = true,
+        )
     }

@@ -38,8 +38,13 @@ class WeakEvidenceTest {
             ),
     )
 
+    /** The findings the engine flags as resting on weak evidence, which is what the list and the report mark. */
     private fun marked(assessment: BuildingAssessment): Set<String> =
-        assessment.findingIdsBasedOnUnclearPhotos(engine.evaluate(assessment).findings)
+        engine
+            .evaluate(assessment)
+            .findings
+            .filter { it.restsOnLowQualityEvidence }
+            .mapTo(mutableSetOf()) { it.id }
 
     @Test
     fun aFindingWhoseObservationRestsOnlyOnAnUnclearPhotoIsMarked() {

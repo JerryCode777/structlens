@@ -47,7 +47,6 @@ import io.github.jerrycode777.structlens.features.findings.DemoNotice
 import io.github.jerrycode777.structlens.features.findings.Disclaimer
 import io.github.jerrycode777.structlens.features.findings.UnclearPhotoMarker
 import io.github.jerrycode777.structlens.features.findings.dashedBorder
-import io.github.jerrycode777.structlens.features.findings.findingIdsBasedOnUnclearPhotos
 import io.github.jerrycode777.structlens.features.findings.label
 import io.github.jerrycode777.structlens.features.findings.ordinalCode
 import io.github.jerrycode777.structlens.features.findings.shortLabel
@@ -112,7 +111,8 @@ fun ReportScreen(
                     index + 1
             }
         }
-    val onUnclearPhotos = remember(assessment, result) { assessment.findingIdsBasedOnUnclearPhotos(result.findings) }
+    val onUnclearPhotos =
+        remember(result) { result.findings.filter { it.restsOnLowQualityEvidence }.mapTo(mutableSetOf()) { it.id } }
 
     Column(
         verticalArrangement = Arrangement.spacedBy(if (wide) Spacing.Xxl else Spacing.Lg),
