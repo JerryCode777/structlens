@@ -389,6 +389,14 @@
     <string name="examples_summary_added">Storey added later: %1$s</string>
     <string name="examples_record">Record this</string>
     <string name="examples_show">See the example homes</string>
+    <string name="plan_entry_title">Floor plan sketch (optional)</string>
+    <string name="plan_entry_body">Draw the outline and the walls of your home on a grid. It adds what a photo cannot show.</string>
+    <string name="plan_entry_open">Draw the plan</string>
+    <string name="plan_entry_edit">Edit the plan</string>
+    <string name="plan_entry_drawn">A plan is drawn.</string>
+    <string name="plan_screen_overline">FLOOR PLAN SKETCH</string>
+    <string name="plan_screen_saved">What you draw is saved as you go.</string>
+    <string name="plan_screen_busy">An analysis of this assessment is in progress. You can draw when it finishes.</string>
     <plurals name="result_adds_count">
         <item quantity="one">%1$d point for a professional to check:</item>
         <item quantity="other">%1$d points for a professional to check:</item>

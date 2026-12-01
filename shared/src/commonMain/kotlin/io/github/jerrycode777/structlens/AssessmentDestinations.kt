@@ -1,14 +1,20 @@
 package io.github.jerrycode777.structlens
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import io.github.jerrycode777.structlens.core.assessment.ImmediateDangerRule
 import io.github.jerrycode777.structlens.core.assessment.inspectionPlanFor
 import io.github.jerrycode777.structlens.core.domain.AssessmentFinding
 import io.github.jerrycode777.structlens.core.domain.BuildingAssessment
 import io.github.jerrycode777.structlens.core.domain.ElementType
 import io.github.jerrycode777.structlens.core.domain.Language
+import io.github.jerrycode777.structlens.core.domain.PlanSketch
 import io.github.jerrycode777.structlens.features.findings.FindingsScreen
 import io.github.jerrycode777.structlens.features.inspection.CaptureMode
 import io.github.jerrycode777.structlens.features.inspection.EvidenceScreen
@@ -17,11 +23,16 @@ import io.github.jerrycode777.structlens.features.inspection.InspectionScreen
 import io.github.jerrycode777.structlens.features.inspection.InspectionSession
 import io.github.jerrycode777.structlens.features.inspection.SafetyInterruptScreen
 import io.github.jerrycode777.structlens.features.inspection.rememberInspectionSession
+import io.github.jerrycode777.structlens.features.profile.PlanScreen
 import io.github.jerrycode777.structlens.features.profile.QuickProfile
 import io.github.jerrycode777.structlens.features.profile.declaring
 import io.github.jerrycode777.structlens.features.report.ReportExport
 import io.github.jerrycode777.structlens.features.report.ReportScreen
+import io.github.jerrycode777.structlens.resources.Res
+import io.github.jerrycode777.structlens.resources.assessment_untitled
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.stringResource
 
 /** The inspection session of [assessment]: its actions run in the app scope and read the stored state. */
 @Composable
@@ -149,6 +160,7 @@ internal fun InspectionDestination(
         quickProfile = quickProfile(shown, assessment),
         // Settings open on top of this inspection, so going back returns to the same assessment.
         onOpenSettings = { navigator.open(Screen.Settings) },
+        onOpenPlan = { navigator.open(Screen.Plan(assessment.id)) }.takeUnless { assessment.isDemo },
     )
 }
 
@@ -250,5 +262,50 @@ internal fun ReportDestination(
                 notice = fileTransfer.exportNotice,
                 isBusy = fileTransfer.isBusy,
             ),
+    )
+}
+
+/** How long the drawing rests before it is written: a drag reports every square it crosses. */
+private const val PLAN_SAVE_DELAY_MILLIS = 600L
+
+/**
+ * The floor plan sketch of [assessment]. The drawing is kept here while it is edited and written
+ * onto the stored assessment a moment after the last stroke and again on leaving, always as that
+ * one field, so nothing else recorded meanwhile is overwritten. The demo case has no plan to edit.
+ */
+@Composable
+internal fun PlanDestination(
+    shown: Shown,
+    assessment: BuildingAssessment,
+) {
+    val state = shown.state
+    if (assessment.isDemo) {
+        LeaveIfGone(state)
+        return
+    }
+    var sketch by remember(assessment.id) { mutableStateOf(assessment.planSketch ?: PlanSketch()) }
+    val save: suspend (PlanSketch) -> Unit = { drawn ->
+        state.storage.guarded {
+            // An empty grid is no plan at all.
+            state.store.update(assessment.id) { it.copy(planSketch = drawn.takeUnless(PlanSketch::isEmpty)) }
+        }
+    }
+    LaunchedEffect(sketch) {
+        delay(PLAN_SAVE_DELAY_MILLIS)
+        if (sketch != (assessment.planSketch ?: PlanSketch())) save(sketch)
+    }
+    val latest by rememberUpdatedState(sketch)
+    DisposableEffect(assessment.id) {
+        // Leaving within the delay must not lose the last strokes; the app scope outlives the screen.
+        onDispose { state.scope.launch { save(latest) } }
+    }
+    PlanScreen(
+        title = assessment.title.ifBlank { stringResource(Res.string.assessment_untitled) },
+        sketch = sketch,
+        onSketchChange = { sketch = it },
+        showBack = !shown.wide,
+        onBack = state.navigator::back,
+        wide = shown.wide,
+        enabled = !state.inspectionMemories.isBusy(assessment.id),
     )
 }

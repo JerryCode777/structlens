@@ -44,6 +44,7 @@ import io.github.jerrycode777.structlens.designsystem.StructLensCard
 import io.github.jerrycode777.structlens.features.building.BuildingSketch
 import io.github.jerrycode777.structlens.features.findings.DemoNotice
 import io.github.jerrycode777.structlens.features.findings.Disclaimer
+import io.github.jerrycode777.structlens.features.profile.PlanEntryCard
 import io.github.jerrycode777.structlens.features.profile.QuickProfile
 import io.github.jerrycode777.structlens.features.profile.QuickProfileCard
 import io.github.jerrycode777.structlens.features.profile.lacksDecisiveFacts
@@ -120,6 +121,7 @@ fun InspectionScreen(
     onOpenFindings: () -> Unit,
     quickProfile: QuickProfile? = null,
     onOpenSettings: (() -> Unit)? = null,
+    onOpenPlan: (() -> Unit)? = null,
 ) {
     val findings = result.findings
     var selectedSubject by rememberSaveable(assessment.id) { mutableStateOf<ElementType?>(null) }
@@ -150,6 +152,10 @@ fun InspectionScreen(
                 StillNeeded(plan.requests - nextRequest, onSelect = { selectedSubject = it.subject })
             } else if (plan.isComplete) {
                 Note(stringResource(Res.string.inspection_photos_complete))
+            }
+            // Something the owner knows and no photo shows: offered once there is a first photo.
+            if (onOpenPlan != null && assessment.evidence.isNotEmpty()) {
+                PlanEntryCard(hasSketch = assessment.planSketch != null, onOpen = onOpenPlan)
             }
             session?.let { SessionStatus(it, onOpenSettings) }
         }
@@ -205,6 +211,7 @@ fun InspectionScreen(
                     onOpenFindings = onOpenFindings,
                     quickProfile = quickProfile,
                     onOpenSettings = onOpenSettings,
+                    onOpenPlan = onOpenPlan,
                 )
             } else if (maxWidth >= TwoPaneMinWidth) {
                 Row(Modifier.fillMaxSize()) {

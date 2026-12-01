@@ -54,6 +54,11 @@ internal sealed interface Screen {
     data class Report(
         override val assessmentId: String,
     ) : Screen
+
+    /** The floor plan sketch of the assessment, drawn on a grid. */
+    data class Plan(
+        override val assessmentId: String,
+    ) : Screen
 }
 
 /** One line of text per screen, so the back stack can be kept in saved instance state. */
@@ -68,6 +73,7 @@ internal fun Screen.encode(): String =
         is Screen.Findings -> listOfNotNull(FINDINGS, assessmentId, findingId)
         is Screen.FindingQuestions -> listOf(FINDING_QUESTIONS, assessmentId, findingId)
         is Screen.Report -> listOf(REPORT, assessmentId)
+        is Screen.Plan -> listOf(PLAN, assessmentId)
     }.joinToString(SEPARATOR)
 
 /** The screen [text] stands for, or null when it is not something [encode] produced. */
@@ -84,6 +90,7 @@ internal fun decodeScreen(text: String): Screen? {
         FINDINGS -> id?.let { Screen.Findings(it, parts.getOrNull(2)) }
         FINDING_QUESTIONS -> parts.getOrNull(2)?.let { finding -> id?.let { Screen.FindingQuestions(it, finding) } }
         REPORT -> id?.let(Screen::Report)
+        PLAN -> id?.let(Screen::Plan)
         else -> null
     }
 }
@@ -94,6 +101,7 @@ private const val WELCOME = "welcome"
 private const val ASSESSMENTS = "assessments"
 private const val SETTINGS = "settings"
 private const val PROFILE = "profile"
+private const val PLAN = "plan"
 private const val INSPECTION = "inspection"
 private const val EVIDENCE = "evidence"
 private const val FINDINGS = "findings"
@@ -176,6 +184,7 @@ internal val Screen.railSection: RailSection?
 
             is Screen.Inspection,
             is Screen.Evidence,
+            is Screen.Plan,
             -> RailSection.INSPECTION
 
             is Screen.Findings,

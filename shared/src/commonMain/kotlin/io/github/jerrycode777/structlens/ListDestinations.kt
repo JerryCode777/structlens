@@ -107,6 +107,9 @@ internal fun ProfileDestination(
         readOnly = busy,
         openSections = form.openSections,
         onToggleSection = form::toggle,
+        // The form's unsaved answers stay in its working copy while the plan is drawn.
+        onOpenPlan = { navigator.open(Screen.Plan(draft.id)) }.takeIf { form.opened != null },
+        hasPlan = state.store.find(draft.id)?.planSketch != null,
         onBack = { form.leave(navigator::back) },
         onSave = { saved ->
             state.scope.launch {

@@ -85,6 +85,7 @@ private val MATERIAL_CHOICES =
  * however long the form gets. Optional sections are closed until opened ([openSections]).
  *
  * @param readOnly true while an analysis of this assessment is running; nothing can be changed or saved.
+ * @param onOpenPlan opens the floor plan sketch; null while the assessment does not exist yet.
  */
 @Composable
 fun ProfileScreen(
@@ -96,6 +97,8 @@ fun ProfileScreen(
     readOnly: Boolean = false,
     openSections: Set<ProfileSection> = emptySet(),
     onToggleSection: (ProfileSection) -> Unit = {},
+    onOpenPlan: (() -> Unit)? = null,
+    hasPlan: Boolean = false,
 ) {
     val profile = draft.profile
     // While an analysis of this assessment runs, nothing here changes: its result is about to be saved.
@@ -187,6 +190,8 @@ fun ProfileScreen(
                     }
                 }
 
+                // Offered only for an assessment that is already stored: the drawing is saved on its own.
+                if (onOpenPlan != null) PlanEntryCard(hasSketch = hasPlan, onOpen = onOpenPlan)
                 OptionalSection(
                     title = stringResource(Res.string.history_title),
                     answered = profile.history.answeredQuestions(),
