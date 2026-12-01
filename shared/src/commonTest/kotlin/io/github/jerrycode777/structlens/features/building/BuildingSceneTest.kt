@@ -267,4 +267,24 @@ class BuildingSceneTest {
         assertEquals(PartState.SEEN, sceneOf(after).stateOf(BuildingPart.FACADE))
         assertEquals(sceneOf(before).storeys, sceneOf(after).storeys)
     }
+
+    @Test
+    fun anIllustrationDrawsEveryPartTheBuildingHasAsSeenAndCarriesNoPins() {
+        val demo = sceneOf(DemoAssessments.unverifiedExpansion)
+        val adobe = sceneOf(assessment(BuildingProfile(storeys = 1, primaryMaterial = ConstructionMaterial.ADOBE)))
+
+        val illustration = demo.asIllustration()
+
+        assertTrue(illustration.pins.isEmpty())
+        for (part in BuildingPart.entries - BuildingPart.FOUNDATION) {
+            assertEquals(PartState.SEEN, illustration.stateOf(part), part.name)
+        }
+        // Not even an illustration shows a foundation as seen, and it invents no part the material lacks.
+        assertEquals(PartState.NOT_VISIBLE_IN_PHOTOS, illustration.stateOf(BuildingPart.FOUNDATION))
+        assertEquals(PartState.NOT_APPLICABLE, adobe.asIllustration().stateOf(BuildingPart.COLUMNS))
+        assertEquals(demo.storeys, illustration.storeys)
+        assertEquals(demo.topStoreyAdded, illustration.topStoreyAdded)
+        assertEquals(demo.features, illustration.features)
+        assertNull(sceneOf(assessment()).asIllustration().storeys)
+    }
 }

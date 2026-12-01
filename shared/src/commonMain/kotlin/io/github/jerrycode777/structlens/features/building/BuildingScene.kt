@@ -128,9 +128,38 @@ data class BuildingScene(
     val unseenParts: List<BuildingPart>
         get() = BuildingPart.entries.filter { stateOf(it) != PartState.SEEN && stateOf(it) != PartState.NOT_APPLICABLE }
 
+    /**
+     * This scene as an illustration of a kind of home, not of one home: every part the building has
+     * is drawn as if seen, and there are no pins. It is for examples and galleries, where there are
+     * no photographs and nothing to say about evidence. The foundation still is not shown as seen.
+     */
+    fun asIllustration(): BuildingScene =
+        copy(
+            parts =
+                parts.mapValues { (_, state) ->
+                    if (state == PartState.NOT_APPLICABLE ||
+                        state == PartState.NOT_VISIBLE_IN_PHOTOS
+                    ) {
+                        state
+                    } else {
+                        PartState.SEEN
+                    }
+                },
+            pins = emptyList(),
+        )
+
     companion object {
         const val MAX_DRAWN_STOREYS = 4
     }
+}
+
+/** What a sketch is a picture of, which decides whether it talks about evidence. */
+enum class SketchStyle {
+    /** One real home: line styles say what was seen, declared or unknown, and findings are pinned on it. */
+    EVIDENCE,
+
+    /** A kind of home, for examples: drawn solid and neutral, with no evidence states, pins or legend. */
+    ILLUSTRATION,
 }
 
 private val FRAME_MATERIALS = setOf(ConstructionMaterial.REINFORCED_CONCRETE, ConstructionMaterial.CONFINED_MASONRY)

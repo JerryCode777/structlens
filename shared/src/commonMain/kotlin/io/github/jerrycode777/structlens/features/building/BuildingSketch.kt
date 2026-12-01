@@ -108,6 +108,12 @@ private val ChangeSpring = spring<Float>(dampingRatio = 0.72f, stiffness = 140f)
  * followed by a drag also tilts it, two fingers zoom, and a double tap resets the view.
  *
  * @param selectedFindingId the finding whose pin is emphasised; the view turns to show its part of the building.
+ * @param style [SketchStyle.ILLUSTRATION] draws a kind of home instead of this home: solid and neutral, with
+ *   no evidence states, pins, legend or caption, since nothing in it is about what is known.
+ * @param contentDescription what a screen reader says for the drawing. Null, the default, describes
+ *   the scene in words; an empty string leaves the drawing out of the accessibility tree, for a
+ *   caller that describes it itself.
+ * @param showCaption false where the caller says elsewhere that this is a sketch and not a survey.
  * @param showLegend false where the sketch is a small illustration and the legend is shown elsewhere.
  * @param showControls false to leave out the buttons that lift the storeys apart and reset the view.
  * @param footprint the outline on the ground; the default is a placeholder rectangle.
@@ -120,12 +126,19 @@ fun BuildingSketch(
     modifier: Modifier = Modifier,
     selectedFindingId: String? = null,
     animated: Boolean = true,
+    style: SketchStyle = SketchStyle.EVIDENCE,
+    contentDescription: String? = null,
+    showCaption: Boolean = true,
     showLegend: Boolean = true,
     showControls: Boolean = true,
     footprint: Footprint = Footprint.Default,
     onFindingClick: ((String) -> Unit)? = null,
 ) {
-    val scene = remember(assessment, result, footprint) { buildingSceneOf(assessment, result, footprint) }
+    val evidence = style == SketchStyle.EVIDENCE
+    val scene =
+        remember(assessment, result, footprint, style) {
+            buildingSceneOf(assessment, result, footprint).let { if (evidence) it else it.asIllustration() }
+        }
     val moves = animated && remember { !systemPrefersReducedMotion() }
     val view = remember { SketchView() }
     var exploded by rememberSaveable { mutableStateOf(false) }
@@ -134,6 +147,8 @@ fun BuildingSketch(
         SceneCanvas(
             scene = scene,
             material = material,
+            description = contentDescription ?: sceneDescription(scene),
+            labelled = evidence,
             view = view,
             exploded = exploded,
             selectedFindingId = selectedFindingId,
@@ -162,12 +177,15 @@ fun BuildingSketch(
                 }
             }
         }
-        if (showLegend) SketchLegend()
-        Text(
-            text = stringResource(Res.string.sketch_caption),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        // The legend and the caption are about what is known of one home; an illustration is not.
+        if (showLegend && evidence) SketchLegend()
+        if (showCaption && evidence) {
+            Text(
+                text = stringResource(Res.string.sketch_caption),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
     }
 }
 
@@ -193,6 +211,10 @@ private fun stage(
 private fun SceneCanvas(
     scene: BuildingScene,
     material: ConstructionMaterial?,
+    /** What a screen reader says for the drawing; empty leaves it out of the accessibility tree. */
+    description: String,
+    /** False for an illustration, which carries no words about evidence on the drawing. */
+    labelled: Boolean,
     view: SketchView,
     exploded: Boolean,
     selectedFindingId: String?,
@@ -205,7 +227,6 @@ private fun SceneCanvas(
     val textMeasurer = rememberTextMeasurer()
     val numberStyle = MaterialTheme.typography.labelMedium
     val labelStyle = MaterialTheme.typography.labelSmall.copy(color = paint.label)
-    val description = sceneDescription(scene)
     val frontWord = stringResource(Res.string.sketch_front)
     val foundationWords = stringResource(Res.string.sketch_foundation_label)
     val frontLabel = remember(frontWord, labelStyle) { textMeasurer.measure(frontWord, labelStyle) }
@@ -291,7 +312,7 @@ private fun SceneCanvas(
             Modifier
                 .matchParentSize()
                 .clipToBounds()
-                .semantics { contentDescription = description }
+                .then(if (description.isEmpty()) Modifier else Modifier.semantics { contentDescription = description })
                 .draggable(
                     state = rememberDraggableState { delta -> scope.launch { view.turnBy(delta * ORBIT_PER_PIXEL) } },
                     // Only sideways: a vertical drag is left to the page, which still scrolls over the sketch.
@@ -343,7 +364,7 @@ private fun SceneCanvas(
             val renderer = SceneRenderer(this, frame, scene, paint, motion, density, material)
             renderer.draw()
             renderer.frontMarker(frontLabel)
-            renderer.foundationLabel(foundationLabel)
+            if (labelled) renderer.foundationLabel(foundationLabel)
             if (scene.storeys == null) renderer.unknownStoreysMark(questionMark)
             frame.pins.forEach { placed ->
                 val pin = scene.pins[placed.index]
