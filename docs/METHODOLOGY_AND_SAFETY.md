@@ -142,6 +142,13 @@ the report under what is still unknown.
 | Site condition | The owner declares a recent excavation or lost ground next to the building, or a slope, a cut or filled ground | High for an excavation or lost ground; further investigation for a slope, cut or fill alone | That the ground is moving or the foundation affected. |
 | Added load | The owner declares that something heavy was added or a floor is now used for storage | High when it is on an upper floor or the roof; further investigation when where it is was not declared; none when declared to be on the ground | That the floor is overloaded. No weight is measured or estimated. |
 
+One more owner statement works the same way. When the owner declares that the ground floor is mostly
+open (a shop, a garage, parking) and the building has more than one storey, or an unknown number, the
+open ground floor rule produces a finding with the priority "further investigation required". It is a
+statement, not an observation: it never creates the open-storey finding that a photograph can, which has
+a higher priority and stands beside it when both exist. With a single storey nothing is above the open
+floor and the rule is silent.
+
 These findings say that they rest on what the owner remembers and that nobody observed or verified it.
 They do not replace the immediate-danger rule: cracks reported as growing rapidly still stop the screening.
 None of them asks the owner to look closer; the site findings say to keep away from the edge of an

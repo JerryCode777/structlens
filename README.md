@@ -76,7 +76,7 @@ In the app:
 
 - Welcome screen, list of assessments, and the four-step flow above, in a phone layout and a wide layout
   with a navigation rail.
-- A deterministic rule engine with 23 rules. Each finding has a review priority, competing hypotheses,
+- A deterministic rule engine with 24 rules. Each finding has a review priority, competing hypotheses,
   limitations, what is still missing, and a trace of where it came from.
 - Four of those rules work from what the owner knows and a photo does not show, asked in an optional
   section of the profile: damage that is new or followed an event, a wall or support that was removed,
@@ -86,6 +86,10 @@ In the app:
   direction and where the walls sit, with three screening findings whose thresholds are StructLens's own
   and unvalidated. The editor and the rule are built and tested; the editor is not yet reachable from
   the app's navigation.
+- A sketch of what is known about the home, drawn as a small 3D scene that can be turned: a crisp line
+  was seen in a photo, a dotted one was declared, a dashed one is unknown, and each finding is pinned on
+  it. It takes its outline from the plan the owner drew, when there is one. It is not a survey or a
+  structural model, and says so.
 - Photos can be imported and viewed. Location and other metadata are stripped in pure Kotlin before a
   photo is stored. JPEG, PNG and WebP are accepted.
 - The inspection plan shows which photographs are still needed and which need a retake.
@@ -190,8 +194,8 @@ Later builds are much faster.
 ./gradlew :shared:jvmTest
 ```
 
-Runs the shared test suite on the JVM: 414 tests at the time of writing. It includes 29 user-interface
-tests that drive the real app without a window, so they also run on a machine with no display. Two of
+Runs the shared test suite on the JVM: 589 tests at the time of writing. It includes 58 user-interface
+tests that drive the real app or one of its components without a window, so they also run on a machine with no display. Two of
 them run with an analysis in progress, using a scripted agent in place of the provider.
 
 ### Desktop
@@ -324,27 +328,30 @@ cat iosApp/iosApp/*.swift | wc -l          # the iOS launcher
 cat iosApp/iosAppUITests/*.swift | wc -l   # the iOS UI tests
 ```
 
-Result at commit `0244467` (lines include blank lines and comments):
+Result at commit `3bb1f0d` (lines include blank lines and comments):
 
 | Source set | Kotlin lines | Files | What it contains |
 | --- | ---: | ---: | --- |
-| `shared/src/commonMain` | 16,778 | 107 | Domain, rule engine, agent, provider client, storage, evidence, all UI |
-| `shared/src/androidMain` | 253 | 4 | Camera launcher, locale switch, key storage in the Android Keystore, voice |
-| `shared/src/jvmMain` | 121 | 4 | Camera launcher (none on desktop), locale switch, key storage in a user-only file, voice (unavailable) |
-| `shared/src/iosMain` | 138 | 5 | Camera launcher, locale switch, in-memory key storage, read-aloud, `MainViewController` |
+| `shared/src/commonMain` | 24,007 | 138 | Domain, rule engine, agent, provider client, storage, evidence, all UI |
+| `shared/src/androidMain` | 260 | 5 | Camera launcher, locale switch, key storage in the Android Keystore, voice |
+| `shared/src/jvmMain` | 125 | 5 | Camera launcher (none on desktop), locale switch, key storage in a user-only file, voice (unavailable) |
+| `shared/src/iosMain` | 144 | 6 | Camera launcher, locale switch, in-memory key storage, read-aloud, `MainViewController` |
 | `androidApp` | 33 | 1 | `MainActivity` |
 | `desktopApp` | 92 | 2 | `main()`, the window and its icon |
-| **Production Kotlin** | **17,415** | **123** | |
-| `shared/src/commonTest` | 9,349 | 47 | Shared tests, including the UI tests |
-| `shared/src/jvmTest` | 551 | 6 | JVM-only tests |
+| **Production Kotlin** | **24,661** | **157** | |
+| `shared/src/commonTest` | 13,131 | 66 | Shared tests, including the UI tests |
+| `shared/src/jvmTest` | 707 | 8 | JVM-only tests |
 
-`commonMain` holds 16,778 of the 17,415 production Kotlin lines: **96.3%**. The iOS launcher adds 30 lines
-of Swift, and its UI tests 121 more. Of the 9,900 lines of Kotlin tests, 9,349 (94.4%) are in `commonTest`
+`commonMain` holds 24,007 of the 24,661 production Kotlin lines: **97.3%**. The iOS launcher adds 30 lines
+of Swift, and its UI tests 121 more. Of the 13,838 lines of Kotlin tests, 13,131 (94.9%) are in `commonTest`
 and run against the same shared code.
 
 The code was also scanned for the Kotlin coding conventions (public declarations without KDoc, constant
 naming, wildcard imports, non-null assertions, over-long lines, leftover TODOs, files over 450 lines):
-across 176 Kotlin files the scan reports nothing. Formatting is enforced by ktlint through Spotless.
+at the last full scan, across 176 Kotlin files, it reported nothing. The code has grown to 231 files since
+then and the scan has not been repeated in full; by line count alone, three production files are now over
+450 lines (`AnnotatedPhoto.kt`, `InspectionScreen.kt` and `FindingsScreen.kt`). Formatting is enforced by
+ktlint through Spotless.
 
 ## Project layout
 

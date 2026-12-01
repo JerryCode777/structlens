@@ -38,7 +38,7 @@ built in four layers, each of which can be tested without the next.
    storey was declared as added, whether the material has a frame to draw, the state of each part from
    its photographs (seen, waiting for review, unclear, not photographed, photographed something else,
    not visible in photographs, not applicable), the declared or observed features (an opening where a
-   support was removed, a slope, an excavation, a load on top, a close neighbour) and one pin per finding
+   support was removed, an open ground floor, a slope, an excavation, a load on top, a close neighbour) and one pin per finding
    in the order of the findings list. It assumes nothing: an unknown number of storeys stays unknown, and
    an unknown answer adds no feature. Which parts apply comes from `plannedSubjectsFor`, the function the
    inspection plan uses, so the sketch and the plan cannot disagree about a material. The `Footprint` is
@@ -77,8 +77,19 @@ Dragging sideways turns the building and a fling keeps it turning for a moment. 
 to the page, so a screen with the sketch on it still scrolls. A long press followed by a drag also tilts
 the view, two fingers zoom, a wheel zooms with Ctrl held, and a double tap resets it.
 
+Two options change what the sketch is a picture of. `style = SketchStyle.ILLUSTRATION` draws a kind of
+home instead of one home, for examples: every part the building has is drawn solid, and there are no
+pins, legend, caption or foundation label, because nothing in it is about evidence. `showCaption` and
+`contentDescription` let a caller that already says these things leave them out.
+
+The footprint comes from the plan the owner drew (`footprintOf`), when the plan is in one piece, turned
+so that the side marked as the front is the front of the sketch. A plan wider or deeper than six squares
+is grouped into blocks, so an L, a U or a courtyard keeps its shape while a narrow notch may be lost. The
+walls drawn inside the plan are not shown in the sketch. Without a usable plan the footprint is a
+placeholder rectangle.
+
 The older `IsoBuilding` and `BuildingOverview`, which draw a fixed view from the profile alone, are still
-there for the screens that use them until those screens move to `BuildingSketch`.
+there for any screen that has not moved to `BuildingSketch`.
 
 ## Modules
 
