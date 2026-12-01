@@ -19,6 +19,7 @@ class NavigationTest {
             Screen.Findings("a-1", "cracking:obs-wall-crack"),
             Screen.FindingQuestions("a-1", "unknown-foundation"),
             Screen.Report("a-1"),
+            Screen.Plan("a-1"),
         )
 
     @Test

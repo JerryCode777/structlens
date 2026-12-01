@@ -383,6 +383,14 @@
     <string name="examples_summary_added">Piso agregado después: %1$s</string>
     <string name="examples_record">Registrar esto</string>
     <string name="examples_show">Ver las casas de ejemplo</string>
+    <string name="plan_entry_title">Boceto de la planta (opcional)</string>
+    <string name="plan_entry_body">Dibuja el contorno y los muros de tu casa sobre una cuadrícula. Agrega lo que una foto no puede mostrar.</string>
+    <string name="plan_entry_open">Dibujar la planta</string>
+    <string name="plan_entry_edit">Editar la planta</string>
+    <string name="plan_entry_drawn">Hay una planta dibujada.</string>
+    <string name="plan_screen_overline">BOCETO DE LA PLANTA</string>
+    <string name="plan_screen_saved">Lo que dibujas se guarda sobre la marcha.</string>
+    <string name="plan_screen_busy">Hay un análisis de esta evaluación en curso. Podrás dibujar cuando termine.</string>
     <plurals name="result_adds_count">
         <item quantity="one">%1$d punto para que revise un profesional:</item>
         <item quantity="other">%1$d puntos para que revise un profesional:</item>

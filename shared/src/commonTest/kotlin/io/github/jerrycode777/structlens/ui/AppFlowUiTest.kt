@@ -7,6 +7,7 @@ import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToNodeAction
@@ -15,10 +16,12 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.isNotEnabled
 import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -242,6 +245,39 @@ class AppFlowUiTest {
 
             awaitText("OVERALL REVIEW PRIORITY")
             waitUntil("the second finding to be open", TIMEOUT_MILLIS) { count(hasText("F-02")) == 3 }
+        }
+
+    @Test
+    fun theFloorPlanIsDrawnOnItsOwnScreenAndSavedWithoutAButton() =
+        runComposeUiTest {
+            saveBeforeLaunch(crackedWallHouse("plan-house", "Plan house", EvidenceQuality.SUFFICIENT))
+            launchApp(NARROW_WIDTH)
+            awaitText(WELCOME_TITLE)
+            click("My assessments")
+            click("Plan house")
+            onAllNodes(hasContentDescription("Back")).onFirst().performClick()
+            awaitText("STEP 2 OF 3 · INSPECTION")
+
+            click("Draw the plan")
+            awaitText("FLOOR PLAN SKETCH")
+            awaitText("Nothing drawn yet")
+            assertEquals(null, runSavedAssessments().single().planSketch)
+
+            onNodeWithTag("plan-grid").performScrollTo().performTouchInput { click(center) }
+            waitUntil("the drawing to be saved", TIMEOUT_MILLIS) {
+                runSavedAssessments()
+                    .single()
+                    .planSketch
+                    ?.cells
+                    ?.size == 1
+            }
+            // Only the plan was written.
+            assertEquals(1, runSavedAssessments().single().observations.size)
+
+            onAllNodes(hasContentDescription("Back")).onFirst().performClick()
+            awaitText("STEP 2 OF 3 · INSPECTION")
+            awaitText("A plan is drawn.")
+            awaitText("Edit the plan")
         }
 
     @Test

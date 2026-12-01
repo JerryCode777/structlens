@@ -48,6 +48,7 @@ import io.github.jerrycode777.structlens.designsystem.StructLensTheme
 import io.github.jerrycode777.structlens.features.findings.DemoNotice
 import io.github.jerrycode777.structlens.features.findings.Disclaimer
 import io.github.jerrycode777.structlens.features.findings.dashedBorder
+import io.github.jerrycode777.structlens.features.profile.PlanEntryCard
 import io.github.jerrycode777.structlens.features.profile.QuickProfile
 import io.github.jerrycode777.structlens.resources.Res
 import io.github.jerrycode777.structlens.resources.count_observations
@@ -82,6 +83,7 @@ internal fun InspectionWorkspace(
     onOpenFindings: () -> Unit,
     quickProfile: QuickProfile?,
     onOpenSettings: (() -> Unit)?,
+    onOpenPlan: (() -> Unit)?,
 ) {
     val findings = result.findings
     var selectedEvidenceId by rememberSaveable(assessment.id) { mutableStateOf<String?>(null) }
@@ -152,6 +154,13 @@ internal fun InspectionWorkspace(
                 plan.isComplete -> {
                     Note(stringResource(Res.string.inspection_photos_complete))
                 }
+            }
+            if (onOpenPlan != null && assessment.evidence.isNotEmpty() && shownEvidence == null) {
+                PlanEntryCard(
+                    hasSketch = assessment.planSketch != null,
+                    onOpen = onOpenPlan,
+                    modifier = Modifier.widthIn(max = 640.dp),
+                )
             }
             session?.let {
                 val unreviewed = shownEvidence?.takeIf { it.quality == EvidenceQuality.NOT_REVIEWED }
