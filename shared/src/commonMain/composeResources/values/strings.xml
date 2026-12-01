@@ -91,9 +91,6 @@
     <string name="finding_references">References</string>
     <string name="trace_title">TRACE · HOW THIS FINDING WAS PRODUCED</string>
     <string name="trace_note">No AI model decided this priority. The same answers and observations always produce the same finding.</string>
-    <string name="building_overview">BUILDING OVERVIEW · NOT TO SCALE</string>
-    <string name="building_description">Sketch of the building, %1$s, with %2$s marked on it</string>
-    <string name="building_note">A sketch to locate findings. It is not a survey or a structural model.</string>
     <string name="sketch_caption">A sketch of what is known. Not a survey or a structural model.</string>
     <string name="sketch_legend_seen">Seen in a photo</string>
     <string name="sketch_legend_declared">Declared, or photo not clear</string>
@@ -118,9 +115,6 @@
     <string name="sketch_reset_view">Reset the view</string>
     <string name="sketch_front">FRONT</string>
     <string name="sketch_foundation_label">Foundation · not visible in photos</string>
-    <string name="legend_declared">As you described it</string>
-    <string name="legend_added">Added later</string>
-    <string name="legend_unknown">Unknown</string>
     <string name="report_overline">PRELIMINARY SCREENING REPORT</string>
     <string name="report_title">What to verify with a professional</string>
     <string name="report_next_steps">NEXT STEPS</string>
