@@ -288,6 +288,35 @@ class AppFlowUiTest {
         }
 
     @Test
+    fun engineTextFollowsTheLanguageOnANewAssessmentAndOnTheDemoCase() =
+        runComposeUiTest {
+            fillProfileWithUnassessedExpansion()
+            awaitText("NEXT PHOTO · FACADE")
+            awaitText("Shows the overall shape of the building")
+
+            // Switched while the inspection is open: the photo request is rewritten on the spot.
+            click("ES")
+            awaitText("PRÓXIMA FOTO · FACHADA")
+            awaitText("Muestra la forma general del edificio")
+            awaitText("Tómala desde un lugar seguro y accesible")
+            awaitNoText("Shows the overall shape of the building")
+            awaitNoText("Take it from a safe, accessible place")
+
+            click("Evaluaciones")
+            click("Casa familiar de dos pisos (demo sintética)")
+            awaitText("PRIORIDAD GENERAL DE REVISIÓN")
+            awaitText("Ampliación en altura sin una evaluación estructural documentada")
+            awaitText("Se agregaron pisos después de la construcción original")
+            awaitNoText("Vertical expansion without a documented structural assessment")
+            awaitNoText(DEMO_TITLE)
+
+            // And back: the same screen, the same finding, in English again.
+            click("EN")
+            awaitText("Vertical expansion without a documented structural assessment")
+            awaitNoText("Ampliación en altura sin una evaluación estructural documentada")
+        }
+
+    @Test
     fun demoInspectionShowsThePlanAndTheInterviewLog() =
         runComposeUiTest {
             openDemoFromWelcome()

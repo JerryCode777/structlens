@@ -102,10 +102,10 @@ class EvidenceQualityRuleTest {
             )
 
         val cracking = result.findings.single { it.ruleId == CrackingRule.id }
-        assertTrue(LOW_QUALITY_EVIDENCE_LIMITATION in cracking.limitations)
+        assertTrue(LOW_QUALITY_EVIDENCE_LIMITATION.english in cracking.limitations)
         val retake = result.findings.single { it.ruleId == EvidenceQualityRule.id }
         assertEquals(listOf("o1"), retake.observationIds)
-        assertFalse(LOW_QUALITY_EVIDENCE_LIMITATION in retake.limitations)
+        assertFalse(LOW_QUALITY_EVIDENCE_LIMITATION.english in retake.limitations)
     }
 
     @Test
@@ -119,7 +119,7 @@ class EvidenceQualityRuleTest {
             )
 
         val cracking = result.findings.single { it.ruleId == CrackingRule.id }
-        assertFalse(LOW_QUALITY_EVIDENCE_LIMITATION in cracking.limitations)
+        assertFalse(LOW_QUALITY_EVIDENCE_LIMITATION.english in cracking.limitations)
     }
 
     @Test
@@ -130,6 +130,6 @@ class EvidenceQualityRuleTest {
             )
 
         val cracking = result.findings.single { it.ruleId == CrackingRule.id }
-        assertFalse(LOW_QUALITY_EVIDENCE_LIMITATION in cracking.limitations)
+        assertFalse(LOW_QUALITY_EVIDENCE_LIMITATION.english in cracking.limitations)
     }
 }

@@ -4,6 +4,7 @@ import io.github.jerrycode777.structlens.core.assessment.AssessmentResult
 import io.github.jerrycode777.structlens.core.assessment.StructuralRuleEngine
 import io.github.jerrycode777.structlens.core.demo.DemoAssessments
 import io.github.jerrycode777.structlens.core.domain.BuildingAssessment
+import io.github.jerrycode777.structlens.core.domain.Language
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -88,8 +89,11 @@ class AssessmentStore(
     /** The assessment with [id], including the demo case, or null. */
     fun find(id: String): BuildingAssessment? = all.value.firstOrNull { it.id == id }
 
-    /** Runs the rule engine on [assessment]. */
-    fun evaluate(assessment: BuildingAssessment): AssessmentResult = engine.evaluate(assessment)
+    /** Runs the rule engine on [assessment], writing the findings in [language]. */
+    fun evaluate(
+        assessment: BuildingAssessment,
+        language: Language = Language.ENGLISH,
+    ): AssessmentResult = engine.evaluate(assessment, language)
 
     /** A blank assessment with a fresh id. It is not stored until [save] is called. */
     fun newAssessment(): BuildingAssessment = BuildingAssessment(id = newId(), title = "")

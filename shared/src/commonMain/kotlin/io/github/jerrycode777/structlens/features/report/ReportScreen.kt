@@ -100,7 +100,8 @@ fun ReportScreen(
     onBack: () -> Unit,
     export: ReportExport? = null,
 ) {
-    val report = remember(assessment, result) { buildAssessmentReport(assessment, result) }
+    val language = LocalAppLanguage.current.content
+    val report = remember(assessment, result, language) { buildAssessmentReport(assessment, result, language) }
     val numberOfFinding =
         remember(result) {
             result.findings.withIndex().associate { (index, finding) ->

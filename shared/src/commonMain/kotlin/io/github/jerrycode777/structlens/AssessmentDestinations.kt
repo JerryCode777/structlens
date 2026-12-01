@@ -6,6 +6,7 @@ import io.github.jerrycode777.structlens.core.assessment.ImmediateDangerRule
 import io.github.jerrycode777.structlens.core.assessment.inspectionPlanFor
 import io.github.jerrycode777.structlens.core.domain.AssessmentFinding
 import io.github.jerrycode777.structlens.core.domain.BuildingAssessment
+import io.github.jerrycode777.structlens.core.domain.Language
 import io.github.jerrycode777.structlens.features.findings.FindingsScreen
 import io.github.jerrycode777.structlens.features.inspection.EvidenceScreen
 import io.github.jerrycode777.structlens.features.inspection.FindingQuestionsScreen
@@ -34,6 +35,19 @@ private fun inspectionSession(
     )
 }
 
+/** What the rule engine produces for [assessment], written in the app language unless [language] says otherwise. */
+@Composable
+private fun Shown.result(
+    assessment: BuildingAssessment,
+    language: Language = this.language.content,
+) = remember(assessment, language) { state.store.evaluate(assessment, language) }
+
+@Composable
+private fun Shown.findings(
+    assessment: BuildingAssessment,
+    language: Language = this.language.content,
+): List<AssessmentFinding> = result(assessment, language).findings
+
 /**
  * The inspection of one assessment: the safety interrupt when the engine reports possible immediate
  * danger, otherwise the guided inspection. The synthetic demo case is shown read-only.
@@ -46,8 +60,9 @@ internal fun InspectionDestination(
     val state = shown.state
     val navigator = state.navigator
     val showBack = !shown.wide
-    val plan = remember(assessment) { inspectionPlanFor(assessment) }
-    val findings = remember(assessment) { state.store.evaluate(assessment).findings }
+    val language = shown.language.content
+    val plan = remember(assessment, language) { inspectionPlanFor(assessment, language) }
+    val findings = remember(assessment, language) { state.store.evaluate(assessment, language).findings }
     val openFindings = { navigator.open(Screen.Findings(assessment.id)) }
     if (plan.isSuspendedForSafety) {
         SafetyInterruptScreen(
@@ -90,7 +105,7 @@ internal fun EvidenceDestination(
     EvidenceScreen(
         assessment = assessment,
         evidence = evidence,
-        findings = remember(assessment) { state.store.evaluate(assessment).findings },
+        findings = shown.findings(assessment),
         thumbnailLoader = state.services.thumbnailImages(assessment.id),
         imageLoader = state.services.photoImages(assessment.id),
         showBack = true,
@@ -110,7 +125,7 @@ internal fun FindingsDestination(
     val navigator = shown.state.navigator
     FindingsScreen(
         assessment = assessment,
-        result = remember(assessment) { shown.state.store.evaluate(assessment) },
+        result = shown.result(assessment),
         initialFindingId = current.findingId,
         showBack = !shown.wide,
         onBack = navigator::back,
@@ -130,12 +145,10 @@ internal fun FindingQuestionsDestination(
     assessment: BuildingAssessment,
     current: Screen.FindingQuestions,
 ) {
-    val findings =
-        remember(assessment) {
-            shown.state.store
-                .evaluate(assessment)
-                .findings
-        }
+    val findings = shown.findings(assessment)
+    // The assistant is told about the finding in English whatever the app language; the engine
+    // returns the same findings in the same order in both, so the index is the same.
+    val findingsForAssistant = shown.findings(assessment, Language.ENGLISH)
     val index = findings.indexOfFirst { it.id == current.findingId }
     if (index < 0 || assessment.isDemo) {
         LeaveIfGone(shown.state)
@@ -144,6 +157,7 @@ internal fun FindingQuestionsDestination(
     FindingQuestionsScreen(
         assessment = assessment,
         finding = findings[index],
+        findingForAssistant = findingsForAssistant[index],
         number = index + 1,
         session = inspectionSession(shown, assessment),
         onBack = shown.state.navigator::back,
@@ -160,7 +174,7 @@ internal fun ReportDestination(
     val saveAssessmentFile = { fileTransfer.exportAssessment(assessment) }
     ReportScreen(
         assessment = assessment,
-        result = remember(assessment) { shown.state.store.evaluate(assessment) },
+        result = shown.result(assessment),
         wide = shown.wide,
         onBack = shown.state.navigator::back,
         export =

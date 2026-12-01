@@ -45,7 +45,6 @@ import io.github.jerrycode777.structlens.features.findings.Disclaimer
 import io.github.jerrycode777.structlens.resources.Res
 import io.github.jerrycode777.structlens.resources.back
 import io.github.jerrycode777.structlens.resources.cancel
-import io.github.jerrycode777.structlens.resources.language_engine_note
 import io.github.jerrycode777.structlens.resources.language_label
 import io.github.jerrycode777.structlens.resources.language_note
 import io.github.jerrycode777.structlens.resources.settings_ai
@@ -127,7 +126,6 @@ fun SettingsScreen(
                     onSelect = onLanguageChange,
                 )
                 Note(stringResource(Res.string.language_note))
-                Note(stringResource(Res.string.language_engine_note))
             }
 
             AiSettings(agentSettings, onAgentSettingsChange)

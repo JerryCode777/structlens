@@ -6,6 +6,9 @@ import io.github.jerrycode777.structlens.core.domain.BuildingProfile
 import io.github.jerrycode777.structlens.core.domain.BuildingUse
 import io.github.jerrycode777.structlens.core.domain.ConstructionMaterial
 import io.github.jerrycode777.structlens.core.domain.InspectionPriority
+import io.github.jerrycode777.structlens.core.domain.Language
+import io.github.jerrycode777.structlens.core.domain.Localized
+import io.github.jerrycode777.structlens.core.domain.text
 import kotlinx.serialization.Serializable
 
 /** One thing to do next. Findings that recommend the same verification share a single action. */
@@ -43,10 +46,16 @@ data class AssessmentReport(
     val location: String? = null,
 )
 
-/** Builds the report for [assessment] from the [result] the rule engine produced for it. Pure and deterministic. */
+/**
+ * Builds the report for [assessment] from the [result] the rule engine produced for it. Pure and deterministic.
+ *
+ * [language] is the language of the report's own sentences and should be the one [result] was
+ * evaluated in, because the findings' text is taken from [result] as it is.
+ */
 fun buildAssessmentReport(
     assessment: BuildingAssessment,
     result: AssessmentResult,
+    language: Language = Language.ENGLISH,
 ): AssessmentReport {
     val findings = result.findings
     val actions =
@@ -70,13 +79,13 @@ fun buildAssessmentReport(
                 .filter { it != InspectionPriority.NO_CONCERNING_INDICATORS }
                 .associateWith { priority -> findings.count { it.priority == priority } },
         actions = actions,
-        unknowns = (assessment.profile.unknownFacts() + findings.flatMap { it.missingInformation }).distinct(),
+        unknowns = (assessment.profile.unknownFacts(language) + findings.flatMap { it.missingInformation }).distinct(),
         limitations =
             (
                 listOfNotNull(
-                    SCREENING_LIMITATION,
-                    NO_FINDING_LIMITATION,
-                    DEMO_LIMITATION.takeIf { assessment.isDemo },
+                    SCREENING_LIMITATION[language],
+                    NO_FINDING_LIMITATION[language],
+                    DEMO_LIMITATION[language].takeIf { assessment.isDemo },
                 ) +
                     findings.flatMap { it.limitations }
             ).distinct(),
@@ -84,36 +93,78 @@ fun buildAssessmentReport(
     )
 }
 
-internal const val SCREENING_LIMITATION =
-    "This is a preliminary screening based on photographs and the owner's answers. It is not an " +
-        "inspection, it does not certify that the building is safe or unsafe, and it does not replace " +
-        "an on-site evaluation by a qualified structural engineer."
+internal val SCREENING_LIMITATION =
+    Localized(
+        english =
+            "This is a preliminary screening based on photographs and the owner's answers. It is not an " +
+                "inspection, it does not certify that the building is safe or unsafe, and it does not replace " +
+                "an on-site evaluation by a qualified structural engineer.",
+        spanish =
+            "Esta es una evaluación preliminar basada en fotografías y en las respuestas del propietario. " +
+                "No es una inspección, no certifica que el edificio sea seguro ni inseguro, y no reemplaza " +
+                "una evaluación en el lugar hecha por un ingeniero estructural calificado.",
+    )
 
-internal const val NO_FINDING_LIMITATION =
-    "The absence of a finding does not mean the absence of a problem: only what was photographed and " +
-        "declared could be screened."
+internal val NO_FINDING_LIMITATION =
+    Localized(
+        english =
+            "The absence of a finding does not mean the absence of a problem: only what was photographed and " +
+                "declared could be screened.",
+        spanish =
+            "Que no haya un hallazgo no significa que no haya un problema: solo se pudo revisar lo que se " +
+                "fotografió y se declaró.",
+    )
 
-internal const val DEMO_LIMITATION =
-    "This report is built from synthetic demo data. It does not describe a real building or a live AI analysis."
+internal val DEMO_LIMITATION =
+    Localized(
+        english =
+            "This report is built from synthetic demo data. It does not describe a real building or a live " +
+                "AI analysis.",
+        spanish =
+            "Este informe está hecho con datos sintéticos de demostración. No describe un edificio real ni " +
+                "un análisis de IA en vivo.",
+    )
 
-private fun BuildingProfile.unknownFacts(): List<String> =
+private fun BuildingProfile.unknownFacts(language: Language): List<String> =
     listOfNotNull(
-        "Location of the building (country and region).".takeIf { countryName == null || regionName == null },
-        "Number of storeys.".takeIf { storeys == null },
-        "Approximate age of the building.".takeIf { approximateAgeYears == null },
-        "Primary construction material.".takeIf { primaryMaterial == ConstructionMaterial.UNKNOWN },
-        "Use of the building.".takeIf { use == BuildingUse.UNKNOWN },
-        "Whether storeys were added after the original construction.".takeIf {
-            hasVerticalExpansion == Answer.UNKNOWN
-        },
-        "Whether an engineer assessed the added storeys.".takeIf {
-            hasVerticalExpansion != Answer.NO && expansionAssessedByEngineer == Answer.UNKNOWN
-        },
-        "Whether structural drawings exist.".takeIf { hasStructuralDrawings == Answer.UNKNOWN },
-        "Whether the building was built with professional supervision.".takeIf {
-            builtWithProfessionalSupervision == Answer.UNKNOWN
-        },
-        "Whether any information about the foundation is available.".takeIf {
-            hasFoundationInformation == Answer.UNKNOWN
-        },
+        language
+            .text(
+                english = "Location of the building (country and region).",
+                spanish = "Ubicación del edificio (país y región).",
+            ).takeIf { countryName == null || regionName == null },
+        language
+            .text(english = "Number of storeys.", spanish = "Número de pisos.")
+            .takeIf { storeys == null },
+        language
+            .text(english = "Approximate age of the building.", spanish = "Antigüedad aproximada del edificio.")
+            .takeIf { approximateAgeYears == null },
+        language
+            .text(english = "Primary construction material.", spanish = "Material principal de construcción.")
+            .takeIf { primaryMaterial == ConstructionMaterial.UNKNOWN },
+        language
+            .text(english = "Use of the building.", spanish = "Uso del edificio.")
+            .takeIf { use == BuildingUse.UNKNOWN },
+        language
+            .text(
+                english = "Whether storeys were added after the original construction.",
+                spanish = "Si se agregaron pisos después de la construcción original.",
+            ).takeIf { hasVerticalExpansion == Answer.UNKNOWN },
+        language
+            .text(
+                english = "Whether an engineer assessed the added storeys.",
+                spanish = "Si un ingeniero evaluó los pisos agregados.",
+            ).takeIf { hasVerticalExpansion != Answer.NO && expansionAssessedByEngineer == Answer.UNKNOWN },
+        language
+            .text(english = "Whether structural drawings exist.", spanish = "Si existen planos estructurales.")
+            .takeIf { hasStructuralDrawings == Answer.UNKNOWN },
+        language
+            .text(
+                english = "Whether the building was built with professional supervision.",
+                spanish = "Si el edificio se construyó con supervisión profesional.",
+            ).takeIf { builtWithProfessionalSupervision == Answer.UNKNOWN },
+        language
+            .text(
+                english = "Whether any information about the foundation is available.",
+                spanish = "Si hay alguna información disponible sobre la cimentación.",
+            ).takeIf { hasFoundationInformation == Answer.UNKNOWN },
     )
