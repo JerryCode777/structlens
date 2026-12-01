@@ -152,7 +152,9 @@ private fun RailLayout(shown: Shown) {
                     // Already there: reopening would replace unsaved edits with the stored profile.
                     if (shown.current !is Screen.Profile) assessment?.let(state::openProfile)
                 } else {
-                    navigator.jumpToSection(section, assessment?.id)
+                    val go = { navigator.jumpToSection(section, assessment?.id) }
+                    // Leaving the profile form with unsaved changes asks first.
+                    if (shown.current is Screen.Profile) state.profileForm.leave(go) else go()
                 }
             },
             onLanguageChange = state.settings::selectLanguage,

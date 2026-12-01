@@ -85,6 +85,8 @@ internal fun FindingTitleBlock(
             style = if (large) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.onSurface,
         )
+        // Shown with the title wherever the finding is open, not only on its collapsed row.
+        if (finding.restsOnLowQualityEvidence) UnclearPhotoMarker()
         Text(
             text = finding.description,
             style = MaterialTheme.typography.bodyLarge,

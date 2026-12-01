@@ -16,6 +16,7 @@ import io.github.jerrycode777.structlens.core.domain.BuildingAssessment
 import io.github.jerrycode777.structlens.core.storage.AssessmentCodec
 import io.github.jerrycode777.structlens.core.storage.AssessmentStore
 import io.github.jerrycode777.structlens.features.inspection.InspectionMemories
+import io.github.jerrycode777.structlens.features.profile.ProfileSection
 import io.github.jerrycode777.structlens.features.settings.AppSettings
 import io.github.jerrycode777.structlens.features.transfer.AssessmentFileTransfer
 import kotlinx.coroutines.CancellationException
@@ -91,6 +92,8 @@ internal fun rememberAppState(
 internal class ProfileFormState(
     draft: BuildingAssessment? = null,
     opened: BuildingAssessment? = null,
+    start: BuildingAssessment? = draft,
+    openSections: Set<ProfileSection> = emptySet(),
 ) {
     /** What the form shows and the owner edits. */
     var draft by mutableStateOf(draft)
@@ -99,29 +102,78 @@ internal class ProfileFormState(
     var opened by mutableStateOf(opened)
         private set
 
+    /** What the form showed when it opened or was last reloaded; edits are measured against it. */
+    private var start by mutableStateOf(start)
+
+    /** The optional sections the owner has opened. */
+    var openSections by mutableStateOf(openSections)
+        private set
+
+    /** True when the owner changed something that leaving the form would lose. */
+    val hasUnsavedChanges: Boolean get() = draft != start
+
+    /** Where the owner wanted to go while there were unsaved changes; waits for their decision. */
+    var pendingLeave: (() -> Unit)? by mutableStateOf(null)
+        private set
+
     fun open(
         assessment: BuildingAssessment,
         isNew: Boolean,
     ) {
         draft = assessment
         opened = assessment.takeUnless { isNew }
+        start = assessment
+        openSections = emptySet()
+        pendingLeave = null
     }
 
     /** Starts the form again from [stored], after something else changed the assessment. */
     fun reload(stored: BuildingAssessment) {
         draft = stored
         opened = stored
+        start = stored
+    }
+
+    fun toggle(section: ProfileSection) {
+        openSections = if (section in openSections) openSections - section else openSections + section
+    }
+
+    /** Leaves the form through [action], after asking first when that would lose unsaved changes. */
+    fun leave(action: () -> Unit) {
+        if (hasUnsavedChanges) pendingLeave = action else action()
+    }
+
+    /** The owner chose to keep editing. */
+    fun stay() {
+        pendingLeave = null
+    }
+
+    /** The owner chose to lose the changes: the form goes back to how it opened, then leaves. */
+    fun discardAndLeave() {
+        val action = pendingLeave
+        pendingLeave = null
+        draft = start
+        action?.invoke()
     }
 
     companion object {
-        /** Both copies are saved as the same JSON the repository writes; an empty string stands for none. */
+        /** The copies are saved as the same JSON the repository writes; an empty string stands for none. */
         val Saver: Saver<ProfileFormState, Any> =
             listSaver(
                 save = { state ->
-                    listOf(state.draft, state.opened).map { it?.let(AssessmentCodec::encode).orEmpty() }
+                    listOf(state.draft, state.opened, state.start).map { it?.let(AssessmentCodec::encode).orEmpty() } +
+                        state.openSections.joinToString(",") { it.name }
                 },
-                restore = { (draft, opened) ->
-                    ProfileFormState(AssessmentCodec.decodeOrNull(draft), AssessmentCodec.decodeOrNull(opened))
+                restore = { (draft, opened, start, sections) ->
+                    ProfileFormState(
+                        draft = AssessmentCodec.decodeOrNull(draft),
+                        opened = AssessmentCodec.decodeOrNull(opened),
+                        start = AssessmentCodec.decodeOrNull(start),
+                        openSections =
+                            ProfileSection.entries.filterTo(
+                                mutableSetOf(),
+                            ) { it.name in sections.split(",") },
+                    )
                 },
             )
     }

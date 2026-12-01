@@ -117,6 +117,14 @@
     <string name="nav_inspection">Inspección</string>
     <string name="step_inspection">INSPECCIÓN</string>
     <string name="profile_continue">Continuar a las fotos</string>
+    <string name="section_summary_none">Aún sin respuestas</string>
+    <string name="section_summary_count">%1$d de %2$d respondidas</string>
+    <string name="section_show">Mostrar</string>
+    <string name="section_hide">Ocultar</string>
+    <string name="profile_leave_title">¿Salir sin guardar?</string>
+    <string name="profile_leave_body">Lo que cambiaste en esta página no se ha guardado.</string>
+    <string name="profile_leave_keep">Seguir editando</string>
+    <string name="profile_leave_discard">Descartar cambios</string>
     <string name="inspection_photos_progress">%1$d / %2$d</string>
     <string name="inspection_photos_label">fotos</string>
     <string name="inspection_still_needed">AÚN FALTA</string>

@@ -1,5 +1,9 @@
 package io.github.jerrycode777.structlens
 
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -11,7 +15,14 @@ import io.github.jerrycode777.structlens.features.assessments.AssessmentsScreen
 import io.github.jerrycode777.structlens.features.profile.ProfileScreen
 import io.github.jerrycode777.structlens.features.profile.saveProfileForm
 import io.github.jerrycode777.structlens.features.settings.SettingsScreen
+import io.github.jerrycode777.structlens.features.shell.SystemBackHandler
+import io.github.jerrycode777.structlens.resources.Res
+import io.github.jerrycode777.structlens.resources.profile_leave_body
+import io.github.jerrycode777.structlens.resources.profile_leave_discard
+import io.github.jerrycode777.structlens.resources.profile_leave_keep
+import io.github.jerrycode777.structlens.resources.profile_leave_title
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.stringResource
 
 /** The list of assessments, where one is opened, created or imported. */
 @Composable
@@ -85,12 +96,17 @@ internal fun ProfileDestination(
         if (wasBusy && !busy) state.store.find(draft.id)?.let(form::reload)
         wasBusy = busy
     }
+    // Declared after the app's own handler, so it is the one asked while there is something to lose.
+    SystemBackHandler(enabled = form.hasUnsavedChanges) { form.leave(navigator::back) }
+    if (form.pendingLeave != null) LeaveWithoutSavingDialog(onStay = form::stay, onDiscard = form::discardAndLeave)
     ProfileScreen(
         draft = draft,
         wide = shown.wide,
         onDraftChange = { form.draft = it },
         readOnly = busy,
-        onBack = navigator::back,
+        openSections = form.openSections,
+        onToggleSection = form::toggle,
+        onBack = { form.leave(navigator::back) },
         onSave = { saved ->
             state.scope.launch {
                 var stored: BuildingAssessment? = null
@@ -111,5 +127,24 @@ internal fun ProfileDestination(
                 }
             }
         },
+    )
+}
+
+/** Asked before leaving the profile form with changes that were not saved. */
+@Composable
+private fun LeaveWithoutSavingDialog(
+    onStay: () -> Unit,
+    onDiscard: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onStay,
+        title = { Text(stringResource(Res.string.profile_leave_title)) },
+        text = { Text(stringResource(Res.string.profile_leave_body)) },
+        confirmButton = {
+            TextButton(onClick = onDiscard) {
+                Text(stringResource(Res.string.profile_leave_discard), color = MaterialTheme.colorScheme.error)
+            }
+        },
+        dismissButton = { TextButton(onClick = onStay) { Text(stringResource(Res.string.profile_leave_keep)) } },
     )
 }

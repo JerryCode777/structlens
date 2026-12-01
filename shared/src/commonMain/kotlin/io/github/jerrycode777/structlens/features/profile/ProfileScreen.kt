@@ -1,11 +1,16 @@
 package io.github.jerrycode777.structlens.features.profile
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
@@ -24,6 +29,7 @@ import io.github.jerrycode777.structlens.core.domain.BuildingProfile
 import io.github.jerrycode777.structlens.core.domain.BuildingProfile.Companion.STOREYS_RANGE
 import io.github.jerrycode777.structlens.core.domain.ConstructionMaterial
 import io.github.jerrycode777.structlens.designsystem.ChoicePill
+import io.github.jerrycode777.structlens.designsystem.Dimens
 import io.github.jerrycode777.structlens.designsystem.NumberStepper
 import io.github.jerrycode777.structlens.designsystem.PrimaryButton
 import io.github.jerrycode777.structlens.designsystem.ScreenHeader
@@ -36,6 +42,7 @@ import io.github.jerrycode777.structlens.features.shell.FlowStep
 import io.github.jerrycode777.structlens.resources.Res
 import io.github.jerrycode777.structlens.resources.answer_unknown
 import io.github.jerrycode777.structlens.resources.back
+import io.github.jerrycode777.structlens.resources.history_title
 import io.github.jerrycode777.structlens.resources.profile_busy
 import io.github.jerrycode777.structlens.resources.profile_continue
 import io.github.jerrycode777.structlens.resources.profile_foundation_unknown
@@ -56,6 +63,9 @@ import org.jetbrains.compose.resources.stringResource
 /** Longest name kept for a building; it is shown on one or two lines everywhere. */
 private const val MAX_TITLE_LENGTH = 80
 
+/** Below this window height the save button scrolls with the form instead of staying fixed. */
+private val MinHeightForPinnedSave = 480.dp
+
 /** Materials offered in the form; the rarer ones can still be recorded by the interview. */
 private val MATERIAL_CHOICES =
     listOf(
@@ -71,6 +81,9 @@ private val MATERIAL_CHOICES =
  * The form is stateless: [draft] lives in the caller so it survives a language switch, which
  * recreates the whole screen.
  *
+ * The questions scroll; the button that saves stays at the bottom of the window, so it is in reach
+ * however long the form gets. Optional sections are closed until opened ([openSections]).
+ *
  * @param readOnly true while an analysis of this assessment is running; nothing can be changed or saved.
  */
 @Composable
@@ -81,6 +94,8 @@ fun ProfileScreen(
     onBack: () -> Unit,
     onSave: (BuildingAssessment) -> Unit,
     readOnly: Boolean = false,
+    openSections: Set<ProfileSection> = emptySet(),
+    onToggleSection: (ProfileSection) -> Unit = {},
 ) {
     val profile = draft.profile
     // While an analysis of this assessment runs, nothing here changes: its result is about to be saved.
@@ -88,108 +103,167 @@ fun ProfileScreen(
 
     fun update(change: BuildingProfile.() -> BuildingProfile) = onDraftChange(draft.copy(profile = profile.change()))
 
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
-    ) {
-        Column(
-            verticalArrangement = Arrangement.spacedBy(22.dp),
-            modifier = Modifier.widthIn(max = 560.dp).fillMaxWidth().padding(if (wide) Spacing.Section else Spacing.Xl),
-        ) {
-            Column(verticalArrangement = Arrangement.spacedBy(Spacing.Md)) {
-                ScreenHeader(
-                    overline =
-                        stringResource(
-                            Res.string.step_label,
-                            FlowStep.PROFILE.number,
-                            FlowStep.COUNT,
-                            stringResource(Res.string.step_profile),
-                        ),
-                    backDescription = stringResource(Res.string.back),
-                    onBack = onBack.takeUnless { wide },
-                )
-                StepProgress(current = FlowStep.PROFILE.number, total = FlowStep.COUNT)
-            }
-            Column(verticalArrangement = Arrangement.spacedBy(Spacing.Xs)) {
-                Text(
-                    text = stringResource(Res.string.profile_title),
-                    style = MaterialTheme.typography.headlineSmall,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
-                Text(
-                    text = stringResource(Res.string.profile_subtitle),
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-
-            OutlinedTextField(
-                value = draft.title,
-                onValueChange = { onDraftChange(draft.copy(title = it.take(MAX_TITLE_LENGTH))) },
-                label = { Text(stringResource(Res.string.profile_name)) },
-                singleLine = true,
-                shape = StructLensShapes.Control,
-                modifier = Modifier.fillMaxWidth(),
-            )
-
-            Question(stringResource(Res.string.profile_q_storeys)) {
-                NumberStepper(
-                    value = profile.storeys,
-                    unknownLabel = stringResource(Res.string.answer_unknown),
-                    decreaseDescription = stringResource(Res.string.profile_storey_less),
-                    increaseDescription = stringResource(Res.string.profile_storey_more),
-                    // Going below the range returns to "not sure" rather than inventing a value.
-                    onDecrease = { update { copy(storeys = storeys?.minus(1)?.takeIf { it in STOREYS_RANGE }) } },
-                    onIncrease = {
-                        update {
-                            copy(
-                                storeys =
-                                    storeys?.plus(1)?.coerceAtMost(STOREYS_RANGE.last) ?: STOREYS_RANGE.first,
-                            )
-                        }
-                    },
-                )
-            }
-            Question(stringResource(Res.string.profile_q_material)) {
-                MaterialChoices(profile.primaryMaterial) { update { copy(primaryMaterial = it) } }
-            }
-            Question(stringResource(Res.string.profile_q_expansion)) {
-                AnswerSelector(profile.hasVerticalExpansion) { update { copy(hasVerticalExpansion = it) } }
-            }
-            if (profile.hasVerticalExpansion == Answer.YES) {
-                Question(stringResource(Res.string.profile_q_engineer)) {
-                    AnswerSelector(profile.expansionAssessedByEngineer) {
-                        update { copy(expansionAssessedByEngineer = it) }
-                    }
+    val save = { onSave(draft.copy(title = draft.title.trim(), profile = profile.normalized())) }
+    BoxWithConstraints(Modifier.fillMaxSize().imePadding()) {
+        // In a short window (a phone on its side, or with the keyboard open) a fixed button would
+        // take too much of the room left for the questions, so there it ends the form instead.
+        val pinSave = maxHeight >= MinHeightForPinnedSave
+        ProfileLayout(pinSave, saveBar = { SaveBar(readOnly, wide, inScroll = !pinSave, onSave = save) }) {
+            Column(
+                verticalArrangement = Arrangement.spacedBy(22.dp),
+                modifier =
+                    Modifier
+                        .widthIn(max = 560.dp)
+                        .fillMaxWidth()
+                        .padding(if (wide) Spacing.Section else Spacing.Xl),
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(Spacing.Md)) {
+                    ScreenHeader(
+                        overline =
+                            stringResource(
+                                Res.string.step_label,
+                                FlowStep.PROFILE.number,
+                                FlowStep.COUNT,
+                                stringResource(Res.string.step_profile),
+                            ),
+                        backDescription = stringResource(Res.string.back),
+                        onBack = onBack.takeUnless { wide },
+                    )
+                    StepProgress(current = FlowStep.PROFILE.number, total = FlowStep.COUNT)
                 }
-            }
-            Question(stringResource(Res.string.profile_q_foundation)) {
-                AnswerSelector(profile.hasFoundationInformation) { update { copy(hasFoundationInformation = it) } }
-                if (profile.hasFoundationInformation == Answer.UNKNOWN) {
+                Column(verticalArrangement = Arrangement.spacedBy(Spacing.Xs)) {
                     Text(
-                        text = stringResource(Res.string.profile_foundation_unknown),
-                        style = MaterialTheme.typography.bodySmall,
+                        text = stringResource(Res.string.profile_title),
+                        style = MaterialTheme.typography.headlineSmall,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                    Text(
+                        text = stringResource(Res.string.profile_subtitle),
+                        style = MaterialTheme.typography.bodyLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-            }
 
-            HistorySection(profile.history, enabled = !readOnly) { update { copy(history = it) } }
-
-            if (readOnly) {
-                Text(
-                    text = stringResource(Res.string.profile_busy),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                OutlinedTextField(
+                    value = draft.title,
+                    onValueChange = { onDraftChange(draft.copy(title = it.take(MAX_TITLE_LENGTH))) },
+                    label = { Text(stringResource(Res.string.profile_name)) },
+                    singleLine = true,
+                    shape = StructLensShapes.Control,
+                    modifier = Modifier.fillMaxWidth(),
                 )
+
+                Question(stringResource(Res.string.profile_q_storeys)) {
+                    NumberStepper(
+                        value = profile.storeys,
+                        unknownLabel = stringResource(Res.string.answer_unknown),
+                        decreaseDescription = stringResource(Res.string.profile_storey_less),
+                        increaseDescription = stringResource(Res.string.profile_storey_more),
+                        // Going below the range returns to "not sure" rather than inventing a value.
+                        onDecrease = { update { copy(storeys = storeys?.minus(1)?.takeIf { it in STOREYS_RANGE }) } },
+                        onIncrease = {
+                            update {
+                                copy(
+                                    storeys =
+                                        storeys?.plus(1)?.coerceAtMost(STOREYS_RANGE.last) ?: STOREYS_RANGE.first,
+                                )
+                            }
+                        },
+                    )
+                }
+                Question(stringResource(Res.string.profile_q_material)) {
+                    MaterialChoices(profile.primaryMaterial) { update { copy(primaryMaterial = it) } }
+                }
+                Question(stringResource(Res.string.profile_q_expansion)) {
+                    AnswerSelector(profile.hasVerticalExpansion) { update { copy(hasVerticalExpansion = it) } }
+                }
+                if (profile.hasVerticalExpansion == Answer.YES) {
+                    FollowUps {
+                        Question(stringResource(Res.string.profile_q_engineer)) {
+                            AnswerSelector(profile.expansionAssessedByEngineer) {
+                                update { copy(expansionAssessedByEngineer = it) }
+                            }
+                        }
+                    }
+                }
+                Question(stringResource(Res.string.profile_q_foundation)) {
+                    AnswerSelector(profile.hasFoundationInformation) { update { copy(hasFoundationInformation = it) } }
+                    if (profile.hasFoundationInformation == Answer.UNKNOWN) {
+                        Text(
+                            text = stringResource(Res.string.profile_foundation_unknown),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+
+                OptionalSection(
+                    title = stringResource(Res.string.history_title),
+                    answered = profile.history.answeredQuestions(),
+                    questions = HISTORY_QUESTIONS,
+                    expanded = ProfileSection.HISTORY in openSections,
+                    onToggle = { onToggleSection(ProfileSection.HISTORY) },
+                ) {
+                    HistorySection(profile.history, enabled = !readOnly) { update { copy(history = it) } }
+                }
             }
-            PrimaryButton(
-                text = stringResource(Res.string.profile_continue),
-                onClick = { onSave(draft.copy(title = draft.title.trim(), profile = profile.normalized())) },
-                enabled = !readOnly,
-                modifier = Modifier.fillMaxWidth(),
+        }
+    }
+}
+
+/** The questions in a scrolling column, with the save bar fixed under it or as its last item. */
+@Composable
+private fun ProfileLayout(
+    pinSave: Boolean,
+    saveBar: @Composable () -> Unit,
+    questions: @Composable () -> Unit,
+) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxSize()) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
+        ) {
+            questions()
+            if (!pinSave) saveBar()
+        }
+        if (pinSave) {
+            // Outside the scrolling part: saving is one tap away from any question.
+            Box(Modifier.fillMaxWidth().height(Dimens.Hairline).background(MaterialTheme.colorScheme.outlineVariant))
+            saveBar()
+        }
+    }
+}
+
+/** The button that saves the form and moves on, with the reason when it is disabled. */
+@Composable
+private fun SaveBar(
+    readOnly: Boolean,
+    wide: Boolean,
+    inScroll: Boolean,
+    onSave: () -> Unit,
+) {
+    val side = if (wide) Spacing.Section else Spacing.Xl
+    Column(
+        verticalArrangement = Arrangement.spacedBy(Spacing.Sm),
+        modifier =
+            Modifier
+                .widthIn(max = 560.dp)
+                .fillMaxWidth()
+                .padding(start = side, end = side, top = if (inScroll) 0.dp else Spacing.Md, bottom = Spacing.Md),
+    ) {
+        if (readOnly) {
+            Text(
+                text = stringResource(Res.string.profile_busy),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
+        PrimaryButton(
+            text = stringResource(Res.string.profile_continue),
+            onClick = onSave,
+            enabled = !readOnly,
+            modifier = Modifier.fillMaxWidth(),
+        )
     }
 }
 
