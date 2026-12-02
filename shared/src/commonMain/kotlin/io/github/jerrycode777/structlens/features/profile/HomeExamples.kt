@@ -44,9 +44,11 @@ import io.github.jerrycode777.structlens.resources.answer_unknown
 import io.github.jerrycode777.structlens.resources.cancel
 import io.github.jerrycode777.structlens.resources.example_adobe_one
 import io.github.jerrycode777.structlens.resources.example_brick_columns_added
+import io.github.jerrycode777.structlens.resources.example_brick_columns_four
 import io.github.jerrycode777.structlens.resources.example_brick_columns_one
 import io.github.jerrycode777.structlens.resources.example_brick_columns_two
 import io.github.jerrycode777.structlens.resources.example_brick_two
+import io.github.jerrycode777.structlens.resources.example_concrete_five
 import io.github.jerrycode777.structlens.resources.example_concrete_three
 import io.github.jerrycode777.structlens.resources.example_none
 import io.github.jerrycode777.structlens.resources.example_open_ground
@@ -119,6 +121,14 @@ enum class HomeExample(
     CONCRETE_THREE(
         Res.string.example_concrete_three,
         HomeDeclaration(ConstructionMaterial.REINFORCED_CONCRETE, 3),
+    ),
+    BRICK_COLUMNS_FOUR_GROWN(
+        Res.string.example_brick_columns_four,
+        HomeDeclaration(ConstructionMaterial.CONFINED_MASONRY, 4, storeyAdded = Answer.YES),
+    ),
+    CONCRETE_FIVE_OPEN(
+        Res.string.example_concrete_five,
+        HomeDeclaration(ConstructionMaterial.REINFORCED_CONCRETE, 5, openGroundFloor = Answer.YES),
     ),
 }
 

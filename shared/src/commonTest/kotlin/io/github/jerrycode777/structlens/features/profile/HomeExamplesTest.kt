@@ -26,11 +26,17 @@ class HomeExamplesTest {
     }
 
     @Test
-    fun onlyTheOpenGroundFloorExampleShowsADeclaredFeature() {
+    fun anExampleShowsAnOpenGroundFloorOnlyWhenItDeclaresOneAndNoOtherFeature() {
         HomeExample.entries.forEach { example ->
-            val expected = if (example == HomeExample.OPEN_GROUND) setOf(SceneFeature.OPEN_GROUND_FLOOR) else emptySet()
+            val declaresIt = example.declaration.openGroundFloor == Answer.YES
+            val expected = if (declaresIt) setOf(SceneFeature.OPEN_GROUND_FLOOR) else emptySet()
             assertEquals(expected, sceneOf(example).features, example.name)
         }
+    }
+
+    @Test
+    fun theFourStoreyExampleIsDrawnWithAllItsStoreys() {
+        assertEquals(4, sceneOf(HomeExample.BRICK_COLUMNS_FOUR_GROWN).drawnStoreys)
     }
 
     @Test
@@ -74,9 +80,9 @@ class HomeExamplesTest {
     }
 
     @Test
-    fun onlyTheAddedStoreyExampleSaysAnythingAboutAddedStoreys() {
+    fun onlyTheExamplesGrownLaterSayAnythingAboutAddedStoreys() {
         val withAnswer = HomeExample.entries.filter { it.declaration.storeyAdded != null }
 
-        assertEquals(listOf(HomeExample.BRICK_COLUMNS_ADDED), withAnswer)
+        assertEquals(listOf(HomeExample.BRICK_COLUMNS_ADDED, HomeExample.BRICK_COLUMNS_FOUR_GROWN), withAnswer)
     }
 }

@@ -21,7 +21,7 @@
     <string name="welcome_demo">Explore the demo case</string>
     <string name="welcome_sketch_caption">SKETCH OF THE SYNTHETIC DEMO CASE</string>
     <string name="assessments_title">Your assessments</string>
-    <string name="assessments_subtitle">A first look at your home, with photos and a short conversation.</string>
+    <string name="assessments_subtitle">A first look at your home or small building, with photos and a short conversation.</string>
     <string name="assessments_new">New assessment</string>
     <string name="assessments_count">YOUR ASSESSMENTS · %1$d</string>
     <string name="assessments_hero_title">Take a photo and get a list of what a professional should check</string>
@@ -340,7 +340,7 @@
 
     <!-- Photo-first start, result summary and analysis progress (ui lane). -->
     <string name="photo_take">Take a photo</string>
-    <string name="welcome_step_1">Take a photo of your home.</string>
+    <string name="welcome_step_1">Take a photo of your home or small building.</string>
     <string name="welcome_step_2">Answer a few questions.</string>
     <string name="welcome_step_3">Get a list of what a professional should check, with the reasons.</string>
     <string name="welcome_my_assessments">My assessments</string>
@@ -368,8 +368,8 @@
     <string name="quick_body">They decide which photos matter and which rules apply. Until then the result stays at “insufficient information”.</string>
     <string name="quick_add_details">Add details</string>
     <string name="inspection_open_settings">Open settings</string>
-    <string name="examples_title">Which one looks like your home?</string>
-    <string name="examples_caption">Generic sketches to help you choose. They are not examples of safe or unsafe homes.</string>
+    <string name="examples_title">Which one looks like your home or building?</string>
+    <string name="examples_caption">Generic sketches to help you choose. They are not examples of safe or unsafe buildings.</string>
     <string name="example_adobe_one">One storey, adobe walls</string>
     <string name="example_brick_columns_one">One storey, brick with concrete columns</string>
     <string name="example_brick_columns_two">Two storeys, brick with concrete columns</string>
@@ -383,13 +383,20 @@
     <string name="examples_summary_storeys">Storeys: %1$s</string>
     <string name="examples_summary_added">Storey added later: %1$s</string>
     <string name="examples_record">Record this</string>
-    <string name="examples_show">See the example homes</string>
+    <string name="examples_show">See the examples</string>
+    <string name="demo_section">EXAMPLE ASSESSMENTS · %1$d</string>
+    <string name="demo_section_note">Synthetic cases to explore. They are not real buildings.</string>
+    <string name="assessments_empty">You have no assessments of your own yet. Take a photo of your home or small building to start the first one.</string>
+    <string name="assessments_see_example">See an example</string>
     <string name="example_open_ground">Two storeys, a shop or garage on the ground floor</string>
+    <string name="example_brick_columns_four">Four storeys of brick with columns, built floor by floor</string>
+    <string name="example_concrete_five">Five storeys, concrete frame, several families, open ground floor</string>
     <string name="examples_summary_open">Open ground floor: %1$s</string>
     <string name="profile_q_open_ground">Is the ground floor mostly open, like a shop, a garage or columns with few walls between them?</string>
+    <string name="nav_floor_plan">Floor plan sketch</string>
     <string name="plan_entry_title">Floor plan sketch (optional)</string>
     <string name="plan_entry_body">Draw the outline and the walls of your home on a grid. It adds what a photo cannot show.</string>
-    <string name="plan_entry_open">Draw the plan</string>
+    <string name="plan_entry_open">Draw the floor plan</string>
     <string name="plan_entry_edit">Edit the plan</string>
     <string name="plan_entry_drawn">A plan is drawn.</string>
     <string name="plan_screen_overline">FLOOR PLAN SKETCH</string>

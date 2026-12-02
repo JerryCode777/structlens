@@ -184,7 +184,7 @@ class AppFlowUiTest {
             awaitText(WELCOME_TITLE)
             awaitText("Preliminary screening and guidance. Not a safety certificate.")
             // What you do and what you get, before anything is asked.
-            awaitText("Take a photo of your home.")
+            awaitText("Take a photo of your home or small building.")
             awaitText("Answer a few questions.")
             awaitText("Get a list of what a professional should check, with the reasons.")
             // The photo is the first action; the desktop test window has no camera, so it is the library.
@@ -194,6 +194,41 @@ class AppFlowUiTest {
 
             awaitText("New assessment")
             awaitText(DEMO_TITLE)
+        }
+
+    @Test
+    fun theHomeScreenKeepsTheExamplesApartFromTheOwnersAssessments() =
+        runComposeUiTest {
+            launchApp()
+            awaitText(WELCOME_TITLE)
+            click("My assessments")
+
+            // Nothing saved yet: the examples lead, and the owner's list says how to start.
+            awaitText("EXAMPLE ASSESSMENTS · 1")
+            awaitText("Synthetic cases to explore. They are not real buildings.")
+            awaitText(DEMO_TITLE)
+            awaitText("DEMO DATA")
+            scrollToText("YOUR ASSESSMENTS · 0")
+            scrollToText("You have no assessments of your own yet")
+        }
+
+    @Test
+    fun theOwnersAssessmentsAreCountedWithoutTheExamplesAndComeFirst() =
+        runComposeUiTest {
+            saveBeforeLaunch(BuildingAssessment(id = "own-house", title = "Own house"))
+            launchApp()
+            awaitText(WELCOME_TITLE)
+            click("My assessments")
+
+            awaitText("YOUR ASSESSMENTS · 1")
+            awaitText("Own house")
+            assertEquals(0, count(hasText("You have no assessments of your own yet", substring = true)))
+
+            // The banner's way in to the examples brings them into view.
+            click("See an example")
+            awaitText("EXAMPLE ASSESSMENTS · 1")
+            click(DEMO_TITLE)
+            awaitText("OVERALL REVIEW PRIORITY")
         }
 
     @Test
@@ -248,6 +283,35 @@ class AppFlowUiTest {
         }
 
     @Test
+    fun theFloorPlanSketchHasItsOwnRailItemAndACardBeforeAnyPhoto() =
+        runComposeUiTest {
+            saveBeforeLaunch(BuildingAssessment(id = "bare-house", title = "Bare house"))
+            launchApp()
+            awaitText(WELCOME_TITLE)
+            click("My assessments")
+            click("Bare house")
+            awaitText("OVERALL REVIEW PRIORITY")
+
+            // No photo yet, and the inspection already offers the sketch.
+            click("Inspection")
+            awaitText("NEXT PHOTO · FACADE")
+            scrollToText("Floor plan sketch (optional)")
+
+            // The rail goes straight to it.
+            click("Floor plan sketch")
+            awaitText("FLOOR PLAN SKETCH")
+            awaitText("Nothing drawn yet")
+        }
+
+    @Test
+    fun theDemoCaseHasNoFloorPlanSketchToEdit() =
+        runComposeUiTest {
+            openDemoFromWelcome()
+
+            assertEquals(0, count(hasText("Floor plan sketch") and hasClickAction()))
+        }
+
+    @Test
     fun theFloorPlanIsDrawnOnItsOwnScreenAndSavedWithoutAButton() =
         runComposeUiTest {
             saveBeforeLaunch(crackedWallHouse("plan-house", "Plan house", EvidenceQuality.SUFFICIENT))
@@ -258,7 +322,7 @@ class AppFlowUiTest {
             onAllNodes(hasContentDescription("Back")).onFirst().performClick()
             awaitText("STEP 2 OF 3 · INSPECTION")
 
-            click("Draw the plan")
+            click("Draw the floor plan")
             awaitText("FLOOR PLAN SKETCH")
             awaitText("Nothing drawn yet")
             assertEquals(null, runSavedAssessments().single().planSketch)
@@ -428,6 +492,8 @@ class AppFlowUiTest {
             awaitNoText("Take it from a safe, accessible place")
 
             click("Evaluaciones")
+            // With an assessment of their own, the examples come after it.
+            scrollToText("EVALUACIONES DE EJEMPLO")
             click("Casa familiar de dos pisos (demo sintética)")
             awaitText("PRIORIDAD GENERAL DE REVISIÓN")
             awaitText("Pisos agregados: sin evaluación de ingeniería, según lo declarado")
@@ -903,8 +969,8 @@ class AppFlowUiTest {
         awaitText("A diagonal crack runs from the window corner.")
         scrollToText("Possible diagonal crack in a wall")
         scrollToText("Tell us two things about the building, just below.")
-        scrollToText("Which one looks like your home?")
-        awaitText("Generic sketches to help you choose. They are not examples of safe or unsafe homes.")
+        scrollToText("Which one looks like your home or building?")
+        awaitText("Generic sketches to help you choose. They are not examples of safe or unsafe buildings.")
     }
 
     @Test
@@ -986,7 +1052,7 @@ class AppFlowUiTest {
 
             click("None of these, or not sure")
             awaitText("What is it mainly built of?")
-            awaitNoText("Which one looks like your home?")
+            awaitNoText("Which one looks like your home or building?")
             assertEquals(BuildingProfile(), runSavedAssessments().single().profile)
 
             // The two questions still save each answer at once.

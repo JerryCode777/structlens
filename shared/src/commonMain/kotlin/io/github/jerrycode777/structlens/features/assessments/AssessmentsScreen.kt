@@ -14,13 +14,16 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
@@ -55,8 +58,10 @@ import io.github.jerrycode777.structlens.resources.assessment_code
 import io.github.jerrycode777.structlens.resources.assessment_saved
 import io.github.jerrycode777.structlens.resources.assessment_untitled
 import io.github.jerrycode777.structlens.resources.assessments_count
+import io.github.jerrycode777.structlens.resources.assessments_empty
 import io.github.jerrycode777.structlens.resources.assessments_new
 import io.github.jerrycode777.structlens.resources.assessments_no_photos
+import io.github.jerrycode777.structlens.resources.assessments_see_example
 import io.github.jerrycode777.structlens.resources.assessments_subtitle
 import io.github.jerrycode777.structlens.resources.assessments_title
 import io.github.jerrycode777.structlens.resources.count_findings
@@ -66,6 +71,7 @@ import io.github.jerrycode777.structlens.resources.demo_data
 import io.github.jerrycode777.structlens.resources.disclaimer_short
 import io.github.jerrycode777.structlens.resources.nav_settings
 import io.github.jerrycode777.structlens.resources.transfer_import
+import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -73,7 +79,8 @@ private val CardPhotoHeight = 150.dp
 private val CodeBadgeShape = RoundedCornerShape(6.dp)
 
 /**
- * Home screen: every saved assessment plus the labelled demo case, as an adaptive grid. On narrow
+ * Home screen: the owner's saved assessments as an adaptive grid, and apart from them the built-in
+ * example assessments in one row that scrolls sideways, each labelled as demo data. On narrow
  * windows the ways to start (a photo first, the form-first "New assessment", an import) are pinned
  * under the list, so they are always in reach.
  */
@@ -92,13 +99,23 @@ fun AssessmentsScreen(
     isTransferring: Boolean,
     thumbnailLoaderOf: (assessmentId: String) -> EvidenceImageLoader? = { null },
 ) {
-    // The banner's sketch is the labelled demo case as the rule engine evaluates it, never an invented one.
-    val demo = assessments.firstOrNull { it.isDemo }
+    // The built-in examples and the owner's own assessments are two different things, shown apart.
+    val examples = assessments.filter { it.isDemo }
+    val saved = assessments.filterNot { it.isDemo }
+    // The banner's sketch is a labelled demo case as the rule engine evaluates it, never an invented one.
+    val demo = examples.firstOrNull()
     val demoResult = remember(demo) { demo?.let(resultOf) }
     val edge = if (wide) Spacing.Section else Spacing.Xl
+    val gridState = rememberLazyGridState()
+    val scope = rememberCoroutineScope()
+    // The owner's assessments come first once there are some; until then the examples lead.
+    val savedFirst = saved.isNotEmpty()
+    val examplesIndex = if (savedFirst) FIRST_SECTION_INDEX + 1 + saved.size else FIRST_SECTION_INDEX
+    val seeExample = { scope.launch { gridState.animateScrollToItem(examplesIndex) } }.takeIf { examples.isNotEmpty() }
     val list: @Composable (Modifier) -> Unit = { modifier ->
         LazyVerticalGrid(
             columns = GridCells.Adaptive(minSize = 320.dp),
+            state = gridState,
             modifier = modifier,
             contentPadding = PaddingValues(horizontal = edge, vertical = if (wide) 28.dp else Spacing.Xl),
             horizontalArrangement = Arrangement.spacedBy(Spacing.Xl),
@@ -106,20 +123,38 @@ fun AssessmentsScreen(
         ) {
             item(span = { GridItemSpan(maxLineSpan) }) {
                 if (wide) {
-                    AssessmentsHero(demo, demoResult, photoStart, onNew, onImport, importNotice, isTransferring)
-                } else {
-                    CompactHeader(onOpenSettings)
-                }
-            }
-            if (wide) {
-                item(span = { GridItemSpan(maxLineSpan) }) {
-                    MonoLabel(
-                        text = stringResource(Res.string.assessments_count, assessments.size),
-                        modifier = Modifier.padding(top = Spacing.Md),
+                    AssessmentsHero(
+                        demo,
+                        demoResult,
+                        photoStart,
+                        onNew,
+                        onImport,
+                        importNotice,
+                        isTransferring,
+                        onSeeExample = seeExample?.let { see -> { see() } },
                     )
+                } else {
+                    CompactHeader(onOpenSettings, onSeeExample = seeExample?.let { see -> { see() } })
                 }
             }
-            itemsIndexed(assessments, key = { _, assessment -> assessment.id }) { index, assessment ->
+            val exampleSection: LazyGridScope.() -> Unit = {
+                if (examples.isNotEmpty()) {
+                    item(key = "examples", span = { GridItemSpan(maxLineSpan) }) {
+                        ExampleAssessments(examples, resultOf, onOpen, Modifier.padding(top = Spacing.Md))
+                    }
+                }
+            }
+            if (!savedFirst) exampleSection()
+            item(key = "saved-heading", span = { GridItemSpan(maxLineSpan) }) {
+                MonoLabel(
+                    text = stringResource(Res.string.assessments_count, saved.size),
+                    modifier = Modifier.padding(top = Spacing.Md),
+                )
+            }
+            if (saved.isEmpty()) {
+                item(key = "saved-empty", span = { GridItemSpan(maxLineSpan) }) { NoAssessmentsYet() }
+            }
+            itemsIndexed(saved, key = { _, assessment -> assessment.id }) { index, assessment ->
                 AssessmentCard(
                     assessment = assessment,
                     position = index + 1,
@@ -131,6 +166,7 @@ fun AssessmentsScreen(
                     onClick = { onOpen(assessment) },
                 )
             }
+            if (savedFirst) exampleSection()
         }
     }
 
@@ -175,8 +211,29 @@ fun AssessmentsScreen(
     }
 }
 
+/** Said in place of an empty list: what is missing and the one thing that fills it. */
 @Composable
-private fun CompactHeader(onOpenSettings: () -> Unit) {
+private fun NoAssessmentsYet() {
+    Text(
+        text = stringResource(Res.string.assessments_empty),
+        style = MaterialTheme.typography.bodyLarge,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .dashedBorder(StructLensTheme.palette.drawingUnknownLine)
+                .padding(Spacing.Xl),
+    )
+}
+
+/** Position of the first section in the grid: right after the banner or the header. */
+private const val FIRST_SECTION_INDEX = 1
+
+@Composable
+private fun CompactHeader(
+    onOpenSettings: () -> Unit,
+    onSeeExample: (() -> Unit)?,
+) {
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.Xl), modifier = Modifier.padding(bottom = Spacing.Sm)) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -201,6 +258,9 @@ private fun CompactHeader(onOpenSettings: () -> Unit) {
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            if (onSeeExample != null) {
+                SecondaryButton(text = stringResource(Res.string.assessments_see_example), onClick = onSeeExample)
+            }
         }
     }
 }

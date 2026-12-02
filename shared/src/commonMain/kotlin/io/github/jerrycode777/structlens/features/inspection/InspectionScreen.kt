@@ -152,8 +152,8 @@ fun InspectionScreen(
             } else if (plan.isComplete) {
                 Note(stringResource(Res.string.inspection_photos_complete))
             }
-            // Something the owner knows and no photo shows: offered once there is a first photo.
-            if (onOpenPlan != null && assessment.evidence.isNotEmpty()) {
+            // Something the owner knows and no photo shows: offered from the start, with or without photos.
+            if (onOpenPlan != null) {
                 PlanEntryCard(hasSketch = assessment.planSketch != null, onOpen = onOpenPlan)
             }
             session?.let { SessionStatus(it, onOpenSettings) }
@@ -405,7 +405,9 @@ internal fun PhotoOutcome(
         PhotoResultCard(assessment, latest, plan, findings, imageLoader, onOpenFindings, onOpenFinding)
     }
     // Asked after the first photo, never before it.
-    if (quickProfile != null && assessment.evidence.isNotEmpty()) QuickProfileCard(assessment.profile, quickProfile)
+    if (quickProfile != null && assessment.evidence.isNotEmpty()) {
+        QuickProfileCard(assessment.profile, quickProfile, hasPlan = assessment.planSketch != null)
+    }
 }
 
 /** The first photo nobody has reviewed yet, if any. */

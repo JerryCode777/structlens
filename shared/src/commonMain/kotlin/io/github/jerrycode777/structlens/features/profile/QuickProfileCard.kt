@@ -22,6 +22,8 @@ import io.github.jerrycode777.structlens.designsystem.Spacing
 import io.github.jerrycode777.structlens.designsystem.StructLensCard
 import io.github.jerrycode777.structlens.resources.Res
 import io.github.jerrycode777.structlens.resources.examples_show
+import io.github.jerrycode777.structlens.resources.plan_entry_edit
+import io.github.jerrycode777.structlens.resources.plan_entry_open
 import io.github.jerrycode777.structlens.resources.profile_q_material
 import io.github.jerrycode777.structlens.resources.profile_q_storeys
 import io.github.jerrycode777.structlens.resources.quick_add_details
@@ -41,6 +43,8 @@ class QuickProfile(
     val onChange: (BuildingProfile) -> Unit,
     val onDeclare: (HomeDeclaration) -> Unit,
     val onAddDetails: () -> Unit,
+    /** Opens the floor plan sketch; null where there is none to draw. */
+    val onOpenPlan: (() -> Unit)? = null,
 )
 
 /** True while the material or the number of storeys is unknown: what the incomplete-profile rule looks at. */
@@ -59,6 +63,7 @@ internal fun QuickProfileCard(
     profile: BuildingProfile,
     quick: QuickProfile,
     modifier: Modifier = Modifier,
+    hasPlan: Boolean = false,
 ) {
     if (!profile.lacksDecisiveFacts) return
     val nothingKnown = profile.primaryMaterial == ConstructionMaterial.UNKNOWN && profile.storeys == null
@@ -99,6 +104,13 @@ internal fun QuickProfileCard(
                     SecondaryButton(text = stringResource(Res.string.examples_show), onClick = { askDirectly = false })
                 }
                 SecondaryButton(text = stringResource(Res.string.quick_add_details), onClick = quick.onAddDetails)
+                // The other thing only the owner can add: what the home looks like from above.
+                quick.onOpenPlan?.let { openPlan ->
+                    SecondaryButton(
+                        text = stringResource(if (hasPlan) Res.string.plan_entry_edit else Res.string.plan_entry_open),
+                        onClick = openPlan,
+                    )
+                }
             }
         }
     }
