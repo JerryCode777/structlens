@@ -14,8 +14,8 @@ import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
 
 /**
- * Application state shared by every screen: the saved assessments plus the built-in demo case.
- * The demo case is read-only and never written to storage.
+ * Application state shared by every screen: the saved assessments plus the built-in demo cases.
+ * A demo case is read-only and never written to storage.
  */
 class AssessmentStore(
     private val repository: AssessmentRepository,
@@ -24,12 +24,15 @@ class AssessmentStore(
     private val attachments: AssessmentAttachments = AssessmentAttachments.None,
 ) {
     private val saved = MutableStateFlow<List<BuildingAssessment>>(emptyList())
-    private val all = MutableStateFlow(listOf(DemoAssessments.unverifiedExpansion))
+    private val all = MutableStateFlow(DemoAssessments.all)
 
     /** One write at a time: saves, updates and deletes never interleave. */
     private val writes = Mutex()
 
-    /** The demo case followed by the saved assessments. */
+    /**
+     * The saved assessments followed by the demo cases. The owner's own work comes first: there are
+     * several demo cases, and they must not push it out of sight.
+     */
     val assessments: StateFlow<List<BuildingAssessment>> = all.asStateFlow()
 
     /** Reads the saved assessments from the repository. Call once at start-up. */
@@ -38,7 +41,7 @@ class AssessmentStore(
     }
 
     /**
-     * Persists [assessment] and publishes it. The demo case is never saved.
+     * Persists [assessment] and publishes it. A demo case is never saved.
      *
      * This replaces the whole stored assessment. A writer that only changes part of it, while
      * something else may be working on the same assessment, should use [update] instead.
@@ -53,7 +56,7 @@ class AssessmentStore(
      *
      * Changes are applied one at a time to the latest stored state, so a change computed while
      * another writer was busy cannot overwrite that writer's work. Returns null, and saves nothing,
-     * when the assessment was deleted in the meantime or is the demo case: a late writer never
+     * when the assessment was deleted in the meantime or is a demo case: a late writer never
      * brings a deleted assessment back.
      */
     suspend fun update(
@@ -86,7 +89,7 @@ class AssessmentStore(
         publish(saved.value.filterNot { it.id == assessment.id } + assessment)
     }
 
-    /** The assessment with [id], including the demo case, or null. */
+    /** The assessment with [id], including the demo cases, or null. */
     fun find(id: String): BuildingAssessment? = all.value.firstOrNull { it.id == id }
 
     /** Runs the rule engine on [assessment], writing the findings in [language]. */
@@ -100,7 +103,7 @@ class AssessmentStore(
 
     private fun publish(savedAssessments: List<BuildingAssessment>) {
         saved.value = savedAssessments
-        all.value = listOf(DemoAssessments.unverifiedExpansion) + savedAssessments
+        all.value = savedAssessments + DemoAssessments.all
     }
 }
 

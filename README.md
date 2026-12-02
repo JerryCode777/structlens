@@ -95,7 +95,9 @@ In the app:
 - The inspection plan shows which photographs are still needed and which need a retake.
 - A safety interrupt screen that replaces the inspection when immediate danger was reported.
 - Settings for the AI provider key, the model and a privacy option, plus deleting all saved assessments.
-- A built-in demo case, labelled as synthetic data, that shows the whole flow without a key.
+- Nine built-in demo cases, each labelled as synthetic data, that show the whole flow without a key: from
+  a one-storey adobe home to a five-storey building over shops, including one where the rules find
+  nothing to report and one where almost nothing is known.
 - Assessments saved as one JSON file each, with their photos in a folder next to it.
 - An assessment can be saved as a single file with its photos and imported on another device. The demo
   case is not exported or imported.
