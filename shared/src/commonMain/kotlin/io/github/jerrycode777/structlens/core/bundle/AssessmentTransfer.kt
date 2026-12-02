@@ -1,8 +1,11 @@
 package io.github.jerrycode777.structlens.core.bundle
 
 import io.github.jerrycode777.structlens.core.domain.BuildingAssessment
+import io.github.jerrycode777.structlens.core.domain.DrawingSheet
 import io.github.jerrycode777.structlens.core.evidence.EvidencePhotoStore
+import io.github.jerrycode777.structlens.core.evidence.restoreDrawing
 import io.github.jerrycode777.structlens.core.evidence.scaleToJpegKeepingOrientation
+import io.github.jerrycode777.structlens.core.evidence.storedImage
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
@@ -64,10 +67,16 @@ class AssessmentTransfer(
         if (assessment.isDemo) return BundleExportResult.Failed(BundleFailure.DEMO_ASSESSMENT)
         return try {
             // Only this assessment's own photos travel with it.
-            val stored =
+            val storedPhotos =
                 assessment.evidence
                     .mapNotNull { evidence -> photos.read(evidence, assessment.id)?.let { evidence.id to it } }
                     .toMap()
+            // Sheets of drawings travel the same way, under their own ids.
+            val storedSheets =
+                assessment.drawings
+                    .mapNotNull { sheet -> photos.read(sheet.storedImage(), assessment.id)?.let { sheet.id to it } }
+                    .toMap()
+            val stored = storedPhotos + storedSheets
             val fullSize = AssessmentBundleCodec.encode(assessment, stored, maxBundleChars)
             // Full-size phone photos fill the limit after a handful. Rather than refuse, send smaller copies.
             val text =
@@ -77,7 +86,7 @@ class AssessmentTransfer(
             BundleExportResult.Exported(
                 text = text,
                 suggestedFileName = fileNameFor(assessment),
-                photosMissing = assessment.evidence.size - stored.size,
+                photosMissing = assessment.evidence.size + assessment.drawings.size - stored.size,
                 photosScaledDown = fullSize == null,
             )
         } catch (_: IOException) {
@@ -110,9 +119,8 @@ class AssessmentTransfer(
         if (source.isDemo) return BundleImportResult.Failed(BundleFailure.DEMO_ASSESSMENT)
         // Records repeating an id describe the same photo; it is stored once.
         val records = source.evidence.distinctBy { it.id }
-        if (records.size >
-            AssessmentBundleCodec.MAX_EVIDENCE_RECORDS
-        ) {
+        val sheets = source.drawings.distinctBy { it.id }
+        if (records.size > AssessmentBundleCodec.MAX_EVIDENCE_RECORDS || sheets.size > DrawingSheet.MAX_SHEETS) {
             return BundleImportResult.Failed(BundleFailure.TOO_LARGE)
         }
         val assessmentId = newId()
@@ -130,9 +138,24 @@ class AssessmentTransfer(
                 }
             val observations =
                 source.observations.map { observation ->
-                    observation.copy(evidenceIds = observation.evidenceIds.mapNotNull(newEvidenceIds::get))
+                    observation.copy(
+                        evidenceIds = observation.evidenceIds.mapNotNull(newEvidenceIds::get),
+                        // The places marked in a photo follow the photo to its new id.
+                        locations =
+                            observation.locations.mapNotNull { location ->
+                                newEvidenceIds[location.evidenceId]?.let { location.copy(evidenceId = it) }
+                            },
+                    )
                 }
-            val imported = source.copy(id = assessmentId, evidence = evidence, observations = observations)
+            val drawings =
+                sheets.map { sheet ->
+                    val restored = bundle.photos[sheet.id]?.let { photos.restoreDrawing(assessmentId, sheet, it) }
+                    if (restored == null) notRestored++
+                    // A sheet without its image is kept as a record, with a location that holds no file.
+                    restored ?: sheet.copy(id = newId(), uri = "$assessmentId/$MISSING_PHOTO")
+                }
+            val imported =
+                source.copy(id = assessmentId, evidence = evidence, observations = observations, drawings = drawings)
             BundleImportResult.Imported(imported, notRestored)
         } catch (cancellation: CancellationException) {
             removeHalfImported(assessmentId)

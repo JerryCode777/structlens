@@ -15,4 +15,6 @@ data class BuildingAssessment(
     val isDemo: Boolean = false,
     /** The plan the owner drew on a grid, or null when they drew none. See [PlanSketch] for what it is not. */
     val planSketch: PlanSketch? = null,
+    /** Sheets of the building's drawings, as images. Documents, not evidence: see [DrawingSheet]. */
+    val drawings: List<DrawingSheet> = emptyList(),
 )
