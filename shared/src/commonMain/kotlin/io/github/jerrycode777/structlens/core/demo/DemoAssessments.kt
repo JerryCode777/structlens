@@ -25,20 +25,39 @@ import io.github.jerrycode777.structlens.core.domain.text
  * real AI analysis.
  *
  * A demo case is built in memory and never stored, so it exists once per [Language] with the same
- * id, answers, photographs and observation ids: only its sentences and place names differ.
+ * id, answers, photographs and observation ids: only its sentences and place names differ. Each
+ * case is a different kind of home with a different story, so that between them they show most of
+ * what the rule engine can say, including that it sometimes has nothing to report and sometimes
+ * cannot say anything yet.
  */
 object DemoAssessments {
-    /** The demo case in English. */
-    val unverifiedExpansion: BuildingAssessment = unverifiedExpansionIn(Language.ENGLISH)
-
-    private val unverifiedExpansionInSpanish: BuildingAssessment = unverifiedExpansionIn(Language.SPANISH)
-
-    /** The demo case written in [language]. */
-    fun unverifiedExpansion(language: Language): BuildingAssessment =
-        when (language) {
-            Language.ENGLISH -> unverifiedExpansion
-            Language.SPANISH -> unverifiedExpansionInSpanish
+    /** Every case, built in every language once. The first one is the case the welcome screen shows. */
+    private val cases: Map<Language, List<BuildingAssessment>> =
+        Language.entries.associateWith { language ->
+            listOf(
+                unverifiedExpansionIn(language),
+                adobeHeavyRoofIn(language),
+                openGroundFloorIn(language),
+                removedWallIn(language),
+                slopeAndTankIn(language),
+                grownInStagesIn(language),
+                multiFamilyIn(language),
+                wellDocumentedIn(language),
+                almostEmptyIn(language),
+            )
         }
+
+    /** Every demo case in English, in the order they are offered. */
+    val all: List<BuildingAssessment> = all(Language.ENGLISH)
+
+    /** Every demo case written in [language], in the same order and with the same ids as [all]. */
+    fun all(language: Language): List<BuildingAssessment> = cases.getValue(language)
+
+    /** The first demo case in English: a two-storey home whose upper storey was added without an assessment. */
+    val unverifiedExpansion: BuildingAssessment = all.first()
+
+    /** The first demo case written in [language]. */
+    fun unverifiedExpansion(language: Language): BuildingAssessment = all(language).first()
 
     /**
      * [assessment] as it should be shown in [language]: a demo case is replaced by its version in
@@ -48,7 +67,7 @@ object DemoAssessments {
         assessment: BuildingAssessment,
         language: Language,
     ): BuildingAssessment =
-        if (assessment.isDemo && assessment.id == unverifiedExpansion.id) unverifiedExpansion(language) else assessment
+        if (assessment.isDemo) all(language).firstOrNull { it.id == assessment.id } ?: assessment else assessment
 
     private fun unverifiedExpansionIn(language: Language) =
         BuildingAssessment(

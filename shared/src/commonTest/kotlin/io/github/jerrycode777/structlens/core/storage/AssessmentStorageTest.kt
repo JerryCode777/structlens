@@ -85,12 +85,15 @@ class AssessmentStorageTest {
             store.save(DemoAssessments.unverifiedExpansion)
             store.save(sample)
 
-            assertTrue(
-                store.assessments.value
-                    .first()
-                    .isDemo,
-            )
+            // The owner's own assessment comes first, then every demo case, each of them once.
+            val listed = store.assessments.value
+            assertEquals(listOf(sample) + DemoAssessments.all, listed)
+            assertEquals(DemoAssessments.all.size, listed.count { it.isDemo })
             assertEquals(listOf(sample), FileAssessmentRepository(directory).loadAll())
+            for (demo in DemoAssessments.all) {
+                assertEquals(demo, store.find(demo.id))
+                assertNull(store.update(demo.id) { it.copy(title = "Edited demo") })
+            }
         }
 
     @Test

@@ -34,6 +34,20 @@ internal enum class DemoIllustration {
 
     /** The base of a column with reinforcing bars exposed. */
     COLUMN_BASE,
+
+    // Neutral drawings for the other demo cases: what the photograph is of, with no sign drawn on it.
+    // A marker on the photograph says where a finding points; the drawing does not repeat it.
+    SKETCH_FACADE_ONE,
+    SKETCH_FACADE_TWO,
+    SKETCH_FACADE_THREE,
+    SKETCH_FACADE_FOUR,
+    SKETCH_FACADE_FIVE,
+    SKETCH_WALL,
+    SKETCH_COLUMN,
+    SKETCH_BEAM,
+    SKETCH_JOINT,
+    SKETCH_EXPANSION,
+    SKETCH_NEIGHBOUR,
     ;
 
     companion object {
@@ -45,13 +59,24 @@ internal enum class DemoIllustration {
                 "facade" -> FACADE
                 "wall" -> WALL_CRACK
                 "column" -> COLUMN_BASE
+                "sketch/facade-one" -> SKETCH_FACADE_ONE
+                "sketch/facade-two" -> SKETCH_FACADE_TWO
+                "sketch/facade-three" -> SKETCH_FACADE_THREE
+                "sketch/facade-four" -> SKETCH_FACADE_FOUR
+                "sketch/facade-five" -> SKETCH_FACADE_FIVE
+                "sketch/wall" -> SKETCH_WALL
+                "sketch/column" -> SKETCH_COLUMN
+                "sketch/beam" -> SKETCH_BEAM
+                "sketch/joint" -> SKETCH_JOINT
+                "sketch/expansion" -> SKETCH_EXPANSION
+                "sketch/neighbour" -> SKETCH_NEIGHBOUR
                 else -> null
             }
     }
 }
 
 @Immutable
-private class IllustrationColors(
+internal class IllustrationColors(
     val paper: Color,
     val grid: Color,
     val ink: Color,
@@ -96,22 +121,33 @@ internal fun DemoIllustrationImage(
             DemoIllustration.FACADE -> pen.facade()
             DemoIllustration.WALL_CRACK -> pen.wallCrack()
             DemoIllustration.COLUMN_BASE -> pen.columnBase()
+            DemoIllustration.SKETCH_FACADE_ONE -> pen.plainFacade(storeys = 1)
+            DemoIllustration.SKETCH_FACADE_TWO -> pen.plainFacade(storeys = 2)
+            DemoIllustration.SKETCH_FACADE_THREE -> pen.plainFacade(storeys = 3)
+            DemoIllustration.SKETCH_FACADE_FOUR -> pen.plainFacade(storeys = 4)
+            DemoIllustration.SKETCH_FACADE_FIVE -> pen.plainFacade(storeys = 5)
+            DemoIllustration.SKETCH_WALL -> pen.plainWall()
+            DemoIllustration.SKETCH_COLUMN -> pen.plainColumn()
+            DemoIllustration.SKETCH_BEAM -> pen.plainBeam()
+            DemoIllustration.SKETCH_JOINT -> pen.plainJoint()
+            DemoIllustration.SKETCH_EXPANSION -> pen.plainExpansion()
+            DemoIllustration.SKETCH_NEIGHBOUR -> pen.plainNeighbour()
         }
     }
 }
 
-private const val FRAME_WIDTH = 400f
-private const val FRAME_HEIGHT = 300f
+internal const val FRAME_WIDTH = 400f
+internal const val FRAME_HEIGHT = 300f
 private const val GRID_STEP = 20f
 private const val LINE = 2f
-private const val HEAVY = 7f
+internal const val HEAVY = 7f
 
 /** Drawing helpers in frame units (400 x 300), scaled and placed for the current canvas. */
-private class Pen(
-    private val scope: DrawScope,
+internal class Pen(
+    val scope: DrawScope,
     private val origin: Offset,
     private val scale: Float,
-    private val colors: IllustrationColors,
+    val colors: IllustrationColors,
 ) {
     private fun at(
         x: Float,
@@ -128,7 +164,7 @@ private class Pen(
         pathEffect = dash?.let { PathEffect.dashPathEffect(floatArrayOf(it * scale, it * scale)) },
     )
 
-    private fun line(
+    fun line(
         x1: Float,
         y1: Float,
         x2: Float,
@@ -145,7 +181,7 @@ private class Pen(
         pathEffect = dash?.let { PathEffect.dashPathEffect(floatArrayOf(it * scale, it * scale)) },
     )
 
-    private fun box(
+    fun box(
         x: Float,
         y: Float,
         width: Float,
@@ -159,7 +195,7 @@ private class Pen(
         scope.drawRect(outline, at(x, y), size, style = stroke(dash = dash))
     }
 
-    private fun path(
+    fun path(
         vararg points: Pair<Float, Float>,
         closed: Boolean = false,
     ) = Path().apply {
