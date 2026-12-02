@@ -32,6 +32,7 @@ import io.github.jerrycode777.structlens.core.agent.InterviewRequest
 import io.github.jerrycode777.structlens.core.agent.PhotoAnalysisRequest
 import io.github.jerrycode777.structlens.core.agent.ScriptedVisionAgent
 import io.github.jerrycode777.structlens.core.agent.VisionAgent
+import io.github.jerrycode777.structlens.core.demo.DemoAssessments
 import io.github.jerrycode777.structlens.core.domain.Answer
 import io.github.jerrycode777.structlens.core.domain.BuildingAssessment
 import io.github.jerrycode777.structlens.core.domain.BuildingProfile
@@ -204,7 +205,7 @@ class AppFlowUiTest {
             click("My assessments")
 
             // Nothing saved yet: the examples lead, and the owner's list says how to start.
-            awaitText("EXAMPLE ASSESSMENTS · 1")
+            awaitText(EXAMPLES_HEADING)
             awaitText("Synthetic cases to explore. They are not real buildings.")
             awaitText(DEMO_TITLE)
             awaitText("DEMO DATA")
@@ -226,7 +227,7 @@ class AppFlowUiTest {
 
             // The banner's way in to the examples brings them into view.
             click("See an example")
-            awaitText("EXAMPLE ASSESSMENTS · 1")
+            awaitText(EXAMPLES_HEADING)
             click(DEMO_TITLE)
             awaitText("OVERALL REVIEW PRIORITY")
         }
@@ -1379,6 +1380,9 @@ class AppFlowUiTest {
         const val UNCLEAR_PHOTO_MARKER = "Based on an unclear photo"
         const val SKETCH_CAPTION = "A sketch of what is known. Not a survey or a structural model."
         const val MARKS_CAPTION = "Marks show where the assistant pointed in this photo. They are approximate."
+
+        // However many example cases the catalogue holds, they are counted apart from the owner's.
+        val EXAMPLES_HEADING = "EXAMPLE ASSESSMENTS · ${DemoAssessments.all.size}"
         const val WELCOME_TITLE = "A first look at the structure of your home"
         const val DEMO_TITLE = "Two-storey family home (synthetic demo)"
     }
