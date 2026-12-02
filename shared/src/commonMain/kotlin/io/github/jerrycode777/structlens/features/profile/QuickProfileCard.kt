@@ -67,7 +67,8 @@ internal fun QuickProfileCard(
 ) {
     if (!profile.lacksDecisiveFacts) return
     val nothingKnown = profile.primaryMaterial == ConstructionMaterial.UNKNOWN && profile.storeys == null
-    var askDirectly by rememberSaveable { mutableStateOf(false) }
+    // The examples lead while nothing is known; afterwards they stay one tap away.
+    var showExamples by rememberSaveable { mutableStateOf(nothingKnown) }
     StructLensCard(modifier = modifier.fillMaxWidth(), highlighted = true) {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.Lg), modifier = Modifier.padding(Spacing.Lg)) {
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.Xs)) {
@@ -82,8 +83,8 @@ internal fun QuickProfileCard(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            if (nothingKnown && !askDirectly) {
-                HomeExampleGallery(onDeclare = quick.onDeclare, onNone = { askDirectly = true })
+            if (showExamples) {
+                HomeExampleGallery(onDeclare = quick.onDeclare, onNone = { showExamples = false })
             } else {
                 if (profile.primaryMaterial == ConstructionMaterial.UNKNOWN) {
                     Question(stringResource(Res.string.profile_q_material)) {
@@ -100,8 +101,8 @@ internal fun QuickProfileCard(
                 horizontalArrangement = Arrangement.spacedBy(Spacing.Sm),
                 verticalArrangement = Arrangement.spacedBy(Spacing.Sm),
             ) {
-                if (nothingKnown && askDirectly) {
-                    SecondaryButton(text = stringResource(Res.string.examples_show), onClick = { askDirectly = false })
+                if (!showExamples) {
+                    SecondaryButton(text = stringResource(Res.string.examples_show), onClick = { showExamples = true })
                 }
                 SecondaryButton(text = stringResource(Res.string.quick_add_details), onClick = quick.onAddDetails)
                 // The other thing only the owner can add: what the home looks like from above.

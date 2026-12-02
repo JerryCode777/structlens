@@ -62,6 +62,7 @@ internal fun AssessmentsHero(
     importNotice: TransferNotice?,
     isTransferring: Boolean,
     onSeeExample: (() -> Unit)? = null,
+    onOpenImported: (assessmentId: String) -> Unit = {},
 ) {
     // Read outside the ink wrapper below, where the theme is always dark.
     val panel = StructLensTheme.inkPanel
@@ -129,7 +130,7 @@ internal fun AssessmentsHero(
                             borderColor = StructLensColors.InkBorder,
                         )
                     }
-                    TransferStatus(importNotice, isTransferring)
+                    TransferStatus(importNotice, isTransferring, onOpenImported = onOpenImported)
                 }
                 if (demo != null && demoResult != null && roomForSketch) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(SketchWidth)) {

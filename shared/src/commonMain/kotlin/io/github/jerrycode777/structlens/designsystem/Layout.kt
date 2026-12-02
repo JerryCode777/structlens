@@ -192,21 +192,3 @@ fun NumberBadge(
         )
     }
 }
-
-/** A short line sample for drawing legends. */
-@Composable
-fun LegendLine(
-    color: Color,
-    dashed: Boolean,
-    modifier: Modifier = Modifier,
-) {
-    Canvas(modifier.width(18.dp).height(2.dp)) {
-        drawLine(
-            color = color,
-            start = Offset(0f, size.height / 2),
-            end = Offset(size.width, size.height / 2),
-            strokeWidth = size.height,
-            pathEffect = if (dashed) PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 3.dp.toPx())) else null,
-        )
-    }
-}

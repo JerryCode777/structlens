@@ -155,7 +155,7 @@ internal fun InspectionWorkspace(
                     Note(stringResource(Res.string.inspection_photos_complete))
                 }
             }
-            if (onOpenPlan != null && shownEvidence == null) {
+            if (onOpenPlan != null && assessment.evidence.isNotEmpty() && shownEvidence == null) {
                 PlanEntryCard(
                     hasSketch = assessment.planSketch != null,
                     onOpen = onOpenPlan,

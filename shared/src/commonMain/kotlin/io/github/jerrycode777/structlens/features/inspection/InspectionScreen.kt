@@ -152,8 +152,8 @@ fun InspectionScreen(
             } else if (plan.isComplete) {
                 Note(stringResource(Res.string.inspection_photos_complete))
             }
-            // Something the owner knows and no photo shows: offered from the start, with or without photos.
-            if (onOpenPlan != null) {
+            // Something the owner knows and no photo shows: offered once there is a first photo.
+            if (onOpenPlan != null && assessment.evidence.isNotEmpty()) {
                 PlanEntryCard(hasSketch = assessment.planSketch != null, onOpen = onOpenPlan)
             }
             session?.let { SessionStatus(it, onOpenSettings) }

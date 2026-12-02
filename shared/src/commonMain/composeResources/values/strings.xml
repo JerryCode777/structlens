@@ -384,6 +384,14 @@
     <string name="examples_summary_added">Storey added later: %1$s</string>
     <string name="examples_record">Record this</string>
     <string name="examples_show">See the examples</string>
+    <string name="nav_assessment_sections">Sections of this assessment</string>
+    <string name="demo_read_only_note">Example: read-only. Start your own with a photo.</string>
+    <string name="assessment_delete">Delete this assessment</string>
+    <string name="assessment_delete_title">Delete this assessment?</string>
+    <string name="assessment_delete_body">Its answers, findings and photos are removed from this device. This cannot be undone.</string>
+    <string name="assessment_delete_confirm">Delete</string>
+    <string name="assessment_delete_busy">An analysis of this assessment is in progress. You can delete it when it finishes.</string>
+    <string name="transfer_open_imported">Open it</string>
     <string name="demo_section">EXAMPLE ASSESSMENTS · %1$d</string>
     <string name="demo_section_note">Synthetic cases to explore. They are not real buildings.</string>
     <string name="assessments_empty">You have no assessments of your own yet. Take a photo of your home or small building to start the first one.</string>

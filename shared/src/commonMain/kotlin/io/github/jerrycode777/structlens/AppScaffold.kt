@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -40,16 +41,21 @@ import io.github.jerrycode777.structlens.designsystem.StructLensColors
 import io.github.jerrycode777.structlens.designsystem.StructLensShapes
 import io.github.jerrycode777.structlens.designsystem.StructLensTheme
 import io.github.jerrycode777.structlens.designsystem.WideLayoutMinWidth
+import io.github.jerrycode777.structlens.features.inspection.CaptureMode
 import io.github.jerrycode777.structlens.features.inspection.PhotoStart
 import io.github.jerrycode777.structlens.features.inspection.rememberCanTakePhoto
 import io.github.jerrycode777.structlens.features.settings.AppLanguage
 import io.github.jerrycode777.structlens.features.shell.NavigationRail
+import io.github.jerrycode777.structlens.features.shell.SectionBar
 import io.github.jerrycode777.structlens.features.shell.SystemBarAppearance
 import io.github.jerrycode777.structlens.features.transfer.rememberAssessmentFileTransfer
 import io.github.jerrycode777.structlens.features.welcome.WelcomeScreen
 import io.github.jerrycode777.structlens.resources.Res
+import io.github.jerrycode777.structlens.resources.demo_read_only_note
 import io.github.jerrycode777.structlens.resources.dismiss
+import io.github.jerrycode777.structlens.resources.inspection_choose_photo
 import io.github.jerrycode777.structlens.resources.notice_storage_failed
+import io.github.jerrycode777.structlens.resources.photo_take
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -110,6 +116,7 @@ internal fun AppScaffold(
                     onLanguageChange = state.settings::selectLanguage,
                     photoStart = shown.photoStart,
                     onOpenAssessments = { navigator.open(Screen.Assessments) },
+                    onOpenSettings = { navigator.open(Screen.Settings) },
                     onOpenDemo = { navigator.openFindings(demo.id) },
                 )
             }
@@ -119,7 +126,7 @@ internal fun AppScaffold(
             }
 
             else -> {
-                Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) { Destination(shown) }
+                NarrowLayout(shown)
             }
         }
         if (state.storage.failed) {
@@ -152,17 +159,7 @@ private fun RailLayout(shown: Shown) {
             items = railItems(assessment, findingCount),
             selectedKey = shown.current.railSection?.name,
             language = shown.language,
-            onSelect = { item ->
-                val section = RailSection.valueOf(item.key)
-                if (section == RailSection.PROFILE) {
-                    // Already there: reopening would replace unsaved edits with the stored profile.
-                    if (shown.current !is Screen.Profile) assessment?.let(state::openProfile)
-                } else {
-                    val go = { navigator.jumpToSection(section, assessment?.id) }
-                    // Leaving the profile form with unsaved changes asks first.
-                    if (shown.current is Screen.Profile) state.profileForm.leave(go) else go()
-                }
-            },
+            onSelect = { item -> shown.select(RailSection.valueOf(item.key)) },
             onLanguageChange = state.settings::selectLanguage,
             // Ink runs to the side and bottom edges. The strip under the status bar stays
             // light, so the dark status icons remain readable above the rail too.
@@ -172,11 +169,101 @@ private fun RailLayout(shown: Shown) {
                     .background(StructLensColors.Ink)
                     .windowInsetsPadding(insets.only(WindowInsetsSides.Start + WindowInsetsSides.Bottom)),
         )
-        Box(
+        Column(
             Modifier
                 .weight(1f)
                 .windowInsetsPadding(insets.only(WindowInsetsSides.End + WindowInsetsSides.Vertical)),
-        ) { Destination(shown) }
+        ) {
+            ExampleNote(shown)
+            Box(Modifier.weight(1f)) { Destination(shown) }
+        }
+    }
+}
+
+/** Goes to [section] of the open assessment, the same way from the rail and from the bottom bar. */
+private fun Shown.select(section: RailSection) {
+    val navigator = state.navigator
+    if (section == RailSection.PROFILE) {
+        // Already there: reopening would replace unsaved edits with the stored profile.
+        if (current !is Screen.Profile) assessment?.let(state::openProfile)
+    } else {
+        val go = { navigator.jumpToSection(section, assessment?.id) }
+        // Leaving the profile form with unsaved changes asks first.
+        if (current is Screen.Profile) state.profileForm.leave(go) else go()
+    }
+}
+
+/**
+ * The narrow layout: the destination, and under it the sections of the open assessment. Without a
+ * rail this bar is what keeps every section, and the settings, one tap away at any width.
+ */
+@Composable
+private fun NarrowLayout(shown: Shown) {
+    val state = shown.state
+    val assessment = shown.assessment
+    Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
+        ExampleNote(shown)
+        Box(Modifier.weight(1f)) { Destination(shown) }
+        if (assessment != null && shown.current.showsSectionBar(assessment)) {
+            val findingCount =
+                remember(assessment) {
+                    state.store
+                        .evaluate(assessment)
+                        .findings.size
+                }
+            // The list of assessments is where Back leads; the bar holds what belongs to this one.
+            val items = railItems(assessment, findingCount).filter { it.key != RailSection.ASSESSMENTS.name }
+            SectionBar(
+                items = items,
+                selectedKey = shown.current.railSection?.name,
+                onSelect = { item -> shown.select(RailSection.valueOf(item.key)) },
+            )
+        }
+    }
+}
+
+/**
+ * False on the screens that are one thing from edge to edge: a photo in its viewer, a conversation
+ * about one finding, and the safety screen that replaces the inspection.
+ */
+private fun Screen.showsSectionBar(assessment: BuildingAssessment): Boolean =
+    when (this) {
+        is Screen.Evidence, is Screen.FindingQuestions -> false
+        is Screen.Inspection -> !inspectionPlanFor(assessment).isSuspendedForSafety
+        else -> true
+    }
+
+/**
+ * Says on an example's findings and report that it is read-only, and offers the way to one's own.
+ * The inspection of an example already says so itself.
+ */
+@Composable
+private fun ExampleNote(shown: Shown) {
+    val isExample = shown.assessment?.isDemo == true
+    if (!isExample || (shown.current !is Screen.Findings && shown.current !is Screen.Report)) return
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Spacing.Md),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .background(MaterialTheme.colorScheme.surfaceVariant)
+                .padding(horizontal = Spacing.Xl, vertical = Spacing.Sm),
+    ) {
+        Text(
+            text = stringResource(Res.string.demo_read_only_note),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.weight(1f),
+        )
+        val start = shown.photoStart
+        SecondaryButton(
+            text =
+                stringResource(
+                    if (start.canTakePhoto) Res.string.photo_take else Res.string.inspection_choose_photo,
+                ),
+            onClick = { start.onStart(if (start.canTakePhoto) CaptureMode.CAMERA else CaptureMode.LIBRARY) },
+        )
     }
 }
 

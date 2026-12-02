@@ -97,6 +97,7 @@ fun AssessmentsScreen(
     onImport: () -> Unit,
     importNotice: TransferNotice?,
     isTransferring: Boolean,
+    onOpenImported: (assessmentId: String) -> Unit = {},
     thumbnailLoaderOf: (assessmentId: String) -> EvidenceImageLoader? = { null },
 ) {
     // The built-in examples and the owner's own assessments are two different things, shown apart.
@@ -132,6 +133,7 @@ fun AssessmentsScreen(
                         importNotice,
                         isTransferring,
                         onSeeExample = seeExample?.let { see -> { see() } },
+                        onOpenImported = onOpenImported,
                     )
                 } else {
                     CompactHeader(onOpenSettings, onSeeExample = seeExample?.let { see -> { see() } })
@@ -198,7 +200,7 @@ fun AssessmentsScreen(
                         enabled = !isTransferring,
                     )
                 }
-                TransferStatus(importNotice, isTransferring)
+                TransferStatus(importNotice, isTransferring, onOpenImported = onOpenImported)
                 Text(
                     text = stringResource(Res.string.disclaimer_short),
                     style = MaterialTheme.typography.footnote,

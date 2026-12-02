@@ -1,10 +1,14 @@
 package io.github.jerrycode777.structlens.features.transfer
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import io.github.jerrycode777.structlens.core.bundle.BundleFailure
+import io.github.jerrycode777.structlens.designsystem.SecondaryButton
+import io.github.jerrycode777.structlens.designsystem.Spacing
 import io.github.jerrycode777.structlens.resources.Res
 import io.github.jerrycode777.structlens.resources.assessment_untitled
 import io.github.jerrycode777.structlens.resources.report_exported
@@ -15,6 +19,7 @@ import io.github.jerrycode777.structlens.resources.transfer_failure_storage
 import io.github.jerrycode777.structlens.resources.transfer_failure_too_large
 import io.github.jerrycode777.structlens.resources.transfer_failure_unreadable
 import io.github.jerrycode777.structlens.resources.transfer_imported
+import io.github.jerrycode777.structlens.resources.transfer_open_imported
 import io.github.jerrycode777.structlens.resources.transfer_photos_missing
 import io.github.jerrycode777.structlens.resources.transfer_photos_not_restored
 import io.github.jerrycode777.structlens.resources.transfer_photos_scaled
@@ -81,6 +86,7 @@ fun TransferStatus(
     notice: TransferNotice?,
     isBusy: Boolean,
     modifier: Modifier = Modifier,
+    onOpenImported: ((assessmentId: String) -> Unit)? = null,
 ) {
     val text =
         when {
@@ -88,10 +94,19 @@ fun TransferStatus(
             notice != null -> notice.text()
             else -> return
         }
-    Text(
-        text = text,
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = modifier,
-    )
+    val importedId = (notice as? TransferNotice.Imported)?.assessmentId?.takeUnless { isBusy }
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.Xs), modifier = modifier) {
+        Text(
+            text = text,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        // An import that worked leads somewhere: straight to what was imported.
+        if (importedId != null && onOpenImported != null) {
+            SecondaryButton(
+                text = stringResource(Res.string.transfer_open_imported),
+                onClick = { onOpenImported(importedId) },
+            )
+        }
+    }
 }

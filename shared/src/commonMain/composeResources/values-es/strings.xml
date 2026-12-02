@@ -384,6 +384,14 @@
     <string name="examples_summary_added">Piso agregado después: %1$s</string>
     <string name="examples_record">Registrar esto</string>
     <string name="examples_show">Ver los ejemplos</string>
+    <string name="nav_assessment_sections">Secciones de esta evaluación</string>
+    <string name="demo_read_only_note">Ejemplo: solo lectura. Empieza la tuya con una foto.</string>
+    <string name="assessment_delete">Borrar esta evaluación</string>
+    <string name="assessment_delete_title">¿Borrar esta evaluación?</string>
+    <string name="assessment_delete_body">Sus respuestas, hallazgos y fotos se eliminan de este dispositivo. No se puede deshacer.</string>
+    <string name="assessment_delete_confirm">Borrar</string>
+    <string name="assessment_delete_busy">Hay un análisis de esta evaluación en curso. Podrás borrarla cuando termine.</string>
+    <string name="transfer_open_imported">Abrirla</string>
     <string name="demo_section">EVALUACIONES DE EJEMPLO · %1$d</string>
     <string name="demo_section_note">Casos sintéticos para explorar. No son edificios reales.</string>
     <string name="assessments_empty">Aún no tienes evaluaciones propias. Toma una foto de tu casa o edificio pequeño para empezar la primera.</string>
