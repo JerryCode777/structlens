@@ -61,6 +61,7 @@ class CriticalCasesAcceptanceTest {
         profile = profile,
         evidence = evidence,
         observations = observations,
+        drawings = attachedStructuralDrawings(),
     )
 
     private fun observation(

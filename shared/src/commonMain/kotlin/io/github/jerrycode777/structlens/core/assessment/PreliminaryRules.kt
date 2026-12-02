@@ -35,6 +35,7 @@ object PreliminaryRules {
             CrackingRule,
             PlanIrregularityRule,
             PlanSketchRule,
+            DrawingsNotSeenRule,
             PoundingGapRule,
             NonStructuralHazardRule,
             UnknownFoundationRule,

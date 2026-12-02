@@ -3,6 +3,7 @@ package io.github.jerrycode777.structlens.core.assessment
 import io.github.jerrycode777.structlens.core.domain.Answer
 import io.github.jerrycode777.structlens.core.domain.BuildingAssessment
 import io.github.jerrycode777.structlens.core.domain.ConstructionMaterial
+import io.github.jerrycode777.structlens.core.domain.DrawingKind
 import io.github.jerrycode777.structlens.core.domain.ElementType
 import io.github.jerrycode777.structlens.core.domain.InformationSource
 import io.github.jerrycode777.structlens.core.domain.Language
@@ -173,6 +174,39 @@ fun detectContradictions(
                         ),
                     profileFields = setOf(ProfileField.PRIMARY_MATERIAL),
                     observationIds = onConcrete.map { it.id },
+                )
+            },
+        assessment
+            .structuralSheets()
+            .takeIf { it.isNotEmpty() && profile.hasStructuralDrawings == Answer.NO }
+            ?.let { sheets ->
+                Contradiction(
+                    id = "no-drawings-declared-but-structural-sheet-attached",
+                    kind =
+                        if (sheets.all { it.kind == DrawingKind.STRUCTURAL }) {
+                            ContradictionKind.OWNER_STATEMENTS_DISAGREE
+                        } else {
+                            ContradictionKind.AI_OBSERVATION_DISAGREES_WITH_OWNER
+                        },
+                    description =
+                        language.text(
+                            english =
+                                "The owner declared that there are no structural drawings, and a sheet marked " +
+                                    "or read as a structural drawing is attached. The sheet may be of another " +
+                                    "kind, or of another building.",
+                            spanish =
+                                "El propietario declaró que no hay planos estructurales, y hay adjunta una " +
+                                    "lámina marcada o leída como plano estructural. La lámina puede ser de otro " +
+                                    "tipo, o de otro edificio.",
+                        ),
+                    suggestedQuestion =
+                        language.text(
+                            english =
+                                "Is the attached sheet a structural drawing of this building, or something else?",
+                            spanish =
+                                "¿La lámina adjunta es un plano estructural de este edificio, o es otra cosa?",
+                        ),
+                    profileFields = setOf(ProfileField.HAS_STRUCTURAL_DRAWINGS),
                 )
             },
     )
