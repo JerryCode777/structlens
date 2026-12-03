@@ -206,6 +206,7 @@ fun BuildingModel3d(
     var painted by remember { mutableStateOf<ModelPart?>(null) }
     var barHeight by remember { mutableIntStateOf(0) }
     var legendHeight by remember { mutableIntStateOf(0) }
+    var sideLegendWidth by remember { mutableIntStateOf(0) }
     var wide by remember { mutableStateOf(false) }
     var tall by remember { mutableStateOf(true) }
     val selectedNumber = pins.pins.firstOrNull { it.findingId == state.selectedFindingId }?.number ?: -1
@@ -280,6 +281,8 @@ fun BuildingModel3d(
             // On a narrow screen the legend spans the width, and the model sits above it.
             moment.insetTop = barHeight.toFloat()
             moment.insetBottom = if (wide) 0f else legendHeight.toFloat()
+            // Beside the model the open legend takes width, not height.
+            moment.insetSide = if (wide) sideLegendWidth.toFloat() else 0f
             renderer.draw(this, moment, colors, scenery, labels)
         }
         if (showControls && interactive) {
@@ -351,7 +354,13 @@ fun BuildingModel3d(
                 verticalArrangement = Arrangement.spacedBy(Spacing.Xs),
                 modifier = Modifier.align(Alignment.BottomStart).fillMaxWidth(TOOLS_SHARE).padding(Spacing.Sm),
             ) { tools() }
-            Box(Modifier.align(Alignment.BottomEnd).padding(Spacing.Sm)) { legend() }
+            Box(
+                Modifier
+                    .align(Alignment.BottomEnd)
+                    // Only the open legend is wide enough to matter; the folded line is not.
+                    .onSizeChanged { sideLegendWidth = if (legendOpen && interactive && showControls) it.width else 0 }
+                    .padding(Spacing.Sm),
+            ) { legend() }
         } else {
             Column(
                 verticalArrangement = Arrangement.spacedBy(Spacing.Xs),

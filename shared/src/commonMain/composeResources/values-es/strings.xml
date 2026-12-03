@@ -804,6 +804,8 @@
     <string name="roof_sloped">Inclinado</string>
     <string name="roof_unknown">No estoy seguro</string>
     <string name="roof_note">Solo da forma al modelo. Nada más lo usa.</string>
+    <string name="storeys_alike_question">¿Los otros pisos tienen los mismos muros que el que dibujaste?</string>
+    <string name="model_see_example">Ver un ejemplo</string>
     <string name="path_reason_model_example">Coloreado (datos de ejemplo)</string>
     <string name="model3d_without_place">Hallazgos sin lugar en el modelo: %1$d</string>
     <string name="model3d_paint_hint">Toca los muros, el techo, una puerta o una ventana para elegir su color.</string>

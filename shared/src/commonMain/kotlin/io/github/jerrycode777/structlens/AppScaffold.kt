@@ -462,4 +462,4 @@ private fun StorageFailureBanner(
 }
 
 /** The example whose drawing is read step by step: the home over a shop. */
-private const val READING_EXAMPLE_ID = "demo-open-ground-floor"
+internal const val READING_EXAMPLE_ID = "demo-open-ground-floor"

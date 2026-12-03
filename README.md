@@ -27,7 +27,7 @@ simulator was used to make them. The same code draws these screens on Android, D
 | Start | The board |
 | --- | --- |
 | ![The start: a board that says "Draw your house"](docs/images/start.png) | ![The board with a drawn floor plan and stamps](docs/images/board.png) |
-| The app opens on a board. The faint plan is an example it draws by itself; it is never part of a drawing. | A floor plan drawn with the box and line tools, with a door and a window stamped on it. |
+| The app opens on a board. The faint plan is an example it draws by itself; it is never part of a drawing. | A floor plan drawn with the box and line tools, with a door, a window and stairs stamped on it. |
 
 | A question about the drawing (example data) |
 | --- |
@@ -37,7 +37,7 @@ simulator was used to make them. The same code draws these screens on Android, D
 | The model | The model, taken apart |
 | --- | --- |
 | ![The 3D model of a built-in example](docs/images/model.png) | ![The same model with its storeys lifted apart](docs/images/model-exploded.png) |
-| The 3D model of a built-in example, which is synthetic and labelled so. What was not declared is drawn translucent with dashed edges. | The same model with its storeys lifted apart. |
+| The 3D model of a built-in example, which is synthetic and labelled so. Its upper storey repeats the drawn one because the example's owner is said to have declared it; the legend says so. | The same model with its storeys lifted apart. |
 
 | Findings | Report |
 | --- | --- |

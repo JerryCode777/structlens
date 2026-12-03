@@ -18,7 +18,6 @@ import io.github.jerrycode777.structlens.features.building.scene3d.ModelFrame
 import io.github.jerrycode777.structlens.features.building.scene3d.ModelMesh
 import io.github.jerrycode777.structlens.features.building.scene3d.ModelPin
 import io.github.jerrycode777.structlens.features.building.scene3d.Viewpoint
-import io.github.jerrycode777.structlens.features.building.scene3d.fitDistance
 import io.github.jerrycode777.structlens.features.building.scene3d.place
 import io.github.jerrycode777.structlens.features.building.scene3d.shownTop
 import kotlin.math.PI
@@ -57,6 +56,9 @@ internal class ModelMoment {
     /** How much of the top and of the bottom of the picture is covered by buttons and the legend, in pixels. */
     var insetTop = 0f
     var insetBottom = 0f
+
+    /** How much of the width of the picture a legend beside the model covers, in pixels. */
+    var insetSide = 0f
 }
 
 /** The words drawn on the picture, measured once. */
@@ -140,6 +142,26 @@ internal class ModelRenderer(
         }
     }
 
+    /**
+     * The distance from which the building fills most of the free area [width] by [freeHeight],
+     * whichever way it is turned: a cylinder around it sets the width, so the size does not change
+     * while the model turns. Upright only part of the cylinder's depth is counted, because the
+     * building, unlike the ground it stands on, has to be large in the picture; its nearest corner
+     * may then reach a little over the edge of the free area, which is still inside the picture.
+     */
+    private fun frameDistance(
+        radius: Float,
+        height: Float,
+        pitch: Float,
+        focal: Float,
+        width: Float,
+        freeHeight: Float,
+    ): Float {
+        val upright = height / 2f * cos(pitch) + radius * sin(pitch) * DEPTH_COUNTED
+        val across = radius / (width.coerceAtLeast(1f) / 2f)
+        return radius + focal * maxOf(across, upright / (freeHeight / 2f)) / FRAME_FILL
+    }
+
     /** The pose of the camera for [moment] in a picture [width] by [height], and the layers placed for it. */
     fun prepare(
         moment: ModelMoment,
@@ -151,16 +173,19 @@ internal class ModelRenderer(
         val free = (height - moment.insetTop - moment.insetBottom).coerceAtLeast(height * MIN_FREE)
         val radius = mesh.horizontalRadius + FIT_APRON
         val focal = height / 2f / tan(CameraPose.FIELD_OF_VIEW / 2f)
-        val fitted = fitDistance(radius, top, moment.pitch, focal, width, free)
+        val fitted = frameDistance(radius, top, moment.pitch, focal, width - moment.insetSide, free)
         // Never so near that the eye is inside the building.
         distance = maxOf(fitted / moment.zoom, radius * NEAREST)
+        // A legend beside the model takes the right of the picture: the model moves to the middle of
+        // what is left, by looking at a point to the right of it.
+        val aside = moment.insetSide / 2f * distance / focal
         view.set(
             yaw = moment.yaw,
             pitch = moment.pitch,
             distance = distance,
-            targetX = moment.panX,
+            targetX = moment.panX + aside * cos(moment.yaw),
             targetY = top * TARGET_HEIGHT + moment.panY,
-            targetZ = moment.panZ,
+            targetZ = moment.panZ - aside * sin(moment.yaw),
             width = width,
             height = height,
             middle = moment.insetTop + free / 2f,
@@ -698,7 +723,13 @@ internal class ModelRenderer(
         const val CLOUD_GROWTH = 14f
         const val CLOUD_ALPHA = 0.5f
         const val GRID_DP = 0.8f
-        const val FIT_APRON = 0.7f
+        const val FIT_APRON = 0.3f
+
+        /** The share of the free area the cylinder around the building fills at zoom 1. */
+        const val FRAME_FILL = 0.92f
+
+        /** How much of the cylinder's depth counts upright when the building is framed. */
+        const val DEPTH_COUNTED = 0.75f
         const val NEAREST = 1.15f
         const val MIN_FREE = 0.35f
         const val TARGET_HEIGHT = 0.46f

@@ -63,6 +63,7 @@ import io.github.jerrycode777.structlens.resources.model3d_legend_show
 import io.github.jerrycode777.structlens.resources.model3d_legend_unknown
 import io.github.jerrycode777.structlens.resources.model3d_look_into
 import io.github.jerrycode777.structlens.resources.model3d_open_finding
+import io.github.jerrycode777.structlens.resources.model3d_other_storeys_repeat
 import io.github.jerrycode777.structlens.resources.model3d_paint_door
 import io.github.jerrycode777.structlens.resources.model3d_paint_frames
 import io.github.jerrycode777.structlens.resources.model3d_paint_hint
@@ -574,7 +575,12 @@ internal fun ModelLegend(
                     (spec.outlineKnown && !spec.wallsKnown)
             },
             Res.string.model3d_unknown_storeys.takeIf { !spec.storeysDeclared },
-            Res.string.model3d_unknown_other_storeys.takeIf { spec.wallsKnown && spec.storeys > 1 },
+            // Either the owner said the other storeys have the same walls, or their walls are not known.
+            when {
+                !spec.wallsKnown || spec.storeys <= 1 -> null
+                spec.otherStoreysRepeat -> Res.string.model3d_other_storeys_repeat
+                else -> Res.string.model3d_unknown_other_storeys
+            },
             Res.string.model3d_unknown_roof.takeIf { spec.roof == RoofKind.UNDECLARED },
             Res.string.model3d_sloped_roof_not_drawn.takeIf { spec.slopedRoofNotDrawn },
             Res.string.model3d_unknown_material.takeIf { spec.material == ConstructionMaterial.UNKNOWN },

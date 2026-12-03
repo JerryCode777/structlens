@@ -65,6 +65,7 @@ import io.github.jerrycode777.structlens.core.domain.PlanStroke
 import io.github.jerrycode777.structlens.core.domain.RoofShape
 import io.github.jerrycode777.structlens.core.domain.StructuralIndicator
 import io.github.jerrycode777.structlens.core.domain.StructuralObservation
+import io.github.jerrycode777.structlens.core.domain.confirmedPlanOf
 import io.github.jerrycode777.structlens.core.evidence.EvidencePhotoStore
 import io.github.jerrycode777.structlens.core.evidence.PhotoImportResult
 import io.github.jerrycode777.structlens.core.evidence.PickedPhoto
@@ -304,8 +305,8 @@ class AppFlowUiTest {
                 }
             yesUnderRust[index].performScrollTo().performClick()
 
-            // No photo yet, so saving the details goes on to the photos.
-            click("Continue to photos")
+            // The details are the fourth step of a stored assessment: saving them leads on, not back.
+            click("Save and continue")
             waitUntil("the answer to be saved", TIMEOUT_MILLIS) {
                 runSavedAssessments()
                     .single()
@@ -1140,6 +1141,11 @@ class AppFlowUiTest {
             awaitText("Reading your drawing needs the AI, which is not set up. Your drawing is kept.")
             assertTrue(count(hasText("Open Settings") and hasClickAction()) > 0)
             assertNotNull(runSavedAssessments().single().planDrawing)
+
+            // The board itself offers the example, beside the way to the settings.
+            click("See an example being read")
+            awaitText("The demo case is read-only: its photos and answers are synthetic.")
+            assertNotNull(runSavedAssessments().single().planDrawing)
         }
 
     @Test
@@ -1239,6 +1245,72 @@ class AppFlowUiTest {
 
             awaitText("Coloured (example data)")
             assertEquals(0, count(hasText("Coloured from your photos")))
+        }
+
+    @Test
+    fun theOtherFloorsAreAskedOnTheModelAndThenTheRoof() =
+        runComposeUiTest {
+            val plan =
+                assertNotNull(confirmedPlanOf(PlanFixtures.drawing, PlanFixtures.proposal, PlanProposer.AI_INFERENCE))
+            saveBeforeLaunch(
+                BuildingAssessment(
+                    id = "two-floors",
+                    title = "Two floors",
+                    profile = BuildingProfile(storeys = 2),
+                    planDrawing = PlanFixtures.drawing,
+                    confirmedPlan = plan,
+                ),
+            )
+            launchApp()
+            awaitText(WELCOME_TITLE)
+            click("My assessments")
+            click("Two floors")
+            click("Your model")
+
+            // One question at a time; the answer is stored at once, as that one answer.
+            awaitText("Do the other floors have the same walls as the one you drew?")
+            assertEquals(0, count(hasText("What is the roof like?")))
+            click("Yes")
+            waitUntil("the answer to be stored", TIMEOUT_MILLIS) {
+                runSavedAssessments().single().profile.storeysAlike == Answer.YES
+            }
+            awaitText("What is the roof like?")
+            awaitNoText("Do the other floors have the same walls as the one you drew?")
+        }
+
+    @Test
+    fun withoutAnAssistantTheModelStepOffersAnExampleBesideItsOneAction() =
+        runComposeUiTest {
+            saveBeforeLaunch(BuildingAssessment(id = "drawn", title = "Drawn", planDrawing = PlanFixtures.drawing))
+            launchApp()
+            awaitText(WELCOME_TITLE)
+            click("My assessments")
+            click("Drawn")
+            click("Your model")
+
+            awaitText("This shape is only a placeholder: no plan has been read from a drawing yet.")
+            assertTrue(count(hasText("Have the AI read my drawing") and hasClickAction()) > 0)
+            click("See an example")
+            // The example's own model, labelled as what it is.
+            awaitText(DEMO_TITLE)
+            awaitText("SYNTHETIC DEMO")
+        }
+
+    @Test
+    fun savingTheDetailsOfAStoredAssessmentLeadsOnToTheFindingsEvenWithoutPhotos() =
+        runComposeUiTest {
+            saveBeforeLaunch(BuildingAssessment(id = "bare", title = "Bare"))
+            launchApp()
+            awaitText(WELCOME_TITLE)
+            click("My assessments")
+            click("Bare")
+            click("Place and details")
+            awaitText("Tell us about the building")
+
+            // Photos come before the details on the path: the button never sends the owner back to them.
+            assertEquals(0, count(hasText("Continue to photos")))
+            click("Save and continue")
+            awaitText("OVERALL REVIEW PRIORITY")
         }
 
     @Test
@@ -2140,7 +2212,7 @@ class AppFlowUiTest {
             click("Place and details")
 
             awaitText("An analysis of this assessment is in progress")
-            awaitEnabled("Continue to photos", enabled = false)
+            awaitEnabled("Save and continue", enabled = false)
             // Edits are ignored too: the stepper still says "Not sure" after pressing plus.
             onNode(hasContentDescription("One storey more")).performClick()
             waitForIdle()
@@ -2150,7 +2222,7 @@ class AppFlowUiTest {
             agent.release()
 
             awaitNoText("An analysis of this assessment is in progress")
-            awaitEnabled("Continue to photos", enabled = true)
+            awaitEnabled("Save and continue", enabled = true)
         }
 
     @Test

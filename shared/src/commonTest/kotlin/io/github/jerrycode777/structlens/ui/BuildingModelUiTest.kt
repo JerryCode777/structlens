@@ -29,6 +29,7 @@ import io.github.jerrycode777.structlens.core.demo.DemoAssessments
 import io.github.jerrycode777.structlens.core.domain.BuildingAppearance
 import io.github.jerrycode777.structlens.core.domain.BuildingAssessment
 import io.github.jerrycode777.structlens.core.domain.InformationSource
+import io.github.jerrycode777.structlens.core.domain.Language
 import io.github.jerrycode777.structlens.designsystem.StructLensTheme
 import io.github.jerrycode777.structlens.features.building.BUILDING_MODEL_TAG
 import io.github.jerrycode777.structlens.features.building.BuildingModel3d
@@ -233,6 +234,16 @@ class BuildingModelUiTest {
             assertTrue(state.built)
         }
 
+    @Test
+    fun whenTheOwnerSaidTheStoreysAreAlikeTheLegendSaysTheyAreRepeatedNotUnknown() =
+        runComposeUiTest {
+            val home = DemoAssessments.unverifiedExpansion(Language.ENGLISH)
+            setContentIn { Model(home) }
+
+            await(hasText("Other storeys: the drawn one repeated", substring = true))
+            assertEquals(0, count(hasText("Other storeys: outline repeated, walls not known", substring = true)))
+        }
+
     // Views
 
     @Test
@@ -338,7 +349,9 @@ class BuildingModelUiTest {
     fun aTapIsReadOnTheModelThatIsShownNowNotOnTheOneShownBefore() =
         runComposeUiTest {
             var home by mutableStateOf(ModelFixtures.adobeHouse)
-            setContentIn { Model(home, onAppearanceChange = {}) }
+            // With the legend folded the model stands in the middle of the picture.
+            val folded = ModelViewState().apply { legendChosen = false }
+            setContentIn { Model(home, folded, onAppearanceChange = {}) }
             press("Paint")
             await(hasText("Tap the walls, the roof, a door or a window to choose its colour."))
 
@@ -360,8 +373,10 @@ class BuildingModelUiTest {
     fun aTappedSurfaceIsPaintedWithTheChosenColourAndReportedAsTheOwnersChoice() =
         runComposeUiTest {
             var appearance by mutableStateOf<BuildingAppearance?>(null)
+            // With the legend folded the model stands in the middle of the picture.
+            val folded = ModelViewState().apply { legendChosen = false }
             setContentIn {
-                Model(ModelFixtures.adobeHouse.copy(appearance = appearance), onAppearanceChange = {
+                Model(ModelFixtures.adobeHouse.copy(appearance = appearance), folded, onAppearanceChange = {
                     appearance =
                         it
                 })

@@ -804,6 +804,8 @@
     <string name="roof_sloped">Sloped</string>
     <string name="roof_unknown">Not sure</string>
     <string name="roof_note">It only shapes the model. Nothing else reads it.</string>
+    <string name="storeys_alike_question">Do the other floors have the same walls as the one you drew?</string>
+    <string name="model_see_example">See an example</string>
     <string name="path_reason_model_example">Coloured (example data)</string>
     <string name="model3d_without_place">Findings with no place on the model: %1$d</string>
     <string name="model3d_paint_hint">Tap the walls, the roof, a door or a window to choose its colour.</string>
