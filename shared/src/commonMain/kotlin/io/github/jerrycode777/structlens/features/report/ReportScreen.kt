@@ -80,6 +80,8 @@ import io.github.jerrycode777.structlens.resources.report_location
 import io.github.jerrycode777.structlens.resources.report_next_steps
 import io.github.jerrycode777.structlens.resources.report_overall
 import io.github.jerrycode777.structlens.resources.report_overline
+import io.github.jerrycode777.structlens.resources.report_plan_lengths
+import io.github.jerrycode777.structlens.resources.report_plan_title
 import io.github.jerrycode777.structlens.resources.report_title
 import io.github.jerrycode777.structlens.resources.report_unknowns
 import io.github.jerrycode777.structlens.resources.transfer_export
@@ -244,6 +246,7 @@ private fun ReportBody(
     report.locationContext?.let { context ->
         DashedPanel(stringResource(Res.string.report_location), locationLines(context), marker = null)
     }
+    report.planDeclarations?.let { PlanDeclarationsPanel(it) }
     if (report.drawings.isNotEmpty()) {
         val lines = report.drawings.map { reportLine(it) } + listOfNotNull(report.drawingsNote)
         DashedPanel(stringResource(Res.string.report_drawings), lines, marker = null)
@@ -371,6 +374,8 @@ private fun ExportSection(
             drawingLines = report.drawings.map { reportLine(it) },
             location = stringResource(Res.string.report_location),
             locationLines = report.locationContext?.let { locationLines(it) }.orEmpty(),
+            planDeclarations = stringResource(Res.string.report_plan_title),
+            declaredLengths = stringResource(Res.string.report_plan_lengths),
         )
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.Sm), modifier = Modifier.widthIn(max = 480.dp)) {
         PrimaryButton(

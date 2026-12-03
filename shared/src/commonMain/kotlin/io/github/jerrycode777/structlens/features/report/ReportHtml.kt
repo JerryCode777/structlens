@@ -41,6 +41,10 @@ data class ReportHtmlLabels(
     /** Heading and lines of the location block; no lines, no block. */
     val location: String = "",
     val locationLines: List<String> = emptyList(),
+    /** Heading of the block about the drawn plan: what was asked, what was answered, declared lengths. */
+    val planDeclarations: String = "",
+    /** Heading of the declared lengths inside that block. */
+    val declaredLengths: String = "",
 )
 
 /**
@@ -105,6 +109,7 @@ fun renderReportHtml(
         }
 
         appendList(labels.location, labels.locationLines, boxed = true)
+        report.planDeclarations?.let { appendPlanDeclarations(it, labels.planDeclarations, labels.declaredLengths) }
         if (labels.drawingLines.isNotEmpty()) {
             appendList(labels.drawings, labels.drawingLines + listOfNotNull(report.drawingsNote), boxed = true)
         }
@@ -182,5 +187,8 @@ private const val STYLE =
         "article{margin:12px 0;padding:16px;border:1px solid #D9DFE8;border-radius:14px;background:#FFFFFF;" +
         "break-inside:avoid}.steps li{margin:10px 0}" +
         ".box{margin:16px 0;padding:10px 16px;border:1px dashed #8A96A8;border-radius:14px}" +
+        ".asked{margin:6px 0}.asked dt{margin-top:8px;color:#475467;font-size:13px}" +
+        ".asked dd{margin:2px 0 0;font-weight:600}.asked dd.unknown{font-weight:400;font-style:italic;color:#6B7A90}" +
+        ".differ{font-weight:600}" +
         "footer{margin-top:28px;padding-top:12px;border-top:1px solid #D9DFE8;color:#475467;font-size:13px}" +
         "@media print{body{background:#FFFFFF}main{padding:0}}"
