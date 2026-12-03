@@ -26,8 +26,40 @@ typed fields and falls back to them otherwise. `BuildingProfile.withPlace` write
 `features/location/LocationPicker` works offline: no map service, no tiles, no network and no
 library. For Peru it draws the 24 departments and Callao on a canvas and selects the one that is
 tapped; a searchable list next to the map offers exactly the same choices and is what a screen
-reader or a keyboard uses. Callao is smaller than a fingertip on the map and is chosen from the
-list. For any other country the region is typed.
+reader or a keyboard uses. For any other country the region is typed.
+
+A place that is already chosen is shown as one line ("Arequipa · Caylloma — highlands, town or
+city") with a "Change" button that opens the map and the lists; the kind of land and town or
+countryside stay in reach without opening anything.
+
+### The map
+
+The map is drawn in the app's drawing language: paper, a faint grid of meridians and parallels
+every two degrees, hairline borders and a small scale bar.
+
+- **Colour shows selection and nothing else.** The selected department is filled and outlined; the
+  one under a finger is tinted while it is pressed. Nothing on the map stands for a seismic zone, a
+  hazard, an altitude, a kind of ground or a typical material: the repository has no verified data
+  for any of them. Coast, highlands or rainforest is what the owner declares, never read off the map.
+- **Names where they fit.** Each department's name is written at the place inside it that is
+  farthest from its border (`DepartmentOutline.labelSpot`): the whole name if it fits there, its
+  three-letter code if only that fits, nothing in a department too small at the current size
+  (`chooseMapLabel`). The list always has every name.
+- **Zoom and pan.** Selecting a department, on the map or in the list, brings it closer. Two fingers
+  zoom and move the map, a double tap zooms in on that spot or back out to the whole country, and
+  two buttons do the same without gestures. While the whole country is shown a one-finger drag is
+  left to the page, so the form still scrolls. `MapViewport` holds the magnification and position
+  as plain numbers, and `PeruMapProjection.departmentAtScreen` finds the department under a touch
+  through it, so hit-testing after zooming and panning is tested without a screen.
+- **Callao** is smaller than a fingertip, so it has a marker in the sea beside it that selects it.
+- **Layout.** On a phone the map is a band of fixed height above the list. From 480 dp of width the
+  list stands beside the map.
+- **Provinces are chosen from pills, not on the map.** The data file has no province outlines:
+  Natural Earth, its source, does not publish that level, and no other source was downloaded and
+  checked for redistribution.
+
+`LocationPickerRenderTest` (JVM) draws the picker to PNG files at 360, 800 and 1280 dp in both
+themes when the environment variable `STRUCTLENS_RENDER_DIR` names a folder; otherwise it does nothing.
 
 ### Map data
 

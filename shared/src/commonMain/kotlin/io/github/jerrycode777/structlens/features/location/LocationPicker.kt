@@ -11,9 +11,9 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -55,18 +55,19 @@ import io.github.jerrycode777.structlens.designsystem.StructLensShapes
 import io.github.jerrycode777.structlens.designsystem.StructLensTheme
 import io.github.jerrycode777.structlens.features.settings.LocalAppLanguage
 import io.github.jerrycode777.structlens.resources.Res
+import io.github.jerrycode777.structlens.resources.location_change
 import io.github.jerrycode777.structlens.resources.location_country_change
 import io.github.jerrycode777.structlens.resources.location_country_label
 import io.github.jerrycode777.structlens.resources.location_country_search
 import io.github.jerrycode777.structlens.resources.location_department_label
 import io.github.jerrycode777.structlens.resources.location_department_search
+import io.github.jerrycode777.structlens.resources.location_done
 import io.github.jerrycode777.structlens.resources.location_map_hint
 import io.github.jerrycode777.structlens.resources.location_no_match
 import io.github.jerrycode777.structlens.resources.location_not_sure
 import io.github.jerrycode777.structlens.resources.location_privacy
 import io.github.jerrycode777.structlens.resources.location_province_label
 import io.github.jerrycode777.structlens.resources.location_region_label
-import io.github.jerrycode777.structlens.resources.location_selected_department
 import io.github.jerrycode777.structlens.resources.location_selected_none
 import io.github.jerrycode777.structlens.resources.location_setting_coast
 import io.github.jerrycode777.structlens.resources.location_setting_highlands
@@ -76,6 +77,7 @@ import io.github.jerrycode777.structlens.resources.location_setting_rainforest
 import io.github.jerrycode777.structlens.resources.location_settlement_label
 import io.github.jerrycode777.structlens.resources.location_settlement_rural
 import io.github.jerrycode777.structlens.resources.location_settlement_urban
+import io.github.jerrycode777.structlens.resources.location_summary_label
 import org.jetbrains.compose.resources.stringResource
 
 internal const val LOCATION_MAP_TAG = "location-map"
@@ -97,7 +99,10 @@ internal const val LOCATION_DEPARTMENT_LIST_TAG = "location-department-list"
  *
  * The picker keeps no location of its own: [location] is what is shown and every change is handed
  * to [onLocationChange], so the caller decides how to save it (see `BuildingProfile.withPlace`).
- * Only what is typed in a search box, and whether the list of countries is open, live here.
+ * Only what is typed in a search box, and whether the map and the lists are open, live here.
+ *
+ * @param animated false to skip the map's transitions, for tests and still pictures.
+ * @param startOpen true to show the map and the lists at once even when a place is already chosen.
  */
 @Composable
 fun LocationPicker(
@@ -105,21 +110,75 @@ fun LocationPicker(
     onLocationChange: (BuildingLocation) -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    animated: Boolean = true,
+    startOpen: Boolean = false,
 ) {
     val language = LocalAppLanguage.current.content
     val change: (BuildingLocation) -> Unit = { next -> if (enabled && next != location) onLocationChange(next) }
+    // A place that is already chosen is shown as one line; the map and the lists open on request.
+    var choosing by rememberSaveable { mutableStateOf(startOpen || location.division == null) }
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.Lg)) {
         Text(
             text = stringResource(Res.string.location_privacy),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        CountryChooser(location, language, enabled, change)
-        when {
-            location.isInPeru -> PeruChooser(location, enabled, change)
-            location.countryName != null -> RegionField(location, enabled, change)
+        PlaceSummary(location, language, choosing, enabled) { choosing = !choosing }
+        if (choosing) {
+            CountryChooser(location, language, enabled, change)
+            when {
+                location.isInPeru -> PeruChooser(location, enabled, animated, change)
+                location.countryName != null -> RegionField(location, enabled, change)
+            }
         }
         SettingChooser(location, change)
+    }
+}
+
+/**
+ * The chosen place in one line, for example "Arequipa · Caylloma — highlands, town or city", with
+ * the button that opens or closes the map and the lists. Everything in it is what the owner declared.
+ */
+@Composable
+private fun PlaceSummary(
+    location: BuildingLocation,
+    language: Language,
+    choosing: Boolean,
+    enabled: Boolean,
+    onToggle: () -> Unit,
+) {
+    val place =
+        listOfNotNull(location.division, location.subdivision).joinToString(" · ").ifEmpty {
+            location.countryNameIn(language) ?: stringResource(Res.string.location_selected_none)
+        }
+    val qualifiers =
+        listOfNotNull(
+            location.setting
+                .takeIf { it != GeographicSetting.UNKNOWN }
+                ?.label()
+                ?.lowercase(),
+            location.settlement
+                .takeIf { it != SettlementKind.UNKNOWN }
+                ?.label()
+                ?.lowercase(),
+        ).joinToString(", ")
+    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.Md), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.Xxs)) {
+            MonoLabel(stringResource(Res.string.location_summary_label))
+            Text(
+                text = if (qualifiers.isEmpty()) place else "$place — $qualifiers",
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.testTag(LOCATION_SELECTED_TAG),
+            )
+        }
+        // Closing is offered once there is a place to go back to; opening always is.
+        if (!choosing || location.division != null) {
+            SecondaryButton(
+                text = stringResource(if (choosing) Res.string.location_done else Res.string.location_change),
+                onClick = onToggle,
+                enabled = enabled,
+            )
+        }
     }
 }
 
@@ -184,40 +243,21 @@ private fun CountryChooser(
     }
 }
 
-/** Peru: the map of departments with the list of the same departments, then the provinces of the chosen one. */
+/**
+ * Peru: the map of departments with the list of the same departments, then the provinces of the
+ * chosen one. On a phone the map is a band of fixed height above the list, so the list is never a
+ * screen away; from [WIDE_LAYOUT] on, the map stands beside the lists.
+ */
 @Composable
 private fun PeruChooser(
     location: BuildingLocation,
     enabled: Boolean,
+    animated: Boolean,
     onChange: (BuildingLocation) -> Unit,
 ) {
     val selected = remember(location.division) { PeruDivisions.byName(location.division) }
     val select: (PeruDepartment) -> Unit = { department ->
         if (department != selected) onChange(location.copy(division = department.name, subdivision = null))
-    }
-    val map: @Composable (Modifier) -> Unit = { mapModifier ->
-        Column(mapModifier, verticalArrangement = Arrangement.spacedBy(Spacing.Sm)) {
-            PeruDepartmentMap(
-                selected = selected,
-                enabled = enabled,
-                onSelect = select,
-                modifier = Modifier.widthIn(max = MAX_MAP_WIDTH).align(Alignment.CenterHorizontally),
-            )
-            Text(
-                text =
-                    stringResource(
-                        Res.string.location_selected_department,
-                        selected?.name ?: stringResource(Res.string.location_selected_none),
-                    ),
-                style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.testTag(LOCATION_SELECTED_TAG),
-            )
-            Text(
-                text = stringResource(Res.string.location_map_hint),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
     }
     val lists: @Composable (Modifier) -> Unit = { listModifier ->
         Column(listModifier, verticalArrangement = Arrangement.spacedBy(Spacing.Lg)) {
@@ -225,15 +265,32 @@ private fun PeruChooser(
             if (selected != null) ProvinceChooser(selected, location, onChange)
         }
     }
+    val hint: @Composable () -> Unit = {
+        Text(
+            text = stringResource(Res.string.location_map_hint),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         if (maxWidth >= WIDE_LAYOUT) {
-            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.Xxl)) {
-                map(Modifier.weight(1f))
-                lists(Modifier.weight(1f))
+            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.Xl)) {
+                Column(Modifier.weight(MAP_SHARE), verticalArrangement = Arrangement.spacedBy(Spacing.Sm)) {
+                    PeruDepartmentMap(
+                        selected,
+                        enabled,
+                        select,
+                        Modifier.fillMaxWidth().height(WIDE_MAP_HEIGHT),
+                        animated,
+                    )
+                    hint()
+                }
+                lists(Modifier.weight(1f - MAP_SHARE))
             }
         } else {
-            Column(verticalArrangement = Arrangement.spacedBy(Spacing.Lg)) {
-                map(Modifier.fillMaxWidth())
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.Md)) {
+                PeruDepartmentMap(selected, enabled, select, Modifier.fillMaxWidth().height(PHONE_MAP_HEIGHT), animated)
+                hint()
                 lists(Modifier.fillMaxWidth())
             }
         }
@@ -467,6 +524,10 @@ private fun <T> OptionList(
 }
 
 private const val PLACE_NAME_PUNCTUATION = " -'.,"
-private val WIDE_LAYOUT = 600.dp
-private val MAX_MAP_WIDTH = 340.dp
+
+/** From this width on the map stands beside the lists instead of above them. */
+private val WIDE_LAYOUT = 480.dp
+private const val MAP_SHARE = 0.46f
+private val PHONE_MAP_HEIGHT = 264.dp
+private val WIDE_MAP_HEIGHT = 420.dp
 private val MAX_LIST_HEIGHT = 248.dp
