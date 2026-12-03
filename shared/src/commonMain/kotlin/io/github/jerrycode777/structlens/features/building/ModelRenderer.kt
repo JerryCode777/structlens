@@ -176,13 +176,16 @@ internal class ModelRenderer(
         val fitted = frameDistance(radius, top, moment.pitch, focal, width - moment.insetSide, free)
         // Never so near that the eye is inside the building.
         distance = maxOf(fitted / moment.zoom, radius * NEAREST)
+        // A legend beside the model takes the right of the picture: the model moves to the middle of
+        // what is left, by looking at a point to the right of it.
+        val aside = moment.insetSide / 2f * distance / focal
         view.set(
             yaw = moment.yaw,
             pitch = moment.pitch,
             distance = distance,
-            targetX = moment.panX,
+            targetX = moment.panX + aside * cos(moment.yaw),
             targetY = top * TARGET_HEIGHT + moment.panY,
-            targetZ = moment.panZ,
+            targetZ = moment.panZ - aside * sin(moment.yaw),
             width = width,
             height = height,
             middle = moment.insetTop + free / 2f,
@@ -726,7 +729,7 @@ internal class ModelRenderer(
         const val FRAME_FILL = 0.92f
 
         /** How much of the cylinder's depth counts upright when the building is framed. */
-        const val DEPTH_COUNTED = 0.45f
+        const val DEPTH_COUNTED = 0.75f
         const val NEAREST = 1.15f
         const val MIN_FREE = 0.35f
         const val TARGET_HEIGHT = 0.46f
