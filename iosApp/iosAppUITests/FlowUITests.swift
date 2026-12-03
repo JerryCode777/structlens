@@ -1,13 +1,19 @@
 import XCTest
 
 /// Drives the shared Compose UI on a simulator. Elements are found by the English text a user
-/// reads, which Compose Multiplatform exposes to iOS as accessibility labels.
+/// reads, which Compose Multiplatform exposes to iOS as accessibility labels, so the simulator has
+/// to be set to English. The texts are the ones in the shared string resources.
 ///
-/// Each run creates assessments named "Untitled building" in the simulator app's documents.
+/// These tests were rewritten for the app that starts on a drawing board. They compile; they have
+/// not been run. A run that draws leaves an assessment named "Untitled building" in the simulator
+/// app's documents, and no test needs or sets a provider key.
 final class FlowUITests: XCTestCase {
     private let app = XCUIApplication()
     private let timeout: TimeInterval = 15
     private let maxSwipes = 12
+
+    private let shopExample = "Two-storey home over a shop (synthetic demo)"
+    private let readMyDrawing = "Have the AI read my drawing"
 
     override func setUp() {
         continueAfterFailure = false
@@ -26,6 +32,15 @@ final class FlowUITests: XCTestCase {
         XCTAssertTrue(
             element(containing: text).waitForExistence(timeout: timeout),
             "Expected to see \"\(text)\"",
+            file: file,
+            line: line
+        )
+    }
+
+    private func expectNot(_ text: String, file: StaticString = #filePath, line: UInt = #line) {
+        XCTAssertFalse(
+            element(containing: text).exists,
+            "Did not expect to see \"\(text)\"",
             file: file,
             line: line
         )
@@ -65,70 +80,83 @@ final class FlowUITests: XCTestCase {
         expect(text, file: file, line: line)
     }
 
-    /// Welcome, list, profile, then the inspection of a new assessment.
-    private func openInspectionOfNewAssessment() {
-        expect("A first look at the structure")
-        tap("My assessments")
-        tap("New assessment", expecting: "Tell us about the building")
-        tap("Continue to photos", expecting: "NEXT PHOTO · FACADE")
+    /// One stroke across the middle of the screen, where the board is on the start. The board is
+    /// reached by its place on the screen and not by a label: it is a canvas, and whether its test
+    /// tag reaches iOS as an identifier has not been checked.
+    private func drawAStrokeOnTheBoard() {
+        let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.45))
+        let to = app.coordinate(withNormalizedOffset: CGVector(dx: 0.7, dy: 0.52))
+        from.press(forDuration: 0.1, thenDragTo: to)
     }
 
-    func testAnExampleOpensOnItsSummaryAndLeadsToItsFindings() {
-        expect("A first look at the structure")
+    /// The start: a board and an invitation, nothing to fill in, and nothing that leads on until
+    /// something is drawn.
+    func testTheAppStartsOnABoardThatAsksForADrawing() {
+        expect("Draw your house")
+        expect("Draw the outline of your house here, then its walls.")
+        expect("Preliminary screening and guidance. Not a safety certificate.")
+        expectNot(readMyDrawing)
+
+        drawAStrokeOnTheBoard()
+        expect(readMyDrawing)
+    }
+
+    /// Without a provider key the board says so and keeps the drawing. The key is never stored on
+    /// iOS, so a freshly launched app has none.
+    func testWithoutAKeyTheBoardSaysThatReadingNeedsTheAiAndKeepsTheDrawing() {
+        expect("Draw your house")
+        drawAStrokeOnTheBoard()
+
+        tap(readMyDrawing, expecting: "Reading your drawing needs the AI, which is not set up. Your drawing is kept.")
+        expect("Open Settings")
+    }
+
+    /// The example offered on the start shows a drawing being read, labelled as synthetic.
+    func testTheExampleBeingReadIsLabelledAsSynthetic() {
+        expect("Draw your house")
+        drawAStrokeOnTheBoard()
+        expect(readMyDrawing)
+
+        tap("See an example being read", expecting: "The demo case is read-only: its photos and answers are synthetic.")
+        tap(
+            "See how this plan was read",
+            expecting: "EXAMPLE · synthetic questions and answers, not a live AI analysis"
+        )
+        expect("Is the front of the shop open from side to side, with no wall?")
+    }
+
+    /// An example from its place in the list through its model, its findings and its report.
+    func testAnExampleIsWalkedFromTheListToItsModelItsFindingsAndItsReport() {
+        expect("Draw your house")
         tap("See examples")
         expect("EXAMPLE ASSESSMENTS")
         expect("DEMO DATA")
 
-        tap("Two-storey family home (synthetic demo)")
-        expect("SUMMARY · DEMO DATA")
+        tap(shopExample)
+        expect("SUMMARY")
         expect("Continue:")
 
-        tap("Findings")
-        expect("OVERALL REVIEW PRIORITY")
+        tap("Your model", expecting: "Your home, as far as it is known")
+        expect("SYNTHETIC DEMO")
+
+        tap("Findings", expecting: "OVERALL REVIEW PRIORITY")
         expect("Example: read-only")
+
+        tap("Report", expecting: "What to verify with a professional")
+        // What was asked about the drawing and what the owner declared, both synthetic here.
+        expect("The drawn plan: questions and declared lengths")
+        expect("8 m · typed on a measure line of the drawing")
     }
 
-    func testNewAssessmentReachesTheInspectionWithoutAnAssistant() {
-        openInspectionOfNewAssessment()
-
-        expect("No AI assistant is set up")
-        expect("STILL NEEDED")
-    }
-
-    /// The photo-first start: one tap on the welcome screen creates the assessment and opens the library.
-    func testChoosingAPhotoOnWelcomeOpensThePickerWithoutAnyForm() {
-        expect("A first look at the structure")
-        expect("Get a list of what a professional should check")
+    /// The other way in: one tap on the start creates the assessment and opens the photo library.
+    func testChoosingAPhotoOnTheStartOpensThePickerWithoutAnyForm() {
+        expect("Draw your house")
 
         tap("Choose a photo")
         XCTAssertTrue(app.buttons["Cancel"].waitForExistence(timeout: timeout), "The system photo picker did not open")
 
-        // Cancelling leaves the owner on the inspection of the new assessment, never on a form.
+        // Cancelling leaves the owner on the photos of the new assessment, never on a form.
         app.buttons["Cancel"].tap()
         expect("NEXT PHOTO · FACADE")
-    }
-
-    func testLibraryPhotoIsImportedUnreviewedAndOpensInTheViewer() throws {
-        openInspectionOfNewAssessment()
-
-        tap("Choose a photo")
-        XCTAssertTrue(app.buttons["Cancel"].waitForExistence(timeout: timeout), "The system photo picker did not open")
-
-        let firstPhoto = app.images.firstMatch
-        guard firstPhoto.waitForExistence(timeout: 8) else {
-            throw XCTSkip(
-                "The photo picker opened, but this simulator's photo library is empty, so the import " +
-                    "was not exercised. Add a photo (for example by dragging one onto the simulator) and run again."
-            )
-        }
-        firstPhoto.tap()
-
-        expect("1 / 7")
-        expect("has not been reviewed")
-        expect("NEXT PHOTO · COLUMN")
-
-        element(containing: "Facade").tap()
-        expect("WHAT WAS OBSERVED")
-        expect("Photo quality: not reviewed yet")
     }
 }
