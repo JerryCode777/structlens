@@ -126,3 +126,39 @@ internal fun applyProfileForm(
                 latest.profile,
             ) { profile, field -> field.carryOver(opened.profile, form.profile, profile) },
     )
+
+/**
+ * This assessment without the photograph [evidenceId] and without what rested on it alone.
+ *
+ * An observation that was made from that photograph and no other is removed with it: nothing may
+ * keep saying that a sign was seen in a photograph that no longer exists. An observation that
+ * also rests on other photographs stays, without the removed one and without the places it was
+ * marked in it. Observations without any photograph, such as the owner's own statements, were
+ * never about a photograph and are kept. The interview log is a record of what was asked and
+ * answered, and is not rewritten.
+ */
+fun BuildingAssessment.withoutEvidence(evidenceId: String): BuildingAssessment {
+    if (evidence.none { it.id == evidenceId }) return this
+    return copy(
+        evidence = evidence.filterNot { it.id == evidenceId },
+        observations =
+            observations.mapNotNull { observation ->
+                when {
+                    evidenceId !in observation.evidenceIds -> {
+                        observation
+                    }
+
+                    observation.evidenceIds.all { it == evidenceId } -> {
+                        null
+                    }
+
+                    else -> {
+                        observation.copy(
+                            evidenceIds = observation.evidenceIds - evidenceId,
+                            locations = observation.locations.filterNot { it.evidenceId == evidenceId },
+                        )
+                    }
+                }
+            },
+    )
+}

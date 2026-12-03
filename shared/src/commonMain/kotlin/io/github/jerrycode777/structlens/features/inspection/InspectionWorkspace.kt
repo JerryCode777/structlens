@@ -34,6 +34,7 @@ import io.github.jerrycode777.structlens.core.assessment.AssessmentResult
 import io.github.jerrycode777.structlens.core.assessment.InspectionPlan
 import io.github.jerrycode777.structlens.core.assessment.PhotoRequest
 import io.github.jerrycode777.structlens.core.assessment.PhotoRequestReason
+import io.github.jerrycode777.structlens.core.assessment.plannedSubjectsFor
 import io.github.jerrycode777.structlens.core.domain.AssessmentFinding
 import io.github.jerrycode777.structlens.core.domain.BuildingAssessment
 import io.github.jerrycode777.structlens.core.domain.ElementType
@@ -55,6 +56,7 @@ import io.github.jerrycode777.structlens.resources.count_observations
 import io.github.jerrycode777.structlens.resources.evidence_overline
 import io.github.jerrycode777.structlens.resources.inspection_demo_read_only
 import io.github.jerrycode777.structlens.resources.inspection_evidence
+import io.github.jerrycode777.structlens.resources.inspection_overview
 import io.github.jerrycode777.structlens.resources.inspection_photos_complete
 import io.github.jerrycode777.structlens.resources.inspection_still_needed
 import org.jetbrains.compose.resources.pluralStringResource
@@ -89,10 +91,10 @@ internal fun InspectionWorkspace(
     var selectedEvidenceId by rememberSaveable(assessment.id) { mutableStateOf<String?>(null) }
     var selectedSubject by rememberSaveable(assessment.id) { mutableStateOf<ElementType?>(null) }
     val selectedRequest = plan.requests.firstOrNull { it.subject == selectedSubject }
-    // An explicit choice wins; otherwise the next photo to take, and with nothing left to take, the first photo.
-    val shownEvidence =
-        assessment.evidence.firstOrNull { it.id == selectedEvidenceId }
-            ?: assessment.evidence.firstOrNull().takeIf { selectedRequest == null && plan.requests.isEmpty() }
+    // Nothing chosen is the overview: the house, the result of the last photo and what to do next.
+    // A photo is shown only when its row was chosen, so the overview can always be come back to.
+    val shownEvidence = assessment.evidence.firstOrNull { it.id == selectedEvidenceId }
+    val isOverview = shownEvidence == null && selectedRequest == null
     val shownRequest = if (shownEvidence == null) selectedRequest ?: plan.requests.firstOrNull() else null
     val divider = MaterialTheme.colorScheme.outlineVariant
 
@@ -102,7 +104,12 @@ internal fun InspectionWorkspace(
             plan = plan,
             thumbnailLoader = thumbnailLoader,
             shownEvidence = shownEvidence,
-            shownRequest = shownRequest,
+            shownRequest = selectedRequest,
+            isOverview = isOverview,
+            onSelectOverview = {
+                selectedEvidenceId = null
+                selectedSubject = null
+            },
             onSelectEvidence = {
                 selectedEvidenceId = it.id
                 selectedSubject = null
@@ -128,6 +135,12 @@ internal fun InspectionWorkspace(
                 DemoNotice()
                 Note(stringResource(Res.string.inspection_demo_read_only))
             }
+            // Straight under the header, where it cannot be missed: a stored photo that nobody has
+            // looked at yet, and the one button that sends it.
+            session?.let {
+                val unreviewed = shownEvidence?.takeIf { it.quality == EvidenceQuality.NOT_REVIEWED }
+                PhotoConsentCard(unreviewed ?: assessment.firstUnreviewed(), it)
+            }
             // The house is the centre of the wide inspection, with the result of the last photo beside it.
             // While a photo is selected its own panel already says what was seen in it.
             if (shownEvidence == null) {
@@ -144,7 +157,7 @@ internal fun InspectionWorkspace(
             }
             when {
                 shownEvidence != null -> {
-                    SelectedPhoto(assessment, shownEvidence, findings, imageLoader, onOpenFinding)
+                    SelectedPhoto(assessment, shownEvidence, findings, imageLoader, onOpenFinding, session)
                 }
 
                 shownRequest != null -> {
@@ -153,31 +166,35 @@ internal fun InspectionWorkspace(
 
                 plan.isComplete -> {
                     Note(stringResource(Res.string.inspection_photos_complete))
+                    // Every requested part has its photo; one more can still be added.
+                    session?.let {
+                        AddAnotherPhotoCard(
+                            plannedSubjectsFor(assessment.profile),
+                            it,
+                            Modifier.widthIn(max = 640.dp),
+                        )
+                    }
                 }
             }
-            if (onOpenPlan != null && assessment.evidence.isNotEmpty() && shownEvidence == null) {
+            if (onOpenPlan != null && shownEvidence == null) {
                 PlanEntryCard(
                     hasSketch = assessment.planSketch != null,
                     onOpen = onOpenPlan,
                     modifier = Modifier.widthIn(max = 640.dp),
                 )
             }
-            session?.let {
-                val unreviewed = shownEvidence?.takeIf { it.quality == EvidenceQuality.NOT_REVIEWED }
-                PhotoConsentCard(unreviewed ?: assessment.firstUnreviewed(), it)
-                SessionStatus(it, onOpenSettings)
-            }
+            session?.let { SessionStatus(it, onOpenSettings) }
             Disclaimer()
         }
         Box(Modifier.width(Dimens.Hairline).fillMaxHeight().background(divider))
         Column(Modifier.width(InterviewPaneWidth).fillMaxHeight().background(MaterialTheme.colorScheme.surface)) {
             Box(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(Spacing.Xl)) { interview() }
-            InterviewControls(assessment, session)
+            InterviewControls(assessment, session, onOpenSettings)
         }
     }
 }
 
-/** Left column: every photo with its state, then the subjects the plan still asks for. */
+/** Left column: the overview first, then every photo with its state, then the subjects the plan still asks for. */
 @Composable
 private fun EvidenceList(
     assessment: BuildingAssessment,
@@ -185,6 +202,8 @@ private fun EvidenceList(
     thumbnailLoader: EvidenceImageLoader?,
     shownEvidence: Evidence?,
     shownRequest: PhotoRequest?,
+    isOverview: Boolean,
+    onSelectOverview: () -> Unit,
     onSelectEvidence: (Evidence) -> Unit,
     onSelectRequest: (PhotoRequest) -> Unit,
     modifier: Modifier = Modifier,
@@ -205,6 +224,7 @@ private fun EvidenceList(
                 assessment.photosOfTheBuilding + missing,
             ),
         )
+        OverviewRow(selected = isOverview, onClick = onSelectOverview)
         assessment.evidence.forEach { photo ->
             EvidenceRow(
                 evidence = photo,
@@ -285,6 +305,31 @@ private fun EvidenceRow(
     }
 }
 
+/** The way back to the house, the last result and what to do next, always first in the list. */
+@Composable
+private fun OverviewRow(
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
+    val scheme = MaterialTheme.colorScheme
+    Text(
+        text = stringResource(Res.string.inspection_overview),
+        style = MaterialTheme.typography.labelMedium,
+        color = if (selected) scheme.onPrimaryContainer else scheme.onSurface,
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .clip(StructLensShapes.Control)
+                .background(if (selected) scheme.primaryContainer else scheme.surface)
+                .border(
+                    if (selected) 1.5.dp else Dimens.Hairline,
+                    if (selected) scheme.primary else scheme.outlineVariant,
+                    StructLensShapes.Control,
+                ).selectable(selected = selected, role = Role.Tab, onClick = onClick)
+                .padding(horizontal = Spacing.Md, vertical = 12.dp),
+    )
+}
+
 /** A subject without a usable photo: dashed, because it is not there yet. */
 @Composable
 private fun RequestRow(
@@ -318,6 +363,7 @@ private fun SelectedPhoto(
     findings: List<AssessmentFinding>,
     imageLoader: EvidenceImageLoader?,
     onOpenFinding: (AssessmentFinding) -> Unit,
+    session: InspectionSession?,
 ) {
     val subject = evidence.subject.label()
     val position = assessment.evidence.indexOf(evidence) + 1
@@ -340,5 +386,7 @@ private fun SelectedPhoto(
         StructLensCard(Modifier.fillMaxWidth()) {
             ObservationList(evidence, assessment, findings, onOpenFinding, Modifier.padding(Spacing.Lg))
         }
+        // The demo case has no session: its photos are drawings and cannot be changed.
+        if (session != null) PhotoActions(evidence, session)
     }
 }

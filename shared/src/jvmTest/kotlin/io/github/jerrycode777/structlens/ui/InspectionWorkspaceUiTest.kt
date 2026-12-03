@@ -1,0 +1,215 @@
+package io.github.jerrycode777.structlens.ui
+
+import androidx.compose.ui.test.ComposeUiTest
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isSelectable
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.runDesktopComposeUiTest
+import io.github.jerrycode777.structlens.App
+import io.github.jerrycode777.structlens.core.agent.AgentReply
+import io.github.jerrycode777.structlens.core.agent.FindingExplanationRequest
+import io.github.jerrycode777.structlens.core.agent.InterviewRequest
+import io.github.jerrycode777.structlens.core.agent.PhotoAnalysisRequest
+import io.github.jerrycode777.structlens.core.agent.VisionAgent
+import io.github.jerrycode777.structlens.core.assessment.KNOWN_BUILDING
+import io.github.jerrycode777.structlens.core.assessment.fullCoverageEvidence
+import io.github.jerrycode777.structlens.core.domain.Answer
+import io.github.jerrycode777.structlens.core.domain.BuildingAssessment
+import io.github.jerrycode777.structlens.core.domain.ElementType
+import io.github.jerrycode777.structlens.core.domain.Evidence
+import io.github.jerrycode777.structlens.core.storage.FileAssessmentRepository
+import io.github.jerrycode777.structlens.features.settings.AppLanguage
+import io.github.jerrycode777.structlens.features.settings.AppSettings
+import kotlinx.coroutines.test.runTest
+import kotlinx.io.files.Path
+import kotlinx.io.files.SystemTemporaryDirectory
+import kotlin.random.Random
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+/**
+ * The inspection workspace, which only exists on a window wide enough for the rail, the evidence
+ * list, the stage and the interview together. It needs a larger surface than the shared tests
+ * have, so it runs on the desktop JVM, at the size of a tablet held sideways.
+ */
+@OptIn(ExperimentalTestApi::class)
+class InspectionWorkspaceUiTest {
+    private val dataDirectory =
+        Path(SystemTemporaryDirectory, "structlens-workspace-${Random.nextLong().toString(16)}", "assessments")
+
+    private fun save(assessment: BuildingAssessment) {
+        runTest { FileAssessmentRepository(dataDirectory).save(assessment) }
+    }
+
+    private fun ComposeUiTest.count(matcher: SemanticsMatcher): Int = onAllNodes(matcher).fetchSemanticsNodes().size
+
+    private fun ComposeUiTest.await(matcher: SemanticsMatcher) {
+        waitUntil("the workspace to show what is expected", TIMEOUT_MILLIS) { count(matcher) > 0 }
+    }
+
+    private fun ComposeUiTest.tap(text: String) {
+        val matcher = hasText(text) and hasClickAction()
+        await(matcher)
+        onAllNodes(matcher).onFirst().performClick()
+    }
+
+    private fun ComposeUiTest.openInspection(
+        language: AppLanguage,
+        title: String,
+        agent: VisionAgent? = null,
+    ) {
+        setContentIn(language) {
+            App(dataDirectory = dataDirectory.toString(), settings = AppSettings(language), agentOverride = agent)
+        }
+        tap(if (language == AppLanguage.ENGLISH) "My assessments" else "Mis evaluaciones")
+        tap(title)
+        await(
+            hasText(
+                if (language ==
+                    AppLanguage.ENGLISH
+                ) {
+                    "OVERALL REVIEW PRIORITY"
+                } else {
+                    "PRIORIDAD GENERAL DE REVISIÓN"
+                },
+            ),
+        )
+        tap(if (language == AppLanguage.ENGLISH) "Inspection" else "Inspección")
+    }
+
+    private val complete =
+        BuildingAssessment(
+            id = "complete",
+            title = "Complete house",
+            profile = KNOWN_BUILDING.copy(hasVerticalExpansion = Answer.NO),
+            evidence = fullCoverageEvidence().map { it.copy(uri = "complete/${it.id}.jpg") },
+        )
+
+    private val house = hasContentDescription("Sketch of what is known", substring = true)
+    private val houseInSpanish = hasContentDescription("Esquema de lo que se sabe", substring = true)
+
+    @Test
+    fun theWorkspaceOpensOnTheOverviewAndTheOverviewCanAlwaysBeComeBackTo() =
+        runDesktopComposeUiTest(width = WIDTH, height = HEIGHT) {
+            save(complete)
+            openInspection(AppLanguage.ENGLISH, "Complete house")
+
+            // Every part has its photo, and still no photo is selected for the owner: the house,
+            // the way to add a photo and the plan card are all on the first view.
+            await(hasText("Overview"))
+            onNode(hasText("Overview") and isSelectable()).assertIsSelected()
+            await(house)
+            await(hasText("ADD ANOTHER PHOTO"))
+            await(hasText("Floor plan sketch (optional)"))
+
+            // Choosing a photo shows that photo with its own actions instead.
+            onAllNodes(hasText("Facade") and isSelectable()).onFirst().performClick()
+            await(hasText("Remove this photo"))
+            assertEquals(0, count(house))
+            assertEquals(0, count(hasText("ADD ANOTHER PHOTO")))
+
+            // And the first row brings everything back.
+            onNode(hasText("Overview") and isSelectable()).performClick()
+            await(house)
+            await(hasText("ADD ANOTHER PHOTO"))
+            assertEquals(0, count(hasText("Remove this photo")))
+        }
+
+    @Test
+    fun theOverviewIsThereInSpanishToo() =
+        runDesktopComposeUiTest(width = WIDTH, height = HEIGHT) {
+            save(complete)
+            openInspection(AppLanguage.SPANISH, "Complete house")
+
+            await(hasText("Vista general"))
+            onNode(hasText("Vista general") and isSelectable()).assertIsSelected()
+            await(houseInSpanish)
+            await(hasText("AGREGAR OTRA FOTO"))
+            await(hasText("Boceto de la planta (opcional)"))
+            assertEquals(0, count(hasText("Overview")))
+        }
+
+    @Test
+    fun thePlanCardNeedsNoPhotoAndTheInterviewSaysWhyItIsOff() =
+        runDesktopComposeUiTest(width = WIDTH, height = HEIGHT) {
+            save(BuildingAssessment(id = "empty", title = "Empty house"))
+            openInspection(AppLanguage.ENGLISH, "Empty house")
+
+            await(hasText("Overview"))
+            await(hasText("Floor plan sketch (optional)"))
+            await(hasText("NEXT PHOTO · FACADE"))
+            // No key in a test: the interview control is shown, switched off, with the reason.
+            await(hasText("Ask me the next question"))
+            await(hasText("This needs an AI provider key. Add one in Settings to use it."))
+        }
+
+    /** A live provider as far as the app can tell: it is not synthetic, so sending a photo needs the owner's consent. */
+    private class LiveAgentDouble : VisionAgent {
+        override val isSynthetic: Boolean = false
+
+        override suspend fun analysePhoto(request: PhotoAnalysisRequest): AgentReply = AgentReply.Proposal()
+
+        override suspend fun continueInterview(request: InterviewRequest): AgentReply = AgentReply.Proposal()
+
+        override suspend fun explainFinding(request: FindingExplanationRequest): AgentReply = AgentReply.Proposal()
+    }
+
+    @Test
+    fun aPhotoWaitingToBeSentIsOfferedDirectlyUnderTheHeader() {
+        for (language in AppLanguage.entries) {
+            runDesktopComposeUiTest(width = WIDTH, height = HEIGHT) {
+                save(
+                    BuildingAssessment(
+                        id = "waiting",
+                        title = "Waiting house",
+                        profile = KNOWN_BUILDING,
+                        evidence = listOf(Evidence("p-facade", ElementType.FACADE, "waiting/p-facade.jpg")),
+                    ),
+                )
+                openInspection(language, "Waiting house", agent = LiveAgentDouble())
+
+                val send =
+                    hasText(
+                        if (language ==
+                            AppLanguage.ENGLISH
+                        ) {
+                            "Send this photo for analysis"
+                        } else {
+                            "Enviar esta foto para análisis"
+                        },
+                    )
+                await(send)
+                onNode(send).assertIsDisplayed()
+                // Above the house and above the next photo to take, not at the end of the column.
+                val sendTop = onNode(send).fetchSemanticsNode().boundsInRoot.top
+                val houseTop =
+                    onAllNodes(
+                        if (language ==
+                            AppLanguage.ENGLISH
+                        ) {
+                            house
+                        } else {
+                            houseInSpanish
+                        },
+                    ).onFirst().fetchSemanticsNode().boundsInRoot.top
+                assertTrue(sendTop < houseTop, "the consent card is at $sendTop, the house at $houseTop")
+            }
+        }
+    }
+
+    private companion object {
+        const val TIMEOUT_MILLIS = 10_000L
+
+        /** A tablet held sideways: room for the 220 dp rail and the 1040 dp the workspace needs. */
+        const val WIDTH = 1400
+        const val HEIGHT = 900
+    }
+}

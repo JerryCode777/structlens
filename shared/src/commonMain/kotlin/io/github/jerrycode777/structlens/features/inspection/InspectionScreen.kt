@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.dp
 import io.github.jerrycode777.structlens.core.agent.AgentFailure
 import io.github.jerrycode777.structlens.core.assessment.AssessmentResult
 import io.github.jerrycode777.structlens.core.assessment.InspectionPlan
+import io.github.jerrycode777.structlens.core.assessment.plannedSubjectsFor
 import io.github.jerrycode777.structlens.core.domain.AssessmentFinding
 import io.github.jerrycode777.structlens.core.domain.BuildingAssessment
 import io.github.jerrycode777.structlens.core.domain.ElementType
@@ -151,11 +152,22 @@ fun InspectionScreen(
                 StillNeeded(plan.requests - nextRequest, onSelect = { selectedSubject = it.subject })
             } else if (plan.isComplete) {
                 Note(stringResource(Res.string.inspection_photos_complete))
+                // Every requested part has its photo; one more can still be added.
+                session?.let { AddAnotherPhotoCard(plannedSubjectsFor(assessment.profile), it) }
             }
-            // Something the owner knows and no photo shows: offered once there is a first photo.
-            if (onOpenPlan != null && assessment.evidence.isNotEmpty()) {
+            // Before the first photo there is more to do than take it: the two facts that say what
+            // kind of building this is can be given right away, so a cancelled camera is not a dead end.
+            if (quickProfile != null && session != null && assessment.evidence.isEmpty() &&
+                assessment.profile.lacksDecisiveFacts
+            ) {
+                QuickProfileCard(assessment.profile, quickProfile)
+            }
+            // Something the owner knows and no photo shows; it needs no photo to be drawn.
+            if (onOpenPlan != null) {
                 PlanEntryCard(hasSketch = assessment.planSketch != null, onOpen = onOpenPlan)
             }
+            // These layouts have no photo pane, so each photo's actions are listed here.
+            session?.let { ManagePhotosCard(assessment, it, thumbnailLoader) }
             session?.let { SessionStatus(it, onOpenSettings) }
         }
     }
@@ -238,7 +250,7 @@ fun InspectionScreen(
                         Box(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(Spacing.Xl)) {
                             interview()
                         }
-                        InterviewControls(assessment, session)
+                        InterviewControls(assessment, session, onOpenSettings)
                     }
                 }
             } else {
@@ -252,7 +264,7 @@ fun InspectionScreen(
                         interview()
                         Disclaimer()
                     }
-                    InterviewControls(assessment, session)
+                    InterviewControls(assessment, session, onOpenSettings)
                 }
             }
         }
@@ -476,9 +488,31 @@ internal fun SessionStatus(
 internal fun InterviewControls(
     assessment: BuildingAssessment,
     session: InspectionSession?,
+    onOpenSettings: (() -> Unit)? = null,
 ) {
-    if (session == null || !session.hasAssistant) return
+    // The read-only demo case has no interview to continue.
+    if (session == null) return
     val scheme = MaterialTheme.colorScheme
+    if (!session.hasAssistant) {
+        // Without a key nothing can ask or listen. The controls stay where they are, switched off,
+        // and say why, instead of disappearing.
+        Column(Modifier.fillMaxWidth().background(scheme.surface)) {
+            Box(Modifier.fillMaxWidth().height(Dimens.Hairline).background(scheme.outlineVariant))
+            Column(
+                verticalArrangement = Arrangement.spacedBy(Spacing.Sm),
+                modifier = Modifier.padding(horizontal = Spacing.Xl, vertical = Spacing.Md),
+            ) {
+                PrimaryButton(
+                    text = stringResource(Res.string.inspection_ask_next),
+                    onClick = {},
+                    enabled = false,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                NeedsKeyNote(onOpenSettings)
+            }
+        }
+        return
+    }
     val openQuestion = assessment.interview.lastOrNull { it.findingId == null }?.takeUnless { it.isAnswered }
     Column(Modifier.fillMaxWidth().background(scheme.surface)) {
         Box(Modifier.fillMaxWidth().height(Dimens.Hairline).background(scheme.outlineVariant))
