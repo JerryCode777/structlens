@@ -389,6 +389,31 @@ class ModelFrameTest {
     }
 
     @Test
+    fun aFloorLandsALittlePastItsPlaceAndSettlesExactlyOnIt() {
+        assertEquals(0f, landing(0f), 1e-6f)
+        assertEquals(1f, landing(1f), 1e-6f)
+        val steps = (0..1000).map { landing(it / 1000f) }
+        assertTrue(steps.max() > 1f, "it goes past its place")
+        assertTrue(steps.max() <= 1f + LANDING_PAST, "but only a little: ${steps.max()}")
+        assertTrue(steps.min() >= 0f)
+
+        val mesh = meshOf(ModelFixtures.overAShop)
+        val frame = ModelFrame(mesh)
+        var lowest = 0f
+        for (step in 0..200) {
+            frame.place(build = step / 200f, explode = 0f, visibleLevels = mesh.levels.toFloat())
+            // Nothing is ever more than opaque, and walls only ever grow up to their height.
+            assertTrue(frame.alpha.all { it in 0f..1f })
+            assertTrue(frame.rise.all { it in 0f..1f })
+            lowest = minOf(lowest, frame.lift.min())
+        }
+        // A floor dips below its place by a few centimetres at most, and ends exactly on it.
+        assertTrue(lowest < 0f && lowest > -0.08f, "the lowest a floor went: $lowest")
+        frame.place(build = 1f, explode = 0f, visibleLevels = mesh.levels.toFloat())
+        assertTrue(frame.lift.all { it == 0f })
+    }
+
+    @Test
     fun liftingTheStoreysApartRaisesEachOneMoreThanTheOneBelow() {
         val mesh = meshOf(ModelFixtures.overAShop)
         val frame = ModelFrame(mesh)

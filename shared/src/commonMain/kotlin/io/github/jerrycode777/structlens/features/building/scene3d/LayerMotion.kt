@@ -42,9 +42,10 @@ internal fun ModelFrame.place(
         if (layer.kind == LayerKind.WALLS) {
             grown = easeOut(((local - WALLS_FROM) / (1f - WALLS_FROM)).coerceIn(0f, 1f))
         } else {
-            val dropped = easeOut(if (level == levels - 1) local else (local / FLOOR_UNTIL).coerceIn(0f, 1f))
+            // A floor comes down a little past its place and settles back: it lands, it does not just stop.
+            val dropped = landing(if (level == levels - 1) local else (local / FLOOR_UNTIL).coerceIn(0f, 1f))
             lifted += (1f - dropped) * DROP
-            faded *= dropped
+            faded *= dropped.coerceAtMost(1f)
         }
         lift[index] = lifted
         rise[index] = grown
@@ -87,6 +88,21 @@ internal fun fitDistance(
 internal const val FIT_FILL = 0.9f
 
 private fun easeOut(x: Float): Float = 1f - (1f - x) * (1f - x) * (1f - x)
+
+/**
+ * From 0 to 1 like [easeOut], but going a little past 1 on the way and coming back: at most
+ * [LANDING_PAST] of the way too far. Exactly 0 at 0 and exactly 1 at 1.
+ */
+internal fun landing(x: Float): Float {
+    val back = x - 1f
+    return 1f + (LANDING_SPRING + 1f) * back * back * back + LANDING_SPRING * back * back
+}
+
+/** How springy a landing is: the larger, the farther past its place a floor goes before it settles. */
+private const val LANDING_SPRING = 0.9f
+
+/** The farthest [landing] goes past 1, for [LANDING_SPRING]. */
+internal const val LANDING_PAST = 0.03f
 
 /** How far each level is lifted above the one below when the model is fully exploded. */
 internal const val EXPLODE_GAP = 2.1f
