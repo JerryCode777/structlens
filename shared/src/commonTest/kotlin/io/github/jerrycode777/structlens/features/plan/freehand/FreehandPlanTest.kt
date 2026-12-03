@@ -184,6 +184,69 @@ class FreehandPlanTest {
         }
 
     @Test
+    fun theOwnerMarksAnOpeningTheInkDidNotShowAndSaysWhatItIs() =
+        runComposeUiTest {
+            show()
+            press("Interpret my drawing")
+
+            // Tap the top wall a quarter of the way along, and add an opening there.
+            tapPlan(p(0.25, 0.0))
+            press("Add an opening here")
+
+            assertTrue(shown("2 openings"))
+            // The new opening is selected at once: its kind is not known until the owner says.
+            onNode(hasText("Opening, not sure which") and hasClickAction()).assertIsSelected()
+            press("Wide opening")
+            press("Wider")
+            press("This is my plan")
+
+            val (confirmed, by) = confirmations.single()
+            assertEquals(PlanProposer.OWNER_EDIT, by)
+            val added = confirmed.openings.last()
+            assertEquals(0, added.wallIndex)
+            assertEquals(OpeningKind.WIDE_OPENING, added.kind)
+            assertEquals(0.25, (added.from + added.to) / 2, 0.03)
+            assertEquals(OPENING_SHARE + 2 * OPENING_STEP, added.to - added.from, 1e-6)
+        }
+
+    @Test
+    fun anExampleShowsItsDrawingAndItsReadingAndOffersNothingToChange() =
+        runComposeUiTest {
+            plan = confirmedPlanOf(drawing, proposal, PlanProposer.AI_INFERENCE)
+            setContentIn(AppLanguage.ENGLISH) {
+                StructLensTheme {
+                    Box(Modifier.requiredSize(BOARD.dp, BOARD.dp)) {
+                        FreehandPlan(
+                            drawing = ink,
+                            confirmed = plan,
+                            stale = false,
+                            onDrawingChange = { ink = it },
+                            interpret = suspend { PlanReadOutcome.Unreadable },
+                            tidy = { PlanReadOutcome.Unreadable },
+                            onConfirm = { _, _ -> },
+                            enabled = false,
+                        )
+                    }
+                }
+            }
+
+            assertTrue(shown("Plan confirmed."))
+            assertEquals(0, onAllNodes(hasText("Interpret my drawing")).fetchSemanticsNodes().size)
+            assertEquals(0, onAllNodes(hasText("Tidy my drawing")).fetchSemanticsNodes().size)
+        }
+
+    @Test
+    fun aDrawingWithoutTheStreetMarkedGetsANudgeNotAWall() =
+        runComposeUiTest {
+            ink = drawing.copy(frontMarker = null)
+            show()
+
+            assertTrue(shown("Tip: mark the street side with the last tool"))
+            press("Interpret my drawing")
+            assertTrue(shown("Proposed by the AI"), "The mark is a tip, not a condition")
+        }
+
+    @Test
     fun aProposalThatIsNotRightIsAskedForAgainOrLeftForTheDrawing() =
         runComposeUiTest {
             val second = assertNotNull(proposal.withoutColumn(0))

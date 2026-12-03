@@ -432,7 +432,7 @@
     <string name="plan_entry_see">See the floor plan</string>
     <string name="plan_entry_grid">Adjust on a grid</string>
     <string name="plan_board_title">Floor plan</string>
-    <string name="plan_board_saved">Saved as you draw. Reading the drawing into walls and rooms comes next; for now it is kept as you drew it.</string>
+    <string name="plan_board_saved">Saved as you draw.</string>
     <string name="path_reason_plan_started">Drawing started · not interpreted yet</string>
     <string name="plan_entry_drawn">A plan is drawn.</string>
     <string name="plan_screen_overline">FLOOR PLAN SKETCH</string>
@@ -676,4 +676,11 @@
     <string name="free_edit_refused">That change would leave the plan broken, so it was not made.</string>
     <string name="free_confirmed">Plan confirmed. The findings use it now.</string>
     <string name="free_stale">The drawing changed since it was interpreted. Interpret it again?</string>
+    <string name="free_add_opening">Add an opening here</string>
+    <string name="free_wider">Wider</string>
+    <string name="free_narrower">Narrower</string>
+    <string name="free_no_street">Tip: mark the street side with the last tool, so the front of the home is known.</string>
+    <string name="free_payoff_title">Your home now has the shape you drew</string>
+    <string name="free_payoff_body">This sketch is built from the plan you confirmed. The findings use it too.</string>
+    <string name="free_payoff_continue">Continue</string>
 </resources>

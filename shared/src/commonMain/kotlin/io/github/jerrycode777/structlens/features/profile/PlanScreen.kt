@@ -18,7 +18,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import io.github.jerrycode777.structlens.core.domain.ConfirmedPlan
 import io.github.jerrycode777.structlens.core.domain.PlanDrawing
+import io.github.jerrycode777.structlens.core.domain.PlanProposal
+import io.github.jerrycode777.structlens.core.domain.PlanProposer
 import io.github.jerrycode777.structlens.core.domain.PlanSketch
 import io.github.jerrycode777.structlens.designsystem.BackButton
 import io.github.jerrycode777.structlens.designsystem.ScreenHeader
@@ -26,7 +29,8 @@ import io.github.jerrycode777.structlens.designsystem.SecondaryButton
 import io.github.jerrycode777.structlens.designsystem.Spacing
 import io.github.jerrycode777.structlens.designsystem.StructLensCard
 import io.github.jerrycode777.structlens.features.plan.PlanSketchEditor
-import io.github.jerrycode777.structlens.features.plan.freehand.FreehandPlanEditor
+import io.github.jerrycode777.structlens.features.plan.freehand.FreehandPlan
+import io.github.jerrycode777.structlens.features.plan.freehand.PlanReadOutcome
 import io.github.jerrycode777.structlens.resources.Res
 import io.github.jerrycode777.structlens.resources.back
 import io.github.jerrycode777.structlens.resources.inspection_demo_read_only
@@ -108,6 +112,15 @@ fun PlanScreen(
  * The floor plan as a whiteboard: the drawing takes the whole screen, because one finger draws on
  * it, under a slim bar with the way back, its name and one line about saving. Nothing here scrolls.
  *
+ * From the drawing the owner asks what it shows, corrects the answer and confirms it: see
+ * [FreehandPlan], which this screen hosts.
+ *
+ * @param confirmed the plan the owner confirmed, shown over the drawing while the drawing is unchanged.
+ * @param stale true when the drawing changed after [confirmed] was made from it.
+ * @param interpret asks the AI what the drawing shows; null when none is set up.
+ * @param tidy reads the drawing with the app's own geometry, without AI.
+ * @param onConfirm stores the plan the owner confirmed, with who proposed it.
+ * @param sendsToProvider true when asking the AI sends the drawing to a live provider.
  * @param enabled false while an analysis of this assessment is running, and for an example.
  * @param isExample true for a built-in example, which is shown and never changed.
  */
@@ -118,6 +131,12 @@ fun PlanBoardScreen(
     onBack: () -> Unit,
     enabled: Boolean = true,
     isExample: Boolean = false,
+    confirmed: ConfirmedPlan? = null,
+    stale: Boolean = false,
+    interpret: (suspend () -> PlanReadOutcome)? = null,
+    tidy: (PlanDrawing?) -> PlanReadOutcome = { PlanReadOutcome.NothingDrawn },
+    onConfirm: (PlanProposal, PlanProposer) -> Unit = { _, _ -> },
+    sendsToProvider: Boolean = false,
 ) {
     // The keyboard of the word tool must not cover its entry row at the bottom.
     Column(Modifier.fillMaxSize().imePadding()) {
@@ -147,9 +166,15 @@ fun PlanBoardScreen(
                 )
             }
         }
-        FreehandPlanEditor(
+        FreehandPlan(
             drawing = drawing,
+            confirmed = confirmed,
+            stale = stale,
             onDrawingChange = onDrawingChange,
+            interpret = interpret,
+            tidy = tidy,
+            onConfirm = onConfirm,
+            sendsToProvider = sendsToProvider,
             enabled = enabled,
             modifier = Modifier.weight(1f).fillMaxWidth(),
         )

@@ -12,6 +12,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 /** The corrections an owner makes to a proposal: each is applied whole or not at all. */
 class ProposalEditingTest {
@@ -89,5 +90,45 @@ class ProposalEditingTest {
         assertEquals(WallEnd.B, proposal.wallEndAt(INSIDE_WALL, p(0.52, 0.5), reach = 0.05))
         assertNull(proposal.wallEndAt(INSIDE_WALL, p(0.5, 0.25), reach = 0.05))
         assertNull(proposal.wallEndAt(42, p(0.5, 0.0), reach = 0.05))
+    }
+
+    @Test
+    fun theOwnerAddsAnOpeningWhereTheWallWasTappedAndWidensItIntoAnOpenFront() {
+        // The top wall runs from (0, 0) to (1, 0); the owner taps it a third of the way along.
+        val added = assertNotNull(proposal.withOpening(0, around = 0.33))
+        val opening = added.openings.last()
+        assertEquals(0, opening.wallIndex)
+        assertEquals(OpeningKind.UNKNOWN, opening.kind)
+        assertEquals(0.33 - OPENING_SHARE / 2, opening.from, 1e-9)
+        assertEquals(0.33 + OPENING_SHARE / 2, opening.to, 1e-9)
+        assertEquals(proposal.openings, added.openings.dropLast(1), "The openings already there are untouched")
+
+        // Near an end it is pushed inside the wall instead of hanging over it.
+        val atEnd = assertNotNull(proposal.withOpening(0, around = 0.0)).openings.last()
+        assertEquals(0.02, atEnd.from, 1e-9)
+        assertNull(proposal.withOpening(99, 0.5))
+
+        // Widened step by step it becomes the whole side, and no more than that.
+        var open = added
+        repeat(20) { open = open.withOpeningResized(open.openings.lastIndex, OPENING_STEP) ?: open }
+        assertEquals(0.0, open.openings.last().from, 1e-9)
+        assertEquals(1.0, open.openings.last().to, 1e-9)
+        assertEquals(
+            OpeningKind.WIDE_OPENING,
+            assertNotNull(open.withOpeningKind(open.openings.lastIndex, OpeningKind.WIDE_OPENING)).openings.last().kind,
+        )
+
+        // Narrowed, it never shrinks to nothing.
+        var narrow = added
+        repeat(20) { narrow = narrow.withOpeningResized(narrow.openings.lastIndex, -OPENING_STEP) ?: narrow }
+        assertTrue(narrow.openings.last().to - narrow.openings.last().from >= 0.06)
+    }
+
+    @Test
+    fun aTapIsPlacedAlongItsWall() {
+        assertEquals(0.25, proposal.shareAlongWall(0, p(0.25, 0.03)), 1e-9)
+        // The inside wall runs downwards from (0.5, 0).
+        assertEquals(0.8, proposal.shareAlongWall(INSIDE_WALL, p(0.52, 0.4)), 1e-9)
+        assertEquals(1.0, proposal.shareAlongWall(0, p(1.4, 0.0)), 1e-9)
     }
 }

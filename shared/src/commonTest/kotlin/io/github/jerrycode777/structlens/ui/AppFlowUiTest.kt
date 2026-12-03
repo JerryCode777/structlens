@@ -52,6 +52,10 @@ import io.github.jerrycode777.structlens.core.domain.GeographicSetting
 import io.github.jerrycode777.structlens.core.domain.InformationSource
 import io.github.jerrycode777.structlens.core.domain.Language
 import io.github.jerrycode777.structlens.core.domain.PhotoScopeIssue
+import io.github.jerrycode777.structlens.core.domain.PlanDrawing
+import io.github.jerrycode777.structlens.core.domain.PlanPoint
+import io.github.jerrycode777.structlens.core.domain.PlanProposer
+import io.github.jerrycode777.structlens.core.domain.PlanStroke
 import io.github.jerrycode777.structlens.core.domain.StructuralIndicator
 import io.github.jerrycode777.structlens.core.domain.StructuralObservation
 import io.github.jerrycode777.structlens.core.evidence.EvidencePhotoStore
@@ -570,6 +574,64 @@ class AppFlowUiTest {
             openDemoFromWelcome()
 
             assertEquals(0, count(hasText("Floor plan sketch") and hasClickAction()))
+        }
+
+    @Test
+    fun aHandDrawnPlanIsTidiedConfirmedAndShownAsTheShapeOfTheHouse() =
+        runComposeUiTest {
+            // An L drawn as one closed stroke, already saved; no key is set, so the app tidies it itself.
+            val corners =
+                listOf(
+                    100.0 to 100.0,
+                    500.0 to 100.0,
+                    500.0 to 300.0,
+                    300.0 to 300.0,
+                    300.0 to 500.0,
+                    100.0 to 500.0,
+                    100.0 to 100.0,
+                )
+            val drawing =
+                PlanDrawing(
+                    listOf(
+                        PlanStroke(
+                            corners.map { (x, y) ->
+                                PlanPoint(x, y)
+                            },
+                        ),
+                    ),
+                    frontMarker = PlanPoint(200.0, 540.0),
+                )
+            saveBeforeLaunch(
+                crackedWallHouse("drawn-plan", "Drawn plan", EvidenceQuality.SUFFICIENT).copy(planDrawing = drawing),
+            )
+            launchApp()
+            awaitText(WELCOME_TITLE)
+            click("My assessments")
+            click("Drawn plan")
+            click("Floor plan and drawings")
+            click("Edit the plan")
+            awaitText("Saved as you draw.")
+            assertEquals(0, count(hasText("Interpret my drawing")), "Without a key the AI is not offered")
+
+            click("Tidy my drawing")
+            awaitText("Tidied by the app from your drawing, without AI.")
+            assertEquals(null, runSavedAssessments().single().confirmedPlan, "Looking at a proposal stores nothing")
+
+            click("This is my plan")
+            awaitText("Your home now has the shape you drew")
+            val stored = runSavedAssessments().single()
+            assertEquals(PlanProposer.LOCAL_TIDY, stored.confirmedPlan?.proposedBy)
+            assertEquals(
+                6,
+                stored.confirmedPlan
+                    ?.proposal
+                    ?.outline
+                    ?.size,
+            )
+            assertEquals(drawing, stored.planDrawing, "The drawing is kept beside the plan")
+
+            click("Continue")
+            awaitText("Plan confirmed. The findings use it now.")
         }
 
     @Test

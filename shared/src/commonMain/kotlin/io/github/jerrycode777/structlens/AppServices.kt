@@ -14,6 +14,7 @@ import io.github.jerrycode777.structlens.features.inspection.EvidenceImageLoader
 import io.github.jerrycode777.structlens.features.inspection.FramedPhotoLoader
 import io.github.jerrycode777.structlens.features.inspection.InspectionController
 import io.github.jerrycode777.structlens.features.inspection.evidenceImageLoader
+import io.github.jerrycode777.structlens.features.plan.freehand.PlanInterpreter
 import io.github.jerrycode777.structlens.features.transfer.ExportStaging
 import kotlinx.io.files.Path
 
@@ -86,6 +87,10 @@ internal class AppServices(
             photoStore = photoStore,
             update = store::update,
         )
+
+    /** The freehand plan use cases for the current configuration. Without a key, the app's own tidy reads the drawing. */
+    fun planInterpreter(hasKey: Boolean): PlanInterpreter =
+        PlanInterpreter(agent = agentOverride ?: if (hasKey) liveAgent else null, update = store::update)
 
     /** The drawings use cases for the current configuration. Without a key, sheets are kept without an AI reading. */
     fun drawingsController(hasKey: Boolean): DrawingsController =

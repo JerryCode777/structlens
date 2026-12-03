@@ -54,6 +54,7 @@ import io.github.jerrycode777.structlens.designsystem.Spacing
 import io.github.jerrycode777.structlens.designsystem.StructLensShapes
 import io.github.jerrycode777.structlens.designsystem.StructLensTheme
 import io.github.jerrycode777.structlens.resources.Res
+import io.github.jerrycode777.structlens.resources.free_add_opening
 import io.github.jerrycode777.structlens.resources.free_back
 import io.github.jerrycode777.structlens.resources.free_by_ai
 import io.github.jerrycode777.structlens.resources.free_by_tidy
@@ -65,6 +66,8 @@ import io.github.jerrycode777.structlens.resources.free_counts
 import io.github.jerrycode777.structlens.resources.free_edit_refused
 import io.github.jerrycode777.structlens.resources.free_failed
 import io.github.jerrycode777.structlens.resources.free_interpret
+import io.github.jerrycode777.structlens.resources.free_narrower
+import io.github.jerrycode777.structlens.resources.free_no_street
 import io.github.jerrycode777.structlens.resources.free_nothing
 import io.github.jerrycode777.structlens.resources.free_opening_door
 import io.github.jerrycode777.structlens.resources.free_opening_unknown
@@ -80,6 +83,7 @@ import io.github.jerrycode777.structlens.resources.free_tidy
 import io.github.jerrycode777.structlens.resources.free_unreadable
 import io.github.jerrycode777.structlens.resources.free_wall_exterior
 import io.github.jerrycode777.structlens.resources.free_wall_interior
+import io.github.jerrycode777.structlens.resources.free_wider
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
@@ -207,7 +211,8 @@ fun FreehandPlan(
             verticalArrangement = Arrangement.spacedBy(Spacing.Sm),
             modifier = Modifier.align(Alignment.BottomEnd).padding(Spacing.Sm).widthIn(max = 340.dp),
         ) {
-            statusText(confirmed, stale, busy, notice)?.let { (text, isError) ->
+            val needsStreet = box != null && drawing?.frontMarker == null && confirmed == null
+            statusText(confirmed, stale, busy, notice, needsStreet)?.let { (text, isError) ->
                 Text(
                     text = text,
                     style = MaterialTheme.typography.bodyMedium,
@@ -220,7 +225,9 @@ fun FreehandPlan(
                 )
             }
             val hasInk = box != null
-            if (interpret != null) {
+            if (!enabled) {
+                // Read-only, as for a built-in example: the drawing and its reading are only looked at.
+            } else if (interpret != null) {
                 PrimaryButton(
                     stringResource(Res.string.free_interpret),
                     ::askModel,
@@ -249,14 +256,24 @@ private fun statusText(
     stale: Boolean,
     busy: Boolean,
     notice: PlanReadOutcome?,
+    needsStreet: Boolean,
 ): Pair<String, Boolean>? =
     when {
         busy -> stringResource(Res.string.free_reading) to false
+
         notice == PlanReadOutcome.Unreadable -> stringResource(Res.string.free_unreadable) to true
+
         notice == PlanReadOutcome.NothingDrawn -> stringResource(Res.string.free_nothing) to true
+
         notice is PlanReadOutcome.Failed -> stringResource(Res.string.free_failed) to true
+
         confirmed != null && stale -> stringResource(Res.string.free_stale) to false
+
         confirmed != null -> stringResource(Res.string.free_confirmed) to false
+
+        // Without the mark the bottom of the drawing is taken as the front, and the report says so.
+        needsStreet -> stringResource(Res.string.free_no_street) to false
+
         else -> null
     }
 
@@ -296,6 +313,8 @@ private fun ProposalReview(
     var size by remember { mutableStateOf(IntSize.Zero) }
     var selected by remember(review.reading) { mutableStateOf<PlanElement?>(null) }
     var refused by remember(review.reading) { mutableStateOf(false) }
+    // Where along the selected wall the owner last tapped: a new opening goes there.
+    var tappedShare by remember(review.reading) { mutableStateOf(MIDDLE_OF_WALL) }
     // While an end is dragged the wall follows the finger; the proposal itself changes on release.
     var dragged by remember { mutableStateOf<PlanProposal?>(null) }
     val proposal by rememberUpdatedState(review.proposal)
@@ -373,7 +392,12 @@ private fun ProposalReview(
                                 }
 
                                 !moved -> {
-                                    selected = proposal.elementAt(at, reach.toDouble())
+                                    val element = proposal.elementAt(at, reach.toDouble())
+                                    selected = element
+                                    if (element is PlanElement.Wall) {
+                                        tappedShare =
+                                            proposal.shareAlongWall(element.index, at)
+                                    }
                                     refused = false
                                 }
                             }
@@ -420,13 +444,22 @@ private fun ProposalReview(
                 style = MaterialTheme.typography.bodySmall,
                 color = if (refused) scheme.error else scheme.onSurfaceVariant,
             )
-            SelectedElement(review.proposal, selected) { next ->
+            SelectedElement(review.proposal, selected, tappedShare) { next ->
                 if (next == null) {
                     refused = true
                 } else {
                     refused = false
-                    // What was pointed at may be gone or renumbered after the change.
-                    selected = selected?.takeIf { it.existsIn(next) }
+                    val added = next.openings.size > review.proposal.openings.size
+                    // A new opening is selected at once, so its kind can be said; anything else that
+                    // was pointed at may be gone or renumbered after the change.
+                    selected =
+                        if (added) {
+                            PlanElement.Opening(
+                                next.openings.lastIndex,
+                            )
+                        } else {
+                            selected?.takeIf { it.existsIn(next) }
+                        }
                     onChange(next)
                 }
             }
@@ -455,6 +488,7 @@ private fun PlanElement.existsIn(proposal: PlanProposal): Boolean =
 private fun SelectedElement(
     proposal: PlanProposal,
     selected: PlanElement?,
+    tappedShare: Double,
     onChange: (PlanProposal?) -> Unit,
 ) {
     if (selected == null || !selected.existsIn(proposal)) return
@@ -482,6 +516,11 @@ private fun SelectedElement(
                         onClick = { if (kind != option) onChange(proposal.withWallKind(selected.index, option)) },
                     )
                 }
+                // A door, a window or an open front the ink did not show is marked by hand, where the wall was tapped.
+                SecondaryButton(
+                    text = stringResource(Res.string.free_add_opening),
+                    onClick = { onChange(proposal.withOpening(selected.index, tappedShare)) },
+                )
                 SecondaryButton(
                     stringResource(Res.string.free_remove),
                     { onChange(proposal.withoutWall(selected.index)) },
@@ -497,6 +536,14 @@ private fun SelectedElement(
                         onClick = { if (kind != option) onChange(proposal.withOpeningKind(selected.index, option)) },
                     )
                 }
+                SecondaryButton(
+                    text = stringResource(Res.string.free_wider),
+                    onClick = { onChange(proposal.withOpeningResized(selected.index, OPENING_STEP)) },
+                )
+                SecondaryButton(
+                    text = stringResource(Res.string.free_narrower),
+                    onClick = { onChange(proposal.withOpeningResized(selected.index, -OPENING_STEP)) },
+                )
                 SecondaryButton(
                     stringResource(Res.string.free_remove),
                     { onChange(proposal.withoutOpening(selected.index)) },
@@ -526,6 +573,7 @@ private fun OpeningKind.label(): String =
     )
 
 private const val FILL_ALPHA = 0.08f
+private const val MIDDLE_OF_WALL = 0.5
 private const val INK_ALPHA = 0.3f
 private const val REVIEW_INK_WIDTH = 2.6f
 private const val REVIEW_SHARE = 0.62f

@@ -4,6 +4,7 @@ import io.github.jerrycode777.structlens.core.domain.OpeningKind
 import io.github.jerrycode777.structlens.core.domain.PlanPoint
 import io.github.jerrycode777.structlens.core.domain.PlanProposal
 import io.github.jerrycode777.structlens.core.domain.PlanValidation
+import io.github.jerrycode777.structlens.core.domain.ProposedOpening
 import io.github.jerrycode777.structlens.core.domain.WallKind
 import kotlin.math.hypot
 
@@ -71,6 +72,58 @@ fun PlanProposal.withWallEnd(
                 }
             },
     ).ifValid()
+}
+
+/**
+ * With a new opening of unknown kind in the wall at [wallIndex], centred [around] that share of the
+ * wall from its end a and [OPENING_SHARE] of the wall wide. This is how the owner marks a door, a
+ * window or an open front that the ink did not show.
+ */
+fun PlanProposal.withOpening(
+    wallIndex: Int,
+    around: Double,
+): PlanProposal? {
+    if (wallIndex !in walls.indices) return null
+    val centre = around.coerceIn(OPENING_SHARE / 2 + OPENING_EDGE, 1 - OPENING_SHARE / 2 - OPENING_EDGE)
+    val opening =
+        ProposedOpening(wallIndex, centre - OPENING_SHARE / 2, centre + OPENING_SHARE / 2, OpeningKind.UNKNOWN)
+    return copy(openings = openings + opening).ifValid()
+}
+
+/** With the opening at [index] made wider (or narrower, for a negative [by]) on both sides, within its wall. */
+fun PlanProposal.withOpeningResized(
+    index: Int,
+    by: Double,
+): PlanProposal? {
+    val opening = openings.getOrNull(index) ?: return null
+    val from = (opening.from - by).coerceAtLeast(0.0)
+    val to = (opening.to + by).coerceAtMost(1.0)
+    if (to - from < MIN_OPENING_SHARE) return null
+    return copy(
+        openings =
+            openings.mapIndexed { at, it ->
+                if (at ==
+                    index
+                ) {
+                    it.copy(from = from, to = to)
+                } else {
+                    it
+                }
+            },
+    ).ifValid()
+}
+
+/** How far along the wall at [index] the point nearest to [point] is: 0 at its end a, 1 at b. */
+fun PlanProposal.shareAlongWall(
+    index: Int,
+    point: PlanPoint,
+): Double {
+    val wall = walls.getOrNull(index) ?: return MIDDLE
+    val dx = wall.b.x - wall.a.x
+    val dy = wall.b.y - wall.a.y
+    val lengthSquared = dx * dx + dy * dy
+    if (lengthSquared == 0.0) return MIDDLE
+    return (((point.x - wall.a.x) * dx + (point.y - wall.a.y) * dy) / lengthSquared).coerceIn(0.0, 1.0)
 }
 
 fun PlanProposal.withoutOpening(index: Int): PlanProposal? {
@@ -193,3 +246,12 @@ private fun distanceToSegment(
         }
     return hypot(point.x - (start.x + along * dx), point.y - (start.y + along * dy))
 }
+
+/** A new opening takes this share of its wall. */
+const val OPENING_SHARE = 0.24
+
+/** One step of making an opening wider or narrower, on each side. */
+const val OPENING_STEP = 0.06
+private const val OPENING_EDGE = 0.02
+private const val MIN_OPENING_SHARE = 0.06
+private const val MIDDLE = 0.5

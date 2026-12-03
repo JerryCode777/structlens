@@ -266,8 +266,9 @@ In the model's turn:
   without the owner's agreement.
 
 The owner then sees the proposal drawn over the ink and corrects it (the kind of a wall or an
-opening, removing a wall, an opening or a column, dragging the end of a wall), asks again, or goes
-back to drawing. A correction that would break the plan is not made. Confirming calls
+opening, removing a wall, an opening or a column, dragging the end of a wall, adding an opening on a
+wall where the ink showed none and making it wider, which is how an open front is marked), asks
+again, or goes back to drawing. A correction that would break the plan is not made. Confirming calls
 `confirmedPlanOf`, which records who proposed the plan: `AI_INFERENCE`, `LOCAL_TIDY`, or
 `OWNER_EDIT` when the owner corrected it first. The drawing stays stored beside the plan, and
 `isConfirmedPlanStale` tells the screen when the ink changed afterwards.
