@@ -2,7 +2,6 @@ package io.github.jerrycode777.structlens.features.shell
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -10,7 +9,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -35,7 +33,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import io.github.jerrycode777.structlens.designsystem.BrandLockup
 import io.github.jerrycode777.structlens.designsystem.Dimens
-import io.github.jerrycode777.structlens.designsystem.MonoLabel
 import io.github.jerrycode777.structlens.designsystem.Spacing
 import io.github.jerrycode777.structlens.designsystem.StructLensColors
 import io.github.jerrycode777.structlens.designsystem.StructLensShapes
@@ -44,7 +41,6 @@ import io.github.jerrycode777.structlens.resources.Res
 import io.github.jerrycode777.structlens.resources.app_name
 import io.github.jerrycode777.structlens.resources.disclaimer_short
 import io.github.jerrycode777.structlens.resources.language_group
-import io.github.jerrycode777.structlens.resources.nav_assessment_sections
 import io.github.jerrycode777.structlens.resources.nav_main
 import org.jetbrains.compose.resources.stringResource
 
@@ -196,57 +192,6 @@ fun LanguageToggle(
                     style = MaterialTheme.typography.labelSmall,
                     color = if (selected) StructLensColors.Ink else StructLensColors.OnInkMuted,
                 )
-            }
-        }
-    }
-}
-
-/**
- * The sections of the open assessment along the bottom of a narrow window, where there is no rail:
- * the same destinations in the same order. It scrolls sideways when they do not all fit.
- */
-@Composable
-fun SectionBar(
-    items: List<RailItem>,
-    selectedKey: String?,
-    onSelect: (RailItem) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val scheme = MaterialTheme.colorScheme
-    val description = stringResource(Res.string.nav_assessment_sections)
-    Column(modifier.fillMaxWidth().background(scheme.surface)) {
-        Box(Modifier.fillMaxWidth().height(Dimens.Hairline).background(scheme.outlineVariant))
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(Spacing.Xxs),
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState())
-                    .selectableGroup()
-                    .semantics { contentDescription = description }
-                    .padding(horizontal = Spacing.Sm, vertical = Spacing.Xs),
-        ) {
-            items.forEach { item ->
-                val selected = item.key == selectedKey
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(Spacing.Xs),
-                    modifier =
-                        Modifier
-                            .clip(StructLensShapes.Control)
-                            .background(if (selected) scheme.primaryContainer else Color.Transparent)
-                            .selectable(selected = selected, role = Role.Tab, onClick = { onSelect(item) })
-                            .heightIn(min = Dimens.TouchTarget)
-                            .padding(horizontal = Spacing.Md),
-                ) {
-                    Text(
-                        text = item.label,
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-                        color = if (selected) scheme.onPrimaryContainer else scheme.onSurfaceVariant,
-                    )
-                    item.badge?.let { MonoLabel(it) }
-                }
             }
         }
     }

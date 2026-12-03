@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -17,6 +18,7 @@ import io.github.jerrycode777.structlens.core.storage.AssessmentCodec
 import io.github.jerrycode777.structlens.core.storage.AssessmentStore
 import io.github.jerrycode777.structlens.features.inspection.CaptureMode
 import io.github.jerrycode777.structlens.features.inspection.InspectionMemories
+import io.github.jerrycode777.structlens.features.path.PathStepId
 import io.github.jerrycode777.structlens.features.profile.ProfileSection
 import io.github.jerrycode777.structlens.features.settings.AppSettings
 import io.github.jerrycode777.structlens.features.transfer.AssessmentFileTransfer
@@ -69,13 +71,28 @@ internal class AppState(
             val assessment = untouched ?: store.newAssessment()
             if (untouched == null && !storage.guarded { store.save(assessment) }) return@launch
             pendingCapture = assessment.id to mode
-            navigator.jumpTo(Screen.Assessments, Screen.Inspection(assessment.id))
+            navigator.openStep(assessment.id, PathStepId.PHOTOS)
         }
     }
 
     /** Hands the waiting capture to the inspection of [assessmentId], once. */
     fun takePendingCapture(assessmentId: String): CaptureMode? =
         pendingCapture?.takeIf { it.first == assessmentId }?.second?.also { pendingCapture = null }
+
+    private val visited = mutableStateMapOf<String, Set<PathStepId>>()
+
+    /**
+     * The steps of [assessmentId] that were opened in this run of the app. Nothing stored says that
+     * findings or a report were read, so this is what marks them as done on the path.
+     */
+    fun visitedSteps(assessmentId: String): Set<PathStepId> = visited[assessmentId].orEmpty()
+
+    fun markVisited(
+        assessmentId: String,
+        step: PathStepId,
+    ) {
+        if (step !in visitedSteps(assessmentId)) visited[assessmentId] = visitedSteps(assessmentId) + step
+    }
 
     /** Opens the profile form on [assessment]; [isNew] when the form is creating it. */
     fun openProfile(

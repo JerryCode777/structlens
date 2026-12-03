@@ -29,6 +29,7 @@ import io.github.jerrycode777.structlens.designsystem.Dimens
 import io.github.jerrycode777.structlens.designsystem.MonoLabel
 import io.github.jerrycode777.structlens.designsystem.NumberBadge
 import io.github.jerrycode777.structlens.designsystem.PrimaryButton
+import io.github.jerrycode777.structlens.designsystem.SecondaryButton
 import io.github.jerrycode777.structlens.designsystem.Spacing
 import io.github.jerrycode777.structlens.designsystem.StructLensShapes
 import io.github.jerrycode777.structlens.designsystem.StructLensTheme
@@ -40,6 +41,7 @@ import io.github.jerrycode777.structlens.features.findings.label
 import io.github.jerrycode777.structlens.resources.Res
 import io.github.jerrycode777.structlens.resources.back
 import io.github.jerrycode777.structlens.resources.safety_body
+import io.github.jerrycode777.structlens.resources.safety_open_report
 import io.github.jerrycode777.structlens.resources.safety_overline
 import io.github.jerrycode777.structlens.resources.safety_rule_source
 import io.github.jerrycode777.structlens.resources.safety_see_recorded
@@ -64,6 +66,7 @@ fun SafetyInterruptScreen(
     onSeeRecorded: () -> Unit,
     showBack: Boolean = false,
     onBack: () -> Unit = {},
+    onOpenReport: (() -> Unit)? = null,
 ) {
     val tone = StructLensTheme.palette.attention
     Column(
@@ -158,6 +161,14 @@ fun SafetyInterruptScreen(
                 contentColor = MaterialTheme.colorScheme.onSecondary,
                 modifier = Modifier.fillMaxWidth(),
             )
+            // What to show a professional is in the report; the inspection is not the only way on.
+            if (onOpenReport != null) {
+                SecondaryButton(
+                    text = stringResource(Res.string.safety_open_report),
+                    onClick = onOpenReport,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
             Disclaimer()
         }
     }

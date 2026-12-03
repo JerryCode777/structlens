@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -17,7 +18,6 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.windowInsetsBottomHeight
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.material3.MaterialTheme
@@ -31,9 +31,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import io.github.jerrycode777.structlens.core.assessment.inspectionPlanFor
 import io.github.jerrycode777.structlens.core.demo.DemoAssessments
-import io.github.jerrycode777.structlens.core.domain.BuildingAssessment
 import io.github.jerrycode777.structlens.designsystem.Dimens
 import io.github.jerrycode777.structlens.designsystem.SecondaryButton
 import io.github.jerrycode777.structlens.designsystem.Spacing
@@ -44,9 +42,12 @@ import io.github.jerrycode777.structlens.designsystem.WideLayoutMinWidth
 import io.github.jerrycode777.structlens.features.inspection.CaptureMode
 import io.github.jerrycode777.structlens.features.inspection.PhotoStart
 import io.github.jerrycode777.structlens.features.inspection.rememberCanTakePhoto
+import io.github.jerrycode777.structlens.features.path.NextStepFooter
+import io.github.jerrycode777.structlens.features.path.PathStepId
+import io.github.jerrycode777.structlens.features.path.StepBar
+import io.github.jerrycode777.structlens.features.path.assessmentPath
 import io.github.jerrycode777.structlens.features.settings.AppLanguage
 import io.github.jerrycode777.structlens.features.shell.NavigationRail
-import io.github.jerrycode777.structlens.features.shell.SectionBar
 import io.github.jerrycode777.structlens.features.shell.SystemBarAppearance
 import io.github.jerrycode777.structlens.features.transfer.rememberAssessmentFileTransfer
 import io.github.jerrycode777.structlens.features.welcome.WelcomeScreen
@@ -117,7 +118,7 @@ internal fun AppScaffold(
                     photoStart = shown.photoStart,
                     onOpenAssessments = { navigator.open(Screen.Assessments) },
                     onOpenSettings = { navigator.open(Screen.Settings) },
-                    onOpenDemo = { navigator.openFindings(demo.id) },
+                    onOpenDemo = { navigator.openOverview(demo.id) },
                 )
             }
 
@@ -135,7 +136,7 @@ internal fun AppScaffold(
                 modifier = Modifier.align(Alignment.BottomCenter).windowInsetsPadding(WindowInsets.safeDrawing),
             )
         }
-        FullColourBars(current, assessment)
+        FullColourBars(current)
     }
 }
 
@@ -147,16 +148,8 @@ private fun RailLayout(shown: Shown) {
     val assessment = shown.assessment
     val insets = WindowInsets.safeDrawing
     Row(Modifier.fillMaxSize()) {
-        val findingCount =
-            assessment?.let {
-                remember(it) {
-                    state.store
-                        .evaluate(it)
-                        .findings.size
-                }
-            }
         NavigationRail(
-            items = railItems(assessment, findingCount),
+            items = railItems(),
             selectedKey = shown.current.railSection?.name,
             language = shown.language,
             onSelect = { item -> shown.select(RailSection.valueOf(item.key)) },
@@ -174,62 +167,91 @@ private fun RailLayout(shown: Shown) {
                 .weight(1f)
                 .windowInsetsPadding(insets.only(WindowInsetsSides.End + WindowInsetsSides.Vertical)),
         ) {
-            ExampleNote(shown)
-            Box(Modifier.weight(1f)) { Destination(shown) }
+            AssessmentFrame(shown)
         }
     }
 }
 
-/** Goes to [section] of the open assessment, the same way from the rail and from the bottom bar. */
+/** Goes to a rail section. Leaving the profile form with unsaved changes asks first. */
 private fun Shown.select(section: RailSection) {
-    val navigator = state.navigator
-    if (section == RailSection.PROFILE) {
-        // Already there: reopening would replace unsaved edits with the stored profile.
-        if (current !is Screen.Profile) assessment?.let(state::openProfile)
-    } else {
-        val go = { navigator.jumpToSection(section, assessment?.id) }
-        // Leaving the profile form with unsaved changes asks first.
-        if (current is Screen.Profile) state.profileForm.leave(go) else go()
-    }
+    val go = { state.navigator.jumpToSection(section) }
+    if (current is Screen.Profile) state.profileForm.leave(go) else go()
 }
 
 /**
- * The narrow layout: the destination, and under it the sections of the open assessment. Without a
- * rail this bar is what keeps every section, and the settings, one tap away at any width.
+ * Goes to [step] of the open assessment, with its overview underneath, so Back from any step
+ * returns to the overview. Leaving the details with unsaved changes asks first.
  */
+internal fun Shown.goToStep(step: PathStepId) {
+    val open = assessment ?: return
+    if (current.pathStep == step && current !is Screen.Evidence && current !is Screen.FindingQuestions) return
+    val go = {
+        // The details are edited on a working copy, started from what is stored now.
+        if (step == PathStepId.DETAILS) state.profileForm.open(state.store.find(open.id) ?: open, isNew = false)
+        state.navigator.openStep(open.id, step)
+    }
+    if (current is Screen.Profile && !open.isDemo) state.profileForm.leave(go) else go()
+}
+
+/** Goes to the overview of the open assessment, asking first when the details have unsaved changes. */
+internal fun Shown.goToOverview() {
+    val open = assessment ?: return
+    val go = { state.navigator.openOverview(open.id) }
+    if (current is Screen.Profile && !open.isDemo) state.profileForm.leave(go) else go()
+}
+
+/** The narrow layout: no rail, so the step bar of an assessment also carries the settings. */
 @Composable
 private fun NarrowLayout(shown: Shown) {
+    Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) { AssessmentFrame(shown) }
+}
+
+/**
+ * What surrounds every step of an assessment, at any width: the step bar above, the screen of the
+ * step, and the button to the step that follows below. The screens themselves are not changed; an
+ * assessment is one path because of what stands around them.
+ */
+@Composable
+private fun ColumnScope.AssessmentFrame(shown: Shown) {
     val state = shown.state
     val assessment = shown.assessment
-    Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
-        ExampleNote(shown)
+    val step = shown.current.pathStep
+    if (assessment == null || step == null || !shown.current.isFramed()) {
         Box(Modifier.weight(1f)) { Destination(shown) }
-        if (assessment != null && shown.current.showsSectionBar(assessment)) {
-            val findingCount =
-                remember(assessment) {
-                    state.store
-                        .evaluate(assessment)
-                        .findings.size
-                }
-            // The list of assessments is where Back leads; the bar holds what belongs to this one.
-            val items = railItems(assessment, findingCount).filter { it.key != RailSection.ASSESSMENTS.name }
-            SectionBar(
-                items = items,
-                selectedKey = shown.current.railSection?.name,
-                onSelect = { item -> shown.select(RailSection.valueOf(item.key)) },
-            )
-        }
+        return
+    }
+    // Findings and report are done once they have been opened.
+    LaunchedEffect(assessment.id, step) { state.markVisited(assessment.id, step) }
+    val result = shown.result(assessment)
+    val path = assessmentPath(assessment, result, state.visitedSteps(assessment.id))
+    // The inspection ends in its own bar for the interview. A second bar under it would crowd a
+    // phone, so there the way to the next step sits in the step bar.
+    val nextInBar = shown.current is Screen.Inspection
+    // The details of one's own assessment end with their own button, which saves and goes on.
+    val ownDetails = shown.current is Screen.Profile && !assessment.isDemo
+    StepBar(
+        path = path,
+        current = step,
+        wide = shown.wide,
+        onStep = shown::goToStep,
+        onOverview = shown::goToOverview,
+        onOpenSettings = { state.navigator.open(Screen.Settings) }.takeUnless { shown.wide },
+        showNext = nextInBar,
+    )
+    ExampleNote(shown)
+    Box(Modifier.weight(1f)) { Destination(shown) }
+    if (!nextInBar && !ownDetails) {
+        NextStepFooter(current = step, onStep = shown::goToStep, onOverview = shown::goToOverview)
     }
 }
 
 /**
- * False on the screens that are one thing from edge to edge: a photo in its viewer, a conversation
- * about one finding, and the safety screen that replaces the inspection.
+ * False on the screens that are one thing from edge to edge: a photo in its viewer and a
+ * conversation about one finding. Both are left with Back.
  */
-private fun Screen.showsSectionBar(assessment: BuildingAssessment): Boolean =
+private fun Screen.isFramed(): Boolean =
     when (this) {
         is Screen.Evidence, is Screen.FindingQuestions -> false
-        is Screen.Inspection -> !inspectionPlanFor(assessment).isSuspendedForSafety
         else -> true
     }
 
@@ -291,19 +313,11 @@ private fun SystemBarIcons(
  * safety screen is one color top to bottom, so it also fills the navigation bar area.
  */
 @Composable
-private fun BoxScope.FullColourBars(
-    current: Screen,
-    assessment: BuildingAssessment?,
-) {
+private fun BoxScope.FullColourBars(current: Screen) {
     val color =
         when {
             current is Screen.Evidence -> {
                 StructLensColors.Ink
-            }
-
-            current is Screen.Inspection && assessment != null &&
-                remember(assessment) { inspectionPlanFor(assessment).isSuspendedForSafety } -> {
-                StructLensTheme.palette.attention.container
             }
 
             else -> {
@@ -311,15 +325,6 @@ private fun BoxScope.FullColourBars(
             }
         }
     Box(Modifier.fillMaxWidth().windowInsetsTopHeight(WindowInsets.safeDrawing).background(color))
-    if (current is Screen.Inspection) {
-        Box(
-            Modifier
-                .align(Alignment.BottomCenter)
-                .fillMaxWidth()
-                .windowInsetsBottomHeight(WindowInsets.safeDrawing)
-                .background(color),
-        )
-    }
 }
 
 /** Tells the owner that something could not be saved or deleted. It stays until dismissed. */
