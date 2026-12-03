@@ -76,8 +76,10 @@ import io.github.jerrycode777.structlens.resources.free_editing
 import io.github.jerrycode777.structlens.resources.free_failed
 import io.github.jerrycode777.structlens.resources.free_interpret
 import io.github.jerrycode777.structlens.resources.free_narrower
+import io.github.jerrycode777.structlens.resources.free_needs_ai
 import io.github.jerrycode777.structlens.resources.free_no_street
 import io.github.jerrycode777.structlens.resources.free_nothing
+import io.github.jerrycode777.structlens.resources.free_open_settings
 import io.github.jerrycode777.structlens.resources.free_opening_door
 import io.github.jerrycode777.structlens.resources.free_opening_unknown
 import io.github.jerrycode777.structlens.resources.free_opening_wide
@@ -88,7 +90,6 @@ import io.github.jerrycode777.structlens.resources.free_retry
 import io.github.jerrycode777.structlens.resources.free_review_description
 import io.github.jerrycode777.structlens.resources.free_review_hint
 import io.github.jerrycode777.structlens.resources.free_stale
-import io.github.jerrycode777.structlens.resources.free_tidy
 import io.github.jerrycode777.structlens.resources.free_unreadable
 import io.github.jerrycode777.structlens.resources.free_wall_exterior
 import io.github.jerrycode777.structlens.resources.free_wall_interior
@@ -124,7 +125,9 @@ private class Review(
  * out through [onDrawingChange] and [onConfirm].
  *
  * @param stale true when the drawing changed after [confirmed] was made from it.
- * @param interpret asks the model; null when none is set up, and the button is then not shown.
+ * @param interpret asks the model; null when none is set up: the board then says that reading the
+ *   drawing needs the AI and offers the way to the settings. The drawing is kept either way.
+ * @param onOpenSettings opens the settings, where the AI is set up; null where there is no way there.
  * @param sendsToProvider true when asking the model sends the drawing to a live provider.
  * @param animated false to show a proposal at once, for tests and still pictures.
  * @param startWith a proposal to open on, already under review, for still pictures.
@@ -138,7 +141,6 @@ fun FreehandPlan(
     stale: Boolean,
     onDrawingChange: (PlanDrawing?) -> Unit,
     interpret: (suspend () -> PlanReadOutcome)?,
-    tidy: (PlanDrawing?) -> PlanReadOutcome,
     onConfirm: (PlanProposal, PlanProposer) -> Unit,
     modifier: Modifier = Modifier,
     sendsToProvider: Boolean = false,
@@ -146,19 +148,15 @@ fun FreehandPlan(
     animated: Boolean = true,
     startWith: PlanReadOutcome.Proposed? = null,
     startSelected: PlanElement? = null,
+    onOpenSettings: (() -> Unit)? = null,
 ) {
     val scope = rememberCoroutineScope()
     var review by remember { mutableStateOf(startWith?.let { Review(it.proposal, it.by, reading = 0) }) }
     var readings by remember { mutableStateOf(0) }
     var busy by remember { mutableStateOf(false) }
     var notice by remember { mutableStateOf<PlanReadOutcome?>(null) }
-    var lastAsked by remember { mutableStateOf<PlanProposer?>(null) }
 
-    fun take(
-        outcome: PlanReadOutcome,
-        asked: PlanProposer,
-    ) {
-        lastAsked = asked
+    fun take(outcome: PlanReadOutcome) {
         if (outcome is PlanReadOutcome.Proposed) {
             notice = null
             review = Review(outcome.proposal, outcome.by, reading = ++readings)
@@ -172,14 +170,12 @@ fun FreehandPlan(
         busy = true
         scope.launch {
             try {
-                take(ask(), PlanProposer.AI_INFERENCE)
+                take(ask())
             } finally {
                 busy = false
             }
         }
     }
-
-    fun askTidy() = take(tidy(drawing), PlanProposer.LOCAL_TIDY)
 
     val reviewing = review
     val box = drawing?.normalisedBox()
@@ -205,18 +201,12 @@ fun FreehandPlan(
             },
             // A plan that was already confirmed is corrected here, not read again; that is on the board.
             onRetry =
-                if (reviewing.isStored) {
+                if (reviewing.isStored || interpret == null) {
                     null
                 } else {
                     {
                         review = null
-                        if (reviewing.source == PlanProposer.AI_INFERENCE &&
-                            interpret != null
-                        ) {
-                            askModel()
-                        } else {
-                            askTidy()
-                        }
+                        askModel()
                     }
                 },
             onBack = { review = null },
@@ -280,7 +270,6 @@ fun FreehandPlan(
                     enabled =
                         enabled && hasInk && !busy,
                 )
-                SecondaryButton(stringResource(Res.string.free_tidy), ::askTidy, enabled = enabled && hasInk && !busy)
                 if (sendsToProvider) {
                     Text(
                         text = stringResource(Res.string.free_consent),
@@ -289,7 +278,20 @@ fun FreehandPlan(
                     )
                 }
             } else {
-                PrimaryButton(stringResource(Res.string.free_tidy), ::askTidy, enabled = enabled && hasInk)
+                // Only the AI reads a drawing. Without it the drawing is kept, and the way to set it up is here.
+                Text(
+                    text = stringResource(Res.string.free_needs_ai),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier =
+                        Modifier
+                            .clip(StructLensShapes.Control)
+                            .background(MaterialTheme.colorScheme.surface)
+                            .padding(Spacing.Sm),
+                )
+                if (onOpenSettings != null) {
+                    PrimaryButton(stringResource(Res.string.free_open_settings), onOpenSettings)
+                }
             }
         }
     }

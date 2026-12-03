@@ -6,7 +6,6 @@ import io.github.jerrycode777.structlens.core.agent.InspectionAssistant
 import io.github.jerrycode777.structlens.core.agent.InspectionToolbox
 import io.github.jerrycode777.structlens.core.agent.TurnEnd
 import io.github.jerrycode777.structlens.core.agent.VisionAgent
-import io.github.jerrycode777.structlens.core.assessment.tidy
 import io.github.jerrycode777.structlens.core.domain.BuildingAssessment
 import io.github.jerrycode777.structlens.core.domain.ElementType
 import io.github.jerrycode777.structlens.core.domain.PlanDrawing
@@ -36,9 +35,9 @@ sealed interface PlanReadOutcome {
 
 /**
  * The use cases of the freehand plan: save the drawing, ask what it shows, and store the plan the
- * owner confirms. A drawing is read by a model when one is set up, or by the app's own geometry,
- * which needs no key, so an owner is never stuck without AI. Either way the answer is only a
- * proposal: nothing reaches the rule engine until [confirm] is called on the owner's say-so.
+ * owner confirms. Only a model reads a drawing; without one the drawing is kept and nothing is
+ * proposed. The answer is only a proposal: nothing reaches the rule engine until [confirm] is called
+ * on the owner's say-so.
  *
  * @param agent the AI model port, or null when none is set up.
  * @param update applies a change to the stored assessment with that id and returns the result, or
@@ -90,20 +89,6 @@ class PlanInterpreter(
             proposal != null -> PlanReadOutcome.Proposed(proposal, PlanProposer.AI_INFERENCE)
             turn.end is TurnEnd.Failed -> PlanReadOutcome.Failed((turn.end as TurnEnd.Failed).kind)
             else -> PlanReadOutcome.Failed(AgentFailure.INVALID_RESPONSE)
-        }
-    }
-
-    /** Reads [drawing] with the app's own geometry: no model, no key, nothing sent anywhere. */
-    fun tidyLocally(drawing: PlanDrawing?): PlanReadOutcome {
-        if (drawing == null || drawing.normalisedBox() == null) return PlanReadOutcome.NothingDrawn
-        val proposal = tidy(drawing)
-        return if (proposal.unreadable) {
-            PlanReadOutcome.Unreadable
-        } else {
-            PlanReadOutcome.Proposed(
-                proposal,
-                PlanProposer.LOCAL_TIDY,
-            )
         }
     }
 

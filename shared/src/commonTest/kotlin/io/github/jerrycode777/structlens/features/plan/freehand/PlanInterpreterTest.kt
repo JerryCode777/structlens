@@ -124,42 +124,32 @@ class PlanInterpreterTest {
         }
 
     @Test
-    fun withoutAKeyTheAppTidiesTheDrawingItselfAndTheSameConfirmationFollows() =
+    fun withoutAKeyNothingIsProposedAndTheDrawingIsKept() =
         runTest {
             val interpreter = interpreter(agent = null)
             assertFalse(interpreter.hasAssistant)
             interpreter.saveDrawing("a", drawing)
 
             assertEquals(PlanReadOutcome.Failed(AgentFailure.NOT_CONFIGURED), interpreter.interpret(current, true))
-            val tidied = assertIs<PlanReadOutcome.Proposed>(interpreter.tidyLocally(current.planDrawing))
 
-            assertEquals(PlanProposer.LOCAL_TIDY, tidied.by)
-            assertEquals(6, tidied.proposal.outline.size, "The L keeps its six corners: ${tidied.proposal.outline}")
-            assertTrue(tidied.proposal.walls.isNotEmpty())
             assertEquals(0, pictures, "Nothing is drawn for a model that is not there")
-
-            assertTrue(interpreter.confirm("a", tidied.proposal, tidied.by))
-            assertEquals(PlanProposer.LOCAL_TIDY, current.confirmedPlan?.proposedBy)
-            assertTrue(planFindings().any { it.id == PlanSketchRule.INWARD_CORNERS_ID })
+            assertEquals(drawing, current.planDrawing)
+            assertNull(current.confirmedPlan)
         }
 
     @Test
-    fun scribblesAndAnEmptyPageAreSaidToBeSoByBothReaders() =
+    fun scribblesAndAnEmptyPageAreSaidToBeSo() =
         runTest {
             val scribble =
                 PlanDrawing(listOf(PlanStroke(listOf(p(0.0, 0.0), p(80.0, 30.0), p(20.0, 90.0), p(140.0, 10.0)))))
             val interpreter = interpreter(ScriptedVisionAgent.proposingPlan(PlanProposal(unreadable = true)))
-
-            assertEquals(PlanReadOutcome.Unreadable, interpreter.tidyLocally(scribble))
-            assertEquals(PlanReadOutcome.NothingDrawn, interpreter.tidyLocally(null))
-            assertEquals(PlanReadOutcome.NothingDrawn, interpreter.tidyLocally(PlanDrawing()))
 
             interpreter.saveDrawing("a", scribble)
             assertEquals(PlanReadOutcome.Unreadable, interpreter.interpret(current, false))
             interpreter.saveDrawing("a", null)
             assertEquals(PlanReadOutcome.NothingDrawn, interpreter.interpret(current, false))
             // Neither can be confirmed into a plan.
-            assertFalse(interpreter.confirm("a", proposal, PlanProposer.LOCAL_TIDY), "No drawing, no plan")
+            assertFalse(interpreter.confirm("a", proposal, PlanProposer.AI_INFERENCE), "No drawing, no plan")
             assertNull(current.confirmedPlan)
         }
 

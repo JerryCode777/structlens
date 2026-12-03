@@ -607,12 +607,13 @@
     <string name="board_label_cancel">Cancel</string>
     <!-- Freehand floor plan: interpretation and confirmation (features/plan/freehand). -->
     <string name="free_interpret">Interpret my drawing</string>
-    <string name="free_tidy">Tidy my drawing</string>
+    <string name="free_needs_ai">Reading your drawing needs the AI, which is not set up. Your drawing is kept.</string>
+    <string name="free_open_settings">Open Settings</string>
     <string name="free_consent">Your drawing will be sent to the AI provider you set up.</string>
     <string name="free_reading">Reading the drawing…</string>
     <string name="free_unreadable">The drawing could not be read as a floor plan. Draw the outline of the home as one closed shape and try again.</string>
     <string name="free_nothing">There is nothing drawn yet.</string>
-    <string name="free_failed">The AI could not be asked. “Tidy my drawing” needs no AI.</string>
+    <string name="free_failed">The AI could not be asked. Your drawing is kept; try again.</string>
     <string name="free_by_ai">Proposed by the AI from your drawing. Check it before it counts.</string>
     <string name="free_by_tidy">Tidied by the app from your drawing, without AI. Check it before it counts.</string>
     <string name="free_review_hint">Tap a wall, an opening or a column to change or remove it. Drag the ends of a selected wall, or a corner of the outline.</string>

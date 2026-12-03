@@ -76,8 +76,5 @@ class PlanDrawingInFilesTest {
 
         assertEquals(drawing, read.planDrawing)
         assertEquals(assessment.confirmedPlan, read.confirmedPlan)
-        // And the tidy gives the same answer for it as for the original: a fixture is as good as the tablet.
-        val interpreter = PlanInterpreter(null, update = { _, _ -> null })
-        assertEquals(interpreter.tidyLocally(drawing), interpreter.tidyLocally(read.planDrawing))
     }
 }

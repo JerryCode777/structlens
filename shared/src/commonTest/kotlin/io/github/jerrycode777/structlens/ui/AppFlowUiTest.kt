@@ -65,6 +65,7 @@ import io.github.jerrycode777.structlens.core.evidence.PhotoImportResult
 import io.github.jerrycode777.structlens.core.evidence.PickedPhoto
 import io.github.jerrycode777.structlens.core.evidence.TestImages
 import io.github.jerrycode777.structlens.core.storage.FileAssessmentRepository
+import io.github.jerrycode777.structlens.features.plan.freehand.PlanFixtures
 import io.github.jerrycode777.structlens.features.settings.AppLanguage
 import io.github.jerrycode777.structlens.features.settings.AppSettings
 import kotlinx.coroutines.CompletableDeferred
@@ -579,7 +580,7 @@ class AppFlowUiTest {
         }
 
     @Test
-    fun aHandDrawnPlanIsTidiedConfirmedAndShownAsTheShapeOfTheHouse() =
+    fun aHandDrawnPlanIsReadByTheAiConfirmedAndShownAsTheShapeOfTheHouse() =
         runComposeUiTest {
             // An L drawn as one closed stroke, already saved; no key is set, so the app tidies it itself.
             val corners =
@@ -606,23 +607,23 @@ class AppFlowUiTest {
             saveBeforeLaunch(
                 crackedWallHouse("drawn-plan", "Drawn plan", EvidenceQuality.SUFFICIENT).copy(planDrawing = drawing),
             )
-            launchApp()
+            launchApp(agent = ScriptedVisionAgent.proposingPlan(PlanFixtures.proposal))
             awaitText(WELCOME_TITLE)
             click("My assessments")
             click("Drawn plan")
             click("Floor plan and drawings")
             click("Edit the plan")
             awaitText("Saved as you draw.")
-            assertEquals(0, count(hasText("Interpret my drawing")), "Without a key the AI is not offered")
+            assertEquals(0, count(hasText("Tidy my drawing")), "Only the AI reads a drawing")
 
-            click("Tidy my drawing")
-            awaitText("Tidied by the app from your drawing, without AI.")
+            click("Interpret my drawing")
+            awaitText("Proposed by the AI from your drawing. Check it before it counts.")
             assertEquals(null, runSavedAssessments().single().confirmedPlan, "Looking at a proposal stores nothing")
 
             click("This is my plan")
             awaitText("Your home now has the shape you drew")
             val stored = runSavedAssessments().single()
-            assertEquals(PlanProposer.LOCAL_TIDY, stored.confirmedPlan?.proposedBy)
+            assertEquals(PlanProposer.AI_INFERENCE, stored.confirmedPlan?.proposedBy)
             assertEquals(
                 6,
                 stored.confirmedPlan
@@ -634,6 +635,26 @@ class AppFlowUiTest {
 
             click("Continue")
             awaitText("Plan confirmed. The findings use it now.")
+        }
+
+    @Test
+    fun withoutAKeyTheBoardKeepsTheDrawingAndPointsToSettings() =
+        runComposeUiTest {
+            val drawing = PlanFixtures.drawing
+            saveBeforeLaunch(BuildingAssessment(id = "no-key", title = "No key", planDrawing = drawing))
+            launchApp()
+            awaitText(WELCOME_TITLE)
+            click("My assessments")
+            click("No key")
+            click("Floor plan and drawings")
+            click("Edit the plan")
+
+            awaitText("Reading your drawing needs the AI, which is not set up. Your drawing is kept.")
+            assertEquals(0, count(hasText("Tidy my drawing")))
+            assertEquals(0, count(hasText("Interpret my drawing")))
+            click("Open Settings")
+            awaitText("Your AI provider key")
+            assertEquals(drawing, runSavedAssessments().single().planDrawing)
         }
 
     @Test

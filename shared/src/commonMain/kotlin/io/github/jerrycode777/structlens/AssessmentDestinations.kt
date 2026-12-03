@@ -441,7 +441,7 @@ internal fun PlanBoardDestination(
                     ownerAgreedToShare = true,
                 )
             }.takeIf { interpreter.hasAssistant },
-        tidy = interpreter::tidyLocally,
+        onOpenSettings = { state.navigator.open(Screen.Settings) },
         onConfirm = { proposal, proposedBy ->
             if (editable) {
                 state.scope.launch {
