@@ -83,19 +83,22 @@ in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), and what the model can and cann
 ## The flow
 
 The app opens on a drawing board that says "Draw your house". There is no form first: the first stroke
-creates the assessment. From there every assessment is one path of six steps, shown in a step bar on
+creates the assessment, and "Have the AI read my drawing" leads straight on. From there every assessment is one path of six steps, shown in a step bar on
 each of its screens, with a summary that says which step comes next:
 
 1. **Your drawing.** The owner draws the floor plan by hand, seen from above, and can add stamps for
    doors, windows, columns and stairs and measure lines with a length typed on them. With a provider
    key, a model reads the drawing: it first asks the owner what the drawing does not tell it (how many
    columns, how long a wall is, whether a side is open), and every question accepts "I don't know".
-   It then proposes an outline, walls, openings and columns, drawn over the ink. The owner corrects the
+   It then proposes an outline, walls, openings, columns and stairs, drawn over the ink. The owner corrects the
    proposal and confirms it; only a confirmed plan is used. Photos of the building's own drawings can
    be attached here too.
-2. **Your model.** The home as a small 3D sketch built from the confirmed plan and whatever else is
-   known. Nothing is asked here. This step shows the existing sketch; a richer view with openings,
-   columns and the colours taken from photos is being built and is not in this build.
+2. **Your model.** The home as a 3D model raised from the confirmed plan: walls with their doors and
+   windows, columns, stairs, one level per declared storey and the roof. It can be turned, zoomed,
+   lifted apart storey by storey, cut away to look inside and reduced to its structure, and the owner
+   can paint its walls, roof, doors and window frames. Whatever was not drawn or declared is translucent
+   with dashed edges and named as unknown. One thing is asked here when it is not known: whether the roof
+   is flat or sloped.
 3. **Photos.** The app asks for one photograph at a time, following the inspection plan, and keeps an
    interview log. With a key, the owner can send a photo for analysis and answer follow-up questions.
 4. **Place and details.** Where the building is, then what it is made of, its storeys and what only the
@@ -152,8 +155,23 @@ In the app:
   zoomed, lifted apart, cut away and reduced to its structure. Whatever was not drawn or declared is
   translucent and named as unknown; the model is not a survey and says so.
 - What the building looks like: optional colours for walls, roof, door and window frames and a wall
-  finish, picked by the owner or proposed by a model from one photo, each with its source. It is
-  stored and travels with the assessment and colours the 3D model; no rule or report reads it.
+  finish, picked by the owner by painting the model or proposed by a model from one photo, each with its
+  source. It is stored and travels with the assessment and colours the 3D model; no rule or report reads
+  it. A part nobody gave a colour to keeps a neutral one.
+- Three more things only the owner declares shape the model and nothing else: whether the roof is flat or
+  sloped (a sloped roof is drawn with two slopes over a rectangle and one slope over any other outline),
+  where the stairs are, and whether the other storeys have the same walls as the one drawn. Only a "yes"
+  to the last one makes the model repeat the drawn storey; otherwise the other storeys stay translucent.
+  The roof is asked on the model step and in the details. Whether the storeys are alike can be settled
+  by a question about the drawing or in the AI interview; no screen asks it yet, and the model's legend
+  does not yet say that the storeys were repeated because the owner said so.
+- A question about the drawing can settle three facts of the profile when the model marks it as doing
+  so: the number of storeys, the shape of the roof and whether the storeys are alike. The reply is
+  typed, it fills only what the profile does not know, and a reply that differs from what was already
+  declared is not written: the earlier answer stays and the difference is raised to ask about.
+- When reading a drawing fails, the board says what happened in plain words (no key, no credit, the
+  provider not responding, an answer that did not pass the checks) and offers "Copy details": a short
+  technical record without the key, the picture, the drawing or the owner's answers.
 - Photos can be imported and viewed. Location and other metadata are stripped in pure Kotlin before a
   photo is stored. JPEG, PNG and WebP are accepted.
 - The inspection plan shows which photographs are still needed and which need a retake.
@@ -216,8 +234,10 @@ These are limits of the current design, not bugs waiting for a fix.
   drawing is kept and nothing more happens to it. That reading has never been run against a live model:
   it is tested with a scripted agent, and how well a real model reads a hand drawing or asks about it is
   unknown.
-- **The model step is the earlier sketch.** It shows the outline of the confirmed plan and the declared
-  storeys. Walls with openings, columns and the building's colours are stored but not drawn yet.
+- **The model is a schematic.** Its ground plan follows the confirmed plan, and declared lengths when
+  they agree, but heights are not to scale, a flight of stairs is laid along the nearest wall because
+  nothing says which way it climbs, and whether a sloped roof has one slope or two is the model's
+  choice. Storeys the owner did not describe are translucent shells.
 - **Voice is unverified.** Dictation and read-aloud are compiled on every platform but have not been
   tried on a device. Desktop has neither, and iOS has read-aloud only. On Android, if the system closes
   the app while the dictation dialog is open, the dictated text is lost.
@@ -239,8 +259,9 @@ These are limits of the current design, not bugs waiting for a fix.
   completeness and for wording that reads as a verdict, not for style.
 - **Live AI analysis is lightly exercised.** See "What works today"; no photo of a real building has been
   analysed, and no drawing has been read by a live model.
-- **The screenshots and the iOS UI tests predate the drawing start.** See "Screens" and "What was
-  verified, and what was not".
+- **The pictures are renders, and the iOS UI tests predate the drawing start.** The images under
+  "Screens" are drawn by the test harness, not captured on a device. The iOS UI tests still look for the
+  earlier welcome screen; see "What was verified, and what was not".
 
 ## Run it
 
@@ -274,7 +295,7 @@ Later builds are much faster.
 ./gradlew :shared:jvmTest
 ```
 
-Runs the shared test suite on the JVM: 1045 tests at commit `68e25a5`. The `ui` test package holds 101 of
+Runs the shared test suite on the JVM: 1224 tests at commit `febbc81`. The `ui` test package holds 130 of
 them: user-interface tests that drive the real app or one of its components without a window, so they
 also run on a machine with no display. More tests of single screens, such as the whiteboard, the plan
 questions and the report, sit beside their features. Some of them run with an analysis in progress, using a scripted
@@ -350,7 +371,7 @@ Each run leaves assessments named "Untitled building" in the simulator app.
 Three kinds of evidence are kept apart here: what the automated tests check on every change, what was
 done by hand once on an earlier build and not repeated, and what has never been run.
 
-**Checked on every change, at commit `68e25a5`:** `spotlessCheck`, the whole test suite on the JVM, the
+**Checked on every change, at commit `febbc81`:** `spotlessCheck`, the whole test suite on the JVM, the
 desktop compilation, the Android debug build and the iOS simulator compilation of the shared code. These
 run on a Mac; the tests, the formatting check and the desktop and Android builds also run in CI on
 `ubuntu-latest`, without a display.
@@ -361,10 +382,12 @@ run on a Mac; the tests, the formatting check and the desktop and Android builds
 | Drawing board, stamps, measure lines | Yes: headless UI tests draw strokes, place stamps and type lengths | The app installs and launches on a Galaxy Tab S6 Lite; nothing was recorded about using the board there | Drawing with a finger or a stylus was not recorded as verified on any device |
 | Questions about the drawing, the proposal, its review and confirmation | Yes, with a scripted agent in place of the provider | | With a live model, anywhere |
 | Example replay ("See how this plan was read") | Yes | | On a device |
-| Model step (3D sketch) | Yes: the scene, its geometry and its gestures, headless | | On a device; the richer view is not in this build |
+| Model step (3D model) | Yes: the plan read into walls, openings, columns, stairs, storeys and roof; the painting order from many viewpoints; its gestures, views and painting, headless | Headless renders of the built-in examples were looked at, at tablet size in the light theme; not every view of every example | On a device |
 | Photos: import, metadata stripping, viewer | Yes, on the JVM | Once, on the iOS simulator on an earlier build: a sample photo with camera, date and GPS blocks was imported and the stored copy held only image data and its colour profile | The camera, on any device |
 | Photo analysis and interview with a model | Yes, with a mock network and a scripted agent | A few live runs on an earlier build: the opt-in JVM test, and one photo from the Android emulator. See [docs/AI_AGENT.md](docs/AI_AGENT.md#recorded-live-run) | Real building photos; iOS; Desktop app; any physical device |
 | Colours of the building from a photo | Yes, with a scripted agent | | With a live model |
+| Roof shape, stairs, storeys alike, answers that settle a fact | Yes: each is unknown by default, and the rule engine gives the same output whatever they say | | On a device; with a live model |
+| Messages when reading a drawing fails | Yes, with a scripted agent and a mock network | | Against a real provider failure |
 | Place picker and map of Peru | Yes | | On a device |
 | Report screen and exported page | Yes: content and escaping of the page as text | | The page opened in a browser or printed; the save dialog |
 | Import and export of an assessment file | Yes: the file format, limits and fresh ids | | The platform file dialogs |
@@ -438,32 +461,33 @@ cat iosApp/iosApp/*.swift | wc -l          # the iOS launcher
 cat iosApp/iosAppUITests/*.swift | wc -l   # the iOS UI tests
 ```
 
-Result at commit `68e25a5` (lines include blank lines and comments):
+Result at commit `febbc81` (lines include blank lines and comments):
 
 | Source set | Kotlin lines | Files | What it contains |
 | --- | ---: | ---: | --- |
-| `shared/src/commonMain` | 42,428 | 209 | Domain, rule engine, agent, provider client, storage, evidence, all UI |
+| `shared/src/commonMain` | 49,697 | 226 | Domain, rule engine, agent, provider client, storage, evidence, the 3D model, all UI |
 | `shared/src/androidMain` | 260 | 5 | Camera launcher, locale switch, key storage in the Android Keystore, voice |
 | `shared/src/jvmMain` | 125 | 5 | Camera launcher (none on desktop), locale switch, key storage in a user-only file, voice (unavailable) |
 | `shared/src/iosMain` | 144 | 6 | Camera launcher, locale switch, in-memory key storage, read-aloud, `MainViewController` |
 | `androidApp` | 33 | 1 | `MainActivity` |
 | `desktopApp` | 92 | 2 | `main()`, the window and its icon |
-| **Production Kotlin** | **43,082** | **228** | |
-| `shared/src/commonTest` | 25,379 | 102 | Shared tests, including the UI tests |
-| `shared/src/jvmTest` | 1,412 | 12 | JVM-only tests |
+| **Production Kotlin** | **50,351** | **245** | |
+| `shared/src/commonTest` | 30,020 | 117 | Shared tests, including the UI tests |
+| `shared/src/jvmTest` | 1,809 | 14 | JVM-only tests |
 
-`commonMain` holds 42,428 of the 43,082 production Kotlin lines: **98.5%**. The iOS launcher adds 30 lines
-of Swift, and its UI tests 134 more. Of the 26,791 lines of Kotlin tests, 25,379 (94.7%) are in `commonTest`
+`commonMain` holds 49,697 of the 50,351 production Kotlin lines: **98.7%**. The iOS launcher adds 30 lines
+of Swift, and its UI tests 134 more. Of the 31,829 lines of Kotlin tests, 30,020 (94.3%) are in `commonTest`
 and run against the same shared code.
 
 The code was also scanned for the Kotlin coding conventions (public declarations without KDoc, constant
 naming, wildcard imports, non-null assertions, over-long lines, leftover TODOs, files over 450 lines):
-at the last full scan, across 176 Kotlin files, it reported nothing. The code has grown to 342 files since
-then and the scan has not been repeated in full; by line count alone, fifteen production files are now
-over 450 lines (`AssessmentDestinations.kt`, `DemoHomes.kt`, `InspectionToolbox.kt`,
-`InspectionAssistant.kt`, `PlanSketchRule.kt`, `LocationPicker.kt`, `PeruDepartmentMap.kt`, `PathUi.kt`,
-`InspectionScreen.kt`, `ProfileScreen.kt`, `FindingsScreen.kt`, `ReportScreen.kt`, `AnnotatedPhoto.kt`,
-`PlanWhiteboard.kt` and `FreehandPlan.kt`). Formatting is enforced by ktlint through Spotless.
+at the last full scan, across 176 Kotlin files, it reported nothing. The code has grown to 376 files since
+then and the scan has not been repeated in full; by line count alone, twenty production files are now
+over 450 lines (`AnnotatedPhoto.kt`, `AppScaffold.kt`, `AssessmentDestinations.kt`, `DemoHomes.kt`,
+`FindingsScreen.kt`, `FreehandPlan.kt`, `InspectionAssistant.kt`, `InspectionScreen.kt`,
+`InspectionToolbox.kt`, `LocationPicker.kt`, `MeshBuilder.kt`, `ModelOverlay.kt`, `ModelRenderer.kt`,
+`OpenRouterAgent.kt`, `PathUi.kt`, `PeruDepartmentMap.kt`, `PlanSketchRule.kt`, `PlanWhiteboard.kt`,
+`ProfileScreen.kt` and `ReportScreen.kt`). Formatting is enforced by ktlint through Spotless.
 
 ## Project layout
 
@@ -482,8 +506,9 @@ over 450 lines (`AssessmentDestinations.kt`, `DemoHomes.kt`, `InspectionToolbox.
   - `core/demo` — the labelled synthetic cases.
   - `designsystem`, `features/*` — shared Compose Multiplatform UI: the drawing board the app starts on
     (`features/welcome`), the path, its summary and the model step (`features/path`), the whiteboard
-    with the plan questions and the review (`features/plan/freehand`), the 3D sketch
-    (`features/building`), the place picker (`features/location`), the building's drawings
+    with the plan questions and the review (`features/plan/freehand`), the sketch of what is known and
+    the 3D model with its own geometry in `features/building/scene3d` (`features/building`), the place
+    picker (`features/location`), the building's drawings
     (`features/drawings`) and the screens of each step. `App.kt` is
     the entry point, `AppScaffold.kt` and the `*Destinations.kt` files compose the screens,
     `Navigation.kt` holds the back stack and `AppServices.kt` builds the long-lived objects.

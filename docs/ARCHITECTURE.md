@@ -30,9 +30,8 @@ supplies a first outline that the model is told may be wrong. Details are in
 [AI_AGENT.md](AI_AGENT.md#the-freehand-plan) and
 [METHODOLOGY_AND_SAFETY.md](METHODOLOGY_AND_SAFETY.md).
 
-The model step shows the home built from the confirmed plan. Today it draws the building sketch
-described below; one function, `BuildingModel` in `ModelScreen.kt`, decides what draws it, so a richer
-3D view can take its place there.
+The model step shows the home built from the confirmed plan, as the 3D model described below. It also
+asks the one thing the model needs and nobody said yet: whether the roof is flat or sloped.
 
 ## Three layers of rules
 
@@ -134,8 +133,9 @@ shared Kotlin on a Compose canvas: there is no 3D engine, no shader and no platf
 geometry lives in `features/building/scene3d`, which has no Compose in it and is tested on its own.
 
 1. **Description.** `modelSpecOf(assessment)` returns a `BuildingModelSpec`: the outline, the walls with
-   their openings, the columns, the declared storeys and material, and a flag for everything that was not
-   declared. The plan is turned to its street side exactly as the rule engine reads it. With lengths the
+   their openings, the columns, the stairs, the declared storeys and material, the roof the owner
+   declared, whether the owner said the other storeys are like the drawn one, and a flag for everything
+   that was not declared. The plan is turned to its street side exactly as the rule engine reads it. With lengths the
    owner declared that agree (`PlanScale.Declared`) the ground plan is in metres; otherwise its longer
    side is a fixed number of units and nothing can be measured on it. Heights are always a drawing
    convention: no answer declares one. Without a confirmed plan the outline is the grid sketch's, and
@@ -144,8 +144,9 @@ geometry lives in `features/building/scene3d`, which has no Compose in it and is
    another ends on them or crosses them, and where pieces meet their ends are mitred, so that no two
    pieces overlap. Each piece is cut along its length into solid wall and openings.
 3. **Mesh.** `buildModelMesh` raises floors cut to the outline, the walls with windows cut between sill
-   and lintel and doors down to the floor, glass and door leaves, columns, and what stands for the roof.
-   Only the storey the plan shows gets walls. The mesh is built once per description and never changes.
+   and lintel and doors down to the floor, glass and door leaves, columns, a short flight where the plan
+   has stairs, and the roof: flat, two slopes over an outline with four corners, or one slope over any
+   other outline. Only the storey the plan shows gets walls, unless the owner said the others are alike. The mesh is built once per description and never changes.
 4. **Order.** A canvas has no depth buffer, so what is farther must be painted first. Each layer (a
    floor, or the walls of a storey) has a binary space partition: walking it from the eye's side gives
    the exact order from any viewpoint, and building it cuts polygons that pass through each other, such
@@ -161,11 +162,16 @@ geometry lives in `features/building/scene3d`, which has no Compose in it and is
 
 What is not known is never drawn as fact. The storeys the plan does not show repeat its outline as
 translucent shells with dashed edges, and their floors are real only because the number of storeys was
-declared. No answer declares a kind of roof, so the roof is a translucent lid. An opening nobody named
-is a dashed panel. A building nobody drew is translucent from the ground up, and its caption calls it a
+declared. When the owner says the other storeys have the same walls (`BuildingProfile.storeysAlike`),
+and only then, they are drawn with the plan's walls, and each outside door or wide opening is left on
+them as an opening nobody named. The roof is a translucent lid until the owner says whether it is flat
+or sloped (`BuildingProfile.roofShape`); nothing else decides it, and which sloped roof is drawn is the
+model's choice. A flight of stairs is laid along the nearest wall, because a plan says only where
+stairs are. An opening nobody named is a dashed panel. A building nobody drew is translucent from the ground up, and its caption calls it a
 placeholder. The legend names each of these, and the caption says the model is not a survey and whether
 it is to scale. Colours from `BuildingAppearance` change how the model looks and nothing else: a
-translucent wall stays translucent whatever colour it is given. The model shows no score and no verdict.
+translucent wall stays translucent whatever colour it is given, and a part nobody gave a colour to
+keeps a neutral one. The model shows no score and no verdict.
 With "Structure" on, columns are drawn solid, and walls only when the declared material is one in which
 walls carry the building; otherwise the legend says that which walls carry it is not known.
 
@@ -336,6 +342,17 @@ uses `assessment`, `demo` and `domain`; `assessment` uses `knowledge` and `domai
     finishes are stored with their source for the 3D view, and a test holds the engine, the inspection
     plan and the report to the same output with and without them.
 
+18. **What the model needs is asked as its own facts, and none of them reaches a rule.** The shape of the
+    roof, where the stairs are and whether the storeys are alike exist so that the model can be drawn.
+    Each is unknown until the owner says, each is kept apart from the answers the rules read (the
+    weight of a roof on earthen walls is a different question from its shape), and for each a test
+    holds the engine, the inspection plan and the report to the same output whatever it says.
+19. **An answer about the drawing may settle a fact, but never overrule one.** A question in the plan
+    interview can be marked as settling the number of storeys, the roof shape or whether the storeys
+    are alike. The list is closed and short, the reply is typed, and it fills only what the profile
+    does not know. A reply that differs from an earlier declaration is not written; the difference is
+    raised as a contradiction.
+
 ## SOLID in this codebase
 
 | Principle | Where it shows | Known gap |
@@ -355,6 +372,6 @@ uses `assessment`, `demo` and `domain`; `assessment` uses `knowledge` and `domai
 | 3. Construction | Core rules, shared UI, AI agent and platform ports, built in parallel | Done |
 | 4. Integration | Merge the parallel work, wire inspection with photos and the agent | Done |
 | 5. Draw-first flow | The drawing board as the start, stamps and measure lines, the model's questions about the drawing, the confirmed plan, declared lengths in the report, the six-step path, a drawn plan for nine examples | Done |
-| 6. 3D model view | A richer view of the confirmed plan in the model step: walls with openings, columns, storeys, the building's colours | In progress on its own branch; the model step shows the earlier sketch until it lands |
-| 7. Verification | Acceptance cases, code review, convention review: done on the earlier flow. Still open: a run on a device beyond install and launch, a live model reading a drawing, the iOS UI tests and the screenshots for the new start, a repeat of the fresh-clone pass | In progress |
+| 6. 3D model view | The model step draws the confirmed plan in 3D: walls with openings, columns, stairs, storeys, a declared roof, the building's colours and painting by the owner, in shared Kotlin with no 3D engine | Done |
+| 7. Verification | Acceptance cases, code review, convention review: done on the earlier flow. Still open: a run on a device beyond install and launch, a live model reading a drawing, the iOS UI tests for the new start, a repeat of the fresh-clone pass, a screen that asks whether the storeys are alike and the legend line for repeated storeys | In progress |
 | 8. Delivery | README, essay, screencast, public repository, submission | Pending |
