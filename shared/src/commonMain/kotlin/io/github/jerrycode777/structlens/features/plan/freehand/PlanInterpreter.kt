@@ -48,9 +48,15 @@ sealed interface PlanReadOutcome {
     /** There is no ink to read. */
     data object NothingDrawn : PlanReadOutcome
 
-    /** The model could not be asked, or answered with nothing usable. */
+    /**
+     * The model could not be asked, or answered with nothing usable. [problem] is what the board
+     * tells the owner, in plain words, with what to do about it; [details] is a short technical
+     * record they can copy, without the key, the picture or the drawing, or null when there is none.
+     */
     data class Failed(
         val kind: AgentFailure,
+        val problem: PlanReadProblem = planReadProblemOf(TurnEnd.Failed(kind)),
+        val details: String? = null,
     ) : PlanReadOutcome
 }
 
@@ -64,11 +70,13 @@ sealed interface PlanReadOutcome {
  * @param update applies a change to the stored assessment with that id and returns the result, or
  *   null when the assessment no longer exists.
  * @param picture draws the drawing as a PNG for the model; null where that is not possible.
+ * @param modelName the id of the model that is asked, for the details of a reading that failed.
  */
 class PlanInterpreter(
     agent: VisionAgent?,
     private val update: suspend (id: String, change: (BuildingAssessment) -> BuildingAssessment) -> BuildingAssessment?,
     private val picture: suspend (PlanDrawing) -> ByteArray? = { it.renderPng() },
+    private val modelName: suspend () -> String? = { null },
 ) {
     private val assistant = agent?.let { InspectionAssistant(it, InspectionToolbox(), loadPhoto = { null }) }
 
@@ -163,10 +171,20 @@ class PlanInterpreter(
             if (now != readFrom) return PlanReadOutcome.DrawingChanged
         }
         return when {
-            proposal != null && proposal.unreadable -> PlanReadOutcome.Unreadable
-            proposal != null -> PlanReadOutcome.Proposed(proposal, PlanProposer.AI_INFERENCE, interview, readFrom)
-            turn.end is TurnEnd.Failed -> PlanReadOutcome.Failed((turn.end as TurnEnd.Failed).kind)
-            else -> PlanReadOutcome.Failed(AgentFailure.INVALID_RESPONSE)
+            proposal != null && proposal.unreadable -> {
+                PlanReadOutcome.Unreadable
+            }
+
+            proposal != null -> {
+                PlanReadOutcome.Proposed(proposal, PlanProposer.AI_INFERENCE, interview, readFrom)
+            }
+
+            else -> {
+                val problem = planReadProblemOf(turn.end, turn.outcomes)
+                val kind = (turn.end as? TurnEnd.Failed)?.kind ?: AgentFailure.INVALID_RESPONSE
+                val details = planReadDetails(problem, turn, modelName(), assessment.planInterview, image != null)
+                PlanReadOutcome.Failed(kind, problem, details)
+            }
         }
     }
 

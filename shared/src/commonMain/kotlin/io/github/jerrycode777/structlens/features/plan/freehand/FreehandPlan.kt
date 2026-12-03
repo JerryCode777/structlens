@@ -34,10 +34,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import io.github.jerrycode777.structlens.core.domain.ConfirmedPlan
@@ -60,6 +62,12 @@ import io.github.jerrycode777.structlens.designsystem.Spacing
 import io.github.jerrycode777.structlens.designsystem.StructLensShapes
 import io.github.jerrycode777.structlens.designsystem.StructLensTheme
 import io.github.jerrycode777.structlens.resources.Res
+import io.github.jerrycode777.structlens.resources.failure_consent_required
+import io.github.jerrycode777.structlens.resources.failure_network
+import io.github.jerrycode777.structlens.resources.failure_not_configured
+import io.github.jerrycode777.structlens.resources.failure_provider_unavailable
+import io.github.jerrycode777.structlens.resources.failure_rate_limited
+import io.github.jerrycode777.structlens.resources.failure_unauthorized
 import io.github.jerrycode777.structlens.resources.free_add_column
 import io.github.jerrycode777.structlens.resources.free_add_column_hint
 import io.github.jerrycode777.structlens.resources.free_add_opening
@@ -73,15 +81,16 @@ import io.github.jerrycode777.structlens.resources.free_column
 import io.github.jerrycode777.structlens.resources.free_confirm
 import io.github.jerrycode777.structlens.resources.free_confirmed
 import io.github.jerrycode777.structlens.resources.free_consent
+import io.github.jerrycode777.structlens.resources.free_copy_details
 import io.github.jerrycode777.structlens.resources.free_count_columns
 import io.github.jerrycode777.structlens.resources.free_count_corners
 import io.github.jerrycode777.structlens.resources.free_count_openings
 import io.github.jerrycode777.structlens.resources.free_count_walls
+import io.github.jerrycode777.structlens.resources.free_details_copied
 import io.github.jerrycode777.structlens.resources.free_drawing_changed
 import io.github.jerrycode777.structlens.resources.free_edit_confirmed
 import io.github.jerrycode777.structlens.resources.free_edit_refused
 import io.github.jerrycode777.structlens.resources.free_editing
-import io.github.jerrycode777.structlens.resources.free_failed
 import io.github.jerrycode777.structlens.resources.free_interpret
 import io.github.jerrycode777.structlens.resources.free_lengths_disagree
 import io.github.jerrycode777.structlens.resources.free_narrower
@@ -93,6 +102,16 @@ import io.github.jerrycode777.structlens.resources.free_opening_door
 import io.github.jerrycode777.structlens.resources.free_opening_unknown
 import io.github.jerrycode777.structlens.resources.free_opening_wide
 import io.github.jerrycode777.structlens.resources.free_opening_window
+import io.github.jerrycode777.structlens.resources.free_problem_credit
+import io.github.jerrycode777.structlens.resources.free_problem_drawing
+import io.github.jerrycode777.structlens.resources.free_problem_no_images
+import io.github.jerrycode777.structlens.resources.free_problem_no_tools
+import io.github.jerrycode777.structlens.resources.free_problem_not_usable
+import io.github.jerrycode777.structlens.resources.free_problem_refused
+import io.github.jerrycode777.structlens.resources.free_problem_reply
+import io.github.jerrycode777.structlens.resources.free_problem_retries
+import io.github.jerrycode777.structlens.resources.free_problem_timeout
+import io.github.jerrycode777.structlens.resources.free_problem_words
 import io.github.jerrycode777.structlens.resources.free_reading
 import io.github.jerrycode777.structlens.resources.free_reading_answers
 import io.github.jerrycode777.structlens.resources.free_remove
@@ -107,6 +126,7 @@ import io.github.jerrycode777.structlens.resources.free_wall_exterior
 import io.github.jerrycode777.structlens.resources.free_wall_interior
 import io.github.jerrycode777.structlens.resources.free_wider
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -154,6 +174,8 @@ private class Review(
  * @param onStartOver forgets the questions asked so far; null where that is not offered.
  * @param isExample true for a built-in example: what is replayed is synthetic, and labelled so.
  * @param startAsking true to open on the question that waits, for still pictures.
+ * @param onCopyDetails takes the technical record of a reading that failed when the owner asks for a
+ *   copy; null to put it on the clipboard.
  * @param startReading true to ask the model at once on entry, as pressing the button would: the owner
  *   asked for the reading before arriving here, and that was their agreement to send the drawing. It
  *   happens once, and only when there is ink, a model, no questions already asked and no confirmed plan.
@@ -184,6 +206,7 @@ fun FreehandPlan(
     isExample: Boolean = false,
     startAsking: Boolean = false,
     startReading: Boolean = false,
+    onCopyDetails: ((String) -> Unit)? = null,
 ) {
     val scope = rememberCoroutineScope()
     var review by remember {
@@ -399,6 +422,29 @@ fun FreehandPlan(
                             .padding(Spacing.Sm),
                 )
             }
+            val failed = (notice as? PlanReadOutcome.Failed)?.takeUnless { busy }
+            val details = failed?.details
+            if (details != null) {
+                // A short technical record for whoever helps the owner: no key, no picture, no drawing.
+                val clipboard = LocalClipboardManager.current
+                var copied by remember(details) { mutableStateOf(false) }
+                SecondaryButton(
+                    text = stringResource(if (copied) Res.string.free_details_copied else Res.string.free_copy_details),
+                    onClick = {
+                        if (onCopyDetails !=
+                            null
+                        ) {
+                            onCopyDetails(details)
+                        } else {
+                            clipboard.setText(AnnotatedString(details))
+                        }
+                        copied = true
+                    },
+                )
+            }
+            if (failed?.problem?.pointsToSettings == true && onOpenSettings != null && interpret != null) {
+                SecondaryButton(stringResource(Res.string.free_open_settings), onOpenSettings)
+            }
             val hasInk = box != null
             if (enabled && confirmed != null && !stale && !busy) {
                 // A small fix does not need the drawing to be read again.
@@ -487,7 +533,7 @@ private fun statusText(
 
         notice == PlanReadOutcome.NothingDrawn -> stringResource(Res.string.free_nothing) to true
 
-        notice is PlanReadOutcome.Failed -> stringResource(Res.string.free_failed) to true
+        notice is PlanReadOutcome.Failed -> stringResource(notice.problem.message()) to true
 
         confirmed != null && stale -> stringResource(Res.string.free_stale) to false
 
@@ -916,3 +962,24 @@ private const val REVIEW_SHARE = 0.62f
 private const val REVEAL_MILLIS = 1100
 private val REVIEW_MARGIN = 56.dp
 private val TOUCH_REACH = 22.dp
+
+/** What the board says for each way a reading can come to nothing: what happened, and what to do. */
+private fun PlanReadProblem.message(): StringResource =
+    when (this) {
+        PlanReadProblem.NOT_SET_UP -> Res.string.failure_not_configured
+        PlanReadProblem.AGREEMENT_NEEDED -> Res.string.failure_consent_required
+        PlanReadProblem.DRAWING_UNAVAILABLE -> Res.string.free_problem_drawing
+        PlanReadProblem.KEY_REFUSED -> Res.string.failure_unauthorized
+        PlanReadProblem.NO_CREDIT -> Res.string.free_problem_credit
+        PlanReadProblem.TOO_MANY_REQUESTS -> Res.string.failure_rate_limited
+        PlanReadProblem.MODEL_CANNOT_SEE_IMAGES -> Res.string.free_problem_no_images
+        PlanReadProblem.MODEL_CANNOT_USE_TOOLS -> Res.string.free_problem_no_tools
+        PlanReadProblem.REQUEST_REFUSED -> Res.string.free_problem_refused
+        PlanReadProblem.NOT_RESPONDING -> Res.string.failure_provider_unavailable
+        PlanReadProblem.TIMED_OUT -> Res.string.free_problem_timeout
+        PlanReadProblem.NO_CONNECTION -> Res.string.failure_network
+        PlanReadProblem.ANSWERED_IN_WORDS -> Res.string.free_problem_words
+        PlanReadProblem.ANSWER_NOT_USABLE -> Res.string.free_problem_not_usable
+        PlanReadProblem.GAVE_UP_AFTER_RETRIES -> Res.string.free_problem_retries
+        PlanReadProblem.UNUSABLE_REPLY -> Res.string.free_problem_reply
+    }

@@ -427,7 +427,7 @@ class FreehandPlanTest {
             assertTrue(shown("The drawing could not be read as a floor plan."))
 
             press("Interpret my drawing")
-            assertTrue(shown("The AI could not be asked. Your drawing is kept; try again."))
+            assertTrue(shown("The AI provider could not be reached. Check your connection."))
             onNode(hasTestTag(BOARD_TAG)).assertExists()
             assertEquals(drawing, ink)
             assertEquals(0, onAllNodes(hasText("Tidy my drawing")).fetchSemanticsNodes().size)
