@@ -254,6 +254,7 @@ internal fun openGroundFloorIn(language: Language) =
         planSketch = demoPlan("####", "####", "####", openFront = true, partitions = listOf(1, 3)),
         planDrawing = shopPlanDrawing(language),
         confirmedPlan = shopConfirmedPlan(language),
+        appearance = shopAppearance,
     )
 
 /**

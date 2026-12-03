@@ -2,8 +2,10 @@ package io.github.jerrycode777.structlens.core.demo
 
 import io.github.jerrycode777.structlens.core.agent.VerdictLanguage
 import io.github.jerrycode777.structlens.core.assessment.ContextQuestion
+import io.github.jerrycode777.structlens.core.assessment.DECLARED_LENGTHS_DISAGREE_ID
 import io.github.jerrycode777.structlens.core.assessment.StructuralRuleEngine
 import io.github.jerrycode777.structlens.core.assessment.answerTo
+import io.github.jerrycode777.structlens.core.assessment.buildAssessmentReport
 import io.github.jerrycode777.structlens.core.assessment.contextQuestionsFor
 import io.github.jerrycode777.structlens.core.assessment.detectContradictions
 import io.github.jerrycode777.structlens.core.assessment.inspectionPlanFor
@@ -15,12 +17,15 @@ import io.github.jerrycode777.structlens.core.bundle.BundleImportResult
 import io.github.jerrycode777.structlens.core.domain.Answer
 import io.github.jerrycode777.structlens.core.domain.BuildingAssessment
 import io.github.jerrycode777.structlens.core.domain.ConstructionMaterial
+import io.github.jerrycode777.structlens.core.domain.DeclaredLengthSource
 import io.github.jerrycode777.structlens.core.domain.ElementType
 import io.github.jerrycode777.structlens.core.domain.GeographicSetting
 import io.github.jerrycode777.structlens.core.domain.InspectionPriority
 import io.github.jerrycode777.structlens.core.domain.Language
 import io.github.jerrycode777.structlens.core.domain.OpeningKind
 import io.github.jerrycode777.structlens.core.domain.PlanProposer
+import io.github.jerrycode777.structlens.core.domain.PlanScale
+import io.github.jerrycode777.structlens.core.domain.PlanSegment
 import io.github.jerrycode777.structlens.core.domain.SettlementKind
 import io.github.jerrycode777.structlens.core.domain.isConfirmedPlanStale
 import io.github.jerrycode777.structlens.core.domain.text
@@ -34,8 +39,10 @@ import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertIs
 import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
@@ -286,9 +293,10 @@ class DemoAssessmentsTest {
                 assertTrue(fromDrawing.any { it.startsWith("plan-sketch:") }, demo.id)
             }
         }
-        // One is exactly what the app's own tidy reads in the ink; the other was corrected by its owner.
+        // Nothing produces a locally tidied plan any more: both are shown as a model's proposal.
         val slope = DemoAssessments.all.first { it.id == "demo-slope-and-tank" }
-        assertEquals(PlanProposer.LOCAL_TIDY, slope.confirmedPlan?.proposedBy)
+        assertTrue(DemoAssessments.all.none { it.confirmedPlan?.proposedBy == PlanProposer.LOCAL_TIDY })
+        assertEquals(PlanProposer.AI_INFERENCE, slope.confirmedPlan?.proposedBy)
         assertEquals(tidy(assertNotNull(slope.planDrawing)), slope.confirmedPlan?.proposal)
         assertEquals(
             6,
@@ -298,7 +306,7 @@ class DemoAssessmentsTest {
                 ?.size,
         )
         val shop = DemoAssessments.all.first { it.id == "demo-open-ground-floor" }
-        assertEquals(PlanProposer.OWNER_EDIT, shop.confirmedPlan?.proposedBy)
+        assertEquals(PlanProposer.AI_INFERENCE, shop.confirmedPlan?.proposedBy)
         assertEquals(
             OpeningKind.WIDE_OPENING,
             shop.confirmedPlan
@@ -308,11 +316,16 @@ class DemoAssessmentsTest {
                 ?.kind,
         )
         assertTrue("plan-sketch:open-side" in engine.evaluate(shop).findings.map { it.id })
-        // The same plan in both languages: only the labels the owner wrote are in the language.
+        // The same plan in both languages: only the words on the drawing and in the interview differ.
         for (id in listOf(slope.id, shop.id)) {
             val plans =
                 Language.entries.map { language ->
-                    DemoAssessments.all(language).first { it.id == id }.confirmedPlan
+                    // The questions and the chosen answer are words, and those are in the language.
+                    DemoAssessments
+                        .all(language)
+                        .first { it.id == id }
+                        .confirmedPlan
+                        ?.copy(interview = null)
                 }
             assertEquals(1, plans.toSet().size, id)
         }
@@ -444,4 +457,79 @@ class DemoAssessmentsTest {
                 )
             }
         }
+
+    @Test
+    fun theDrawnCasesShowStampsMeasureLinesAndASyntheticInterview() {
+        for (language in Language.entries) {
+            val drawn = DemoAssessments.all(language).filter { it.planDrawing != null }
+            assertTrue(drawn.size >= 2)
+            for (demo in drawn) {
+                val drawing = assertNotNull(demo.planDrawing)
+                val plan = assertNotNull(demo.confirmedPlan)
+                assertTrue(demo.isDemo, demo.id)
+                assertTrue(drawing.isWithinLimits, demo.id)
+                assertTrue(drawing.symbols.isNotEmpty() && drawing.dimensions.any { it.metres != null }, demo.id)
+                val interview = assertNotNull(plan.interview, demo.id)
+                assertTrue(interview.isComplete && interview.exchanges.size >= 2, demo.id)
+                assertEquals(interview, interview.normalized(), demo.id)
+                assertEquals(plan, plan.normalized(), demo.id)
+                assertNull(demo.planInterview, "nothing is still being asked: ${demo.id}")
+                // Every question about a wall points at a wall of the plan, where its stretch is.
+                for (question in interview.exchanges.map { it.question }.filter { it.wallIndex != null }) {
+                    val wall = plan.proposal.walls[assertNotNull(question.wallIndex)]
+                    assertEquals(PlanSegment(wall.a, wall.b), question.wall, question.id)
+                }
+                val report = buildAssessmentReport(demo, engine.evaluate(demo, language), language)
+                val declarations = assertNotNull(report.planDeclarations, demo.id)
+                assertEquals(interview.exchanges.map { it.question.text }, declarations.exchanges.map { it.question })
+                assertNull(declarations.disagreement, demo.id)
+                assertTrue(detectContradictions(demo, language).none { it.id == DECLARED_LENGTHS_DISAGREE_ID }, demo.id)
+            }
+        }
+        // The shop: 8 m typed under the front and 6 m answered for the side agree with a 4 by 3 drawing.
+        val shop = assertNotNull(DemoAssessments.all.first { it.id == "demo-open-ground-floor" }.confirmedPlan)
+        assertEquals(listOf(8.0, 6.0), shop.declaredLengths.map { it.metres })
+        assertEquals(8.0, assertIs<PlanScale.Declared>(shop.scale()).metresPerUnit, 1e-9)
+        assertEquals(4, shop.proposal.columns.size)
+        assertEquals(
+            4,
+            shop.interview
+                ?.exchanges
+                ?.first { it.question.id == "front-columns" }
+                ?.count,
+        )
+        // The slope: the owner did not know the wall's length, and it stays unknown.
+        val slope = assertNotNull(DemoAssessments.all.first { it.id == "demo-slope-and-tank" }.confirmedPlan)
+        val unknown = assertNotNull(slope.interview?.exchanges?.first { it.question.id == "left-wall" })
+        assertTrue(unknown.answer?.isUnknown == true)
+        assertEquals(listOf(DeclaredLengthSource.MEASURE_LINE), slope.declaredLengths.map { it.source })
+    }
+
+    @Test
+    fun aFewCasesHaveAnAppearanceFromTheirOwnPhotosAndTheRestKeepItUnknown() {
+        val painted = DemoAssessments.all.filter { it.appearance != null }
+        assertTrue(painted.size >= 3)
+        assertTrue(DemoAssessments.all.any { it.appearance == null })
+        for (demo in painted) {
+            val appearance = assertNotNull(demo.appearance)
+            assertFalse(appearance.isEmpty, demo.id)
+            assertEquals(appearance, appearance.normalized(demo.evidence.mapTo(mutableSetOf()) { it.id }), demo.id)
+            // Each leaves something unknown, so the sketch shows its neutral colour somewhere.
+            val slots =
+                listOf(
+                    appearance.wallColour,
+                    appearance.roofColour,
+                    appearance.doorColour,
+                    appearance.windowFrameColour,
+                )
+            assertTrue(slots.any { it == null }, demo.id)
+        }
+        for (id in painted.map { it.id }) {
+            val both =
+                Language.entries.map { language ->
+                    DemoAssessments.all(language).first { it.id == id }.appearance
+                }
+            assertEquals(1, both.toSet().size, id)
+        }
+    }
 }

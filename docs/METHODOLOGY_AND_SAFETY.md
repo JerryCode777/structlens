@@ -206,13 +206,33 @@ treated as a contradiction for the interview to ask about; neither side is taken
 The owner draws the plan of the home by hand on a whiteboard, as on a sheet of paper, and one rule,
 `PlanSketchRule`, turns four clear cases into findings.
 
-**Drawn freehand.** The plan is ink (`PlanDrawing`: strokes, labels and a mark on the street side). Ink alone is not a plan. A proposal of what it shows (`PlanProposal`: an
-outline, walls, openings) is made either by a model or by the app's own `tidy`, plain geometry with no
-AI, which answers "unreadable" when the ink has no closed outline instead of guessing one. A proposal
-is checked (`validated()`) and shown to the owner; the rule engine reads it only after the owner
-confirms it (`ConfirmedPlan`, which records who proposed it). If the drawing is changed afterwards the
-confirmed plan stays as confirmed and the app can say that the drawing changed. A freehand plan has no
-scale: nothing in it is a length.
+**Drawn freehand.** The plan is ink (`PlanDrawing`: strokes, labels, stamps for doors, windows, columns
+and stairs, measure lines, and a mark on the street side). Ink alone is not a plan. A proposal of what
+it shows (`PlanProposal`: an outline, walls, openings, columns) is made by a model, which first asks the
+owner what it cannot see in the drawing. The app's own `tidy`, plain geometry with no AI, no longer
+produces a plan: it is a first geometric reading that may be handed to the model as a hint that can be
+wrong, and it answers "unreadable" when the ink has no closed outline instead of guessing one. Plans
+confirmed from the tidy by earlier versions still load and still say so. A proposal is checked
+(`validated()`) and shown to the owner; the rule engine reads it only after the owner confirms it
+(`ConfirmedPlan`, which records who proposed it). If the drawing is changed afterwards, including a
+stamp or a measure line, the confirmed plan stays as confirmed and the app can say that the drawing
+changed.
+
+**The questions about the drawing.** What the model asks and what the owner replies is kept
+(`PlanInterview`): the question is the model's, the answer is the owner's word, and "I don't know" is an
+answer that stays unknown. A question is one of five kinds (a count, a length in metres, yes or no, one
+of a few choices, a few words), an answer that does not fit its kind is refused, and at most twelve
+questions are asked for one plan. The interview travels with the confirmed plan and the report prints
+it, with its sources named. The rule engine does not read it.
+
+**Declared lengths.** A freehand plan is not drawn to scale and nothing is measured from it. The only
+real lengths are the ones the owner declares: typed on a measure line, or answered for a wall. A length
+must be above zero and at most 200 m, a bound that only catches slips of the finger. Declared lengths
+are context: they are shown in the report and can give the picture an approximate size for display, and
+no rule, finding, priority or calculation uses them. When two declared lengths put the size of the plan
+more than one and a half times apart (ratio 1.5, a threshold of this app, wide on purpose because a
+hand drawing is out of proportion, and unvalidated), the app says so, prefers neither, averages nothing
+and gives the plan no size; the same is raised as a contradiction to ask the owner about.
 
 **The older grid.** Earlier versions drew the plan on a grid of 12 by 12 squares (`PlanSketch`: squares,
 walls on the grid lines, the size of a square, the front). That editor is gone. A plan stored that way
@@ -269,6 +289,16 @@ person has verified.
 
 Rules for a specific country or region can be added later through a regional strategy. When the location
 of the building is unknown, no regional rule is applied.
+
+### What the building looks like
+
+A few optional colours and wall finishes (`BuildingAppearance`: walls, roof, door, window frames, and
+walls per storey) let the 3D sketch resemble the real house. Each value keeps its source: picked by the
+owner, or taken by a model from a named photograph, and it leaves with that photograph if the owner
+deletes it. A slot nobody filled is unknown and the sketch keeps its neutral colour there. It is
+cosmetic and nothing else: no rule, finding, inspection plan or report reads it, a test holds every demo
+case to the same output with and without it, and a finish such as "exposed brick" names a look, not a
+material or a condition. What a model sees of the structure is still reported as an observation.
 
 ## Safety behaviour
 
