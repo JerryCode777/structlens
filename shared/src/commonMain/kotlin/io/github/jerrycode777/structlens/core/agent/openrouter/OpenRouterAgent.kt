@@ -117,7 +117,9 @@ class OpenRouterAgent(
                 }
                 addSteps(request.steps)
             }
-        return complete(messages, request.tools, workDone = request.steps.isNotEmpty())
+        // A whole plan as tool arguments is longer than any other reply: it gets more room, so that
+        // a house with many walls is not cut off halfway through its list.
+        return complete(messages, request.tools, workDone = request.steps.isNotEmpty(), maxTokens = PLAN_OUTPUT_TOKENS)
     }
 
     override suspend fun readDrawing(request: DrawingReadingRequest): AgentReply {
@@ -196,6 +198,7 @@ class OpenRouterAgent(
         messages: JsonArray,
         tools: List<ToolDefinition>,
         workDone: Boolean,
+        maxTokens: Int = MAX_OUTPUT_TOKENS,
     ): AgentReply {
         val current =
             settings()?.takeIf { it.apiKey.isNotBlank() } ?: return AgentReply.Failure(AgentFailure.NOT_CONFIGURED)
@@ -207,7 +210,7 @@ class OpenRouterAgent(
                     putJsonArray("tools") { tools.forEach { add(it.toJson()) } }
                     put("tool_choice", "auto")
                 }
-                put("max_tokens", MAX_OUTPUT_TOKENS)
+                put("max_tokens", maxTokens)
                 if (current.denyDataCollection) putJsonObject("provider") { put("data_collection", "deny") }
             }
         val (status, text) =
@@ -251,9 +254,17 @@ class OpenRouterAgent(
             return AgentReply.Failure(failureFor(code), detail)
         }
         val message = choice?.get("message") as? JsonObject ?: return AgentReply.Failure(AgentFailure.INVALID_RESPONSE)
-        val toolCalls = (message["tool_calls"] as? JsonArray).orEmpty().mapNotNull { it.toToolCall() }
+        val rawCalls = (message["tool_calls"] as? JsonArray).orEmpty()
+        val toolCalls = rawCalls.mapNotNull { it.toToolCall() }
         val content = message.string("content")
         return when {
+            // The reply ran into the output limit in the middle of a tool call: its arguments are
+            // half a sentence. Passing that on would only get it refused field by field; it is said
+            // for what it is.
+            choice.string("finish_reason") == "length" && rawCalls.any { !it.hasReadableArguments() } -> {
+                AgentReply.Failure(AgentFailure.INVALID_RESPONSE, CUT_OFF)
+            }
+
             choice.string("finish_reason") == "content_filter" -> {
                 AgentReply.Failure(AgentFailure.REQUEST_REJECTED, "content_filter")
             }
@@ -288,6 +299,17 @@ class OpenRouterAgent(
             in 400..499 -> AgentFailure.REQUEST_REJECTED
             else -> AgentFailure.INVALID_RESPONSE
         }
+
+    /** True when the call's arguments are a whole JSON object, or there are none. */
+    private fun JsonElement.hasReadableArguments(): Boolean {
+        val text = ((this as? JsonObject)?.get("function") as? JsonObject).string("arguments")
+        if (text.isNullOrBlank()) return true
+        return try {
+            JSON.parseToJsonElement(text) is JsonObject
+        } catch (_: SerializationException) {
+            false
+        }
+    }
 
     /** `function.arguments` arrives as a JSON-encoded string. Unreadable arguments become an empty object. */
     private fun JsonElement.toToolCall(): ToolCall? {
@@ -381,6 +403,12 @@ class OpenRouterAgent(
             }
 
         private const val MAX_OUTPUT_TOKENS = 1500
+
+        /** Room for a whole plan as tool arguments: an outline, some twenty walls, their openings and columns. */
+        private const val PLAN_OUTPUT_TOKENS = 4000
+
+        /** The detail of a reply that ran into the output limit in the middle of a tool call. */
+        const val CUT_OFF = "reply cut off at the output limit"
         private const val REQUEST_TIMEOUT_MILLIS = 90_000L
         private const val CONNECT_TIMEOUT_MILLIS = 15_000L
         private const val MAX_DETAIL = 200
@@ -403,5 +431,12 @@ internal fun planRoundNote(request: PlanInterpretationRequest): String {
         } else {
             "No more questions may be asked. Propose the plan now with what is known; what is unknown stays out."
         }
-    return asked + "\n" + next
+    val reminder =
+        if (request.remindToUseTools) {
+            "\nYour last reply called no tool, so nothing came of it. Do not describe the drawing in words: " +
+                "call ask_about_plan or propose_plan_from_drawing now."
+        } else {
+            ""
+        }
+    return asked + "\n" + next + reminder
 }

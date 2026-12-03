@@ -467,7 +467,8 @@ class PlanInterpretationTest {
             assertEquals(TurnEnd.Failed(AgentFailure.CONSENT_REQUIRED), assistant(live).interpretPlan(assessment).end)
             assertEquals(0, live.calls)
             assistant(live).interpretPlan(assessment, ownerAgreedToShare = true)
-            assertEquals(1, live.calls)
+            // Asked once, and once more because it called no tool the first time.
+            assertEquals(2, live.calls)
 
             val nothingDrawn = assessment.copy(planDrawing = null)
             assertEquals(

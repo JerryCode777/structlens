@@ -328,6 +328,43 @@ The ink travels in the file that "Save assessment file" writes, at `assessment.p
 confirmed plan at `assessment.confirmedPlan` (`PlanDrawingInFilesTest`). A drawing made on a device can
 be taken from that file and used as a test fixture.
 
+**When a reading fails.** Every way a plan reading can come to nothing has a plain sentence on the
+board that says what happened and what to do (`PlanReadProblem`, worked out from how the turn ended and
+what happened to the model's calls, never from what the model wrote):
+
+| What happened | How it is recognised |
+|---|---|
+| No key, key refused, no credit, too many requests, provider down, no connection | The provider's status, as for photos |
+| The answer took too long | A timeout reported by the connection or by the provider (the request limit is 90 s) |
+| The model cannot look at pictures / cannot use tools | A refused request whose wording names images or tools |
+| Any other refused request | Shown as a refusal that points at the model name in Settings |
+| The model answered in words | No tool call, after one reminder (`remindToUseTools`) |
+| The answer did not pass the checks | Calls refused by the toolbox, and the model stopped |
+| It kept failing | Calls refused until the turn was cut off (6 steps) |
+| The answer was cut off | The reply hit the output limit in the middle of a tool call (4000 tokens for a plan) |
+
+"Copy details" puts a short technical record on the clipboard: the problem, the model id, the round,
+how the turn ended, what the provider said (already stripped of the key and cut to 200 characters by
+the adapter) and what happened to each call. It never holds the key, the picture, the drawing or the
+owner's answers. The notice and its actions sit in a strip below the board, never over its tools.
+
+**What a model is likely to get wrong, and what happens.**
+
+- One call per question instead of one batch: the calls fill one round between them, up to its limit.
+- A plan straight away with no questions: taken; asking is allowed, not required.
+- Words instead of a tool call: asked once more with a reminder; then reported as above.
+- Coordinates in percentages or pixels: refused with the expected range and how far off they are
+  ("fractions from 0 to 1 … you sent up to 100: divide by 100"), so the next call in the same turn can
+  be right. Nothing is scaled down for the model: guessing the scale would be guessing the plan.
+- A stretch slightly off its wall: tied when both ends are within 0.08; a stretch far off, or covering
+  only part of a wall, is tied to none, and its answer declares no length.
+- Going on after asking: a plan sent while questions wait is refused, and the questions still wait.
+
+Which model: the default is `OpenRouterSettings.DEFAULT_MODEL`; the recorded live run below used it for
+a photo turn and an interview turn, so it takes pictures and calls tools. The owner can type any model
+id in Settings. The wording by which a model without pictures or tools is recognised is matched on key
+words and has not been checked against the live provider.
+
 **The example walkthrough.** Nine built-in examples carry a confirmed plan with a synthetic interview.
 On their board, "See how this plan was read" replays the questions and the recorded answers one step
 at a time over the drawing, under the label "EXAMPLE · synthetic questions and answers, not a live AI
@@ -611,6 +648,9 @@ keeps a finding's uncertainty beyond that one confirmed run.
   the photo again. `NOT_A_RESIDENTIAL_BUILDING` is meant for buildings that are plainly not homes;
   the profile still allows mixed and commercial use. The out-of-scope path has automated tests
   with a scripted agent and an opt-in live case, but no live run of it is on record yet.
+- **The failure messages of a plan reading have only met a fake provider.** Which words a real provider
+  uses for a model without pictures or tools is assumed; if they differ, the owner sees the general
+  "refused" message, which still points at the model name, and the provider's words are in the details.
 - **Reading a freehand plan, and asking about it, has never been run live.** Whether a real model reads
   a hand drawing well, asks useful questions, stops after asking, and ties its questions to the walls
   it then proposes, is unknown. The check on a question's text (no stated length, no conclusion) is a

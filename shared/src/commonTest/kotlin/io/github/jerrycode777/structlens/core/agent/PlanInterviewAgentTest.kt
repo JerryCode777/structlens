@@ -254,8 +254,8 @@ class PlanInterviewAgentTest {
                 ?.pending
                 ?.size,
         )
-        // While they wait, neither more questions nor a plan are taken.
-        assertRejected(ToolRejection.NOT_ALLOWED_IN_THIS_TURN, ask(howManyColumns), on = accepted.assessment)
+        // While they wait, neither more questions (the round is full) nor a plan are taken.
+        assertRejected(ToolRejection.LIMIT_REACHED, ask(howManyColumns), on = accepted.assessment)
         val propose =
             ToolCall("p", InspectionToolbox.PROPOSE_PLAN_FROM_DRAWING, ScriptedVisionAgent.planArguments(proposal))
         assertRejected(ToolRejection.NOT_ALLOWED_IN_THIS_TURN, propose, on = accepted.assessment)
@@ -404,4 +404,237 @@ class PlanInterviewAgentTest {
                     .jsonObject["metres_typed_by_owner"],
             )
         }
+
+    // region what a real model is likely to do wrong
+
+    /** A scripted model that plays one reply per step of a turn, and nothing after the last. */
+    private fun stepping(vararg replies: (PlanInterpretationRequest) -> AgentReply) =
+        ScriptedVisionAgent(planScript = { request ->
+            replies.getOrNull(request.steps.size)?.invoke(request) ?: AgentReply.Proposal()
+        })
+
+    private fun propose(arguments: JsonObject = ScriptedVisionAgent.planArguments(proposal)) =
+        AgentReply.Proposal(
+            toolCalls = listOf(ToolCall("propose", InspectionToolbox.PROPOSE_PLAN_FROM_DRAWING, arguments)),
+        )
+
+    /** [arguments] with every x and y multiplied by [factor], as a model working in percentages or pixels would send. */
+    private fun scaled(
+        arguments: JsonElement,
+        factor: Double,
+    ): JsonElement =
+        when (arguments) {
+            is JsonObject -> {
+                JsonObject(
+                    arguments.mapValues { (name, value) ->
+                        if ((name == "x" || name == "y") && value is JsonPrimitive) {
+                            JsonPrimitive(value.double * factor)
+                        } else {
+                            scaled(value, factor)
+                        }
+                    },
+                )
+            }
+
+            is JsonArray -> {
+                JsonArray(arguments.map { scaled(it, factor) })
+            }
+
+            else -> {
+                arguments
+            }
+        }
+
+    @Test
+    fun questionsSentOneCallAtATimeFillOneRoundBetweenThem() =
+        runTest {
+            // Three calls in one reply, one question each, as some models do instead of one batch.
+            val agent =
+                stepping({
+                    AgentReply.Proposal(
+                        toolCalls =
+                            listOf(howManyColumns, howLongIsTheLeftWall, isTheFrontOpen).mapIndexed { index, question ->
+                                ToolCall(
+                                    "ask-$index",
+                                    InspectionToolbox.ASK_ABOUT_PLAN,
+                                    JsonObject(mapOf("questions" to JsonArray(listOf(question)))),
+                                )
+                            },
+                    )
+                })
+
+            val turn = assistant(agent).interpretPlan(assessment)
+
+            val asked = assertNotNull(turn.planInterview)
+            assertEquals(listOf("r1-q1", "r1-q2", "r1-q3"), asked.pending.map { it.id })
+            assertEquals(1, asked.roundsAsked, "One round, however many calls it took")
+            assertTrue(turn.outcomes.all { it is ToolOutcome.Accepted })
+            // The round still has its limit, and a round the owner has started to answer is closed.
+            val full = toolbox.execute(ask(roof), assessment.copy(planInterview = asked), TurnScope.PlanInterpretation)
+            assertEquals(
+                4,
+                full.assessment.planInterview
+                    ?.pending
+                    ?.size,
+            )
+            assertRejected(
+                ToolRejection.LIMIT_REACHED,
+                ask(ScriptedVisionAgent.planQuestion("One more?", PlanQuestionKind.YES_NO)),
+                on = full.assessment,
+            )
+            val started = assessment.copy(planInterview = assertNotNull(asked.answering("r1-q1", "2")))
+            assertRejected(ToolRejection.NOT_ALLOWED_IN_THIS_TURN, ask(roof), on = started)
+        }
+
+    @Test
+    fun aPlanProposedStraightAwayWithNoQuestionsIsTaken() =
+        runTest {
+            val agent = stepping({ propose() })
+
+            val turn = assistant(agent).interpretPlan(assessment)
+
+            assertEquals(proposal, turn.planProposal)
+            assertTrue(turn.planInterview?.exchanges.isNullOrEmpty(), "Asking is allowed, not required")
+            assertEquals(PlanQuestionLimits.MAX_PER_ROUND, agent.planRequests.first().questionsLeft)
+        }
+
+    @Test
+    fun aModelThatAnswersInWordsIsRemindedOnceAndThenTheTurnSaysSo() =
+        runTest {
+            // Words first; reminded, it uses the tool.
+            var reminded = 0
+            val recovering =
+                ScriptedVisionAgent(planScript = { request ->
+                    when {
+                        request.steps.isNotEmpty() -> {
+                            AgentReply.Proposal()
+                        }
+
+                        request.remindToUseTools -> {
+                            reminded++
+                            propose()
+                        }
+
+                        else -> {
+                            AgentReply.Proposal(message = "The drawing shows a square house with four walls.")
+                        }
+                    }
+                })
+            val recovered = assistant(recovering).interpretPlan(assessment)
+            assertEquals(proposal, recovered.planProposal)
+            assertEquals(1, reminded)
+            assertNull(recovered.message, "The words are never shown")
+
+            // Words again after the reminder: nothing came of it, and it is not asked a third time.
+            val stubborn = ScriptedVisionAgent(planScript = { AgentReply.Proposal(message = "It is a nice house.") })
+            val nothing = assistant(stubborn).interpretPlan(assessment)
+            assertNull(nothing.planProposal)
+            assertTrue(nothing.planInterview?.exchanges.isNullOrEmpty())
+            assertEquals(TurnEnd.Completed, nothing.end)
+            assertTrue(nothing.outcomes.isEmpty())
+            assertEquals(2, stubborn.planRequests.size)
+            assertEquals(listOf(false, true), stubborn.planRequests.map { it.remindToUseTools })
+        }
+
+    @Test
+    fun coordinatesInPercentagesOrPixelsAreRefusedWithTheExpectedRangeAndTheRetrySucceeds() =
+        runTest {
+            val arguments = ScriptedVisionAgent.planArguments(proposal)
+            val inPercent = scaled(arguments, 100.0) as JsonObject
+            val inPixels = scaled(arguments, 1024.0) as JsonObject
+
+            val percent =
+                toolbox.execute(
+                    propose(inPercent).toolCalls.single(),
+                    assessment,
+                    TurnScope.PlanInterpretation,
+                )
+            val told = assertIs<ToolOutcome.Rejected>(percent.outcome)
+            assertEquals(ToolRejection.OUT_OF_RANGE, told.reason)
+            assertTrue("fraction from 0 to 1" in told.detail, told.detail)
+            assertTrue("up to 100" in told.detail && "divide by 100" in told.detail, told.detail)
+            val pixels = toolbox.execute(propose(inPixels).toolCalls.single(), assessment, TurnScope.PlanInterpretation)
+            val pixelsTold = assertIs<ToolOutcome.Rejected>(pixels.outcome).detail
+            assertTrue("up to 1024" in pixelsTold && "pixels" in pixelsTold, pixelsTold)
+            // Nothing is scaled down for the model: a guess of the scale would be a guess of the plan.
+            assertNull(percent.planProposal)
+
+            // In a turn, the model reads that error and sends fractions.
+            val agent = stepping({ propose(inPercent) }, { propose() })
+            val turn = assistant(agent).interpretPlan(assessment)
+            assertEquals(proposal, turn.planProposal)
+            assertEquals(1, turn.outcomes.count { it is ToolOutcome.Rejected })
+            assertEquals(2, turn.outcomes.size)
+
+            // The same for the stretch a question is about.
+            val offQuestion =
+                ScriptedVisionAgent.planQuestion(
+                    "How long is this wall?",
+                    PlanQuestionKind.LENGTH_METRES,
+                    wall = PlanSegment(p(0.0, 0.0), p(0.0, 100.0)),
+                )
+            val refused = toolbox.execute(ask(offQuestion), assessment, TurnScope.PlanInterpretation)
+            assertTrue("fraction from 0 to 1" in assertIs<ToolOutcome.Rejected>(refused.outcome).detail)
+        }
+
+    @Test
+    fun aStretchSlightlyOffItsWallStillFindsItAndOneFarOffOrOnlyPartOfAWallFindsNone() {
+        fun asked(stretch: PlanSegment): PlanInterview {
+            val question =
+                ScriptedVisionAgent.planQuestion("How long is it?", PlanQuestionKind.LENGTH_METRES, wall = stretch)
+            val interview =
+                assertNotNull(
+                    PlanInterview().asking(
+                        JsonObject(
+                            mapOf("questions" to JsonArray(listOf(question))),
+                        ),
+                    ),
+                )
+            return assertNotNull(interview.answering("r1-q1", "5"))
+        }
+
+        fun tiedWall(stretch: PlanSegment) =
+            asked(stretch)
+                .matchedTo(proposal)
+                .exchanges
+                .single()
+                .question.wallIndex
+
+        // The right wall of the square runs from (1, 0) to (1, 1).
+        assertEquals(1, tiedWall(PlanSegment(p(0.96, 0.03), p(1.03, 0.95))), "A little off at both ends")
+        assertEquals(1, tiedWall(PlanSegment(p(1.0, 1.0), p(1.0, 0.0))), "The other way round")
+        assertNull(tiedWall(PlanSegment(p(0.8, 0.0), p(0.8, 1.0))), "Too far from any wall")
+        // Half a wall is not the wall: its length would be wrong for the whole of it.
+        assertNull(tiedWall(PlanSegment(p(1.0, 0.0), p(1.0, 0.5))))
+    }
+
+    @Test
+    fun aModelThatGoesOnAfterAskingIsStoppedAndItsQuestionsStillWait() =
+        runTest {
+            // Asks, then tries to propose in the same turn, again and again.
+            val agent =
+                ScriptedVisionAgent(planScript = { request ->
+                    if (request.steps.isEmpty()) {
+                        AgentReply.Proposal(toolCalls = listOf(ask(howManyColumns)))
+                    } else {
+                        propose()
+                    }
+                })
+
+            val turn = assistant(agent).interpretPlan(assessment)
+
+            assertEquals(TurnEnd.StepLimitReached, turn.end)
+            assertNull(turn.planProposal, "A plan beside unanswered questions is not looked at")
+            assertEquals(listOf("r1-q1"), turn.planInterview?.pending?.map { it.id })
+        }
+
+    @Test
+    fun aQuestionWithAFieldOfItsOwnIsToldWhichFieldIsNotTaken() {
+        val withId = howManyColumns.with("id", JsonPrimitive("q-columns"))
+        val execution = toolbox.execute(ask(withId), assessment, TurnScope.PlanInterpretation)
+        val detail = assertIs<ToolOutcome.Rejected>(execution.outcome).detail
+        assertTrue("'id'" in detail && "text, kind, choices and wall" in detail, detail)
+    }
+
+    // endregion
 }

@@ -88,9 +88,17 @@ internal class AppServices(
             update = store::update,
         )
 
-    /** The freehand plan use cases for the current configuration. Without a key, the app's own tidy reads the drawing. */
+    /** The freehand plan use cases for the current configuration. Without a key the drawing is kept and not read. */
     fun planInterpreter(hasKey: Boolean): PlanInterpreter =
-        PlanInterpreter(agent = agentOverride ?: if (hasKey) liveAgent else null, update = store::update)
+        PlanInterpreter(
+            agent = agentOverride ?: if (hasKey) liveAgent else null,
+            update = store::update,
+            // For the details of a reading that failed: which model was asked. Never the key.
+            modelName = {
+                agentSettings.configuration.value.model
+                    .takeIf { agentOverride == null }
+            },
+        )
 
     /** The drawings use cases for the current configuration. Without a key, sheets are kept without an AI reading. */
     fun drawingsController(hasKey: Boolean): DrawingsController =

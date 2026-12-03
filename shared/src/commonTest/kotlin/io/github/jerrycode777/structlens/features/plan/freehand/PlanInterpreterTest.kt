@@ -164,27 +164,26 @@ class PlanInterpreterTest {
             assertTrue(interpreter.requiresConsent)
             interpreter.saveDrawing("a", drawing)
 
-            assertEquals(
-                PlanReadOutcome.Failed(AgentFailure.CONSENT_REQUIRED),
-                interpreter.interpret(current, ownerAgreedToShare = false),
-            )
+            val refused = assertIs<PlanReadOutcome.Failed>(interpreter.interpret(current, ownerAgreedToShare = false))
+            assertEquals(AgentFailure.CONSENT_REQUIRED, refused.kind)
+            assertEquals(PlanReadProblem.AGREEMENT_NEEDED, refused.problem)
+            assertTrue("picture sent: no" in refused.details.orEmpty(), "The record says nothing was sent")
             assertTrue(live.requests.isEmpty())
             assertEquals(0, pictures, "The picture is not even made")
 
             // With agreement both go; a model that then answers nothing usable is reported as such.
-            assertEquals(
-                PlanReadOutcome.Failed(AgentFailure.INVALID_RESPONSE),
-                interpreter.interpret(current, ownerAgreedToShare = true),
-            )
-            val request = live.requests.single()
+            val useless = assertIs<PlanReadOutcome.Failed>(interpreter.interpret(current, ownerAgreedToShare = true))
+            assertEquals(PlanReadProblem.ANSWERED_IN_WORDS, useless.problem)
+            // Asked, and asked once more because it called no tool; the picture is made once.
+            assertEquals(2, live.requests.size)
+            val request = live.requests.first()
             assertEquals("image/png", request.picture?.mimeType)
             assertEquals(1, pictures)
 
             val failing = interpreter(Live(AgentReply.Failure(AgentFailure.NETWORK)))
-            assertEquals(
-                PlanReadOutcome.Failed(AgentFailure.NETWORK),
-                failing.interpret(current, ownerAgreedToShare = true),
-            )
+            val unreachable = assertIs<PlanReadOutcome.Failed>(failing.interpret(current, ownerAgreedToShare = true))
+            assertEquals(AgentFailure.NETWORK, unreachable.kind)
+            assertEquals(PlanReadProblem.NO_CONNECTION, unreachable.problem)
             assertNull(current.confirmedPlan)
         }
 
