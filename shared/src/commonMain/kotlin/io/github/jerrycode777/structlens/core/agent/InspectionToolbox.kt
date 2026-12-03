@@ -148,7 +148,12 @@ class InspectionToolbox(
         if (!adding && !interview.canAskMore) {
             reject(ToolRejection.LIMIT_REACHED, "No more questions may be asked. Propose the plan with what you have.")
         }
-        val asked = interview.asking(call.arguments, assessment.profile.knownPlanSubjects())
+        val asked =
+            interview.asking(
+                call.arguments,
+                assessment.profile.knownPlanSubjects(),
+                singleStorey = !assessment.profile.hasOtherStoreysToAskAbout,
+            )
         val result =
             buildJsonObject {
                 put("questions_waiting", asked.pending.size)

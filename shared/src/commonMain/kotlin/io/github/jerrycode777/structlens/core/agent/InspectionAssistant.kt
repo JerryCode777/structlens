@@ -188,6 +188,7 @@ class InspectionAssistant(
                         questionsLeft,
                         remind,
                         assessment.profile.knownPlanSubjects(),
+                        singleStorey = !assessment.profile.hasOtherStoreysToAskAbout,
                     ),
                 )
             }
