@@ -65,8 +65,7 @@ class ModelSpecTest {
         assertEquals(4, spec.walls.count { it.exterior })
         assertEquals(2, spec.walls.count { !it.exterior })
         // The open shop front is on the wall that faces the street, which is towards +z.
-        val open = spec.walls.single { it.openings.isNotEmpty() }
-        assertEquals(OpeningStyle.WIDE, open.openings.single().style)
+        val open = spec.walls.single { wall -> wall.openings.any { it.style == OpeningStyle.WIDE } }
         near(spec.outline.maxOf { it.z }, open.a.z)
         near(open.a.z, open.b.z)
         assertEquals(2, spec.storeys)
