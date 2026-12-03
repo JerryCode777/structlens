@@ -18,6 +18,7 @@ import io.github.jerrycode777.structlens.core.domain.PlanQuestionKind
 import io.github.jerrycode777.structlens.core.domain.ProfileField
 import io.github.jerrycode777.structlens.core.domain.SettlementKind
 import io.github.jerrycode777.structlens.core.domain.StructuralIndicator
+import io.github.jerrycode777.structlens.core.domain.WallFinish
 import io.github.jerrycode777.structlens.core.domain.WallKind
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -129,6 +130,33 @@ internal object ToolSchemas {
                 name = InspectionToolbox.GET_INSPECTION_STATUS,
                 description = "Read what is recorded: profile, photos, observations, open questions, photos needed.",
                 parameters = objectSchema(required = emptyList()),
+            ),
+            ToolDefinition(
+                name = InspectionToolbox.DESCRIBE_BUILDING_APPEARANCE,
+                description =
+                    "Only while analysing a photo, and only for looks: say the colours you can plainly see on " +
+                        "the outside of the home in this photo, so a sketch of it can resemble it. Each colour is " +
+                        "red, green and blue from 0 to 255. Leave out what the photo does not show or what you " +
+                        "are not sure of. This is cosmetic: it is not an observation, and wall_finish is how the " +
+                        "wall looks, not what it is made of or what state it is in.",
+                parameters =
+                    objectSchema(
+                        required = emptyList(),
+                        "wall_colour" to colourSchema("The main colour of the outside walls."),
+                        "roof_colour" to colourSchema("The colour of the roof, when the roof is in the photo."),
+                        "door_colour" to colourSchema("The colour of the main door."),
+                        "window_frame_colour" to colourSchema("The colour of the window frames."),
+                        "wall_finish" to enumSchema<WallFinish>(),
+                        "storey" to
+                            buildJsonObject {
+                                put("type", "integer")
+                                put(
+                                    "description",
+                                    "Give it only when the walls of one storey look different from the rest: " +
+                                        "wall_colour and wall_finish are then of that storey, 1 at the ground.",
+                                )
+                            },
+                    ),
             ),
         )
 
@@ -280,6 +308,23 @@ internal object ToolSchemas {
                     ),
             ),
         )
+
+    private fun colourSchema(description: String): JsonObject =
+        buildJsonObject {
+            put("type", "object")
+            put("description", description)
+            putJsonObject("properties") {
+                listOf("r", "g", "b").forEach { channel ->
+                    putJsonObject(channel) {
+                        put("type", "integer")
+                        put("minimum", 0)
+                        put("maximum", 255)
+                    }
+                }
+            }
+            put("required", buildJsonArray { listOf("r", "g", "b").forEach { add(JsonPrimitive(it)) } })
+            put("additionalProperties", false)
+        }
 
     private fun fractionSchema(): JsonObject =
         buildJsonObject {
