@@ -680,6 +680,7 @@
     <string name="free_consent">Tu dibujo se enviará al proveedor de IA que configuraste.</string>
     <string name="free_reading">Leyendo el dibujo…</string>
     <string name="free_unreadable">El dibujo no se pudo leer como un plano de planta. Dibuja el contorno de la vivienda como una sola figura cerrada e inténtalo otra vez.</string>
+    <string name="free_drawing_changed">Tu dibujo cambió desde que se leyó, así que no se confirmó nada. Haz que se lea de nuevo.</string>
     <string name="free_nothing">Todavía no hay nada dibujado.</string>
     <string name="free_failed">No se pudo consultar a la IA. Tu dibujo se conserva; inténtalo de nuevo.</string>
     <string name="free_by_ai">Propuesto por la IA a partir de tu dibujo. Revísalo antes de que cuente.</string>

@@ -680,6 +680,7 @@
     <string name="free_consent">Your drawing will be sent to the AI provider you set up.</string>
     <string name="free_reading">Reading the drawing…</string>
     <string name="free_unreadable">The drawing could not be read as a floor plan. Draw the outline of the home as one closed shape and try again.</string>
+    <string name="free_drawing_changed">Your drawing changed since it was read, so nothing was confirmed. Have it read again.</string>
     <string name="free_nothing">There is nothing drawn yet.</string>
     <string name="free_failed">The AI could not be asked. Your drawing is kept; try again.</string>
     <string name="free_by_ai">Proposed by the AI from your drawing. Check it before it counts.</string>

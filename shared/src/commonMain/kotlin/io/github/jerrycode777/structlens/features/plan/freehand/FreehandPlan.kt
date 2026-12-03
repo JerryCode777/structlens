@@ -77,6 +77,7 @@ import io.github.jerrycode777.structlens.resources.free_count_columns
 import io.github.jerrycode777.structlens.resources.free_count_corners
 import io.github.jerrycode777.structlens.resources.free_count_openings
 import io.github.jerrycode777.structlens.resources.free_count_walls
+import io.github.jerrycode777.structlens.resources.free_drawing_changed
 import io.github.jerrycode777.structlens.resources.free_edit_confirmed
 import io.github.jerrycode777.structlens.resources.free_edit_refused
 import io.github.jerrycode777.structlens.resources.free_editing
@@ -122,17 +123,23 @@ private class Review(
     val isStored: Boolean = false,
     /** What was asked and answered on the way to this proposal, kept in step with the owner's edits. */
     val interview: PlanInterview? = null,
+    /** The fingerprint of the drawing the proposal was read from, when that is known. */
+    val readFrom: Long? = null,
 )
 
 /**
  * The floor plan drawn by hand, from ink to confirmed plan.
  *
- * The owner draws on the whiteboard. "Interpret my drawing" asks a model what the drawing shows,
- * when one is set up; "Tidy my drawing" asks the app's own geometry, which needs no key. Either
- * answer is shown over the ink as a proposal, revealed as if it were being read, and the owner
- * corrects it (tap a wall, an opening or a column to change or remove it, drag the ends of a wall),
- * rejects it, or confirms it. Only a confirmed plan is handed to [onConfirm], with who proposed it;
- * a proposal the owner corrected is recorded as the owner's edit.
+ * The owner draws on the whiteboard. "Interpret my drawing" asks a model what the drawing shows;
+ * the model may first ask the owner a few questions, answered one at a time over the drawing. The
+ * proposal is shown over the ink, revealed as if it were being read, and the owner corrects it (tap
+ * a wall, an opening or a column to change or remove it, drag the ends of a wall), rejects it, or
+ * confirms it. Only a confirmed plan is handed to [onConfirm], with who proposed it; a proposal the
+ * owner corrected is recorded as the owner's edit.
+ *
+ * A plan is confirmed only for the drawing it was read from: the fingerprint of that drawing goes
+ * out with it, and when the ink on screen is no longer that ink the board says so and confirms
+ * nothing.
  *
  * The composable stores nothing: [drawing] and [confirmed] are what is shown, and every change goes
  * out through [onDrawingChange] and [onConfirm].
@@ -163,7 +170,7 @@ fun FreehandPlan(
     stale: Boolean,
     onDrawingChange: (PlanDrawing?) -> Unit,
     interpret: (suspend () -> PlanReadOutcome)?,
-    onConfirm: (PlanProposal, PlanProposer, PlanInterview?) -> Unit,
+    onConfirm: (PlanProposal, PlanProposer, PlanInterview?, readFrom: Long?) -> Unit,
     modifier: Modifier = Modifier,
     sendsToProvider: Boolean = false,
     enabled: Boolean = true,
@@ -180,7 +187,17 @@ fun FreehandPlan(
 ) {
     val scope = rememberCoroutineScope()
     var review by remember {
-        mutableStateOf(startWith?.let { Review(it.proposal, it.by, reading = 0, interview = it.interview) })
+        mutableStateOf(
+            startWith?.let {
+                Review(
+                    it.proposal,
+                    it.by,
+                    reading = 0,
+                    interview = it.interview,
+                    readFrom = it.readFrom,
+                )
+            },
+        )
     }
     var readings by remember { mutableStateOf(0) }
     var busy by remember { mutableStateOf(false) }
@@ -197,7 +214,14 @@ fun FreehandPlan(
             is PlanReadOutcome.Proposed -> {
                 notice = null
                 asking = false
-                review = Review(outcome.proposal, outcome.by, reading = ++readings, interview = outcome.interview)
+                review =
+                    Review(
+                        outcome.proposal,
+                        outcome.by,
+                        reading = ++readings,
+                        interview = outcome.interview,
+                        readFrom = outcome.readFrom,
+                    )
             }
 
             is PlanReadOutcome.Asking -> {
@@ -307,14 +331,21 @@ fun FreehandPlan(
                         isStored = reviewing.isStored,
                         // A removed wall takes its question's tie with it; the others follow their walls.
                         interview = reviewing.interview?.afterEdit(reviewing.proposal, next),
+                        readFrom = reviewing.readFrom,
                     )
             },
             onConfirm = {
-                onConfirm(
-                    reviewing.proposal,
-                    if (reviewing.edited) PlanProposer.OWNER_EDIT else reviewing.source,
-                    reviewing.interview,
-                )
+                if (reviewing.readFrom != null && drawing.fingerprint() != reviewing.readFrom) {
+                    // The ink is not the ink this plan was read from: it is said, and nothing is confirmed.
+                    notice = PlanReadOutcome.DrawingChanged
+                } else {
+                    onConfirm(
+                        reviewing.proposal,
+                        if (reviewing.edited) PlanProposer.OWNER_EDIT else reviewing.source,
+                        reviewing.interview,
+                        reviewing.readFrom,
+                    )
+                }
                 review = null
             },
             // A plan that was already confirmed is corrected here, not read again; that is on the board.
@@ -382,6 +413,7 @@ fun FreehandPlan(
                                 reading = ++readings,
                                 isStored = true,
                                 interview = confirmed.interview,
+                                readFrom = confirmed.drawingFingerprint,
                             )
                     },
                 )
@@ -448,6 +480,8 @@ private fun statusText(
         busy && answering -> stringResource(Res.string.free_reading_answers) to false
 
         busy -> stringResource(Res.string.free_reading) to false
+
+        notice == PlanReadOutcome.DrawingChanged -> stringResource(Res.string.free_drawing_changed) to true
 
         notice == PlanReadOutcome.Unreadable -> stringResource(Res.string.free_unreadable) to true
 

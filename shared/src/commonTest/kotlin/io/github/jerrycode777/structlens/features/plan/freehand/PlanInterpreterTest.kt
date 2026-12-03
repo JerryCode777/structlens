@@ -304,4 +304,79 @@ class PlanInterpreterTest {
             interpreter.startOver("a")
             assertNull(current.planInterview)
         }
+
+    /** A scripted agent during whose turn something else happens, as when the owner keeps drawing. */
+    private class SlowAgent(
+        private val inner: VisionAgent,
+        private val meanwhile: () -> Unit,
+    ) : VisionAgent by inner {
+        override suspend fun interpretPlan(request: PlanInterpretationRequest): AgentReply {
+            if (request.steps.isEmpty()) meanwhile()
+            return inner.interpretPlan(request)
+        }
+    }
+
+    private val moreInk = drawing.copy(strokes = drawing.strokes + PlanStroke(listOf(p(120.0, 120.0), p(180.0, 180.0))))
+
+    @Test
+    fun questionsThatComeBackForADrawingThatChangedMeanwhileAreNotStored() =
+        runTest {
+            val asking =
+                ScriptedVisionAgent.interviewingAboutPlan(
+                    listOf(listOf(ScriptedVisionAgent.planQuestion("How many columns?", PlanQuestionKind.COUNT))),
+                    proposal,
+                )
+            // While the model is reading, the owner draws another wall.
+            val interpreter = interpreter(SlowAgent(asking) { stored = current.copy(planDrawing = moreInk) })
+            interpreter.saveDrawing("a", drawing)
+
+            val outcome = interpreter.interpretStored("a", true)
+
+            assertEquals(PlanReadOutcome.DrawingChanged, outcome)
+            assertNull(current.planInterview, "Questions about the old ink must not land on the new ink")
+            assertEquals(moreInk, current.planDrawing)
+
+            // A word written meanwhile is not a change of the drawing: the questions are kept.
+            stored = current.copy(planDrawing = drawing, planInterview = null)
+            val worded = drawing.copy(labels = listOf(PlanLabel("kitchen", p(200.0, 200.0))))
+            val calm = interpreter(SlowAgent(asking) { stored = current.copy(planDrawing = worded) })
+            assertIs<PlanReadOutcome.Asking>(calm.interpretStored("a", true))
+            assertNotNull(current.planInterview)
+        }
+
+    @Test
+    fun aProposalIsConfirmedOnlyForTheDrawingItWasReadFrom() =
+        runTest {
+            val interpreter = interpreter(ScriptedVisionAgent.proposingPlan(proposal))
+            interpreter.saveDrawing("a", drawing)
+            val proposed = assertIs<PlanReadOutcome.Proposed>(interpreter.interpretStored("a", true))
+            assertEquals(drawing.fingerprint(), proposed.readFrom)
+
+            // The ink changes between the reading and the confirmation.
+            interpreter.saveDrawing("a", moreInk)
+            assertFalse(interpreter.confirm("a", proposed.proposal, proposed.by, proposed.interview, proposed.readFrom))
+            assertNull(current.confirmedPlan, "A plan read from other ink must not pass as the plan of this ink")
+
+            // Back on the drawing that was read, it is confirmed, and remembers that drawing.
+            interpreter.saveDrawing("a", drawing)
+            assertTrue(interpreter.confirm("a", proposed.proposal, proposed.by, proposed.interview, proposed.readFrom))
+            assertEquals(drawing.fingerprint(), current.confirmedPlan?.drawingFingerprint)
+            assertFalse(isConfirmedPlanStale(current))
+        }
+
+    @Test
+    fun aPlanProposedForADrawingThatChangedMeanwhileIsNotHandedOver() =
+        runTest {
+            val interpreter =
+                interpreter(
+                    SlowAgent(ScriptedVisionAgent.proposingPlan(proposal)) {
+                        stored =
+                            current.copy(planDrawing = moreInk)
+                    },
+                )
+            interpreter.saveDrawing("a", drawing)
+
+            assertEquals(PlanReadOutcome.DrawingChanged, interpreter.interpretStored("a", true))
+            assertNull(current.confirmedPlan)
+        }
 }

@@ -59,7 +59,8 @@ import org.jetbrains.compose.resources.stringResource
  * @param interview the questions the AI asked about this drawing and the replies so far.
  * @param onAnswer stores one reply; null as the reply is "I don't know".
  * @param onStartOver forgets the questions asked so far.
- * @param onConfirm stores the plan the owner confirmed, with who proposed it and what was asked on the way.
+ * @param onConfirm stores the plan the owner confirmed, with who proposed it, what was asked on the way
+ *   and the fingerprint of the drawing it was read from, to be confirmed against.
  * @param sendsToProvider true when asking the AI sends the drawing to a live provider.
  * @param enabled false while an analysis of this assessment is running, and for an example.
  * @param isExample true for a built-in example, which is shown and never changed.
@@ -82,7 +83,7 @@ fun PlanBoardScreen(
     interview: PlanInterview? = null,
     onAnswer: suspend (questionId: String, raw: String?) -> PlanInterview? = { _, _ -> null },
     onStartOver: (() -> Unit)? = null,
-    onConfirm: (PlanProposal, PlanProposer, PlanInterview?) -> Unit = { _, _, _ -> },
+    onConfirm: (PlanProposal, PlanProposer, PlanInterview?, readFrom: Long?) -> Unit = { _, _, _, _ -> },
     sendsToProvider: Boolean = false,
     oldGrid: PlanSketch? = null,
     startReading: Boolean = false,

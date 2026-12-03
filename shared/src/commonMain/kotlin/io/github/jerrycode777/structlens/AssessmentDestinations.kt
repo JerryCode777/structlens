@@ -451,11 +451,13 @@ internal fun PlanBoardDestination(
             if (editable) state.scope.launch { state.storage.guarded { interpreter.startOver(assessment.id) } }
         },
         onOpenSettings = { state.navigator.open(Screen.Settings) },
-        onConfirm = { proposal, proposedBy, interview ->
+        onConfirm = { proposal, proposedBy, interview, readFrom ->
             if (editable) {
                 state.scope.launch {
                     state.storage.guarded {
-                        if (interpreter.confirm(assessment.id, proposal, proposedBy, interview)) justConfirmed = true
+                        if (interpreter.confirm(assessment.id, proposal, proposedBy, interview, readFrom)) {
+                            justConfirmed = true
+                        }
                     }
                 }
             }
