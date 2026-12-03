@@ -3,6 +3,9 @@ package io.github.jerrycode777.structlens.features.path
 import io.github.jerrycode777.structlens.core.assessment.StructuralRuleEngine
 import io.github.jerrycode777.structlens.core.demo.DemoAssessments
 import io.github.jerrycode777.structlens.core.domain.Answer
+import io.github.jerrycode777.structlens.core.domain.AppearanceColour
+import io.github.jerrycode777.structlens.core.domain.AppearanceFinish
+import io.github.jerrycode777.structlens.core.domain.BuildingAppearance
 import io.github.jerrycode777.structlens.core.domain.BuildingAssessment
 import io.github.jerrycode777.structlens.core.domain.BuildingLocation
 import io.github.jerrycode777.structlens.core.domain.BuildingProfile
@@ -18,6 +21,7 @@ import io.github.jerrycode777.structlens.core.domain.PlanDrawing
 import io.github.jerrycode777.structlens.core.domain.PlanPoint
 import io.github.jerrycode777.structlens.core.domain.PlanSketch
 import io.github.jerrycode777.structlens.core.domain.PlanStroke
+import io.github.jerrycode777.structlens.core.domain.WallFinish
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -175,6 +179,22 @@ class AssessmentPathTest {
         assertEquals(PathStepId.PHOTOS, drawn.stepToContinue.id)
         // The model is done once it has been looked at.
         assertEquals(StepState.DONE, pathOf(empty, setOf(PathStepId.MODEL))[1].state)
+    }
+
+    @Test
+    fun theModelIsSaidToBeColouredOnlyWhenAPhotoGaveItAColour() {
+        val chosen = BuildingAppearance(roofColour = AppearanceColour.chosenByOwner(0x884422))
+        val seen = chosen.copy(wallColour = AppearanceColour.seenInPhoto(0xB5533C, "e-1"))
+
+        assertEquals(StepReason.Model(coloured = false), pathOf(empty)[1].reason)
+        assertEquals(StepReason.Model(coloured = false), pathOf(empty.copy(appearance = chosen))[1].reason)
+        assertEquals(StepReason.Model(coloured = true), pathOf(empty.copy(appearance = seen))[1].reason)
+        val finish =
+            BuildingAppearance(
+                storeyWallFinishes =
+                    mapOf(2 to AppearanceFinish.seenInPhoto(WallFinish.PLASTERED, "e-1")),
+            )
+        assertEquals(true, finish.hasPhotoColours)
     }
 
     @Test

@@ -542,7 +542,10 @@
     <string name="path_reason_model">A 3D view of what is known so far</string>
     <string name="path_reason_model_coloured">Coloured from your photos</string>
     <string name="model_title">Your home, as far as it is known</string>
-    <string name="model_body">Built from your drawing and your answers. Photos and details fill in the rest. It is a sketch: not a survey and not a structural model.</string>
+    <string name="model_body">Built from your drawing and your answers. Turn it, take it apart, look inside. It is a sketch, not a survey or a structural model.</string>
+    <string name="model_placeholder">This shape is only a placeholder: no plan has been read from a drawing yet.</string>
+    <string name="photos_model_note">Your photos gave the model its colours.</string>
+    <string name="photos_model_action">See your model with these colours</string>
     <string name="draw_start_title">Draw your house</string>
     <string name="draw_start_subtitle">The floor plan, seen from above. No form first: your first stroke starts it.</string>
     <string name="draw_start_hint">Draw the outline of your house here, then its walls.</string>

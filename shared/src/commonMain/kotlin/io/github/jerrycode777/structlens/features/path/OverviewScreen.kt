@@ -3,6 +3,7 @@ package io.github.jerrycode777.structlens.features.path
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -22,7 +23,7 @@ import io.github.jerrycode777.structlens.designsystem.PrimaryButton
 import io.github.jerrycode777.structlens.designsystem.ScreenHeader
 import io.github.jerrycode777.structlens.designsystem.Spacing
 import io.github.jerrycode777.structlens.designsystem.StructLensCard
-import io.github.jerrycode777.structlens.features.building.BuildingSketch
+import io.github.jerrycode777.structlens.features.building.BuildingModel3d
 import io.github.jerrycode777.structlens.resources.Res
 import io.github.jerrycode777.structlens.resources.assessment_untitled
 import io.github.jerrycode777.structlens.resources.back
@@ -56,12 +57,14 @@ fun OverviewScreen(
         ).joinToString(" · ")
     val sketch: @Composable (Modifier) -> Unit = { modifier ->
         StructLensCard(modifier) {
-            BuildingSketch(
+            // The model as a picture: it takes no touch here, so the page scrolls over it.
+            BuildingModel3d(
                 assessment = assessment,
                 result = result,
-                showLegend = false,
+                animated = false,
+                interactive = false,
                 showControls = false,
-                modifier = Modifier.fillMaxWidth().padding(Spacing.Lg),
+                modifier = Modifier.fillMaxWidth().aspectRatio(SUMMARY_MODEL_RATIO),
             )
         }
     }
@@ -136,3 +139,6 @@ private fun StepCard(
         }
     }
 }
+
+/** Width over height of the model on the summary. */
+private const val SUMMARY_MODEL_RATIO = 4f / 3f

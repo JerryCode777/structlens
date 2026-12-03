@@ -8,7 +8,6 @@ import androidx.compose.runtime.remember
 import io.github.jerrycode777.structlens.core.domain.BuildingAssessment
 import io.github.jerrycode777.structlens.features.inspection.LocalFramedPhotoLoader
 import io.github.jerrycode777.structlens.features.inspection.PhotoStart
-import io.github.jerrycode777.structlens.features.path.ModelScreen
 import io.github.jerrycode777.structlens.features.settings.AppLanguage
 import io.github.jerrycode777.structlens.features.transfer.AssessmentFileTransfer
 
@@ -44,7 +43,7 @@ internal fun Destination(shown: Shown) {
         is Screen.FindingQuestions -> assessment.orLeave(shown) { FindingQuestionsDestination(shown, it, current) }
         is Screen.Report -> assessment.orLeave(shown) { ReportDestination(shown, it) }
         is Screen.Plan -> assessment.orLeave(shown) { PlanBoardDestination(shown, it) }
-        is Screen.Model -> assessment.orLeave(shown) { ModelScreen(it, shown.result(it), shown.wide) }
+        is Screen.Model -> assessment.orLeave(shown) { ModelDestination(shown, it) }
         is Screen.Drawings -> assessment.orLeave(shown) { DrawingsDestination(shown, it) }
         is Screen.Overview -> assessment.orLeave(shown) { OverviewDestination(shown, it) }
     }

@@ -128,6 +128,15 @@ internal class AppState(
 
     private var readOnArrival: String? = null
 
+    /** Opens the board of [assessmentId] with its drawing being read at once: the owner asked for exactly that. */
+    fun readDrawingOf(assessmentId: String) {
+        readOnArrival = assessmentId
+        navigator.openStep(assessmentId, PathStepId.FLOOR_PLAN)
+    }
+
+    /** True while the model step shows its model over the whole screen, without the path around it. */
+    var modelFullScreen by mutableStateOf(false)
+
     /**
      * True once, for the board of [assessmentId] opened by "have the AI read my drawing": the
      * reading starts by itself there. Any later visit to that board gets false, so coming back to

@@ -11,6 +11,7 @@ import androidx.compose.runtime.setValue
 import io.github.jerrycode777.structlens.core.assessment.ImmediateDangerRule
 import io.github.jerrycode777.structlens.core.assessment.inspectionPlanFor
 import io.github.jerrycode777.structlens.core.domain.AssessmentFinding
+import io.github.jerrycode777.structlens.core.domain.BuildingAppearance
 import io.github.jerrycode777.structlens.core.domain.BuildingAssessment
 import io.github.jerrycode777.structlens.core.domain.DrawingSheet
 import io.github.jerrycode777.structlens.core.domain.ElementType
@@ -29,6 +30,8 @@ import io.github.jerrycode777.structlens.features.inspection.InspectionScreen
 import io.github.jerrycode777.structlens.features.inspection.InspectionSession
 import io.github.jerrycode777.structlens.features.inspection.SafetyInterruptScreen
 import io.github.jerrycode777.structlens.features.inspection.rememberInspectionSession
+import io.github.jerrycode777.structlens.features.path.ModelScreen
+import io.github.jerrycode777.structlens.features.path.ModelStart
 import io.github.jerrycode777.structlens.features.path.OverviewScreen
 import io.github.jerrycode777.structlens.features.path.PathStepId
 import io.github.jerrycode777.structlens.features.path.assessmentPath
@@ -41,6 +44,8 @@ import io.github.jerrycode777.structlens.features.report.ReportExport
 import io.github.jerrycode777.structlens.features.report.ReportScreen
 import io.github.jerrycode777.structlens.resources.Res
 import io.github.jerrycode777.structlens.resources.assessment_untitled
+import io.github.jerrycode777.structlens.resources.draw_start_read
+import io.github.jerrycode777.structlens.resources.draw_start_title
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
@@ -405,6 +410,8 @@ internal fun PlanBoardDestination(
                 justConfirmed = false
                 shown.goToStep(PathStepId.MODEL)
             },
+            onFindingClick = { shown.openFinding(assessment.id, it) },
+            onAppearanceChange = shown.appearanceSaver(assessment),
         )
         return
     }
@@ -458,4 +465,56 @@ internal fun PlanBoardDestination(
         },
         sendsToProvider = interpreter.requiresConsent,
     )
+}
+
+/** The second step: the model of [assessment], with its colours stored and its pins leading to their findings. */
+@Composable
+internal fun ModelDestination(
+    shown: Shown,
+    assessment: BuildingAssessment,
+) {
+    val state = shown.state
+    val drawn = assessment.planDrawing != null
+    val startLabel = stringResource(if (drawn) Res.string.draw_start_read else Res.string.draw_start_title)
+    ModelScreen(
+        assessment = assessment,
+        result = shown.result(assessment),
+        wide = shown.wide,
+        fullScreen = state.modelFullScreen,
+        onFullScreenChange = { state.modelFullScreen = it },
+        onFindingClick = { shown.openFinding(assessment.id, it) },
+        onAppearanceChange = shown.appearanceSaver(assessment),
+        // With a drawing, the one thing missing is to have it read; without one, to draw.
+        start =
+            ModelStart(startLabel) {
+                if (drawn) state.readDrawingOf(assessment.id) else shown.goToStep(PathStepId.FLOOR_PLAN)
+            }.takeUnless { assessment.isDemo },
+    )
+}
+
+/** Opens the findings step on the finding [findingId], with the summary underneath. */
+internal fun Shown.openFinding(
+    assessmentId: String,
+    findingId: String,
+) {
+    state.navigator.openStep(assessmentId, PathStepId.FINDINGS)
+    state.navigator.replace(Screen.Findings(assessmentId, findingId))
+}
+
+/**
+ * Stores a colour the owner chose on the model, as that one field and only what the domain accepts:
+ * invalid slots and colours from photographs that are gone are dropped. Null for an example.
+ */
+internal fun Shown.appearanceSaver(assessment: BuildingAssessment): ((BuildingAppearance) -> Unit)? {
+    if (assessment.isDemo) return null
+    return { chosen ->
+        state.scope.launch {
+            state.storage.guarded {
+                state.store.update(assessment.id) { stored ->
+                    val known = stored.evidence.map { it.id }.toSet()
+                    stored.copy(appearance = chosen.normalized(known).takeUnless { it.isEmpty })
+                }
+            }
+        }
+    }
 }

@@ -3,6 +3,7 @@ package io.github.jerrycode777.structlens.features.welcome
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -20,6 +21,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import io.github.jerrycode777.structlens.core.domain.PlanDrawing
 import io.github.jerrycode777.structlens.designsystem.BrandLockup
 import io.github.jerrycode777.structlens.designsystem.Dimens
@@ -61,11 +64,55 @@ import org.jetbrains.compose.resources.stringResource
  * @param modelLabel the name of the model step, for the quiet way straight to it.
  * @param onSeeExampleRead opens an example whose drawing is read step by step; null when the AI is
  *   set up and the owner's own drawing can be read.
- * @param wide true on a tablet or a desktop window, where the board is framed and the words are larger.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun DrawStartScreen(
+    drawing: PlanDrawing?,
+    onDrawingChange: (PlanDrawing?) -> Unit,
+    onRead: () -> Unit,
+    modelLabel: String,
+    onOpenModel: () -> Unit,
+    onSeeExampleRead: (() -> Unit)?,
+    language: AppLanguage,
+    onLanguageChange: (AppLanguage) -> Unit,
+    photoStart: PhotoStart,
+    onOpenAssessments: () -> Unit,
+    onOpenExamples: () -> Unit,
+    onOpenSettings: () -> Unit,
+) {
+    val scheme = MaterialTheme.colorScheme
+    BoxWithConstraints(
+        Modifier
+            .fillMaxSize()
+            .background(scheme.background)
+            .windowInsetsPadding(WindowInsets.safeDrawing)
+            // The keyboard of the word tool must not cover its entry row.
+            .imePadding(),
+    ) {
+        // A tablet held upright is a tablet too: the board is framed and the words are larger there.
+        val wide = maxWidth >= TABLET_WIDTH
+        DrawStartContent(
+            drawing,
+            onDrawingChange,
+            onRead,
+            modelLabel,
+            onOpenModel,
+            onSeeExampleRead,
+            wide,
+            language,
+            onLanguageChange,
+            photoStart,
+            onOpenAssessments,
+            onOpenExamples,
+            onOpenSettings,
+        )
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun DrawStartContent(
     drawing: PlanDrawing?,
     onDrawingChange: (PlanDrawing?) -> Unit,
     onRead: () -> Unit,
@@ -81,14 +128,7 @@ fun DrawStartScreen(
     onOpenSettings: () -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
-    Column(
-        Modifier
-            .fillMaxSize()
-            .background(scheme.background)
-            .windowInsetsPadding(WindowInsets.safeDrawing)
-            // The keyboard of the word tool must not cover its entry row.
-            .imePadding(),
-    ) {
+    Column(Modifier.fillMaxSize()) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(Spacing.Sm),
@@ -151,10 +191,14 @@ fun DrawStartScreen(
                 }
                 if (wide) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
+                        // One line or nothing: where the actions leave it no room it is cut, never stacked.
                         Text(
                             text = stringResource(Res.string.draw_start_saved),
                             style = MaterialTheme.typography.bodySmall,
                             color = scheme.onSurfaceVariant,
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Clip,
                             modifier = Modifier.weight(1f),
                         )
                         quiet()
@@ -194,3 +238,6 @@ fun DrawStartScreen(
         }
     }
 }
+
+/** From this width on the start gets the tablet treatment, upright or on its side. */
+private val TABLET_WIDTH = 600.dp
