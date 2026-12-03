@@ -426,9 +426,14 @@
     <string name="profile_q_open_ground">¿La planta baja es mayormente abierta, como una tienda, una cochera o columnas con pocos muros entre ellas?</string>
     <string name="nav_floor_plan">Boceto de planta</string>
     <string name="plan_entry_title">Boceto de la planta (opcional)</string>
-    <string name="plan_entry_body">Dibuja el contorno y los muros de tu casa sobre una cuadrícula. Agrega lo que una foto no puede mostrar.</string>
+    <string name="plan_entry_body">Dibuja tu casa vista desde arriba con el dedo, como en una pizarra. Agrega lo que una foto no puede mostrar.</string>
     <string name="plan_entry_open">Dibujar la planta</string>
     <string name="plan_entry_edit">Editar la planta</string>
+    <string name="plan_entry_see">Ver la planta</string>
+    <string name="plan_entry_grid">Ajustar en cuadrícula</string>
+    <string name="plan_board_title">Planta</string>
+    <string name="plan_board_saved">Se guarda mientras dibujas. Interpretar el dibujo como muros y ambientes viene después; por ahora se guarda tal como lo dibujaste.</string>
+    <string name="path_reason_plan_started">Dibujo empezado · aún sin interpretar</string>
     <string name="plan_entry_drawn">Hay una planta dibujada.</string>
     <string name="plan_screen_overline">BOCETO DE LA PLANTA</string>
     <string name="plan_screen_saved">Lo que dibujas se guarda sobre la marcha.</string>

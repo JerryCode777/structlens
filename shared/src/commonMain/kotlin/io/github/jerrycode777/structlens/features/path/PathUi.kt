@@ -63,6 +63,7 @@ import io.github.jerrycode777.structlens.resources.path_reason_optional_missing
 import io.github.jerrycode777.structlens.resources.path_reason_photos
 import io.github.jerrycode777.structlens.resources.path_reason_plan_drawn
 import io.github.jerrycode777.structlens.resources.path_reason_plan_optional
+import io.github.jerrycode777.structlens.resources.path_reason_plan_started
 import io.github.jerrycode777.structlens.resources.path_reason_report
 import io.github.jerrycode777.structlens.resources.path_reason_sheets
 import io.github.jerrycode777.structlens.resources.path_report
@@ -455,7 +456,13 @@ fun NextStepFooter(
 /** Whether a floor plan sketch exists, in a few words. */
 @Composable
 internal fun StepReason.FloorPlan.sketchText(): String =
-    stringResource(if (drawn) Res.string.path_reason_plan_drawn else Res.string.path_reason_plan_optional)
+    stringResource(
+        when {
+            startedOnly -> Res.string.path_reason_plan_started
+            drawn -> Res.string.path_reason_plan_drawn
+            else -> Res.string.path_reason_plan_optional
+        },
+    )
 
 /** How many sheets of drawings are attached, in a few words. */
 @Composable

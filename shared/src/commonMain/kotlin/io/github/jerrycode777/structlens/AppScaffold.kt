@@ -267,7 +267,9 @@ private fun ColumnScope.AssessmentFrame(shown: Shown) {
  */
 private fun Screen.isFramed(): Boolean =
     when (this) {
-        is Screen.Evidence, is Screen.FindingQuestions -> false
+        // The whiteboard needs the whole height: one finger draws on it.
+        is Screen.Evidence, is Screen.FindingQuestions, is Screen.Plan -> false
+
         else -> true
     }
 
