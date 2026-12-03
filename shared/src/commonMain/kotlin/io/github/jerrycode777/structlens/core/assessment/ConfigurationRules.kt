@@ -254,8 +254,7 @@ object PlanIrregularityRule : AssessmentRule by IndicatorRule(
         Localized(
             english = "Sketch the plan with the position of walls and columns and have a professional review it.",
             spanish =
-                "Dibuja un croquis de la planta con la posición de muros y columnas y haz que un profesional " +
-                    "lo revise.",
+                "Dibuja la planta con la posición de muros y columnas y haz que un profesional la revise.",
         ),
     references = CONFIGURATION_REFERENCES,
 )

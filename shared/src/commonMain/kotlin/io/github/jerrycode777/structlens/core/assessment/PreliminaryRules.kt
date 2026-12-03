@@ -336,7 +336,7 @@ object IncompleteProfileRule : AssessmentRule {
                             "The profile does not say what kind of building this is, so the screening " +
                                 "looked for signs without knowing which ones apply to it.",
                         spanish =
-                            "El perfil no dice qué tipo de edificio es este, así que la evaluación buscó " +
+                            "Los detalles no dicen qué tipo de edificio es este, así que la evaluación buscó " +
                                 "señales sin saber cuáles le corresponden.",
                     ),
                 priority = InspectionPriority.INSUFFICIENT_INFORMATION,
@@ -357,7 +357,7 @@ object IncompleteProfileRule : AssessmentRule {
                 recommendedVerification =
                     language.text(
                         english = "Complete the building profile, or ask someone who knows the building.",
-                        spanish = "Completa el perfil del edificio, o pregunta a alguien que conozca el edificio.",
+                        spanish = "Completa los detalles del edificio, o pregunta a alguien que conozca el edificio.",
                     ),
             ),
         )

@@ -127,8 +127,8 @@ object DrawingsNotSeenRule : AssessmentRule {
                             "Photograph each sheet of the structural drawings flat, in good light and whole, " +
                                 "and give the drawings themselves to the professional who reviews the building.",
                         spanish =
-                            "Fotografíe cada lámina de los planos estructurales extendida, con buena luz y " +
-                                "completa, y entregue los planos mismos al profesional que revise el edificio.",
+                            "Fotografía cada lámina de los planos estructurales extendida, con buena luz y " +
+                                "completa, y entrega los planos mismos al profesional que revise el edificio.",
                     ),
             ),
         )
