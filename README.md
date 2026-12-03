@@ -20,19 +20,29 @@ photo picker, the locale switch, voice and the storage of the provider key.
 
 ## Screens
 
-Screens of the shared UI running in the **iOS simulator** (iPhone 18 Pro Max), captured through the
-project's UI test target. They show the first built-in example, which is synthetic. The same Compose
-code draws these screens on Android and Desktop.
+These are headless renders of the shared Compose UI, drawn by the JVM test harness at 1280 x 800 dp in
+English and the dark theme. They are not captures from a phone or a tablet: no device, emulator or
+simulator was used to make them. The same code draws these screens on Android, Desktop and iOS.
 
-**These images are from an earlier build.** Since then the app starts on a drawing board instead of the
-welcome screen in the first image, and every assessment has a six-step bar that these screens do not
-show. The findings, evidence and report screens are still laid out this way. New captures have not been
-made.
+| Start | The board |
+| --- | --- |
+| ![The start: a board that says "Draw your house"](docs/images/start.png) | ![The board with a drawn floor plan and stamps](docs/images/board.png) |
+| The app opens on a board. The faint plan is an example it draws by itself; it is never part of a drawing. | A floor plan drawn with the box and line tools, with a door and a window stamped on it. |
 
-| Welcome (replaced) | Findings | Inspection | Evidence | Report |
-| --- | --- | --- | --- | --- |
-| ![Earlier welcome screen on iOS](docs/images/ios-welcome.png) | ![Findings of the demo case on iOS](docs/images/ios-findings.png) | ![Inspection of the demo case on iOS](docs/images/ios-inspection.png) | ![Evidence viewer on iOS](docs/images/ios-evidence.png) | ![Report on iOS](docs/images/ios-report.png) |
-| The earlier start. The app now opens on "Draw your house". | A review priority, never a safety score, and the building sketch. | Photos taken, the next photo the plan asks for, and the interview. | An illustration of the synthetic demo, labelled as not a photo, with what was observed. | Counts per priority and the ordered next steps. |
+| A question about the drawing (example data) |
+| --- |
+| ![A question asked about the drawing, with a scripted assistant](docs/images/ai-question.png) |
+| **Example data.** The question comes from a scripted assistant built into the test harness, not from a live model: it shows where a model's question appears and how it is answered. |
+
+| The model | The model, taken apart |
+| --- | --- |
+| ![The 3D model of a built-in example](docs/images/model.png) | ![The same model with its storeys lifted apart](docs/images/model-exploded.png) |
+| The 3D model of a built-in example, which is synthetic and labelled so. What was not declared is drawn translucent with dashed edges. | The same model with its storeys lifted apart. |
+
+| Findings | Report |
+| --- | --- |
+| ![Findings of a built-in example](docs/images/findings.png) | ![Report of a built-in example](docs/images/report.png) |
+| A review priority, never a safety score, for the same synthetic example. | Counts per priority and the ordered next steps, labelled as demo data. |
 
 ## Why
 

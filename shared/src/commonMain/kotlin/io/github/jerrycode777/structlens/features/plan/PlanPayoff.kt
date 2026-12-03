@@ -29,6 +29,8 @@ import io.github.jerrycode777.structlens.designsystem.Spacing
 import io.github.jerrycode777.structlens.designsystem.StructLensShapes
 import io.github.jerrycode777.structlens.designsystem.StructLensTheme
 import io.github.jerrycode777.structlens.features.building.BuildingModel3d
+import io.github.jerrycode777.structlens.features.building.ModelViewState
+import io.github.jerrycode777.structlens.features.building.rememberModelViewState
 import io.github.jerrycode777.structlens.resources.Res
 import io.github.jerrycode777.structlens.resources.free_payoff_body
 import io.github.jerrycode777.structlens.resources.free_payoff_continue
@@ -44,6 +46,8 @@ internal const val PLAN_PAYOFF_TAG = "plan-payoff"
  *
  * @param animated false to show the model at rest, for tests and still pictures.
  * @param onFindingClick opens a finding selected on the model; null leaves that button out.
+ * @param viewState the camera and the views; a caller that keeps it shows the same model on the model step.
+ * @param onOpenFindings opens the list of all findings.
  * @param onAppearanceChange receives the appearance with a colour the owner chose on the model, to
  * be saved; null leaves painting out, because a colour that is not saved would be gone on the next screen.
  */
@@ -56,6 +60,8 @@ fun PlanConfirmedPayoff(
     animated: Boolean = true,
     onFindingClick: ((String) -> Unit)? = null,
     onAppearanceChange: ((BuildingAppearance) -> Unit)? = null,
+    viewState: ModelViewState = rememberModelViewState(),
+    onOpenFindings: (() -> Unit)? = null,
 ) {
     var fullScreen by rememberSaveable { mutableStateOf(false) }
     Column(
@@ -85,6 +91,8 @@ fun PlanConfirmedPayoff(
             assessment = assessment,
             result = result,
             animated = animated,
+            state = viewState,
+            onOpenFindings = onOpenFindings,
             fullScreen = fullScreen,
             onFullScreenChange = { fullScreen = it },
             onFindingClick = onFindingClick,

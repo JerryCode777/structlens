@@ -22,6 +22,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -156,12 +158,14 @@ private fun ViewButton(
     val colors = MaterialTheme.colorScheme
     val on = selected == true
     val ink = if (on) colors.onPrimaryContainer else colors.onSurface
+    val roomy = LocalRoomyModel.current
+    val side = if (roomy) ROOMY_VIEW_BUTTON else VIEW_BUTTON
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
         modifier =
             Modifier
-                .defaultMinSize(minWidth = VIEW_BUTTON, minHeight = VIEW_BUTTON)
+                .defaultMinSize(minWidth = side, minHeight = side)
                 .clip(StructLensShapes.Control)
                 .background(if (on) colors.primaryContainer else Color.Transparent)
                 .then(
@@ -173,8 +177,13 @@ private fun ViewButton(
                 ).semantics { if (description != label) contentDescription = description }
                 .padding(horizontal = Spacing.Sm, vertical = Spacing.Xxs),
     ) {
-        Canvas(Modifier.size(20.dp)) { drawViewIcon(icon, ink) }
-        Text(text = label, style = MaterialTheme.typography.labelSmall, color = ink, maxLines = 1)
+        Canvas(Modifier.size(if (roomy) 28.dp else 20.dp)) { drawViewIcon(icon, ink) }
+        Text(
+            text = label,
+            style = if (roomy) MaterialTheme.typography.labelLarge else MaterialTheme.typography.labelSmall,
+            color = ink,
+            maxLines = 1,
+        )
     }
 }
 
@@ -193,6 +202,27 @@ internal fun ModelViewBar(
     onReset: () -> Unit,
     isDemo: Boolean,
     modifier: Modifier = Modifier,
+    roomy: Boolean = false,
+) {
+    CompositionLocalProvider(LocalRoomyModel provides roomy) {
+        ViewBarRow(state, storeys, lookInto, canPaint, fullScreen, onFullScreenChange, onReset, isDemo, modifier)
+    }
+}
+
+/** True where the model is on a tablet: its buttons are then larger. */
+private val LocalRoomyModel = compositionLocalOf { false }
+
+@Composable
+private fun ViewBarRow(
+    state: ModelViewState,
+    storeys: Int,
+    lookInto: Int,
+    canPaint: Boolean,
+    fullScreen: Boolean,
+    onFullScreenChange: ((Boolean) -> Unit)?,
+    onReset: () -> Unit,
+    isDemo: Boolean,
+    modifier: Modifier,
 ) {
     Row(
         horizontalArrangement = Arrangement.spacedBy(Spacing.Sm),
@@ -650,4 +680,5 @@ private fun LegendEntry(
 
 private val CHIP_HEIGHT = 36.dp
 private val VIEW_BUTTON = 48.dp
+private val ROOMY_VIEW_BUTTON = 72.dp
 private const val PANEL_ALPHA = 0.9f
