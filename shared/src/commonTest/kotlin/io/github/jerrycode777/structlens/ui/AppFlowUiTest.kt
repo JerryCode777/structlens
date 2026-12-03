@@ -62,6 +62,7 @@ import io.github.jerrycode777.structlens.core.domain.PlanQuestionKind
 import io.github.jerrycode777.structlens.core.domain.PlanSegment
 import io.github.jerrycode777.structlens.core.domain.PlanSketch
 import io.github.jerrycode777.structlens.core.domain.PlanStroke
+import io.github.jerrycode777.structlens.core.domain.RoofShape
 import io.github.jerrycode777.structlens.core.domain.StructuralIndicator
 import io.github.jerrycode777.structlens.core.domain.StructuralObservation
 import io.github.jerrycode777.structlens.core.evidence.EvidencePhotoStore
@@ -1191,15 +1192,53 @@ class AppFlowUiTest {
             click("Your model")
             awaitText("Your home, as far as it is known")
 
-            click("Full screen")
+            onNode(hasContentDescription("Full screen")).performClick()
             // Only the model: no header of the step, no step bar, no button to the next step.
             awaitNoText("Your home, as far as it is known")
             assertEquals(0, count(hasText("Next: Photos")))
             onNodeWithTag("building-model-3d").assertExists()
 
-            click("Close full screen")
+            onNode(hasContentDescription("Close full screen")).performClick()
             awaitText("Your home, as far as it is known")
             assertTrue(count(hasText("Next: Photos")) > 0)
+        }
+
+    @Test
+    fun theRoofIsAskedOnTheModelAndInTheDetailsAndAnExampleSaysItsColoursAreMadeUp() =
+        runComposeUiTest {
+            val house = crackedWallHouse("roofed", "Roofed house", EvidenceQuality.SUFFICIENT)
+            saveBeforeLaunch(house.copy(planSketch = PlanSketch(cells = setOf(PlanCell(1, 1), PlanCell(2, 1)))))
+            launchApp()
+            awaitText(WELCOME_TITLE)
+            click("My assessments")
+            click("Roofed house")
+            click("Your model")
+
+            // Asked where the answer shows; one tap stores it and the question is gone.
+            awaitText("What is the roof like?")
+            click("Sloped")
+            waitUntil("the roof to be stored", TIMEOUT_MILLIS) {
+                runSavedAssessments().single().profile.roofShape == RoofShape.SLOPED
+            }
+            awaitNoText("What is the roof like?")
+
+            // The same answer is in the details, where it can be changed.
+            click("Place and details")
+            scrollToText("What is the roof like?")
+            scrollToText("It only shapes the model. Nothing else reads it.")
+        }
+
+    @Test
+    fun anExampleSaysItsColoursAreExampleData() =
+        runComposeUiTest {
+            launchApp()
+            awaitText(WELCOME_TITLE)
+            click("See examples")
+            scrollToText("Two-storey home over a shop (synthetic demo)")
+            click("Two-storey home over a shop (synthetic demo)")
+
+            awaitText("Coloured (example data)")
+            assertEquals(0, count(hasText("Coloured from your photos")))
         }
 
     @Test

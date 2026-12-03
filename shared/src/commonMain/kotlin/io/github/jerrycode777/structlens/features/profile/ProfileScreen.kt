@@ -38,6 +38,7 @@ import io.github.jerrycode777.structlens.core.domain.BuildingProfile
 import io.github.jerrycode777.structlens.core.domain.BuildingProfile.Companion.STOREYS_RANGE
 import io.github.jerrycode777.structlens.core.domain.ConstructionMaterial
 import io.github.jerrycode777.structlens.core.domain.Country
+import io.github.jerrycode777.structlens.core.domain.RoofShape
 import io.github.jerrycode777.structlens.designsystem.ChoicePill
 import io.github.jerrycode777.structlens.designsystem.Dimens
 import io.github.jerrycode777.structlens.designsystem.NumberStepper
@@ -77,6 +78,11 @@ import io.github.jerrycode777.structlens.resources.profile_subtitle
 import io.github.jerrycode777.structlens.resources.profile_title
 import io.github.jerrycode777.structlens.resources.profile_where
 import io.github.jerrycode777.structlens.resources.quick_place_choose
+import io.github.jerrycode777.structlens.resources.roof_flat
+import io.github.jerrycode777.structlens.resources.roof_note
+import io.github.jerrycode777.structlens.resources.roof_question
+import io.github.jerrycode777.structlens.resources.roof_sloped
+import io.github.jerrycode777.structlens.resources.roof_unknown
 import io.github.jerrycode777.structlens.resources.step_profile
 import org.jetbrains.compose.resources.stringResource
 
@@ -299,6 +305,26 @@ fun ProfileScreen(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
+                }
+
+                Question(stringResource(Res.string.roof_question)) {
+                    val roofNames =
+                        mapOf(
+                            RoofShape.FLAT to stringResource(Res.string.roof_flat),
+                            RoofShape.SLOPED to stringResource(Res.string.roof_sloped),
+                            RoofShape.UNKNOWN to stringResource(Res.string.roof_unknown),
+                        )
+                    SegmentedAnswer(
+                        options = roofNames.keys.toList(),
+                        selected = profile.roofShape,
+                        labelOf = { roofNames.getValue(it) },
+                        onSelect = { update { copy(roofShape = it) } },
+                    )
+                    Text(
+                        text = stringResource(Res.string.roof_note),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
 
                 // Offered only for an assessment that is already stored: the drawing is saved on its own.

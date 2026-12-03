@@ -26,8 +26,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -53,6 +56,8 @@ import io.github.jerrycode777.structlens.resources.model3d_full_screen
 import io.github.jerrycode777.structlens.resources.model3d_legend_carries
 import io.github.jerrycode777.structlens.resources.model3d_legend_columns
 import io.github.jerrycode777.structlens.resources.model3d_legend_declared
+import io.github.jerrycode777.structlens.resources.model3d_legend_hide
+import io.github.jerrycode777.structlens.resources.model3d_legend_show
 import io.github.jerrycode777.structlens.resources.model3d_legend_unknown
 import io.github.jerrycode777.structlens.resources.model3d_look_into
 import io.github.jerrycode777.structlens.resources.model3d_open_finding
@@ -65,6 +70,9 @@ import io.github.jerrycode777.structlens.resources.model3d_paint_swatch
 import io.github.jerrycode777.structlens.resources.model3d_paint_walls
 import io.github.jerrycode777.structlens.resources.model3d_pin
 import io.github.jerrycode777.structlens.resources.model3d_reset
+import io.github.jerrycode777.structlens.resources.model3d_see_findings
+import io.github.jerrycode777.structlens.resources.model3d_short_full_screen
+import io.github.jerrycode777.structlens.resources.model3d_short_reset
 import io.github.jerrycode777.structlens.resources.model3d_sloped_roof_not_drawn
 import io.github.jerrycode777.structlens.resources.model3d_storey
 import io.github.jerrycode777.structlens.resources.model3d_unknown_bearing
@@ -130,8 +138,50 @@ private fun ModelChip(
     }
 }
 
-/** The views of the model, and the way back to the first one. */
-@OptIn(ExperimentalLayoutApi::class)
+/** What one button of the view bar shows. */
+private enum class ViewIcon { EXPLODED, CUT_AWAY, STRUCTURE, PAINT, RESET, FULL_SCREEN, CLOSE_FULL_SCREEN }
+
+/**
+ * One button of the view bar: a small picture with its name under it, like a tool of the
+ * whiteboard. [selected] is null for a button that is not a switch.
+ */
+@Composable
+private fun ViewButton(
+    icon: ViewIcon,
+    label: String,
+    onClick: () -> Unit,
+    selected: Boolean? = null,
+    description: String = label,
+) {
+    val colors = MaterialTheme.colorScheme
+    val on = selected == true
+    val ink = if (on) colors.onPrimaryContainer else colors.onSurface
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+        modifier =
+            Modifier
+                .defaultMinSize(minWidth = VIEW_BUTTON, minHeight = VIEW_BUTTON)
+                .clip(StructLensShapes.Control)
+                .background(if (on) colors.primaryContainer else Color.Transparent)
+                .then(
+                    if (selected == null) {
+                        Modifier.clickable(role = Role.Button, onClick = onClick)
+                    } else {
+                        Modifier.toggleable(value = selected, role = Role.Switch, onValueChange = { onClick() })
+                    },
+                ).semantics { if (description != label) contentDescription = description }
+                .padding(horizontal = Spacing.Sm, vertical = Spacing.Xxs),
+    ) {
+        Canvas(Modifier.size(20.dp)) { drawViewIcon(icon, ink) }
+        Text(text = label, style = MaterialTheme.typography.labelSmall, color = ink, maxLines = 1)
+    }
+}
+
+/**
+ * The views of the model and the way back to the first one, as one row that slides sideways when
+ * the screen is narrower than it. The storeys to look into follow the cut-away button they belong to.
+ */
 @Composable
 internal fun ModelViewBar(
     state: ModelViewState,
@@ -144,77 +194,165 @@ internal fun ModelViewBar(
     isDemo: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(Spacing.Xs), modifier = modifier) {
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(Spacing.Xs),
-            verticalArrangement = Arrangement.spacedBy(Spacing.Xs),
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(Spacing.Sm),
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = modifier.horizontalScroll(rememberScrollState()),
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.floating().padding(Spacing.Xxs),
         ) {
-            ModelChip(stringResource(Res.string.model3d_view_exploded), {
-                state.exploded = !state.exploded
-            }, selected = state.exploded)
-            ModelChip(
+            ViewButton(
+                ViewIcon.EXPLODED,
+                stringResource(Res.string.model3d_view_exploded),
+                { state.exploded = !state.exploded },
+                selected = state.exploded,
+            )
+            ViewButton(
+                ViewIcon.CUT_AWAY,
                 stringResource(Res.string.model3d_view_cutaway),
                 { state.cutAway = !state.cutAway },
                 selected = state.cutAway,
             )
-            ModelChip(
+            // Which storey to look into: only when there is more than one to choose from.
+            if (state.cutAway && storeys > 1) {
+                val lookIntoWords = stringResource(Res.string.model3d_look_into)
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.Xxs),
+                    modifier =
+                        Modifier
+                            .padding(
+                                horizontal = Spacing.Xxs,
+                            ).semantics { contentDescription = lookIntoWords },
+                ) {
+                    for (storey in 0 until storeys) {
+                        val name = stringResource(Res.string.model3d_storey, storey + 1)
+                        ModelChip(
+                            label = (storey + 1).toString(),
+                            onClick = { state.lookInto = storey },
+                            selected = storey == lookInto,
+                            choice = true,
+                            modifier = Modifier.semantics { contentDescription = name },
+                        )
+                    }
+                }
+            }
+            ViewButton(
+                ViewIcon.STRUCTURE,
                 stringResource(Res.string.model3d_view_structure),
                 { state.structureOnly = !state.structureOnly },
                 selected = state.structureOnly,
             )
             if (canPaint) {
-                ModelChip(stringResource(Res.string.model3d_view_paint), {
-                    state.painting = !state.painting
-                }, selected = state.painting)
-            }
-            ModelChip(stringResource(Res.string.model3d_reset), onReset)
-            if (onFullScreenChange != null) {
-                ModelChip(
-                    stringResource(
-                        if (fullScreen) Res.string.model3d_exit_full_screen else Res.string.model3d_full_screen,
-                    ),
-                    { onFullScreenChange(!fullScreen) },
+                ViewButton(
+                    ViewIcon.PAINT,
+                    stringResource(Res.string.model3d_view_paint),
+                    { state.painting = !state.painting },
+                    selected = state.painting,
                 )
             }
-            if (isDemo) {
-                // A demo case is made up, and says so wherever it is shown.
-                Text(
-                    text = stringResource(Res.string.model3d_demo),
-                    style = MaterialTheme.typography.labelSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier =
-                        Modifier
-                            .align(
-                                Alignment.CenterVertically,
-                            ).floating()
-                            .padding(horizontal = Spacing.Sm, vertical = Spacing.Xxs),
+            ViewButton(
+                ViewIcon.RESET,
+                stringResource(Res.string.model3d_short_reset),
+                onReset,
+                description = stringResource(Res.string.model3d_reset),
+            )
+            if (onFullScreenChange != null) {
+                ViewButton(
+                    if (fullScreen) ViewIcon.CLOSE_FULL_SCREEN else ViewIcon.FULL_SCREEN,
+                    stringResource(if (fullScreen) Res.string.model3d_close else Res.string.model3d_short_full_screen),
+                    { onFullScreenChange(!fullScreen) },
+                    description =
+                        stringResource(
+                            if (fullScreen) Res.string.model3d_exit_full_screen else Res.string.model3d_full_screen,
+                        ),
                 )
             }
         }
-        // Which storey to look into: only when there is more than one to choose from.
-        if (state.cutAway && storeys > 1) {
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(Spacing.Xs),
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.horizontalScroll(rememberScrollState()),
-            ) {
-                Text(
-                    text = stringResource(Res.string.model3d_look_into),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.floating().padding(horizontal = Spacing.Sm, vertical = Spacing.Xs),
-                )
-                for (storey in 0 until storeys) {
-                    val name = stringResource(Res.string.model3d_storey, storey + 1)
-                    ModelChip(
-                        label = (storey + 1).toString(),
-                        onClick = { state.lookInto = storey },
-                        selected = storey == lookInto,
-                        choice = true,
-                        modifier = Modifier.semantics { contentDescription = name },
-                    )
-                }
+        if (isDemo) {
+            // A demo case is made up, and says so wherever it is shown.
+            Text(
+                text = stringResource(Res.string.model3d_demo),
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.floating().padding(horizontal = Spacing.Sm, vertical = Spacing.Xxs),
+            )
+        }
+    }
+}
+
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawViewIcon(
+    icon: ViewIcon,
+    color: Color,
+) {
+    val w = size.width
+    val h = size.height
+    val line = 1.6.dp.toPx()
+    val stroke = Stroke(line)
+
+    fun segment(
+        x1: Float,
+        y1: Float,
+        x2: Float,
+        y2: Float,
+    ) = drawLine(color, Offset(w * x1, h * y1), Offset(w * x2, h * y2), line, StrokeCap.Round)
+    when (icon) {
+        // Two slabs lifted apart.
+        ViewIcon.EXPLODED -> {
+            drawRect(color, Offset(w * 0.15f, h * 0.12f), Size(w * 0.7f, h * 0.22f), style = stroke)
+            drawRect(color, Offset(w * 0.15f, h * 0.62f), Size(w * 0.7f, h * 0.26f), style = stroke)
+            segment(0.5f, 0.4f, 0.5f, 0.56f)
+        }
+
+        // A box with its top cut off at a slant.
+        ViewIcon.CUT_AWAY -> {
+            segment(0.15f, 0.85f, 0.85f, 0.85f)
+            segment(0.15f, 0.85f, 0.15f, 0.5f)
+            segment(0.85f, 0.85f, 0.85f, 0.25f)
+            segment(0.15f, 0.5f, 0.85f, 0.25f)
+        }
+
+        // Columns under a beam.
+        ViewIcon.STRUCTURE -> {
+            segment(0.12f, 0.2f, 0.88f, 0.2f)
+            segment(0.22f, 0.2f, 0.22f, 0.88f)
+            segment(0.5f, 0.2f, 0.5f, 0.88f)
+            segment(0.78f, 0.2f, 0.78f, 0.88f)
+        }
+
+        // A roller with its handle.
+        ViewIcon.PAINT -> {
+            drawRoundRect(
+                color,
+                Offset(w * 0.12f, h * 0.12f),
+                Size(w * 0.66f, h * 0.3f),
+                CornerRadius(h * 0.06f),
+                style = stroke,
+            )
+            segment(0.78f, 0.27f, 0.9f, 0.27f)
+            segment(0.9f, 0.27f, 0.9f, 0.56f)
+            segment(0.9f, 0.56f, 0.46f, 0.56f)
+            segment(0.46f, 0.56f, 0.46f, 0.9f)
+        }
+
+        // Most of a circle, with an arrow head where it ends.
+        ViewIcon.RESET -> {
+            drawArc(color, -60f, 300f, false, Offset(w * 0.15f, h * 0.15f), Size(w * 0.7f, h * 0.7f), style = stroke)
+            segment(0.68f, 0.1f, 0.7f, 0.3f)
+            segment(0.7f, 0.3f, 0.9f, 0.26f)
+        }
+
+        // Four corners pointing out, or pointing in.
+        ViewIcon.FULL_SCREEN, ViewIcon.CLOSE_FULL_SCREEN -> {
+            val near = if (icon == ViewIcon.FULL_SCREEN) 0.12f else 0.38f
+            val arm = if (icon == ViewIcon.FULL_SCREEN) 0.26f else -0.26f
+            for ((sx, sy) in listOf(1f to 1f, -1f to 1f, 1f to -1f, -1f to -1f)) {
+                val x = if (sx > 0) near else 1f - near
+                val y = if (sy > 0) near else 1f - near
+                segment(x, y, x + arm * sx, y)
+                segment(x, y, x, y + arm * sy)
             }
         }
     }
@@ -290,6 +428,7 @@ internal fun ModelFindingsBar(
     onSelect: (String) -> Unit,
     onOpen: ((String) -> Unit)?,
     modifier: Modifier = Modifier,
+    onOpenAll: (() -> Unit)? = null,
 ) {
     val placed = pins.pins.distinctBy { it.findingId }
     if (placed.isEmpty() && pins.withoutPlace == 0) return
@@ -352,11 +491,29 @@ internal fun ModelFindingsBar(
                 }
             }
             if (pins.withoutPlace > 0) {
+                // The pins are not the whole list: the line says so, and leads to the list where it can.
+                val seeAll = stringResource(Res.string.model3d_see_findings)
                 Text(
                     text = stringResource(Res.string.model3d_without_place, pins.withoutPlace),
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.floating().padding(horizontal = Spacing.Sm, vertical = Spacing.Xs),
+                    color =
+                        if (onOpenAll !=
+                            null
+                        ) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            MaterialTheme.colorScheme.onSurface
+                        },
+                    modifier =
+                        Modifier
+                            .floating()
+                            .then(
+                                if (onOpenAll != null) {
+                                    Modifier.clickable(role = Role.Button, onClickLabel = seeAll, onClick = onOpenAll)
+                                } else {
+                                    Modifier
+                                },
+                            ).padding(horizontal = Spacing.Sm, vertical = Spacing.Xs),
                 )
             }
         }
@@ -377,6 +534,7 @@ internal fun ModelLegend(
     caption: String,
     wallRgb: Int,
     modifier: Modifier = Modifier,
+    onHide: (() -> Unit)? = null,
 ) {
     val unknowns =
         listOfNotNull(
@@ -446,6 +604,36 @@ internal fun ModelLegend(
             }
         }
         Text(text = caption, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurface)
+        if (onHide != null) {
+            ModelChip(stringResource(Res.string.model3d_legend_hide), onHide, Modifier.align(Alignment.End))
+        }
+    }
+}
+
+/**
+ * The legend folded away: the one line that says what the model is and is not, which is always on
+ * screen, and, where the legend can be opened, the button that opens it.
+ */
+@Composable
+internal fun ModelShortCaption(
+    line: String,
+    onShowLegend: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(Spacing.Xs),
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = modifier,
+    ) {
+        if (onShowLegend != null) ModelChip(stringResource(Res.string.model3d_legend_show), onShowLegend)
+        Text(
+            text = line,
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.floating().padding(horizontal = Spacing.Sm, vertical = Spacing.Xs),
+        )
     }
 }
 
@@ -461,4 +649,5 @@ private fun LegendEntry(
 }
 
 private val CHIP_HEIGHT = 36.dp
+private val VIEW_BUTTON = 48.dp
 private const val PANEL_ALPHA = 0.9f

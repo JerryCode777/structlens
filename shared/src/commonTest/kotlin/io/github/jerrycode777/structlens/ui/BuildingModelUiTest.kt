@@ -174,11 +174,63 @@ class BuildingModelUiTest {
                 "Separado",
                 "Corte",
                 "Estructura",
-                "Restablecer vista",
+                "Inicio",
                 "No declarado · desconocido",
             )) {
                 assertEquals(1, count(hasText(label)), label)
             }
+            // A short name on the button, the whole sentence for a screen reader.
+            assertEquals(1, count(hasContentDescription("Restablecer vista")))
+        }
+
+    @Test
+    fun onAPhoneTheLegendIsFoldedIntoOneHonestLineAndOpensOnATap() =
+        runComposeUiTest {
+            setContentIn {
+                StructLensTheme {
+                    Box(Modifier.requiredSize(380.dp, 640.dp)) {
+                        BuildingModel3d(
+                            ModelFixtures.familyHome,
+                            engine.evaluate(ModelFixtures.familyHome),
+                            animated = false,
+                        )
+                    }
+                }
+            }
+            await(model)
+
+            // Folded: the line that says what the model is never goes away, the long legend is not shown.
+            assertEquals(1, count(hasText("Schematic · not a survey")))
+            assertEquals(0, count(hasText(schematic)))
+            assertEquals(0, count(hasText("Not declared · unknown")))
+
+            press("What am I seeing?")
+            assertEquals(1, count(hasText(schematic)))
+            assertEquals(1, count(hasText("Not declared · unknown")))
+
+            press("Hide")
+            assertEquals(1, count(hasText("Schematic · not a survey")))
+            assertEquals(0, count(hasText(schematic)))
+        }
+
+    @Test
+    fun aModelKeptByItsHostIsBuiltUpOnlyTheFirstTime() =
+        runComposeUiTest {
+            val state = ModelViewState()
+            var shown by mutableStateOf(true)
+            setContentIn { if (shown) Model(ModelFixtures.familyHome, state) }
+            await(model)
+            waitForIdle()
+            assertTrue(state.built)
+
+            // Leaving and coming back with the same state: the view the owner chose is still there.
+            state.exploded = true
+            shown = false
+            waitForIdle()
+            shown = true
+            await(model)
+            assertTrue(state.exploded)
+            assertTrue(state.built)
         }
 
     // Views
@@ -197,10 +249,11 @@ class BuildingModelUiTest {
             // Concrete is not a material whose walls are declared to carry the building.
             assertEquals(1, count(hasText("Which walls carry the building: not known", substring = true)))
 
-            assertEquals(0, count(hasText("Look into storey")))
+            assertEquals(0, count(hasContentDescription("Look into storey")))
             press("Cut-away")
             assertTrue(state.cutAway)
-            await(hasText("Look into storey"))
+            // The storeys follow the button they belong to, in the same row.
+            await(hasContentDescription("Look into storey"))
             onNode(hasContentDescription("Storey 2")).performClick()
             waitForIdle()
             assertEquals(1, state.lookInto)
@@ -222,9 +275,11 @@ class BuildingModelUiTest {
             }
 
             await(model)
-            assertEquals(0, count(hasText("Full screen")))
+            assertEquals(0, count(hasContentDescription("Full screen")))
             offered = true
-            press("Full screen")
+            await(hasContentDescription("Full screen"))
+            onNode(hasContentDescription("Full screen")).performClick()
+            waitForIdle()
             assertEquals(true, asked)
         }
 
@@ -423,7 +478,10 @@ class BuildingModelUiTest {
             waitForIdle()
             assertEquals(CameraPose.DEFAULT_YAW, state.yaw)
             assertEquals(0, count(hasText("Exploded")))
-            assertEquals(1, count(hasText(schematic)))
+            // A picture in a list keeps only the one line that says what it is; the legend is not on it.
+            assertEquals(1, count(hasText("Schematic · not a survey")))
+            assertEquals(0, count(hasText(schematic)))
+            assertEquals(0, count(hasText("What am I seeing?")))
         }
 
     // Where it is used
@@ -451,10 +509,12 @@ class BuildingModelUiTest {
             // Painting is not offered until the screen is given a way to save the colour.
             assertEquals(0, count(hasText("Paint")))
 
-            press("Full screen")
+            onNode(hasContentDescription("Full screen")).performClick()
+            waitForIdle()
             assertEquals(0, count(hasText("Your home now has the shape you drew")))
             assertEquals(0, count(hasText("Continue")))
-            press("Close full screen")
+            onNode(hasContentDescription("Close full screen")).performClick()
+            waitForIdle()
             press("Continue")
             assertTrue(continued)
         }
