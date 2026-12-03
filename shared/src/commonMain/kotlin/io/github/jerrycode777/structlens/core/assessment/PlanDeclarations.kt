@@ -7,6 +7,7 @@ import io.github.jerrycode777.structlens.core.domain.Language
 import io.github.jerrycode777.structlens.core.domain.PlanAnswer
 import io.github.jerrycode777.structlens.core.domain.PlanExchange
 import io.github.jerrycode777.structlens.core.domain.PlanQuestionKind
+import io.github.jerrycode777.structlens.core.domain.PlanQuestionSubject
 import io.github.jerrycode777.structlens.core.domain.PlanScale
 import io.github.jerrycode777.structlens.core.domain.text
 import kotlinx.serialization.Serializable
@@ -94,6 +95,11 @@ private fun PlanExchange.forReport(language: Language): ReportPlanExchange {
 
             question.kind == PlanQuestionKind.LENGTH_METRES -> {
                 metres?.let { metresText(it, language) } ?: value
+            }
+
+            // The choices about the roof are stored as names; a report prints them as words.
+            question.answers == PlanQuestionSubject.ROOF_SHAPE -> {
+                roofWord(value, language).replaceFirstChar(Char::uppercase)
             }
 
             value == PlanAnswer.YES && question.kind == PlanQuestionKind.YES_NO -> {
