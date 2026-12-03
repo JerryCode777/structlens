@@ -25,7 +25,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -198,8 +197,7 @@ fun BuildingModel3d(
                 Res.string.model3d_short_schematic
             },
         )
-    // Open beside the model where there is room, folded into one line on a phone, until the owner chooses.
-    var legendChosen by rememberSaveable { mutableStateOf<Boolean?>(null) }
+
     val moment = remember { ModelMoment() }
     var painted by remember { mutableStateOf<ModelPart?>(null) }
     var barHeight by remember { mutableIntStateOf(0) }
@@ -311,7 +309,9 @@ fun BuildingModel3d(
                 )
             }
         }
-        val legendOpen = legendChosen ?: wide
+        // Open beside the model where there is room, folded into one line on a phone, until the owner
+        // chooses. While a finding is being read the legend steps aside unless the owner opened it.
+        val legendOpen = state.legendChosen ?: (wide && state.selectedFindingId == null)
         val legend: @Composable () -> Unit = {
             when {
                 // A picture inside a list: only the line that says what it is.
@@ -328,12 +328,12 @@ fun BuildingModel3d(
                         scenery = scenery,
                         caption = caption,
                         wallRgb = colors.walls,
-                        onHide = { legendChosen = false },
+                        onHide = { state.legendChosen = false },
                     )
                 }
 
                 else -> {
-                    ModelShortCaption(shortCaption, onShowLegend = { legendChosen = true })
+                    ModelShortCaption(shortCaption, onShowLegend = { state.legendChosen = true })
                 }
             }
         }

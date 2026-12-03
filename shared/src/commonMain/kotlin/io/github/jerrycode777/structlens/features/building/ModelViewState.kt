@@ -77,6 +77,12 @@ class ModelViewState(
     internal var touched by mutableStateOf(false)
 
     /**
+     * Whether the owner opened or folded the legend; null while they have not chosen, and the room
+     * on screen decides. Kept here so the choice survives the whole-screen switch.
+     */
+    internal var legendChosen: Boolean? by mutableStateOf(null)
+
+    /**
      * True once the model has been built up in front of the owner: a state that is kept by the host
      * then shows the model whole on every later visit, without building it or turning it again.
      */
