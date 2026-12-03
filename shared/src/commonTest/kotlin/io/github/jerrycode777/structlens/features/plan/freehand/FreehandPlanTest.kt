@@ -118,7 +118,7 @@ class FreehandPlanTest {
             press("Interpret my drawing")
 
             assertTrue(shown("Proposed by the AI from your drawing. Check it before it counts."))
-            assertTrue(shown("6 corners · 7 walls · 1 openings · 1 columns"))
+            assertTrue(shown("6 corners · 7 walls · 1 opening · 1 column"))
             onNode(hasContentDescription("Proposed plan over your drawing", substring = true)).assertExists()
             assertTrue(confirmations.isEmpty(), "Looking at a proposal confirms nothing")
 
@@ -148,7 +148,7 @@ class FreehandPlanTest {
             press("Window")
             tapPlan(p(0.25, 0.25))
             press("Remove it")
-            assertTrue(shown("6 corners · 7 walls · 1 openings · 0 columns"))
+            assertTrue(shown("6 corners · 7 walls · 1 opening · 0 columns"))
 
             press("This is my plan")
 
@@ -373,7 +373,7 @@ class FreehandPlanTest {
                 )
             show()
             press("Interpret my drawing")
-            assertTrue(shown("1 columns"))
+            assertTrue(shown("1 column"))
 
             press("Not right, try again")
 
@@ -451,7 +451,7 @@ class FreehandPlanTest {
             assertTrue(shown("Tu dibujo se enviará al proveedor de IA que configuraste."))
             press("Interpretar mi dibujo")
             assertTrue(shown("Propuesto por la IA a partir de tu dibujo. Revísalo antes de que cuente."))
-            assertTrue(shown("6 esquinas · 7 muros · 1 vanos · 1 columnas"))
+            assertTrue(shown("6 esquinas · 7 muros · 1 vano · 1 columna"))
             tapPlan(p(0.5, 0.25))
             onNode(hasText("Muro interior") and hasClickAction()).assertIsSelected()
             press("Este es mi plano")

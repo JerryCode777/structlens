@@ -617,7 +617,22 @@
     <string name="free_by_tidy">Tidied by the app from your drawing, without AI. Check it before it counts.</string>
     <string name="free_review_hint">Tap a wall, an opening or a column to change or remove it. Drag the ends of a selected wall, or a corner of the outline.</string>
     <string name="free_review_description">Proposed plan over your drawing. %1$s</string>
-    <string name="free_counts">%1$d corners · %2$d walls · %3$d openings · %4$d columns</string>
+    <plurals name="free_count_corners">
+        <item quantity="one">%1$d corner</item>
+        <item quantity="other">%1$d corners</item>
+    </plurals>
+    <plurals name="free_count_walls">
+        <item quantity="one">%1$d wall</item>
+        <item quantity="other">%1$d walls</item>
+    </plurals>
+    <plurals name="free_count_openings">
+        <item quantity="one">%1$d opening</item>
+        <item quantity="other">%1$d openings</item>
+    </plurals>
+    <plurals name="free_count_columns">
+        <item quantity="one">%1$d column</item>
+        <item quantity="other">%1$d columns</item>
+    </plurals>
     <string name="free_confirm">This is my plan</string>
     <string name="free_retry">Not right, try again</string>
     <string name="free_back">Back to my drawing</string>

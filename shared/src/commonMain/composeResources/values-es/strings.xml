@@ -617,7 +617,22 @@
     <string name="free_by_tidy">Ordenado por la aplicación a partir de tu dibujo, sin IA. Revísalo antes de que cuente.</string>
     <string name="free_review_hint">Toca un muro, un vano o una columna para cambiarlo o quitarlo. Arrastra los extremos de un muro seleccionado, o una esquina del contorno.</string>
     <string name="free_review_description">Plano propuesto sobre tu dibujo. %1$s</string>
-    <string name="free_counts">%1$d esquinas · %2$d muros · %3$d vanos · %4$d columnas</string>
+    <plurals name="free_count_corners">
+        <item quantity="one">%1$d esquina</item>
+        <item quantity="other">%1$d esquinas</item>
+    </plurals>
+    <plurals name="free_count_walls">
+        <item quantity="one">%1$d muro</item>
+        <item quantity="other">%1$d muros</item>
+    </plurals>
+    <plurals name="free_count_openings">
+        <item quantity="one">%1$d vano</item>
+        <item quantity="other">%1$d vanos</item>
+    </plurals>
+    <plurals name="free_count_columns">
+        <item quantity="one">%1$d columna</item>
+        <item quantity="other">%1$d columnas</item>
+    </plurals>
     <string name="free_confirm">Este es mi plano</string>
     <string name="free_retry">No está bien, intentar otra vez</string>
     <string name="free_back">Volver a mi dibujo</string>

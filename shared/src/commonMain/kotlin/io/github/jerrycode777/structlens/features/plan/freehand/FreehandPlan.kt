@@ -66,7 +66,10 @@ import io.github.jerrycode777.structlens.resources.free_column
 import io.github.jerrycode777.structlens.resources.free_confirm
 import io.github.jerrycode777.structlens.resources.free_confirmed
 import io.github.jerrycode777.structlens.resources.free_consent
-import io.github.jerrycode777.structlens.resources.free_counts
+import io.github.jerrycode777.structlens.resources.free_count_columns
+import io.github.jerrycode777.structlens.resources.free_count_corners
+import io.github.jerrycode777.structlens.resources.free_count_openings
+import io.github.jerrycode777.structlens.resources.free_count_walls
 import io.github.jerrycode777.structlens.resources.free_edit_confirmed
 import io.github.jerrycode777.structlens.resources.free_edit_refused
 import io.github.jerrycode777.structlens.resources.free_editing
@@ -91,6 +94,7 @@ import io.github.jerrycode777.structlens.resources.free_wall_exterior
 import io.github.jerrycode777.structlens.resources.free_wall_interior
 import io.github.jerrycode777.structlens.resources.free_wider
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 internal const val FREE_REVIEW_TAG = "plan-review"
@@ -124,6 +128,7 @@ private class Review(
  * @param sendsToProvider true when asking the model sends the drawing to a live provider.
  * @param animated false to show a proposal at once, for tests and still pictures.
  * @param startWith a proposal to open on, already under review, for still pictures.
+ * @param startSelected what is selected in that proposal at first, for still pictures.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -140,6 +145,7 @@ fun FreehandPlan(
     enabled: Boolean = true,
     animated: Boolean = true,
     startWith: PlanReadOutcome.Proposed? = null,
+    startSelected: PlanElement? = null,
 ) {
     val scope = rememberCoroutineScope()
     var review by remember { mutableStateOf(startWith?.let { Review(it.proposal, it.by, reading = 0) }) }
@@ -182,6 +188,7 @@ fun FreehandPlan(
             drawing = drawing,
             review = reviewing,
             animated = animated,
+            startSelected = startSelected,
             onChange = { next ->
                 review =
                     Review(
@@ -360,6 +367,7 @@ private fun ProposalReview(
     drawing: PlanDrawing,
     review: Review,
     animated: Boolean,
+    startSelected: PlanElement?,
     onChange: (PlanProposal) -> Unit,
     onConfirm: () -> Unit,
     onRetry: (() -> Unit)?,
@@ -372,7 +380,7 @@ private fun ProposalReview(
     val box = remember(drawing) { drawing.normalisedBox() } ?: return
     val unit = LocalDensity.current.density
     var size by remember { mutableStateOf(IntSize.Zero) }
-    var selected by remember(review.reading) { mutableStateOf<PlanElement?>(null) }
+    var selected by remember(review.reading) { mutableStateOf(startSelected) }
     var refused by remember(review.reading) { mutableStateOf(false) }
     var mode by remember(review.reading) { mutableStateOf(ReviewMode.SELECT) }
     // Where along the selected wall the owner last tapped: a new opening goes there.
@@ -398,13 +406,12 @@ private fun ProposalReview(
     }
     val shown = dragged ?: review.proposal
     val counts =
-        stringResource(
-            Res.string.free_counts,
-            shown.outline.size,
-            shown.walls.size,
-            shown.openings.size,
-            shown.columns.size,
-        )
+        listOf(
+            pluralStringResource(Res.plurals.free_count_corners, shown.outline.size, shown.outline.size),
+            pluralStringResource(Res.plurals.free_count_walls, shown.walls.size, shown.walls.size),
+            pluralStringResource(Res.plurals.free_count_openings, shown.openings.size, shown.openings.size),
+            pluralStringResource(Res.plurals.free_count_columns, shown.columns.size, shown.columns.size),
+        ).joinToString(" · ")
     val description = stringResource(Res.string.free_review_description, counts)
 
     Box(modifier.background(scheme.surface)) {

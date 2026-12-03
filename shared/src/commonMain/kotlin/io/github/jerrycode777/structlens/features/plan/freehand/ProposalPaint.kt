@@ -84,6 +84,11 @@ internal fun DrawScope.drawProposal(
         val isSelected = selected == PlanElement.Wall(index)
         val width = if (wall.kind == WallKind.EXTERIOR) EXTERIOR_LINE else INTERIOR_LINE
         val color = if (isSelected) colors.accent else colors.ink
+        // A selected wall stands out by more than its colour: a wide glow under the line.
+        if (isSelected) {
+            val glow = (width * SELECTED_GLOW).toPx()
+            drawLine(colors.accent, on(wall.a), on(wall.b), glow, StrokeCap.Round, alpha = SELECTED_ALPHA)
+        }
         drawLine(color, on(wall.a), on(wall.b), width.toPx(), StrokeCap.Round, alpha = alpha)
         if (isSelected) {
             // The two ends can be dragged: each gets a handle.
@@ -145,6 +150,8 @@ private const val SWEEP_ALPHA = 0.55f
 private val OUTLINE_LINE = 2.dp
 private val EXTERIOR_LINE = 5.dp
 private val INTERIOR_LINE = 3.dp
+private const val SELECTED_GLOW = 4
+private const val SELECTED_ALPHA = 0.35f
 private val HAIRLINE = 1.dp
 private val HANDLE = 7.dp
 private val CORNER = 4.5.dp
