@@ -664,7 +664,7 @@ class AppFlowUiTest {
             awaitText(WELCOME_TITLE)
             click("My assessments")
             click("Asked")
-            click("Floor plan and drawings")
+            click("Your drawing")
             click("Edit the plan")
 
             click("Interpret my drawing")
@@ -707,7 +707,7 @@ class AppFlowUiTest {
             click("See examples")
             scrollToText("Two-storey home over a shop (synthetic demo)")
             click("Two-storey home over a shop (synthetic demo)")
-            click("Floor plan and drawings")
+            click("Your drawing")
             click("See the floor plan")
             awaitText("The demo case is read-only: its photos and answers are synthetic.")
 
@@ -740,7 +740,7 @@ class AppFlowUiTest {
             awaitText(WELCOME_TITLE)
             click("My assessments")
             click("No key")
-            click("Floor plan and drawings")
+            click("Your drawing")
             click("Edit the plan")
 
             awaitText("Reading your drawing needs the AI, which is not set up. Your drawing is kept.")
