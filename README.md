@@ -49,9 +49,11 @@ safe. Unknown information stays unknown and is never read as good news.
 common core holds the signs and the owner questions that apply in any country, such as new damage, a
 removed wall, the ground beside the building or added weight. A second layer follows how the home is
 built: an adobe or plain brick home is asked for different photographs than one with columns and beams.
-A third layer is for local context, where a rule tied to a territory and its published sources plugs in;
-Peru is the intended first one, and none is included in this version. With an unknown location the
-first two layers work on their own. The core does not implement any country's standards.
+A third layer is for local context, where a rule tied to a territory and its published sources plugs in.
+Peru is the first one and, in this version, only as a mechanism: its seismic zone table is empty until
+its values are verified, so the report states no zone. With an unknown location the first two layers work
+on their own. The core does not implement any country's standards. What is asked about the place, and
+what is deliberately not stored, is in [docs/LOCATION.md](docs/LOCATION.md).
 
 The method, the full list of rules and what each rule does **not** conclude are in
 [docs/METHODOLOGY_AND_SAFETY.md](docs/METHODOLOGY_AND_SAFETY.md). The architecture and decision log are
@@ -60,12 +62,18 @@ in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), and what the model can and cann
 
 ## The flow
 
-1. **Profile.** The owner describes the building. Every question accepts "Not sure".
-2. **Inspection.** The app asks for one photograph at a time, following the inspection plan, and keeps
-   an interview log. With a provider key, the owner can send a photo for analysis and answer follow-up
-   questions.
-3. **Findings.** The rule engine turns everything recorded into findings with a review priority.
-4. **Report.** Counts per priority, ordered next steps, what is still unknown, and the limits.
+Every assessment is one path of five steps, shown in a step bar on each of its screens, with a summary
+that says which step comes next:
+
+1. **Photos.** The app asks for one photograph at a time, following the inspection plan, and keeps an
+   interview log. With a provider key, the owner can send a photo for analysis and answer follow-up
+   questions. Before the first photo the step shows only the photo to take.
+2. **Details.** The owner describes the building: material, storeys, where it is, and what only the owner
+   knows. Every question accepts "Not sure".
+3. **Floor plan and drawings.** Optional: a plan sketched on a grid, and photos of the building's drawings.
+4. **Findings.** The rule engine turns everything recorded into findings with a review priority.
+5. **Report.** Counts per priority, ordered next steps, the declared location, what is still unknown, and
+   the limits.
 
 If a sign of possible immediate danger is reported, the inspection stops asking for photographs and shows
 conservative safety guidance instead.
@@ -74,18 +82,23 @@ conservative safety guidance instead.
 
 In the app:
 
-- Welcome screen, list of assessments, and the four-step flow above, in a phone layout and a wide layout
-  with a navigation rail.
-- A deterministic rule engine with 25 rules. Each finding has a review priority, competing hypotheses,
+- Welcome screen, list of assessments, and the five-step path above with its summary, in a phone layout
+  and a wide layout with a navigation rail.
+- A deterministic rule engine with 30 rules. Each finding has a review priority, competing hypotheses,
   limitations, what is still missing, and a trace of where it came from.
 - Four of those rules work from what the owner knows and a photo does not show, asked in an optional
   section of the profile: damage that is new or followed an event, a wall or support that was removed,
   the ground the building stands on, and weight that was added. "Not sure" never produces one of these
   findings; it is listed in the report as unknown.
+- Five more rules work from yes / no / not sure questions about where the building stands: flooding or a
+  river nearby, asked of every building, and timber touching the ground, the base of earthen walls, a
+  heavy roof on earthen walls and rust near the sea, asked when the declared kind of land or material
+  calls for them. Only a "yes" produces a finding.
+- The place is picked offline: a country, and for Peru a department on a tappable map or from a list, and
+  a province. No address and no coordinates are stored.
 - A plan sketch on a grid that Kotlin reads without any AI: outline, inward corners, wall length in each
   direction and where the walls sit, with three screening findings whose thresholds are StructLens's own
-  and unvalidated. The editor and the rule are built and tested; the editor is not yet reachable from
-  the app's navigation.
+  and unvalidated. The editor is the third step of the path.
 - The building's drawings, attached as photos of each sheet and kept apart from the evidence photos. The
   report lists them for the professional; an optional AI reading says only what kind of sheet each one
   is and what it shows, never a value from it. PDF files are not accepted yet.
@@ -98,9 +111,9 @@ In the app:
 - The inspection plan shows which photographs are still needed and which need a retake.
 - A safety interrupt screen that replaces the inspection when immediate danger was reported.
 - Settings for the AI provider key, the model and a privacy option, plus deleting all saved assessments.
-- Nine built-in demo cases, each labelled as synthetic data, that show the whole flow without a key: from
-  a one-storey adobe home to a five-storey building over shops, including one where the rules find
-  nothing to report and one where almost nothing is known.
+- Ten built-in demo cases, each labelled as synthetic data, that show the whole flow without a key: from
+  a one-storey adobe home and a timber home on posts to a five-storey building over shops, including one
+  where the rules find nothing to report and one where almost nothing is known.
 - Assessments saved as one JSON file each, with their photos in a folder next to it.
 - An assessment can be saved as a single file with its photos and imported on another device. The demo
   case is not exported or imported.
@@ -199,9 +212,10 @@ Later builds are much faster.
 ./gradlew :shared:jvmTest
 ```
 
-Runs the shared test suite on the JVM: 589 tests at the time of writing. It includes 58 user-interface
-tests that drive the real app or one of its components without a window, so they also run on a machine with no display. Two of
-them run with an analysis in progress, using a scripted agent in place of the provider.
+Runs the shared test suite on the JVM: 836 tests at commit `985c89e`. The `ui` test package holds 87 of
+them: user-interface tests that drive the real app or one of its components without a window, so they
+also run on a machine with no display. Some of them run with an analysis in progress, using a scripted
+agent in place of the provider.
 
 ### Desktop
 
@@ -287,11 +301,12 @@ compilation.
 
 ### Try the demo case without an AI key
 
-On the welcome screen choose **Explore the demo case**. It opens a synthetic two-storey home with an
-unassessed added storey, a wall crack and an unclear column photo. You can walk through its inspection
-(the photos still needed and a recorded interview), open its evidence, and read the findings and the
-report the rule engine produces. The demo is read-only and labelled as synthetic data on every screen
-that shows it; it does not describe a real building or a live AI analysis.
+On the welcome screen choose **See examples**. It leads to the example assessments on the list of
+assessments. The first one is a synthetic two-storey home with an unassessed added storey, a wall crack
+and an unclear column photo. You can walk through its steps (the photos still needed and a recorded
+interview), open its evidence, and read the findings and the report the rule engine produces. Every
+example is read-only and labelled as synthetic data on every screen that shows it; none describes a real
+building or a live AI analysis.
 
 You can also create your own assessment without a key: the profile, the photo import, the findings and
 the report all work. Photos are then stored without being reviewed.
@@ -333,47 +348,52 @@ cat iosApp/iosApp/*.swift | wc -l          # the iOS launcher
 cat iosApp/iosAppUITests/*.swift | wc -l   # the iOS UI tests
 ```
 
-Result at commit `3bb1f0d` (lines include blank lines and comments):
+Result at commit `985c89e` (lines include blank lines and comments):
 
 | Source set | Kotlin lines | Files | What it contains |
 | --- | ---: | ---: | --- |
-| `shared/src/commonMain` | 24,007 | 138 | Domain, rule engine, agent, provider client, storage, evidence, all UI |
+| `shared/src/commonMain` | 33,389 | 177 | Domain, rule engine, agent, provider client, storage, evidence, all UI |
 | `shared/src/androidMain` | 260 | 5 | Camera launcher, locale switch, key storage in the Android Keystore, voice |
 | `shared/src/jvmMain` | 125 | 5 | Camera launcher (none on desktop), locale switch, key storage in a user-only file, voice (unavailable) |
 | `shared/src/iosMain` | 144 | 6 | Camera launcher, locale switch, in-memory key storage, read-aloud, `MainViewController` |
 | `androidApp` | 33 | 1 | `MainActivity` |
 | `desktopApp` | 92 | 2 | `main()`, the window and its icon |
-| **Production Kotlin** | **24,661** | **157** | |
-| `shared/src/commonTest` | 13,131 | 66 | Shared tests, including the UI tests |
-| `shared/src/jvmTest` | 707 | 8 | JVM-only tests |
+| **Production Kotlin** | **34,043** | **196** | |
+| `shared/src/commonTest` | 18,950 | 85 | Shared tests, including the UI tests |
+| `shared/src/jvmTest` | 1,024 | 10 | JVM-only tests |
 
-`commonMain` holds 24,007 of the 24,661 production Kotlin lines: **97.3%**. The iOS launcher adds 30 lines
-of Swift, and its UI tests 121 more. Of the 13,838 lines of Kotlin tests, 13,131 (94.9%) are in `commonTest`
+`commonMain` holds 33,389 of the 34,043 production Kotlin lines: **98.1%**. The iOS launcher adds 30 lines
+of Swift, and its UI tests 134 more. Of the 19,974 lines of Kotlin tests, 18,950 (94.9%) are in `commonTest`
 and run against the same shared code.
 
 The code was also scanned for the Kotlin coding conventions (public declarations without KDoc, constant
 naming, wildcard imports, non-null assertions, over-long lines, leftover TODOs, files over 450 lines):
-at the last full scan, across 176 Kotlin files, it reported nothing. The code has grown to 231 files since
-then and the scan has not been repeated in full; by line count alone, three production files are now over
-450 lines (`AnnotatedPhoto.kt`, `InspectionScreen.kt` and `FindingsScreen.kt`). Formatting is enforced by
-ktlint through Spotless.
+at the last full scan, across 176 Kotlin files, it reported nothing. The code has grown to 291 files since
+then and the scan has not been repeated in full; by line count alone, seven production files are now over
+450 lines (`AnnotatedPhoto.kt`, `InspectionScreen.kt`, `PeruDepartmentMap.kt`, `LocationPicker.kt`,
+`FindingsScreen.kt`, `ReportScreen.kt` and `PathUi.kt`). Formatting is enforced by ktlint through Spotless.
 
 ## Project layout
 
 - `shared/` — Kotlin Multiplatform module for android, jvm, iosArm64 and iosSimulatorArm64.
   - `core/domain` — immutable, serializable model.
-  - `core/assessment` — rule engine, rules, inspection plan, report, contradiction detection.
+  - `core/assessment` — rule engine, rules, inspection plan, context questions, report, contradiction
+    detection and the regional strategy seam.
   - `core/knowledge` — published references, cited by title and publisher only.
+  - `core/location` — the divisions of Peru as names, and the outline of its departments for the map.
   - `core/storage` — JSON file per assessment and the observable app state.
   - `core/evidence` — photo import and metadata stripping.
   - `core/agent` — AI agent port, turn loop, validated tools, the OpenRouter client and key settings.
   - `core/bundle` — one-file export and import of an assessment with its photos.
   - `core/voice` — ports for dictation and read-aloud, with per-platform implementations.
-  - `designsystem`, `features/*` — shared Compose Multiplatform UI. `App.kt` is the entry point,
-    `AppScaffold.kt` and the `*Destinations.kt` files compose the screens, `Navigation.kt` holds the
-    back stack and `AppServices.kt` builds the long-lived objects.
+  - `core/demo` — the labelled synthetic cases.
+  - `designsystem`, `features/*` — shared Compose Multiplatform UI: the path and its summary
+    (`features/path`), the place picker (`features/location`), the building's drawings
+    (`features/drawings`), the plan editor (`features/plan`) and the screens of each step. `App.kt` is
+    the entry point, `AppScaffold.kt` and the `*Destinations.kt` files compose the screens,
+    `Navigation.kt` holds the back stack and `AppServices.kt` builds the long-lived objects.
 - `androidApp/`, `desktopApp/`, `iosApp/` — launchers that call the shared `App()`.
-- `docs/` — architecture, methodology, the AI agent and the screencast script.
+- `docs/` — architecture, methodology, the AI agent, location and context, and the screencast script.
 
 ## Development
 
