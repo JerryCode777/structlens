@@ -79,6 +79,9 @@ internal class AppState(
     fun takePendingCapture(assessmentId: String): CaptureMode? =
         pendingCapture?.takeIf { it.first == assessmentId }?.second?.also { pendingCapture = null }
 
+    /** True when the list is opened to look at the examples: it then brings their row into view, once. */
+    var showExamplesOnList by mutableStateOf(false)
+
     private val visited = mutableStateMapOf<String, Set<PathStepId>>()
 
     /**

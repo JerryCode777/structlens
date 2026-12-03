@@ -65,7 +65,7 @@ fun WelcomeScreen(
     onLanguageChange: (AppLanguage) -> Unit,
     photoStart: PhotoStart,
     onOpenAssessments: () -> Unit,
-    onOpenDemo: () -> Unit,
+    onOpenExamples: () -> Unit,
     onOpenSettings: (() -> Unit)? = null,
 ) {
     // The welcome screen is always ink, whatever the system theme.
@@ -120,7 +120,7 @@ fun WelcomeScreen(
                             modifier = Modifier.weight(1f),
                         ) {
                             Pitch(large = true)
-                            Actions(photoStart, onOpenAssessments, onOpenDemo, Modifier.widthIn(max = 420.dp))
+                            Actions(photoStart, onOpenAssessments, onOpenExamples, Modifier.widthIn(max = 420.dp))
                         }
                         DemoSketch(demo, demoResult, Modifier.widthIn(max = 440.dp).weight(0.9f))
                     }
@@ -128,7 +128,7 @@ fun WelcomeScreen(
                 } else {
                     DemoSketch(demo, demoResult, Modifier.widthIn(max = 320.dp).padding(vertical = Spacing.Sm))
                     Pitch(large = false, modifier = Modifier.fillMaxWidth().padding(bottom = Spacing.Xxl))
-                    Actions(photoStart, onOpenAssessments, onOpenDemo, Modifier.widthIn(max = 480.dp))
+                    Actions(photoStart, onOpenAssessments, onOpenExamples, Modifier.widthIn(max = 480.dp))
                 }
             }
         }
@@ -200,7 +200,7 @@ private fun Pitch(
 private fun Actions(
     photoStart: PhotoStart,
     onOpenAssessments: () -> Unit,
-    onOpenDemo: () -> Unit,
+    onOpenExamples: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = modifier.fillMaxWidth()) {
@@ -213,7 +213,7 @@ private fun Actions(
         )
         SecondaryButton(
             text = stringResource(Res.string.welcome_demo),
-            onClick = onOpenDemo,
+            onClick = onOpenExamples,
             contentColor = StructLensColors.OnInk,
             borderColor = StructLensColors.InkBorder,
             modifier = Modifier.fillMaxWidth(),

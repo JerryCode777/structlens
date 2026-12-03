@@ -83,6 +83,7 @@ private fun Shown.findings(
 private fun quickProfile(
     shown: Shown,
     assessment: BuildingAssessment,
+    examplesOpenAtFirst: Boolean = true,
 ): QuickProfile? {
     if (assessment.isDemo) return null
     val state = shown.state
@@ -114,6 +115,7 @@ private fun quickProfile(
         },
         onAddDetails = { state.openProfile(state.store.find(assessment.id) ?: assessment) },
         onOpenPlan = { state.navigator.open(Screen.Plan(assessment.id)) },
+        examplesOpenAtFirst = examplesOpenAtFirst,
         onPlace = { place ->
             state.scope.launch {
                 state.storage.guarded {
@@ -233,7 +235,8 @@ internal fun FindingsDestination(
             { finding: AssessmentFinding ->
                 navigator.open(Screen.FindingQuestions(assessment.id, finding.id))
             }.takeIf { !assessment.isDemo && shown.hasKey },
-        quickProfile = quickProfile(shown, assessment),
+        // On the findings the card sits in the list of findings: the examples would bury the list.
+        quickProfile = quickProfile(shown, assessment, examplesOpenAtFirst = false),
         imageLoader = shown.state.services.thumbnailImages(assessment.id),
         onOpenSettings = { navigator.open(Screen.Settings) },
     )
@@ -397,10 +400,10 @@ internal fun PlanDestination(
         onDispose { state.scope.launch { save(latest) } }
     }
     PlanScreen(
-        title = assessment.title.ifBlank { stringResource(Res.string.assessment_untitled) },
         sketch = sketch,
         onSketchChange = { sketch = it },
-        showBack = !shown.wide,
+        // It is opened from the step's two entries, so there is always something to go back to.
+        showBack = true,
         onBack = state.navigator::back,
         wide = shown.wide,
         enabled = !assessment.isDemo && !state.inspectionMemories.isBusy(assessment.id),
@@ -435,12 +438,9 @@ internal fun PlanAndDrawingsDestination(
 ) {
     val navigator = shown.state.navigator
     PlanAndDrawingsScreen(
-        title = assessment.title.ifBlank { stringResource(Res.string.assessment_untitled) },
         hasSketch = assessment.planSketch?.isEmpty == false,
         sheets = assessment.drawings.size,
         wide = shown.wide,
-        showBack = !shown.wide,
-        onBack = navigator::back,
         onOpenPlan = { navigator.open(Screen.Plan(assessment.id)) },
         // An example has no drawings to attach.
         onOpenDrawings = { navigator.open(Screen.Drawings(assessment.id)) }.takeUnless { assessment.isDemo },

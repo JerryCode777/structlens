@@ -46,6 +46,8 @@ internal fun AssessmentsDestination(shown: Shown) {
         // Every assessment opens on its overview: the steps in order and the one to do now.
         onOpen = { navigator.openOverview(it.id) },
         photoStart = shown.photoStart,
+        focusExamples = state.showExamplesOnList,
+        onExamplesFocused = { state.showExamplesOnList = false },
         onNew = { state.openProfile(state.store.newAssessment(), isNew = true) },
         onOpenSettings = { navigator.open(Screen.Settings) },
         onImport = shown.fileTransfer::importAssessment,

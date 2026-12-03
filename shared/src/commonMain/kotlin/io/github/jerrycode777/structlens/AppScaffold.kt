@@ -120,7 +120,11 @@ internal fun AppScaffold(
                     photoStart = shown.photoStart,
                     onOpenAssessments = { navigator.open(Screen.Assessments) },
                     onOpenSettings = { navigator.open(Screen.Settings) },
-                    onOpenDemo = { navigator.openOverview(demo.id) },
+                    // To the list with the row of examples in view, not into one of them.
+                    onOpenExamples = {
+                        state.showExamplesOnList = true
+                        navigator.open(Screen.Assessments)
+                    },
                 )
             }
 
@@ -189,7 +193,11 @@ internal fun Shown.goToStep(step: PathStepId) {
     if (current.pathStep == step && current !is Screen.Evidence && current !is Screen.FindingQuestions) return
     val go = {
         // The details are edited on a working copy, started from what is stored now.
-        if (step == PathStepId.DETAILS) state.profileForm.open(state.store.find(open.id) ?: open, isNew = false)
+        // An example is the copy written in the app language; one's own is what is stored now.
+        if (step == PathStepId.DETAILS) {
+            val current = if (open.isDemo) open else state.store.find(open.id) ?: open
+            state.profileForm.open(current, isNew = false)
+        }
         state.navigator.openStep(open.id, step)
     }
     if (current is Screen.Profile && !open.isDemo) state.profileForm.leave(go) else go()
@@ -226,9 +234,9 @@ private fun ColumnScope.AssessmentFrame(shown: Shown) {
     LaunchedEffect(assessment.id, step) { state.markVisited(assessment.id, step) }
     val result = shown.result(assessment)
     val path = assessmentPath(assessment, result, state.visitedSteps(assessment.id))
-    // The inspection ends in its own bar for the interview. A second bar under it would crowd a
-    // phone, so there the way to the next step sits in the step bar.
-    val nextInBar = shown.current is Screen.Inspection
+    // With an assistant the inspection ends in its own bar for the interview. A second bar under it
+    // would crowd a phone, so there the way to the next step sits in the step bar.
+    val nextInBar = shown.current is Screen.Inspection && shown.hasKey && !assessment.isDemo
     // The details of one's own assessment end with their own button, which saves and goes on.
     val ownDetails = shown.current is Screen.Profile && !assessment.isDemo
     StepBar(

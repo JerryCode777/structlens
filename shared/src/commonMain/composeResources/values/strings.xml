@@ -18,7 +18,7 @@
     <string name="demo_data">DEMO DATA</string>
     <string name="demo_notice">Demo data. This case is synthetic and was not produced by live AI analysis.</string>
     <string name="welcome_title">A first look at the structure of your home</string>
-    <string name="welcome_demo">Explore the demo case</string>
+    <string name="welcome_demo">See examples</string>
     <string name="welcome_sketch_caption">SKETCH OF THE SYNTHETIC DEMO CASE</string>
     <string name="assessments_title">Your assessments</string>
     <string name="assessments_subtitle">A first look at your home or small building, with photos and a short conversation.</string>
@@ -602,7 +602,7 @@
     <string name="quick_place_choose">Choose the place</string>
     <string name="quick_place_hide">Close the place</string>
     <string name="report_location">Location and context</string>
-    <string name="example_timber_one">One storey, timber on posts</string>
+    <string name="example_timber_one">One storey, timber frame</string>
     <string name="path_reason_no_sheets">no sheets of drawings</string>
     <string name="path_reason_drawings_declared">You said there are drawings: attach them here</string>
     <string name="path_documents_intro">Two things only you can add, both optional: what the building looks like from above, and its drawings if you have them.</string>

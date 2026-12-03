@@ -52,6 +52,8 @@ class QuickProfile(
     val onOpenPlan: (() -> Unit)? = null,
     /** Saves where the building is; null where the place cannot be changed here. */
     val onPlace: ((BuildingLocation) -> Unit)? = null,
+    /** False where the card shares a narrow column: the examples are then one tap away, not open. */
+    val examplesOpenAtFirst: Boolean = true,
 )
 
 /** True while the material or the number of storeys is unknown: what the incomplete-profile rule looks at. */
@@ -79,7 +81,7 @@ internal fun QuickProfileCard(
     if (!profile.lacksDecisiveFacts) return
     val nothingKnown = profile.primaryMaterial == ConstructionMaterial.UNKNOWN && profile.storeys == null
     // The examples lead while nothing is known; afterwards they stay one tap away.
-    var showExamples by rememberSaveable { mutableStateOf(nothingKnown && examplesFirst) }
+    var showExamples by rememberSaveable { mutableStateOf(nothingKnown && examplesFirst && quick.examplesOpenAtFirst) }
     var showPlace by rememberSaveable { mutableStateOf(false) }
     StructLensCard(modifier = modifier.fillMaxWidth(), highlighted = true) {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.Lg), modifier = Modifier.padding(Spacing.Lg)) {

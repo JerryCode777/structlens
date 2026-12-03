@@ -35,7 +35,6 @@ import io.github.jerrycode777.structlens.designsystem.Dimens
 import io.github.jerrycode777.structlens.designsystem.MonoLabel
 import io.github.jerrycode777.structlens.designsystem.NumberBadge
 import io.github.jerrycode777.structlens.designsystem.PrimaryButton
-import io.github.jerrycode777.structlens.designsystem.ScreenHeader
 import io.github.jerrycode777.structlens.designsystem.SecondaryButton
 import io.github.jerrycode777.structlens.designsystem.Spacing
 import io.github.jerrycode777.structlens.designsystem.StructLensCard
@@ -58,7 +57,6 @@ import io.github.jerrycode777.structlens.features.transfer.TransferNotice
 import io.github.jerrycode777.structlens.features.transfer.TransferStatus
 import io.github.jerrycode777.structlens.resources.Res
 import io.github.jerrycode777.structlens.resources.assessment_untitled
-import io.github.jerrycode777.structlens.resources.back
 import io.github.jerrycode777.structlens.resources.count_storeys
 import io.github.jerrycode777.structlens.resources.demo_data
 import io.github.jerrycode777.structlens.resources.demo_notice
@@ -141,10 +139,11 @@ fun ReportScreen(
                 }
             }
         } else {
+            // What to do comes first; the sketch, already seen on the summary, follows.
+            ReportBody(report, numberOfFinding, onUnclearPhotos, largeTiles = false)
             StructLensCard(Modifier.fillMaxWidth()) {
                 ReportSketch(assessment, result, Modifier.padding(Spacing.Lg))
             }
-            ReportBody(report, numberOfFinding, onUnclearPhotos, largeTiles = false)
         }
         if (export != null) ExportSection(export, report, result.findings, onUnclearPhotos, declaredFacts(assessment))
         Disclaimer()
@@ -164,12 +163,8 @@ private fun ReportHeading(
             stringResource(Res.string.demo_data).takeIf { report.isDemo },
         ).joinToString(" · ")
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.Lg)) {
-        ScreenHeader(
-            overline = overline,
-            title = report.title.ifBlank { stringResource(Res.string.assessment_untitled) },
-            backDescription = stringResource(Res.string.back),
-            onBack = onBack.takeUnless { wide },
-        )
+        // The step bar above names the assessment and leads back; here only what this page is.
+        MonoLabel(overline)
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.Xs)) {
             Text(
                 text = stringResource(Res.string.report_title),

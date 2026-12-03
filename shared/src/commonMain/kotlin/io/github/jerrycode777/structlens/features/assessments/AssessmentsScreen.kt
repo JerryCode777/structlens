@@ -22,6 +22,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
@@ -98,6 +99,8 @@ fun AssessmentsScreen(
     importNotice: TransferNotice?,
     isTransferring: Boolean,
     onOpenImported: (assessmentId: String) -> Unit = {},
+    focusExamples: Boolean = false,
+    onExamplesFocused: () -> Unit = {},
     thumbnailLoaderOf: (assessmentId: String) -> EvidenceImageLoader? = { null },
 ) {
     // The built-in examples and the owner's own assessments are two different things, shown apart.
@@ -112,6 +115,13 @@ fun AssessmentsScreen(
     // The owner's assessments come first once there are some; until then the examples lead.
     val savedFirst = saved.isNotEmpty()
     val examplesIndex = if (savedFirst) FIRST_SECTION_INDEX + 1 + saved.size else FIRST_SECTION_INDEX
+    // Arriving to look at the examples: their row is brought into view, once.
+    LaunchedEffect(focusExamples, examplesIndex) {
+        if (focusExamples && examples.isNotEmpty()) {
+            gridState.scrollToItem(examplesIndex)
+            onExamplesFocused()
+        }
+    }
     val seeExample = { scope.launch { gridState.animateScrollToItem(examplesIndex) } }.takeIf { examples.isNotEmpty() }
     val list: @Composable (Modifier) -> Unit = { modifier ->
         LazyVerticalGrid(

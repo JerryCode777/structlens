@@ -73,19 +73,19 @@ final class FlowUITests: XCTestCase {
         tap("Continue to photos", expecting: "NEXT PHOTO · FACADE")
     }
 
-    func testDemoCaseShowsFindingsAndItsReadOnlyInspection() {
+    func testAnExampleOpensOnItsSummaryAndLeadsToItsFindings() {
         expect("A first look at the structure")
-        tap("Explore the demo case")
-        expect("OVERALL REVIEW PRIORITY")
-
-        tap("Back")
-        expect("The demo case is read-only")
-        expect("STILL NEEDED")
-
-        // The demo card is always first in the list; "New assessment" may be below the fold.
-        tap("Back")
+        tap("See examples")
+        expect("EXAMPLE ASSESSMENTS")
         expect("DEMO DATA")
-        expect("Two-storey family home (synthetic demo)")
+
+        tap("Two-storey family home (synthetic demo)")
+        expect("SUMMARY · DEMO DATA")
+        expect("Continue:")
+
+        tap("Findings")
+        expect("OVERALL REVIEW PRIORITY")
+        expect("Example: read-only")
     }
 
     func testNewAssessmentReachesTheInspectionWithoutAnAssistant() {
