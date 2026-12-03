@@ -87,6 +87,7 @@ import io.github.jerrycode777.structlens.resources.free_confirm
 import io.github.jerrycode777.structlens.resources.free_confirmed
 import io.github.jerrycode777.structlens.resources.free_conflict_roof
 import io.github.jerrycode777.structlens.resources.free_conflict_storeys
+import io.github.jerrycode777.structlens.resources.free_conflict_storeys_alike
 import io.github.jerrycode777.structlens.resources.free_consent
 import io.github.jerrycode777.structlens.resources.free_copy_details
 import io.github.jerrycode777.structlens.resources.free_count_columns
@@ -850,6 +851,10 @@ private fun ProposalReview(
                                     roofLabel(conflict.answered),
                                     roofLabel(conflict.declared),
                                 )
+                            }
+
+                            PlanQuestionSubject.STOREYS_ALIKE -> {
+                                stringResource(Res.string.free_conflict_storeys_alike)
                             }
                         },
                     style = MaterialTheme.typography.bodySmall,

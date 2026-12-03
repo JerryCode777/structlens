@@ -822,4 +822,5 @@
     <!-- Whether the other storeys repeat the drawn one, recorded for the model of the home -->
     <string name="field_storeys_alike">whether the other storeys have the same walls as the one drawn</string>
     <string name="model3d_other_storeys_repeat">Other storeys: the drawn one repeated, because you said they have the same walls</string>
+    <string name="free_conflict_storeys_alike">Here you answered whether the other floors have the same walls differently from your details. Your details were not changed; the app will ask which is right.</string>
 </resources>

@@ -822,4 +822,5 @@
     <!-- Whether the other storeys repeat the drawn one, recorded for the model of the home -->
     <string name="field_storeys_alike">si los otros pisos tienen los mismos muros que el dibujado</string>
     <string name="model3d_other_storeys_repeat">Otros pisos: se repite el dibujado, porque dijiste que tienen los mismos muros</string>
+    <string name="free_conflict_storeys_alike">Aquí respondiste si los otros pisos tienen los mismos muros de forma distinta a tus detalles. Tus detalles no se cambiaron; la app preguntará cuál es lo correcto.</string>
 </resources>
