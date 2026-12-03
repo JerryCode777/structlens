@@ -89,6 +89,7 @@ class SpanishStringsTest {
                 // The same word in both languages.
                 "answer_no",
                 "material_adobe",
+                "board_room_patio",
             )
 
         const val MIN_EXPECTED_ENTRIES = 200

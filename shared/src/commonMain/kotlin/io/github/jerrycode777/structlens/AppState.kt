@@ -15,6 +15,7 @@ import androidx.compose.runtime.setValue
 import io.github.jerrycode777.structlens.core.agent.VisionAgent
 import io.github.jerrycode777.structlens.core.domain.BuildingAssessment
 import io.github.jerrycode777.structlens.core.domain.Country
+import io.github.jerrycode777.structlens.core.domain.PlanDrawing
 import io.github.jerrycode777.structlens.core.storage.AssessmentCodec
 import io.github.jerrycode777.structlens.core.storage.AssessmentStore
 import io.github.jerrycode777.structlens.features.inspection.CaptureMode
@@ -28,6 +29,8 @@ import io.github.jerrycode777.structlens.features.transfer.AssessmentFileTransfe
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 /**
  * What the app keeps for longer than one screen. Everything here lives above the language switch,
@@ -76,6 +79,46 @@ internal class AppState(
             pendingCapture = assessment.id to mode
             navigator.openStep(assessment.id, PathStepId.PHOTOS)
         }
+    }
+
+    /**
+     * The drawing on the board that starts the app, and the assessment its first stroke created;
+     * both empty until something is drawn, and again once the owner moves on from the board.
+     */
+    var startDrawing by mutableStateOf<PlanDrawing?>(null)
+        private set
+    var startDrawingId by mutableStateOf<String?>(null)
+        private set
+    private val startDrawingWrites = Mutex()
+
+    /**
+     * Takes what was just drawn on the starting board. The first stroke creates the assessment, so
+     * nothing drawn is ever only on screen; every later one is written onto it, as that one field.
+     */
+    fun drawOnStart(drawn: PlanDrawing?) {
+        startDrawing = drawn
+        if (drawn == null && startDrawingId == null) return
+        val id = startDrawingId ?: store.newAssessment().id.also { startDrawingId = it }
+        scope.launch {
+            // One write at a time and in order, so the first stroke is stored before the second lands on it.
+            startDrawingWrites.withLock {
+                storage.guarded {
+                    if (store.find(id) == null) {
+                        store.save(store.newAssessment().copy(id = id, planDrawing = drawn))
+                    } else {
+                        store.update(id) { it.copy(planDrawing = drawn) }
+                    }
+                }
+            }
+        }
+    }
+
+    /** Moves on from the starting board into the path of what was drawn; the board is then empty again. */
+    fun continueFromStartDrawing() {
+        val id = startDrawingId ?: return
+        startDrawing = null
+        startDrawingId = null
+        navigator.openStep(id, PathStepId.MODEL)
     }
 
     /** Hands the waiting capture to the inspection of [assessmentId], once. */

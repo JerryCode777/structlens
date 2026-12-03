@@ -209,11 +209,10 @@ class AppFlowUiTest {
             launchApp()
             awaitText(WELCOME_TITLE)
             awaitText("Preliminary screening and guidance. Not a safety certificate.")
-            // What you do and what you get, before anything is asked.
-            awaitText("Take a photo of your home or small building.")
-            awaitText("Answer a few questions.")
-            awaitText("Get a list of what a professional should check, with the reasons.")
-            // The photo is the first action; the desktop test window has no camera, so it is the library.
+            // The invitation, and nothing asked before drawing.
+            awaitText("The floor plan, seen from above. No form first: your first stroke starts it.")
+            awaitText("Draw the outline of your house here, then its walls.")
+            // A photo is the other way in; the desktop test window has no camera, so it is the library.
             assertEquals(1, count(hasText("Choose a photo") and hasClickAction()))
 
             click("My assessments")
@@ -279,7 +278,7 @@ class AppFlowUiTest {
             awaitText(WELCOME_TITLE)
             click("My assessments")
             click("Coast house")
-            click("Details")
+            click("Place and details")
 
             awaitText("Where is it?")
             awaitText("No address needed. Only the area is saved: never a street, never a GPS position.")
@@ -355,7 +354,7 @@ class AppFlowUiTest {
             click("Named house")
             click("Photos")
 
-            awaitText("Step 1 of 5 · Photos")
+            awaitText("Step 3 of 6 · Photos")
             assertTrue(count(hasText("Named house")) > 0)
             onNode(hasContentDescription("Back to the summary")).performClick()
             awaitText("Continue: Photos")
@@ -377,7 +376,7 @@ class AppFlowUiTest {
             click("Complete the details")
             awaitText("Tell us about the building")
             // The details of a building with a photo and the two facts missing are the step to do now.
-            assertTrue(count(hasText("Details")) > 0)
+            assertTrue(count(hasText("Place and details")) > 0)
         }
 
     @Test
@@ -424,14 +423,15 @@ class AppFlowUiTest {
             assertEquals(0, count(hasText("Tell us two things to complete this")))
 
             // The step bar leads to the summary, where every step is one tap away.
-            click("Step 4 of 5 · Findings")
+            click("Step 5 of 6 · Findings")
             awaitText("Continue: Report")
-            click("Details")
+            click("Place and details")
             awaitText("Tell us about the building")
-            awaitText("Step 2 of 5 · Details")
+            awaitText("Step 4 of 6 · Place and details")
 
-            // The arrow goes on to the optional step, which holds the sketch and the drawings.
-            onNode(hasContentDescription("Next: Floor plan and drawings")).performClick()
+            // The first step, which holds the drawing and the sheets, is one tap away on the summary.
+            click("Step 4 of 6 · Place and details")
+            click("Your drawing")
             awaitText("Floor plan sketch (optional)")
             awaitText("Drawings of the building (optional)")
             onAllNodes(hasContentDescription("Settings")).onFirst().performClick()
@@ -465,7 +465,7 @@ class AppFlowUiTest {
             awaitText(WELCOME_TITLE)
             click("My assessments")
             click("Drop house")
-            click("Details")
+            click("Place and details")
             awaitText("Tell us about the building")
 
             click("Delete this assessment")
@@ -562,7 +562,7 @@ class AppFlowUiTest {
             awaitText("NEXT PHOTO · FACADE")
 
             // The rail goes straight to it.
-            click("Floor plan and drawings")
+            click("Your drawing")
             awaitText("Two things only you can add")
             // There is one way to the plan, the whiteboard; the grid of squares is gone.
             assertEquals(0, count(hasText("Adjust on a grid")))
@@ -610,7 +610,7 @@ class AppFlowUiTest {
             awaitText(WELCOME_TITLE)
             click("My assessments")
             click("Drawn plan")
-            click("Floor plan and drawings")
+            click("Your drawing")
             click("Edit the plan")
             awaitText("Saved as you draw.")
             assertEquals(0, count(hasText("Interpret my drawing")), "Without a key the AI is not offered")
@@ -646,13 +646,13 @@ class AppFlowUiTest {
                 click("My assessments")
                 click("Plan house")
                 awaitText("No floor plan sketch yet")
-                click("Floor plan and drawings")
+                click("Your drawing")
 
                 click("Draw the floor plan")
                 awaitText("Saved as you draw.")
                 // The whiteboard has the screen to itself: no step bar and no button to the next step.
                 assertEquals(0, count(hasText("Next:", substring = true)))
-                assertEquals(0, count(hasText("Step 3 of 5", substring = true)))
+                assertEquals(0, count(hasText("Step 1 of 6", substring = true)))
                 assertEquals(null, runSavedAssessments().single().planDrawing)
 
                 onNodeWithTag("plan-whiteboard").performTouchInput {
@@ -686,7 +686,7 @@ class AppFlowUiTest {
     fun anExampleOffersToSeeItsFloorPlanAndNotToChangeIt() =
         runComposeUiTest {
             openDemoFromWelcome()
-            click("Floor plan and drawings")
+            click("Your drawing")
 
             awaitText("See the floor plan")
             assertEquals(0, count(hasText("Adjust on a grid")))
@@ -703,7 +703,7 @@ class AppFlowUiTest {
             awaitText(WELCOME_TITLE)
             click("My assessments")
             click("Grid house")
-            click("Floor plan and drawings")
+            click("Your drawing")
             click("Edit the plan")
 
             awaitText("This plan was drawn on the old grid of squares.")
@@ -724,7 +724,7 @@ class AppFlowUiTest {
             click("ES")
             click("Mis evaluaciones")
             click("Casa")
-            click("Planta y planos")
+            click("Tu dibujo")
             click("Dibujar la planta")
             awaitText("Se guarda mientras dibujas.")
             awaitText("Planta")
@@ -742,7 +742,7 @@ class AppFlowUiTest {
 
             // A house without drawings: the profile offers to add them, and the screen says how.
             click("Bare house")
-            click("Floor plan and drawings")
+            click("Your drawing")
             awaitText("Drawings of the building (optional)")
             click("Add drawings")
             awaitText("DRAWINGS")
@@ -754,7 +754,7 @@ class AppFlowUiTest {
             click("Drawn house")
             // The summary already says so on the optional third step.
             awaitText("No floor plan sketch yet · 1 sheet of drawings")
-            click("Floor plan and drawings")
+            click("Your drawing")
             awaitText("1 sheet is attached.")
             click("See the drawings")
             awaitText("Sheet 1")
@@ -882,18 +882,89 @@ class AppFlowUiTest {
         }
 
     @Test
+    fun onAPhoneTheAppStartsOnABoardAndTheFirstStrokeCreatesTheAssessment() = drawFirst(NARROW_WIDTH)
+
+    @Test
+    fun onATabletTheAppStartsOnABoardAndTheFirstStrokeCreatesTheAssessment() = drawFirst(WIDE_WIDTH)
+
+    private fun drawFirst(width: Dp) =
+        runComposeUiTest {
+            launchApp(width)
+            awaitText(WELCOME_TITLE)
+            awaitText("Draw the outline of your house here, then its walls.")
+            // Nothing exists and nothing leads on until something is drawn.
+            assertEquals(0, runSavedAssessments().size)
+            assertEquals(0, count(hasText("Next: Your model")))
+            awaitText("Preliminary screening and guidance. Not a safety certificate.")
+
+            onNodeWithTag("plan-whiteboard").performTouchInput {
+                down(center)
+                moveBy(Offset(120f, 0f))
+                moveBy(Offset(0f, 90f))
+                up()
+            }
+            waitUntil("the first stroke to create the assessment", TIMEOUT_MILLIS) {
+                runSavedAssessments().singleOrNull()?.planDrawing != null
+            }
+            // A second stroke lands on the same assessment.
+            onNodeWithTag("plan-whiteboard").performTouchInput {
+                down(center - Offset(60f, 120f))
+                moveBy(Offset(80f, 0f))
+                moveBy(Offset(80f, 10f))
+                up()
+            }
+            waitUntil("the second stroke to be stored on it", TIMEOUT_MILLIS) {
+                runSavedAssessments()
+                    .singleOrNull()
+                    ?.planDrawing
+                    ?.strokes
+                    ?.size == 2
+            }
+
+            // From the board on along the path: the model, then photos.
+            click("Next: Your model")
+            awaitText("Your home, as far as it is known")
+            click("Next: Photos")
+            awaitText("NEXT PHOTO · FACADE")
+            if (width == WIDE_WIDTH) {
+                click("Summary")
+            } else {
+                onNode(hasContentDescription("Back to the summary")).performClick()
+            }
+            awaitText("Drawing started · not interpreted yet")
+            awaitText("Continue: Photos")
+        }
+
+    @Test
+    fun withAssessmentsTheListLeadsWithDrawingANewHouse() =
+        runComposeUiTest {
+            saveBeforeLaunch(BuildingAssessment(id = "old-house", title = "Old house"))
+            launchApp()
+            awaitText(WELCOME_TITLE)
+            click("My assessments")
+            awaitText("Old house")
+
+            click("Draw a new house")
+            awaitText(WELCOME_TITLE)
+            awaitText("Draw the outline of your house here, then its walls.")
+            // The examples and the saved assessments are one tap away from the board.
+            assertTrue(count(hasText("See examples") and hasClickAction()) > 0)
+            assertTrue(count(hasText("My assessments") and hasClickAction()) > 0)
+        }
+
+    @Test
     fun languageSwitchesToSpanishAndBack() =
         runComposeUiTest {
             launchApp()
             awaitText(WELCOME_TITLE)
 
             click("ES")
-            awaitText("Una primera mirada a la estructura de tu casa")
+            awaitText("Dibuja tu casa")
             awaitNoText(WELCOME_TITLE)
 
             click("EN")
             awaitText(WELCOME_TITLE)
-            awaitNoText("Una primera mirada a la estructura de tu casa")
+            awaitNoText("Dibuja tu casa")
         }
 
     @Test
@@ -905,7 +976,7 @@ class AppFlowUiTest {
             click("Ver ejemplos")
             scrollToText("Casa familiar de dos pisos (demo sintética)")
             click("Casa familiar de dos pisos (demo sintética)")
-            click("Detalles")
+            click("Lugar y detalles")
 
             awaitText("Cuéntanos sobre el edificio")
             // The name in the form is the example's Spanish name, not the English one it is stored under.
@@ -1058,14 +1129,16 @@ class AppFlowUiTest {
                 "Assessments",
                 "Settings",
                 "Summary",
+                "Your drawing",
+                "Your model",
                 "Photos",
-                "Details",
+                "Place and details",
                 "Findings",
                 "Report",
             )) {
                 assertTrue(count(hasText(destination) and hasClickAction()) > 0, destination)
             }
-            assertTrue(count(hasText("Floor plan and drawings")) > 0)
+            assertTrue(count(hasText("Your drawing")) > 0)
             assertEquals(0, count(hasContentDescription("Back")))
         }
 
@@ -1077,8 +1150,8 @@ class AppFlowUiTest {
             // No rail, and its destinations are along the bottom instead.
             assertEquals(0, count(hasText("Assessments") and hasClickAction()))
             // The step bar says which step this is and offers its neighbours, the summary and the settings.
-            awaitText("Step 4 of 5 · Findings")
-            assertEquals(1, count(hasContentDescription("Previous step: Floor plan and drawings")))
+            awaitText("Step 5 of 6 · Findings")
+            assertEquals(1, count(hasContentDescription("Previous step: Place and details")))
             assertEquals(1, count(hasContentDescription("Next: Report")))
             assertTrue(count(hasContentDescription("Settings")) > 0)
             // The step bar is the only bar: the screen under it has no back arrow of its own.
@@ -1089,7 +1162,7 @@ class AppFlowUiTest {
             awaitNoText("OVERALL REVIEW PRIORITY")
             scrollToText("OVERALL REVIEW PRIORITY")
             // The middle of the step bar returns to the summary from any step, and Back from there to the list.
-            click("Step 4 of 5 · Findings")
+            click("Step 5 of 6 · Findings")
             awaitText("SUMMARY · DEMO DATA")
             // The findings were opened, so the summary now leads on to the report.
             awaitText("Continue: Report")
@@ -1147,12 +1220,12 @@ class AppFlowUiTest {
             click("Saved house")
             click("Findings")
             awaitText("OVERALL REVIEW PRIORITY")
-            click("Details")
+            click("Place and details")
             awaitText("Tell us about the building")
             onAllNodes(hasSetTextAction()).onFirst().performTextInput("Edited ")
             awaitText("Edited ")
 
-            click("Details")
+            click("Place and details")
 
             waitForIdle()
             awaitText("Tell us about the building")
@@ -1170,7 +1243,7 @@ class AppFlowUiTest {
             click("Saved house")
             click("Findings")
             awaitText("OVERALL REVIEW PRIORITY")
-            click("Details")
+            click("Place and details")
             awaitText("Tell us about the building")
 
             // Nothing changed yet: leaving needs no question.
@@ -1178,7 +1251,7 @@ class AppFlowUiTest {
             awaitText("OVERALL REVIEW PRIORITY")
             assertEquals(0, count(hasText("Leave without saving?")))
 
-            click("Details")
+            click("Place and details")
             awaitText("Tell us about the building")
             onAllNodes(hasSetTextAction()).onFirst().performTextInput("Edited ")
             awaitText("Edited ")
@@ -1252,7 +1325,7 @@ class AppFlowUiTest {
             click("Photos")
             awaitText("Please put your safety first")
             // The path stays around it: the step bar, and two ways on besides Back.
-            awaitText("Step 1 of 5 · Photos")
+            awaitText("Step 3 of 6 · Photos")
             scrollToText("Open the report")
 
             assertTrue(count(hasContentDescription("Back")) > 0)
@@ -1725,7 +1798,7 @@ class AppFlowUiTest {
             val agent = SlowAgent()
             startASlowTurn(agent)
 
-            click("Details")
+            click("Place and details")
 
             awaitText("An analysis of this assessment is in progress")
             awaitEnabled("Continue to photos", enabled = false)
@@ -1788,7 +1861,7 @@ class AppFlowUiTest {
         val EXAMPLES_HEADING = "EXAMPLE ASSESSMENTS · ${DemoAssessments.all.size}"
 
         // The overline of the inspection screen: the step itself is named by the step bar around it.
-        const val WELCOME_TITLE = "A first look at the structure of your home"
+        const val WELCOME_TITLE = "Draw your house"
         const val DEMO_TITLE = "Two-storey family home (synthetic demo)"
     }
 }

@@ -22,6 +22,7 @@ import androidx.compose.ui.unit.dp
 import io.github.jerrycode777.structlens.core.assessment.AssessmentResult
 import io.github.jerrycode777.structlens.core.domain.BuildingAssessment
 import io.github.jerrycode777.structlens.designsystem.MonoLabel
+import io.github.jerrycode777.structlens.designsystem.PrimaryButton
 import io.github.jerrycode777.structlens.designsystem.SecondaryButton
 import io.github.jerrycode777.structlens.designsystem.Spacing
 import io.github.jerrycode777.structlens.designsystem.StructLensColors
@@ -29,7 +30,7 @@ import io.github.jerrycode777.structlens.designsystem.StructLensTheme
 import io.github.jerrycode777.structlens.designsystem.gridBackground
 import io.github.jerrycode777.structlens.features.building.BuildingSketch
 import io.github.jerrycode777.structlens.features.inspection.PhotoStart
-import io.github.jerrycode777.structlens.features.inspection.PhotoStartButtons
+import io.github.jerrycode777.structlens.features.inspection.PhotoStartLinks
 import io.github.jerrycode777.structlens.features.transfer.TransferNotice
 import io.github.jerrycode777.structlens.features.transfer.TransferStatus
 import io.github.jerrycode777.structlens.resources.Res
@@ -37,6 +38,7 @@ import io.github.jerrycode777.structlens.resources.assessments_hero_body
 import io.github.jerrycode777.structlens.resources.assessments_hero_title
 import io.github.jerrycode777.structlens.resources.assessments_new
 import io.github.jerrycode777.structlens.resources.assessments_see_example
+import io.github.jerrycode777.structlens.resources.draw_start_new
 import io.github.jerrycode777.structlens.resources.tagline
 import io.github.jerrycode777.structlens.resources.transfer_import
 import io.github.jerrycode777.structlens.resources.welcome_sketch_caption
@@ -57,6 +59,7 @@ internal fun AssessmentsHero(
     demo: BuildingAssessment?,
     demoResult: AssessmentResult?,
     photoStart: PhotoStart,
+    onDraw: () -> Unit,
     onNew: () -> Unit,
     onImport: () -> Unit,
     importNotice: TransferNotice?,
@@ -99,14 +102,14 @@ internal fun AssessmentsHero(
                         verticalArrangement = Arrangement.spacedBy(10.dp),
                         modifier = Modifier.padding(top = Spacing.Xs),
                     ) {
-                        PhotoStartButtons(
-                            start = photoStart,
-                            modifier = Modifier.widthIn(max = if (photoStart.canTakePhoto) 420.dp else 240.dp),
-                            primaryContainer = StructLensColors.OnInk,
-                            primaryContent = StructLensColors.Ink,
-                            secondaryContent = StructLensColors.OnInk,
-                            secondaryBorder = StructLensColors.InkBorder,
+                        // Drawing is the way in; a photo and the form stay beside it.
+                        PrimaryButton(
+                            text = stringResource(Res.string.draw_start_new),
+                            onClick = onDraw,
+                            containerColor = StructLensColors.OnInk,
+                            contentColor = StructLensColors.Ink,
                         )
+                        PhotoStartLinks(photoStart, StructLensColors.OnInk, StructLensColors.InkBorder)
                         // For someone who would rather look first than start with a photo.
                         if (onSeeExample != null) {
                             SecondaryButton(

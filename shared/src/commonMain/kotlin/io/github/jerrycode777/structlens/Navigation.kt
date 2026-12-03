@@ -66,6 +66,11 @@ internal sealed interface Screen {
         override val assessmentId: String,
     ) : Screen
 
+    /** The model of the home: the second step, between drawing it and photographing it. */
+    data class Model(
+        override val assessmentId: String,
+    ) : Screen
+
     /** The sheets of the building's drawings attached to the assessment. */
     data class Drawings(
         override val assessmentId: String,
@@ -85,6 +90,7 @@ internal fun Screen.encode(): String =
         is Screen.FindingQuestions -> listOf(FINDING_QUESTIONS, assessmentId, findingId)
         is Screen.Report -> listOf(REPORT, assessmentId)
         is Screen.Plan -> listOf(PLAN, assessmentId)
+        is Screen.Model -> listOf(MODEL, assessmentId)
         is Screen.Drawings -> listOf(DRAWINGS, assessmentId)
         is Screen.Overview -> listOf(OVERVIEW, assessmentId)
         is Screen.PlanAndDrawings -> listOf(PLAN_AND_DRAWINGS, assessmentId)
@@ -105,6 +111,7 @@ internal fun decodeScreen(text: String): Screen? {
         FINDING_QUESTIONS -> parts.getOrNull(2)?.let { finding -> id?.let { Screen.FindingQuestions(it, finding) } }
         REPORT -> id?.let(Screen::Report)
         PLAN -> id?.let(Screen::Plan)
+        MODEL -> id?.let(Screen::Model)
         DRAWINGS -> id?.let(Screen::Drawings)
         OVERVIEW -> id?.let(Screen::Overview)
         PLAN_AND_DRAWINGS -> id?.let(Screen::PlanAndDrawings)
@@ -119,6 +126,7 @@ private const val ASSESSMENTS = "assessments"
 private const val SETTINGS = "settings"
 private const val PROFILE = "profile"
 private const val PLAN = "plan"
+private const val MODEL = "model"
 private const val DRAWINGS = "drawings"
 private const val OVERVIEW = "overview"
 private const val PLAN_AND_DRAWINGS = "documents"
@@ -206,8 +214,10 @@ internal val Screen.pathStep: PathStepId?
 
             is Screen.Profile -> PathStepId.DETAILS
 
-            // The sketch and the sheets are the two halves of the optional third step.
+            // The drawing and the sheets are the two halves of the first step.
             is Screen.PlanAndDrawings, is Screen.Plan, is Screen.Drawings -> PathStepId.FLOOR_PLAN
+
+            is Screen.Model -> PathStepId.MODEL
 
             is Screen.Findings, is Screen.FindingQuestions -> PathStepId.FINDINGS
 
@@ -222,6 +232,7 @@ internal fun PathStepId.screenFor(assessmentId: String): Screen =
         PathStepId.PHOTOS -> Screen.Inspection(assessmentId)
         PathStepId.DETAILS -> Screen.Profile(assessmentId)
         PathStepId.FLOOR_PLAN -> Screen.PlanAndDrawings(assessmentId)
+        PathStepId.MODEL -> Screen.Model(assessmentId)
         PathStepId.FINDINGS -> Screen.Findings(assessmentId)
         PathStepId.REPORT -> Screen.Report(assessmentId)
     }

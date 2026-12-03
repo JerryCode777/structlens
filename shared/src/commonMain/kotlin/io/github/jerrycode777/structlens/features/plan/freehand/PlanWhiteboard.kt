@@ -525,9 +525,10 @@ fun PlanWhiteboard(
             // Keyed on the tick so the buttons are read again after every step of the history.
             val canUndo = remember(historyTick) { history.canUndo }
             val canRedo = remember(historyTick) { history.canRedo }
-            FlowRow(
+            // One row that slides sideways on a narrow screen: a second row would take paper from the drawing.
+            Row(
                 horizontalArrangement = Arrangement.spacedBy(Spacing.Sm),
-                verticalArrangement = Arrangement.spacedBy(Spacing.Sm),
+                modifier = Modifier.horizontalScroll(rememberScrollState()),
             ) {
                 SecondaryButton(
                     text = stringResource(Res.string.board_undo),

@@ -38,7 +38,7 @@ class AssessmentPathTest {
     @Test
     fun theStepsAlwaysComeInTheSameOrder() {
         assertEquals(PathStepId.entries, pathOf(empty).map { it.id })
-        assertEquals(listOf(1, 2, 3, 4, 5), pathOf(empty).map { it.number })
+        assertEquals(listOf(1, 2, 3, 4, 5, 6), pathOf(empty).map { it.number })
     }
 
     @Test
@@ -47,9 +47,10 @@ class AssessmentPathTest {
 
         assertEquals(
             mapOf(
+                PathStepId.FLOOR_PLAN to StepState.OPTIONAL,
+                PathStepId.MODEL to StepState.OPTIONAL,
                 PathStepId.PHOTOS to StepState.NEXT,
                 PathStepId.DETAILS to StepState.TODO,
-                PathStepId.FLOOR_PLAN to StepState.OPTIONAL,
                 PathStepId.FINDINGS to StepState.TODO,
                 PathStepId.REPORT to StepState.TODO,
             ),
@@ -57,16 +58,16 @@ class AssessmentPathTest {
         )
         assertEquals(PathStepId.PHOTOS, path.stepToContinue.id)
         // Material, storeys, the place and three yes-or-no questions.
-        assertEquals(StepReason.Answers(missing = 6, basicsKnown = false), path[1].reason)
+        assertEquals(StepReason.Answers(missing = 6, basicsKnown = false), path[3].reason)
     }
 
     @Test
     fun afterAFirstPhotoTheDetailsAreNextAndThePhotosSayHowManyAreLeft() {
         val path = pathOf(empty.copy(evidence = listOf(facade)))
 
-        assertEquals(StepState.DONE, path[0].state)
-        assertEquals(StepState.NEXT, path[1].state)
-        val photos = path[0].reason as StepReason.Photos
+        assertEquals(StepState.DONE, path[2].state)
+        assertEquals(StepState.NEXT, path[3].state)
+        val photos = path[2].reason as StepReason.Photos
         assertEquals(1, photos.taken)
         assertTrue(photos.planned > photos.taken, "One photo is not the whole plan")
     }
@@ -77,8 +78,8 @@ class AssessmentPathTest {
 
         val path = pathOf(empty.copy(evidence = listOf(bridge)))
 
-        assertEquals(StepState.NEXT, path[0].state)
-        assertEquals(0, (path[0].reason as StepReason.Photos).taken)
+        assertEquals(StepState.NEXT, path[2].state)
+        assertEquals(0, (path[2].reason as StepReason.Photos).taken)
     }
 
     @Test
@@ -87,12 +88,12 @@ class AssessmentPathTest {
 
         val path = pathOf(assessment)
 
-        assertEquals(StepState.NEXT, path[3].state)
-        assertEquals(StepReason.ThingsToReview(engine.evaluate(assessment).findings.size), path[3].reason)
+        assertEquals(StepState.NEXT, path[4].state)
+        assertEquals(StepReason.ThingsToReview(engine.evaluate(assessment).findings.size), path[4].reason)
         // The other basic questions are still open, and the reason says so without holding the path.
-        assertEquals(StepState.DONE, path[1].state)
+        assertEquals(StepState.DONE, path[3].state)
         // Done, and what is left is marked as optional so the two do not contradict each other.
-        assertEquals(StepReason.Answers(missing = 4, basicsKnown = true), path[1].reason)
+        assertEquals(StepReason.Answers(missing = 4, basicsKnown = true), path[3].reason)
     }
 
     @Test
@@ -100,8 +101,8 @@ class AssessmentPathTest {
         val assessment = empty.copy(evidence = listOf(facade), profile = knownProfile)
         val placed = knownProfile.withPlace(BuildingLocation(countryCode = Countries.PERU_CODE, countryName = "Peru"))
 
-        val without = pathOf(assessment)[1].reason as StepReason.Answers
-        val with = pathOf(assessment.copy(profile = placed))[1].reason as StepReason.Answers
+        val without = pathOf(assessment)[3].reason as StepReason.Answers
+        val with = pathOf(assessment.copy(profile = placed))[3].reason as StepReason.Answers
 
         assertEquals(without.missing - 1, with.missing)
     }
@@ -111,11 +112,11 @@ class AssessmentPathTest {
         val assessment = empty.copy(evidence = listOf(facade), profile = knownProfile)
         val drawn = assessment.copy(planSketch = PlanSketch(cells = setOf(PlanCell(1, 1))))
 
-        assertEquals(StepState.OPTIONAL, pathOf(assessment)[2].state)
-        assertEquals(StepReason.FloorPlan(drawn = false), pathOf(assessment)[2].reason)
-        assertEquals(StepState.DONE, pathOf(drawn)[2].state)
+        assertEquals(StepState.OPTIONAL, pathOf(assessment)[0].state)
+        assertEquals(StepReason.FloorPlan(drawn = false), pathOf(assessment)[0].reason)
+        assertEquals(StepState.DONE, pathOf(drawn)[0].state)
         // An empty grid is not a plan.
-        assertEquals(StepState.OPTIONAL, pathOf(assessment.copy(planSketch = PlanSketch()))[2].state)
+        assertEquals(StepState.OPTIONAL, pathOf(assessment.copy(planSketch = PlanSketch()))[0].state)
     }
 
     @Test
@@ -123,7 +124,7 @@ class AssessmentPathTest {
         val stroke = PlanStroke(points = listOf(PlanPoint(0.0, 0.0), PlanPoint(1.0, 0.0)))
         val drawn = empty.copy(planDrawing = PlanDrawing(strokes = listOf(stroke)))
 
-        val step = pathOf(drawn)[2]
+        val step = pathOf(drawn)[0]
 
         assertEquals(StepState.DONE, step.state)
         assertEquals(true, (step.reason as StepReason.FloorPlan).startedOnly)
@@ -134,13 +135,44 @@ class AssessmentPathTest {
         val assessment = empty.copy(profile = knownProfile.copy(hasStructuralDrawings = Answer.YES))
         val sheet = DrawingSheet(id = "s-1", uri = "a-1/s-1.jpg")
 
-        val declared = pathOf(assessment)[2]
-        val attached = pathOf(assessment.copy(drawings = listOf(sheet)))[2]
+        val declared = pathOf(assessment)[0]
+        val attached = pathOf(assessment.copy(drawings = listOf(sheet)))[0]
 
         assertEquals(StepState.OPTIONAL, declared.state)
         assertEquals(StepReason.FloorPlan(drawn = false, sheets = 0, drawingsDeclared = true), declared.reason)
         assertEquals(StepState.DONE, attached.state)
         assertEquals(StepReason.FloorPlan(drawn = false, sheets = 1, drawingsDeclared = true), attached.reason)
+    }
+
+    @Test
+    fun theDrawingComesFirstThenTheModelAndNeitherIsEverTheStepToDoNow() {
+        val path = pathOf(empty)
+
+        assertEquals(
+            listOf(
+                PathStepId.FLOOR_PLAN,
+                PathStepId.MODEL,
+                PathStepId.PHOTOS,
+                PathStepId.DETAILS,
+                PathStepId.FINDINGS,
+                PathStepId.REPORT,
+            ),
+            path.map { it.id },
+        )
+        assertEquals(StepState.OPTIONAL, path[0].state)
+        assertEquals(StepState.OPTIONAL, path[1].state)
+        assertEquals(StepReason.Model(coloured = false), path[1].reason)
+        assertEquals(PathStepId.PHOTOS, path.stepToContinue.id)
+        // The model is done once it has been looked at.
+        assertEquals(StepState.DONE, pathOf(empty, setOf(PathStepId.MODEL))[1].state)
+    }
+
+    @Test
+    fun theStepsKeepTheNamesThatAreStoredForWhatWasOpened() {
+        assertEquals(
+            setOf("FLOOR_PLAN", "MODEL", "PHOTOS", "DETAILS", "FINDINGS", "REPORT"),
+            PathStepId.entries.map { it.name }.toSet(),
+        )
     }
 
     @Test
@@ -154,7 +186,7 @@ class AssessmentPathTest {
         val afterFindings = pathOf(assessment, setOf(PathStepId.FINDINGS))
         val finished = pathOf(assessment, setOf(PathStepId.FINDINGS, PathStepId.REPORT))
 
-        assertEquals(StepState.NEXT, afterFindings[4].state)
+        assertEquals(StepState.NEXT, afterFindings[5].state)
         assertEquals(0, finished.count { it.state == StepState.NEXT })
         assertEquals(PathStepId.REPORT, finished.stepToContinue.id)
     }
@@ -165,9 +197,9 @@ class AssessmentPathTest {
 
         val path = pathOf(empty.copy(profile = knownProfile), everythingOpened)
 
-        assertEquals(StepState.NEXT, path[0].state)
-        assertEquals(StepState.TODO, path[3].state)
+        assertEquals(StepState.NEXT, path[2].state)
         assertEquals(StepState.TODO, path[4].state)
+        assertEquals(StepState.TODO, path[5].state)
         assertEquals(PathStepId.PHOTOS, path.stepToContinue.id)
     }
 
@@ -198,9 +230,11 @@ class AssessmentPathTest {
 
     @Test
     fun theStepsKnowTheirNeighbours() {
+        assertEquals(PathStepId.MODEL, PathStepId.FLOOR_PLAN.following())
+        assertEquals(PathStepId.PHOTOS, PathStepId.MODEL.following())
         assertEquals(PathStepId.DETAILS, PathStepId.PHOTOS.following())
         assertEquals(null, PathStepId.REPORT.following())
-        assertEquals(null, PathStepId.PHOTOS.preceding())
+        assertEquals(null, PathStepId.FLOOR_PLAN.preceding())
         assertEquals(PathStepId.FINDINGS, PathStepId.REPORT.preceding())
     }
 }

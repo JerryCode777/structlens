@@ -47,17 +47,19 @@ import io.github.jerrycode777.structlens.features.path.PathStepId
 import io.github.jerrycode777.structlens.features.path.StepBar
 import io.github.jerrycode777.structlens.features.path.StepState
 import io.github.jerrycode777.structlens.features.path.assessmentPath
+import io.github.jerrycode777.structlens.features.path.label
 import io.github.jerrycode777.structlens.features.settings.AppLanguage
 import io.github.jerrycode777.structlens.features.shell.NavigationRail
 import io.github.jerrycode777.structlens.features.shell.SystemBarAppearance
 import io.github.jerrycode777.structlens.features.transfer.rememberAssessmentFileTransfer
-import io.github.jerrycode777.structlens.features.welcome.WelcomeScreen
+import io.github.jerrycode777.structlens.features.welcome.DrawStartScreen
 import io.github.jerrycode777.structlens.resources.Res
 import io.github.jerrycode777.structlens.resources.assessment_untitled
 import io.github.jerrycode777.structlens.resources.demo_read_only_note
 import io.github.jerrycode777.structlens.resources.dismiss
 import io.github.jerrycode777.structlens.resources.inspection_choose_photo
 import io.github.jerrycode777.structlens.resources.notice_storage_failed
+import io.github.jerrycode777.structlens.resources.path_next
 import io.github.jerrycode777.structlens.resources.photo_take
 import org.jetbrains.compose.resources.stringResource
 
@@ -110,12 +112,12 @@ internal fun AppScaffold(
 
         when {
             current == Screen.Welcome -> {
-                val demo = DemoAssessments.unverifiedExpansion(language.content)
-                WelcomeScreen(
-                    demo = demo,
-                    demoResult = remember(demo, language) { state.store.evaluate(demo, language.content) },
+                DrawStartScreen(
+                    drawing = state.startDrawing,
+                    onDrawingChange = state::drawOnStart,
+                    continueLabel = stringResource(Res.string.path_next, PathStepId.MODEL.label()),
+                    onContinue = state::continueFromStartDrawing,
                     language = language,
-                    wide = wide,
                     onLanguageChange = state.settings::selectLanguage,
                     photoStart = shown.photoStart,
                     onOpenAssessments = { navigator.open(Screen.Assessments) },
