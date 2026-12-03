@@ -141,7 +141,7 @@ class ReportPlanDeclarationsTest {
             val declarations = assertNotNull(planDeclarationsFor(assessment("4,25"), Language.SPANISH))
             show(declarations, AppLanguage.SPANISH, 400)
 
-            assertEquals(1, count(hasText("El plano dibujado: preguntas y longitudes declaradas")))
+            assertEquals(1, count(hasText("La planta dibujada: preguntas y longitudes declaradas")))
             assertEquals(1, count(hasText("LONGITUDES QUE DECLARÓ EL PROPIETARIO")))
             assertEquals(1, count(hasText("4,25 m") and inBlock))
             assertEquals(1, count(hasText("Sí") and inBlock))

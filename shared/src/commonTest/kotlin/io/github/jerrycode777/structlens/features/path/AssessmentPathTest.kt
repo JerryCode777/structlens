@@ -15,6 +15,7 @@ import io.github.jerrycode777.structlens.core.domain.DrawingSheet
 import io.github.jerrycode777.structlens.core.domain.ElementType
 import io.github.jerrycode777.structlens.core.domain.Evidence
 import io.github.jerrycode777.structlens.core.domain.EvidenceQuality
+import io.github.jerrycode777.structlens.core.domain.Language
 import io.github.jerrycode777.structlens.core.domain.PhotoScopeIssue
 import io.github.jerrycode777.structlens.core.domain.PlanCell
 import io.github.jerrycode777.structlens.core.domain.PlanDrawing
@@ -195,6 +196,15 @@ class AssessmentPathTest {
                     mapOf(2 to AppearanceFinish.seenInPhoto(WallFinish.PLASTERED, "e-1")),
             )
         assertEquals(true, finish.hasPhotoColours)
+    }
+
+    @Test
+    fun anExampleWithAConfirmedPlanHasItsModelDoneWithoutBeingOpened() {
+        val example = DemoAssessments.unverifiedExpansion(Language.ENGLISH)
+
+        assertEquals(StepState.DONE, pathOf(example)[1].state)
+        // An example without a plan has nothing to show for it yet, like anyone's.
+        assertEquals(StepState.OPTIONAL, pathOf(example.copy(confirmedPlan = null))[1].state)
     }
 
     @Test

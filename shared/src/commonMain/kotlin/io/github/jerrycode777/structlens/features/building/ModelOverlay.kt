@@ -27,9 +27,11 @@ import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
@@ -227,10 +229,26 @@ private fun ViewBarRow(
     isDemo: Boolean,
     modifier: Modifier,
 ) {
+    val scroll = rememberScrollState()
+    val page = MaterialTheme.colorScheme.surface
     Row(
         horizontalArrangement = Arrangement.spacedBy(Spacing.Sm),
         verticalAlignment = Alignment.CenterVertically,
-        modifier = modifier.horizontalScroll(rememberScrollState()),
+        modifier =
+            modifier
+                // Where the row is wider than the screen its end fades out, which says there is more to slide to.
+                .drawWithCache {
+                    val fade =
+                        Brush.horizontalGradient(
+                            listOf(Color.Transparent, page),
+                            size.width - FADE.toPx(),
+                            size.width,
+                        )
+                    onDrawWithContent {
+                        drawContent()
+                        if (scroll.canScrollForward) drawRect(fade)
+                    }
+                }.horizontalScroll(scroll),
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -690,5 +708,6 @@ private fun LegendEntry(
 
 private val CHIP_HEIGHT = 36.dp
 private val VIEW_BUTTON = 48.dp
+private val FADE = 28.dp
 private val ROOMY_VIEW_BUTTON = 72.dp
 private const val PANEL_ALPHA = 0.9f

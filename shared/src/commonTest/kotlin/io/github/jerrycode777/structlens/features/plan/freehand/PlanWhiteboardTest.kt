@@ -552,12 +552,12 @@ class PlanWhiteboardTest {
         runComposeUiTest {
             showBoard(AppLanguage.SPANISH)
 
-            onNode(hasText("Dibuja con un dedo el contorno de tu vivienda", substring = true)).assertExists()
+            onNode(hasText("Dibuja con un dedo el contorno de tu casa", substring = true)).assertExists()
             onNode(hasContentDescription("Lápiz: dibuja a mano alzada", substring = true)).assertIsSelected()
-            pick("Borrador")
-            onNode(hasContentDescription("Borrador", substring = true)).assertIsSelected()
+            pick("Goma")
+            onNode(hasContentDescription("Goma", substring = true)).assertIsSelected()
             onNode(hasText("Deshacer")).assertIsNotEnabled()
-            onNode(hasContentDescription("Pizarra para el plano de planta", substring = true)).assertExists()
+            onNode(hasContentDescription("Pizarra para dibujar la planta", substring = true)).assertExists()
             assertNull(drawing.front)
         }
 

@@ -145,7 +145,9 @@ fun assessmentPath(
             PathStepId.PHOTOS to (taken > 0),
             PathStepId.DETAILS to decisiveFactsKnown,
             PathStepId.FLOOR_PLAN to (planDrawn || sheets > 0),
-            PathStepId.MODEL to (PathStepId.MODEL in visited),
+            // An example with a confirmed plan has its model complete: there is nothing left to do there.
+            PathStepId.MODEL to
+                (PathStepId.MODEL in visited || (assessment.isDemo && assessment.confirmedPlan != null)),
             // Opening the findings or the report of a building nobody has photographed reads nothing:
             // they count as read only once there is a photo behind them.
             PathStepId.FINDINGS to (taken > 0 && PathStepId.FINDINGS in visited),

@@ -858,7 +858,7 @@ class AppFlowUiTest {
             click("Casa")
             click("Tu dibujo")
             awaitText(
-                "Dibuja con un dedo el contorno de tu vivienda y luego sus muros. Con dos dedos mueves y acercas la hoja.",
+                "Dibuja con un dedo el contorno de tu casa y luego sus muros. Con dos dedos mueves y acercas la hoja.",
             )
             awaitText("¿Tienes los planos del edificio en papel?")
         }
