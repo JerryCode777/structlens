@@ -1,10 +1,12 @@
 package io.github.jerrycode777.structlens.features.plan.freehand
 
+import io.github.jerrycode777.structlens.core.domain.PlanDimension
 import io.github.jerrycode777.structlens.core.domain.PlanDrawing
 import io.github.jerrycode777.structlens.core.domain.PlanLabel
 import io.github.jerrycode777.structlens.core.domain.PlanPoint
 import io.github.jerrycode777.structlens.core.domain.PlanStroke
 import io.github.jerrycode777.structlens.core.domain.PlanStrokeTool
+import io.github.jerrycode777.structlens.core.domain.PlanSymbol
 
 /*
  * The whiteboard draws with its own small types; what is stored is the domain's PlanDrawing. The
@@ -41,6 +43,8 @@ fun InkDrawing.toPlanDrawing(): PlanDrawing =
             },
         labels = labels.map { PlanLabel(it.text, it.at.toPlanPoint()) },
         frontMarker = front?.toPlanPoint(),
+        symbols = symbols.map { PlanSymbol(it.kind, it.at.toPlanPoint()) },
+        dimensions = measures.map { PlanDimension(it.a.toPlanPoint(), it.b.toPlanPoint(), it.metres) },
     )
 
 /** A stored drawing as the whiteboard shows it. */
@@ -58,6 +62,8 @@ fun PlanDrawing.toInkDrawing(): InkDrawing =
             },
         labels = labels.map { InkLabel(it.text, it.at.toInkPoint()) },
         front = frontMarker?.toInkPoint(),
+        symbols = symbols.map { InkSymbol(it.kind, it.at.toInkPoint()) },
+        measures = dimensions.map { InkMeasure(it.a.toInkPoint(), it.b.toInkPoint(), it.metres) },
     )
 
 /** True when the drawing can be stored whole. A drawing past the limits would lose ink when saved. */

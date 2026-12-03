@@ -36,6 +36,7 @@ import io.github.jerrycode777.structlens.core.domain.ConstructionMaterial
 import io.github.jerrycode777.structlens.designsystem.BrandLockup
 import io.github.jerrycode777.structlens.designsystem.Dimens
 import io.github.jerrycode777.structlens.designsystem.MonoLabel
+import io.github.jerrycode777.structlens.designsystem.PrimaryButton
 import io.github.jerrycode777.structlens.designsystem.PriorityChip
 import io.github.jerrycode777.structlens.designsystem.SecondaryButton
 import io.github.jerrycode777.structlens.designsystem.SettingsButton
@@ -49,7 +50,7 @@ import io.github.jerrycode777.structlens.features.findings.ordinalCode
 import io.github.jerrycode777.structlens.features.inspection.EvidenceImage
 import io.github.jerrycode777.structlens.features.inspection.EvidenceImageLoader
 import io.github.jerrycode777.structlens.features.inspection.PhotoStart
-import io.github.jerrycode777.structlens.features.inspection.PhotoStartButtons
+import io.github.jerrycode777.structlens.features.inspection.PhotoStartLinks
 import io.github.jerrycode777.structlens.features.inspection.photosOfTheBuilding
 import io.github.jerrycode777.structlens.features.transfer.TransferNotice
 import io.github.jerrycode777.structlens.features.transfer.TransferStatus
@@ -70,6 +71,7 @@ import io.github.jerrycode777.structlens.resources.count_photos
 import io.github.jerrycode777.structlens.resources.count_unknowns
 import io.github.jerrycode777.structlens.resources.demo_data
 import io.github.jerrycode777.structlens.resources.disclaimer_short
+import io.github.jerrycode777.structlens.resources.draw_start_new
 import io.github.jerrycode777.structlens.resources.nav_settings
 import io.github.jerrycode777.structlens.resources.transfer_import
 import kotlinx.coroutines.launch
@@ -93,6 +95,7 @@ fun AssessmentsScreen(
     wide: Boolean,
     onOpen: (BuildingAssessment) -> Unit,
     photoStart: PhotoStart,
+    onDraw: () -> Unit,
     onNew: () -> Unit,
     onOpenSettings: () -> Unit,
     onImport: () -> Unit,
@@ -138,6 +141,7 @@ fun AssessmentsScreen(
                         demo,
                         demoResult,
                         photoStart,
+                        onDraw,
                         onNew,
                         onImport,
                         importNotice,
@@ -197,12 +201,17 @@ fun AssessmentsScreen(
                             horizontal = edge,
                         ).padding(top = Spacing.Md, bottom = Spacing.Xl),
             ) {
-                // A photo is the quick way in; the form-first flow and the import stay beside it.
-                PhotoStartButtons(photoStart)
+                // Drawing is the way in; a photo, the form-first flow and the import stay beside it.
+                PrimaryButton(
+                    text = stringResource(Res.string.draw_start_new),
+                    onClick = onDraw,
+                    modifier = Modifier.fillMaxWidth(),
+                )
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(Spacing.Sm),
                     verticalArrangement = Arrangement.spacedBy(Spacing.Sm),
                 ) {
+                    PhotoStartLinks(photoStart)
                     SecondaryButton(text = stringResource(Res.string.assessments_new), onClick = onNew)
                     SecondaryButton(
                         text = stringResource(Res.string.transfer_import),

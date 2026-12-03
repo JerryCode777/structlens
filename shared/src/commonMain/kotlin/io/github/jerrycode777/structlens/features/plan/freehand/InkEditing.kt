@@ -1,8 +1,8 @@
 package io.github.jerrycode777.structlens.features.plan.freehand
 
 /**
- * [drawing] without what the eraser touches at [point]: every stroke that passes within [radius],
- * every word placed there, and the street marker if it is there. The eraser removes whole strokes,
+ * [drawing] without what the eraser touches at [point]: every stroke and measure line that passes
+ * within [radius], every word and stamp placed there, and the street marker if it is there. The eraser removes whole strokes,
  * never a piece of one.
  */
 fun erased(
@@ -14,6 +14,8 @@ fun erased(
         strokes = drawing.strokes.filterNot { stroke -> stroke.passesWithin(point, radius) },
         labels = drawing.labels.filterNot { it.at.distanceTo(point) <= radius + LABEL_REACH },
         front = drawing.front?.takeIf { it.distanceTo(point) > radius + LABEL_REACH },
+        symbols = drawing.symbols.filterNot { it.at.distanceTo(point) <= radius + LABEL_REACH },
+        measures = drawing.measures.filterNot { distanceToSegment(point, it.a, it.b) <= radius },
     )
 
 private fun InkStroke.passesWithin(
@@ -23,6 +25,155 @@ private fun InkStroke.passesWithin(
     val path = outline
     if (path.size == 1) return path.single().distanceTo(point) <= radius
     return path.zipWithNext().any { (a, b) -> distanceToSegment(point, a, b) <= radius }
+}
+
+/** One thing on the drawing that can be picked up, by its place in its list. */
+sealed interface InkTarget {
+    data class Stroke(
+        val index: Int,
+    ) : InkTarget
+
+    data class Word(
+        val index: Int,
+    ) : InkTarget
+
+    data class Symbol(
+        val index: Int,
+    ) : InkTarget
+
+    data class Measure(
+        val index: Int,
+    ) : InkTarget
+}
+
+/**
+ * What a tap at [point] picks up, reaching [radius] around it: a word, a stamp or a measure line
+ * before a stroke, and of two that overlap the one drawn last, which is the one on top. Null on
+ * empty paper.
+ */
+fun InkDrawing.targetAt(
+    point: InkPoint,
+    radius: Float,
+): InkTarget? {
+    labels.indices
+        .reversed()
+        .firstOrNull { labels[it].at.distanceTo(point) <= radius + LABEL_REACH }
+        ?.let { return InkTarget.Word(it) }
+    symbols.indices
+        .reversed()
+        .firstOrNull { symbols[it].at.distanceTo(point) <= radius + LABEL_REACH }
+        ?.let { return InkTarget.Symbol(it) }
+    measures.indices
+        .reversed()
+        .firstOrNull { distanceToSegment(point, measures[it].a, measures[it].b) <= radius }
+        ?.let { return InkTarget.Measure(it) }
+    return strokes.indices
+        .reversed()
+        .firstOrNull { strokes[it].passesWithin(point, radius) }
+        ?.let(InkTarget::Stroke)
+}
+
+/** True when [target] names something this drawing has. */
+fun InkDrawing.has(target: InkTarget): Boolean =
+    when (target) {
+        is InkTarget.Stroke -> target.index in strokes.indices
+        is InkTarget.Word -> target.index in labels.indices
+        is InkTarget.Symbol -> target.index in symbols.indices
+        is InkTarget.Measure -> target.index in measures.indices
+    }
+
+/** This drawing with [target] moved by [by]. Nothing else changes, and nothing changes its shape. */
+fun InkDrawing.moved(
+    target: InkTarget,
+    by: InkPoint,
+): InkDrawing {
+    if (!has(target)) return this
+    return when (target) {
+        is InkTarget.Stroke -> {
+            copy(
+                strokes =
+                    strokes.mapIndexed { index, stroke ->
+                        if (index == target.index) stroke.copy(points = stroke.points.map { it + by }) else stroke
+                    },
+            )
+        }
+
+        is InkTarget.Word -> {
+            copy(
+                labels =
+                    labels.mapIndexed { index, label ->
+                        if (index == target.index) label.copy(at = label.at + by) else label
+                    },
+            )
+        }
+
+        is InkTarget.Symbol -> {
+            copy(
+                symbols =
+                    symbols.mapIndexed { index, it ->
+                        if (index ==
+                            target.index
+                        ) {
+                            it.copy(at = it.at + by)
+                        } else {
+                            it
+                        }
+                    },
+            )
+        }
+
+        is InkTarget.Measure -> {
+            copy(
+                measures =
+                    measures.mapIndexed { index, it ->
+                        if (index == target.index) it.copy(a = it.a + by, b = it.b + by) else it
+                    },
+            )
+        }
+    }
+}
+
+/** This drawing without [target]. */
+fun InkDrawing.without(target: InkTarget): InkDrawing =
+    when (target) {
+        is InkTarget.Stroke -> copy(strokes = strokes.filterIndexed { index, _ -> index != target.index })
+        is InkTarget.Word -> copy(labels = labels.filterIndexed { index, _ -> index != target.index })
+        is InkTarget.Symbol -> copy(symbols = symbols.filterIndexed { index, _ -> index != target.index })
+        is InkTarget.Measure -> copy(measures = measures.filterIndexed { index, _ -> index != target.index })
+    }
+
+/**
+ * This drawing with a copy of [target] set [by] away from it, and the copy as a target: it is the
+ * last of its list, so it is on top and is what the hand holds next. Null when there is no such target.
+ */
+fun InkDrawing.duplicated(
+    target: InkTarget,
+    by: InkPoint,
+): Pair<InkDrawing, InkTarget>? {
+    if (!has(target)) return null
+    return when (target) {
+        is InkTarget.Stroke -> {
+            val copyOf = strokes[target.index]
+            copy(strokes = strokes + copyOf.copy(points = copyOf.points.map { it + by })) to
+                InkTarget.Stroke(strokes.size)
+        }
+
+        is InkTarget.Word -> {
+            val copyOf = labels[target.index]
+            copy(labels = labels + copyOf.copy(at = copyOf.at + by)) to InkTarget.Word(labels.size)
+        }
+
+        is InkTarget.Symbol -> {
+            val copyOf = symbols[target.index]
+            copy(symbols = symbols + copyOf.copy(at = copyOf.at + by)) to InkTarget.Symbol(symbols.size)
+        }
+
+        is InkTarget.Measure -> {
+            val copyOf = measures[target.index]
+            copy(measures = measures + copyOf.copy(a = copyOf.a + by, b = copyOf.b + by)) to
+                InkTarget.Measure(measures.size)
+        }
+    }
 }
 
 /** A word and the street marker are small targets: the eraser reaches them from a little farther. */
@@ -131,5 +282,17 @@ data class CanvasView(
 
         /** Fitting a tiny drawing does not blow it up beyond this. */
         private const val FIT_MAX_ZOOM = 2f
+    }
+}
+
+/** A length as it is written on its measure line: "4", "4.5" or "4.25", never more than two decimals. */
+fun metresText(metres: Double): String {
+    val hundredths = kotlin.math.round(metres * 100).toLong()
+    val whole = hundredths / 100
+    val rest = (hundredths % 100).toInt()
+    return when {
+        rest == 0 -> "$whole"
+        rest % 10 == 0 -> "$whole.${rest / 10}"
+        else -> "$whole.${rest.toString().padStart(2, '0')}"
     }
 }

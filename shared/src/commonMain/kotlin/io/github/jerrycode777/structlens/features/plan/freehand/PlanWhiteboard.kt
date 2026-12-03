@@ -1,5 +1,8 @@
 package io.github.jerrycode777.structlens.features.plan.freehand
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -8,6 +11,7 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.calculateCentroid
 import androidx.compose.foundation.gestures.calculatePan
 import androidx.compose.foundation.gestures.calculateZoom
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,12 +23,15 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -32,6 +39,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
@@ -48,14 +56,19 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import io.github.jerrycode777.structlens.core.domain.PlanDimension
+import io.github.jerrycode777.structlens.core.domain.PlanSymbolKind
 import io.github.jerrycode777.structlens.designsystem.ChoicePill
 import io.github.jerrycode777.structlens.designsystem.Dimens
 import io.github.jerrycode777.structlens.designsystem.SecondaryButton
@@ -64,6 +77,9 @@ import io.github.jerrycode777.structlens.designsystem.StructLensShapes
 import io.github.jerrycode777.structlens.designsystem.StructLensTheme
 import io.github.jerrycode777.structlens.resources.Res
 import io.github.jerrycode777.structlens.resources.board_clear
+import io.github.jerrycode777.structlens.resources.board_clear_confirm
+import io.github.jerrycode777.structlens.resources.board_clear_keep
+import io.github.jerrycode777.structlens.resources.board_clear_question
 import io.github.jerrycode777.structlens.resources.board_description
 import io.github.jerrycode777.structlens.resources.board_fit
 import io.github.jerrycode777.structlens.resources.board_full
@@ -71,24 +87,56 @@ import io.github.jerrycode777.structlens.resources.board_hint
 import io.github.jerrycode777.structlens.resources.board_label_add
 import io.github.jerrycode777.structlens.resources.board_label_cancel
 import io.github.jerrycode777.structlens.resources.board_label_field
+import io.github.jerrycode777.structlens.resources.board_measure_field
+import io.github.jerrycode777.structlens.resources.board_measure_set
+import io.github.jerrycode777.structlens.resources.board_measure_skip
+import io.github.jerrycode777.structlens.resources.board_measure_unknown
+import io.github.jerrycode777.structlens.resources.board_measure_value
 import io.github.jerrycode777.structlens.resources.board_pencil_only
 import io.github.jerrycode777.structlens.resources.board_redo
+import io.github.jerrycode777.structlens.resources.board_room_bathroom
+import io.github.jerrycode777.structlens.resources.board_room_bedroom
+import io.github.jerrycode777.structlens.resources.board_room_garage
+import io.github.jerrycode777.structlens.resources.board_room_kitchen
+import io.github.jerrycode777.structlens.resources.board_room_living
+import io.github.jerrycode777.structlens.resources.board_room_patio
+import io.github.jerrycode777.structlens.resources.board_room_shop
+import io.github.jerrycode777.structlens.resources.board_room_stairs
+import io.github.jerrycode777.structlens.resources.board_selected_delete
+import io.github.jerrycode777.structlens.resources.board_selected_duplicate
+import io.github.jerrycode777.structlens.resources.board_short_eraser
+import io.github.jerrycode777.structlens.resources.board_short_front
+import io.github.jerrycode777.structlens.resources.board_short_label
+import io.github.jerrycode777.structlens.resources.board_short_line
+import io.github.jerrycode777.structlens.resources.board_short_measure
+import io.github.jerrycode777.structlens.resources.board_short_pen
+import io.github.jerrycode777.structlens.resources.board_short_rect
+import io.github.jerrycode777.structlens.resources.board_short_select
+import io.github.jerrycode777.structlens.resources.board_short_stamp
+import io.github.jerrycode777.structlens.resources.board_stamp_column
+import io.github.jerrycode777.structlens.resources.board_stamp_door
+import io.github.jerrycode777.structlens.resources.board_stamp_stairs
+import io.github.jerrycode777.structlens.resources.board_stamp_window
 import io.github.jerrycode777.structlens.resources.board_street
 import io.github.jerrycode777.structlens.resources.board_tool_eraser
 import io.github.jerrycode777.structlens.resources.board_tool_front
 import io.github.jerrycode777.structlens.resources.board_tool_label
 import io.github.jerrycode777.structlens.resources.board_tool_line
+import io.github.jerrycode777.structlens.resources.board_tool_measure
 import io.github.jerrycode777.structlens.resources.board_tool_pen
 import io.github.jerrycode777.structlens.resources.board_tool_rect
+import io.github.jerrycode777.structlens.resources.board_tool_select
+import io.github.jerrycode777.structlens.resources.board_tool_stamp
 import io.github.jerrycode777.structlens.resources.board_undo
 import kotlinx.coroutines.withTimeoutOrNull
 import org.jetbrains.compose.resources.stringResource
 
 /** What a finger does on the whiteboard. */
-enum class BoardTool { PEN, LINE, RECT, ERASER, LABEL, FRONT }
+enum class BoardTool { PEN, LINE, RECT, STAMP, MEASURE, SELECT, ERASER, LABEL, FRONT }
 
 internal const val BOARD_TAG = "plan-whiteboard"
 internal const val BOARD_LABEL_FIELD_TAG = "plan-whiteboard-label"
+internal const val BOARD_MEASURE_FIELD_TAG = "plan-whiteboard-measure"
 
 /**
  * A whiteboard to draw the plan of a home on by hand, in the spirit of a sketching tool: a pen that
@@ -100,9 +148,13 @@ internal const val BOARD_LABEL_FIELD_TAG = "plan-whiteboard-label"
  * - **Pen.** Follows the hand, smoothed by its speed. Holding still at the end of a stroke tidies it:
  *   a nearly straight stroke becomes a straight line, a closed one a rectangle or a clean closed shape.
  * - **Line and rectangle.** Exact from the start; a line near level or upright becomes exactly so.
+ * - **Stamp.** A tap places a door, a window, a column or stairs, chosen in a row under the tools.
+ * - **Measure.** A line with a tick at each end; once drawn, the board asks how many metres it is.
+ *   The number is the owner's word and is only written beside the line: nothing is measured.
+ * - **Move.** A tap picks up a stroke or a word; dragging moves it, and two buttons copy or delete it.
  * - **Eraser.** Removes the whole strokes, words and marker it passes over.
  * - **Word.** A tap asks for a short word to write there. **Street.** A tap marks the street side.
- * - Undo, redo, clear, and "fit" to bring the whole drawing back into view.
+ * - Undo, redo, clear (asked twice), and "fit" to bring the whole drawing back into view.
  *
  * The whiteboard keeps no drawing of its own: [drawing] is what is shown and every finished action
  * is handed to [onDrawingChange] once, so the caller decides how to save it. The tool in hand, the
@@ -113,6 +165,8 @@ internal const val BOARD_LABEL_FIELD_TAG = "plan-whiteboard-label"
  *   button of a stylus erases whatever tool is in hand.
  *
  * @param startPencilOnly true to start with fingers moving the page instead of drawing.
+ * @param hint what the empty board says in words; null for its usual sentence.
+ * @param ghost true to have the empty board draw a small example by itself, once, until it is touched.
  * @param overlay drawn over the ink in the same view, for example what was understood from the drawing.
  */
 @OptIn(ExperimentalLayoutApi::class)
@@ -124,6 +178,8 @@ fun PlanWhiteboard(
     enabled: Boolean = true,
     initialTool: BoardTool = BoardTool.PEN,
     startPencilOnly: Boolean = false,
+    hint: String? = null,
+    ghost: Boolean = false,
     overlay: (DrawScope.(CanvasView) -> Unit)? = null,
 ) {
     val scheme = MaterialTheme.colorScheme
@@ -149,6 +205,21 @@ fun PlanWhiteboard(
     var labelAt by remember { mutableStateOf<InkPoint?>(null) }
     var labelText by remember { mutableStateOf("") }
     var full by remember { mutableStateOf(false) }
+    // What the move tool holds, and the drawing as it looks while that is being dragged.
+    var selected by remember { mutableStateOf<InkTarget?>(null) }
+    var moving by remember { mutableStateOf<InkDrawing?>(null) }
+    var confirmingClear by remember { mutableStateOf(false) }
+    var stampKind by rememberSaveable { mutableStateOf(PlanSymbolKind.DOOR) }
+    var measureInProgress by remember { mutableStateOf<InkMeasure?>(null) }
+    // The measure line whose length is being asked for, by its place in the list, and what was typed.
+    var measureAsked by remember { mutableStateOf<Int?>(null) }
+    var measureText by remember { mutableStateOf("") }
+    // The example the empty board draws: under way from 0 to 1, and gone at the first touch.
+    var touched by remember { mutableStateOf(false) }
+    val ghostProgress = remember { Animatable(0f) }
+    if (ghost) {
+        LaunchedEffect(Unit) { ghostProgress.animateTo(1f, tween(GHOST_MILLIS, easing = LinearEasing)) }
+    }
     // Offered once a stylus has been seen on this board, and switched on by its first touch.
     var stylusSeen by rememberSaveable { mutableStateOf(startPencilOnly) }
     var pencilOnly by rememberSaveable { mutableStateOf(startPencilOnly) }
@@ -158,6 +229,8 @@ fun PlanWhiteboard(
     val labelStyle = MaterialTheme.typography.bodyMedium
     val streetStyle = MaterialTheme.typography.labelSmall
     val street = stringResource(Res.string.board_street)
+    val measureUnknown = stringResource(Res.string.board_measure_unknown)
+    val measureValue = stringResource(Res.string.board_measure_value, METRES_SLOT)
     val fitMargin = with(LocalDensity.current) { FIT_MARGIN.toPx() }
 
     /**
@@ -170,7 +243,7 @@ fun PlanWhiteboard(
         before: InkDrawing = current,
     ) {
         if (next == before) return
-        if (next.strokes.size + next.labels.size > before.strokes.size + before.labels.size && !next.fitsThePage()) {
+        if (next.pieces > before.pieces && !next.fitsThePage()) {
             full = true
             return
         }
@@ -181,6 +254,8 @@ fun PlanWhiteboard(
     }
 
     val description = stringResource(Res.string.board_description, drawing.strokes.size, drawing.labels.size)
+    val held = selected?.takeIf { tool == BoardTool.SELECT && drawing.has(it) }
+    val shown = moving ?: drawing
     Box(modifier.background(colors.paper)) {
         Canvas(
             Modifier
@@ -206,6 +281,9 @@ fun PlanWhiteboard(
                     val eraserRadius = ERASER_RADIUS.toPx()
                     awaitEachGesture {
                         val down = awaitFirstDown(requireUnconsumed = false)
+                        touched = true
+                        confirmingClear = false
+                        measureAsked = null
                         if (down.type == PointerType.Stylus && !stylusSeen) {
                             stylusSeen = true
                             pencilOnly = true
@@ -227,6 +305,13 @@ fun PlanWhiteboard(
                             working = erased(working, at, eraserRadius / view.scale)
                         }
                         if (inHand == BoardTool.ERASER && !pageOnly) erase(origin)
+                        // The move tool picks up what is under the finger; a tap on empty paper lets go.
+                        val picked =
+                            if (inHand == BoardTool.SELECT && !pageOnly) {
+                                start.targetAt(origin, PICK_RADIUS.toPx() / view.scale).also { selected = it }
+                            } else {
+                                null
+                            }
                         while (true) {
                             // No event for a while means the hand is holding still.
                             val event = withTimeoutOrNull(StrokeBuilder.HOLD_MILLIS) { awaitPointerEvent() }
@@ -242,6 +327,8 @@ fun PlanWhiteboard(
                                 transforming = true
                                 inProgress = null
                                 eraserAt = null
+                                moving = null
+                                measureInProgress = null
                                 val centre = event.calculateCentroid(useCurrent = true)
                                 val pan = event.calculatePan()
                                 view =
@@ -294,6 +381,41 @@ fun PlanWhiteboard(
                                             commit(working, start)
                                         }
 
+                                        BoardTool.SELECT -> {
+                                            moving?.let { commit(it, start) }
+                                            // A measure line that is held can be given its length, or a new one.
+                                            (picked as? InkTarget.Measure)?.let { held ->
+                                                measureText =
+                                                    current.measures
+                                                        .getOrNull(
+                                                            held.index,
+                                                        )?.metres
+                                                        ?.let(::metresText)
+                                                        .orEmpty()
+                                                measureAsked = held.index
+                                            }
+                                        }
+
+                                        BoardTool.STAMP -> {
+                                            commit(
+                                                start.copy(symbols = start.symbols + InkSymbol(stampKind, at)),
+                                                start,
+                                            )
+                                        }
+
+                                        BoardTool.MEASURE -> {
+                                            if (moved) {
+                                                commit(
+                                                    start.copy(measures = start.measures + InkMeasure(origin, at)),
+                                                    start,
+                                                )
+                                                if (!full) {
+                                                    measureText = ""
+                                                    measureAsked = start.measures.size
+                                                }
+                                            }
+                                        }
+
                                         BoardTool.LABEL -> {
                                             labelText = ""
                                             labelAt = at
@@ -306,6 +428,8 @@ fun PlanWhiteboard(
                                 }
                                 inProgress = null
                                 eraserAt = null
+                                moving = null
+                                measureInProgress = null
                                 break
                             }
                             if (transforming) continue
@@ -333,7 +457,15 @@ fun PlanWhiteboard(
                                     if (working != current) change(working)
                                 }
 
-                                BoardTool.LABEL, BoardTool.FRONT -> {
+                                BoardTool.SELECT -> {
+                                    if (picked != null && moved) moving = start.moved(picked, at - origin)
+                                }
+
+                                BoardTool.MEASURE -> {
+                                    measureInProgress = InkMeasure(origin, at)
+                                }
+
+                                BoardTool.LABEL, BoardTool.FRONT, BoardTool.STAMP -> {
                                     Unit
                                 }
                             }
@@ -344,10 +476,49 @@ fun PlanWhiteboard(
         ) {
             drawDotGrid(view, colors.dot, DOT_RADIUS.toPx(), DOT_MIN_GAP.toPx())
             val width = (INK_WIDTH * view.scale).coerceAtLeast(MIN_INK_WIDTH.toPx())
-            drawing.strokes.forEach { drawInkStroke(it, view, colors.ink, width) }
+            if (ghost && !touched && shown.isEmpty) {
+                drawGhost(ghostProgress.value, colors.faint, GHOST_LINE.toPx())
+            }
+            shown.strokes.forEachIndexed { index, stroke ->
+                val isHeld = held == InkTarget.Stroke(index)
+                drawInkStroke(
+                    stroke,
+                    view,
+                    if (isHeld) colors.accent else colors.ink,
+                    if (isHeld) width * 1.5f else width,
+                )
+            }
             inProgress?.let { drawInkStroke(it, view, colors.ink, width) }
-            drawing.labels.forEach { drawWord(it.text, it.at, view, unit, textMeasurer, labelStyle, colors.label) }
-            drawing.front?.let { drawStreetMarker(it, view, street, textMeasurer, streetStyle, colors.accent) }
+            shown.labels.forEachIndexed { index, label ->
+                val color = if (held == InkTarget.Word(index)) colors.accent else colors.label
+                drawWord(label.text, label.at, view, unit, textMeasurer, labelStyle, color)
+            }
+            val symbolReach = SYMBOL_REACH * view.scale
+            shown.symbols.forEachIndexed { index, symbol ->
+                val color = if (held == InkTarget.Symbol(index)) colors.accent else colors.ink
+                drawSymbol(symbol.kind, symbol.at, view, color, symbolReach, width)
+            }
+            (shown.measures + listOfNotNull(measureInProgress)).forEachIndexed { index, measure ->
+                val isHeld = held == InkTarget.Measure(index) || measureAsked == index
+                drawMeasureLine(
+                    measure,
+                    view,
+                    colors.accent,
+                    MEASURE_LINE.toPx() * (if (isHeld) 2f else 1f),
+                    MEASURE_TICK.toPx(),
+                )
+                val words = measure.metres?.let { measureValue.replace(METRES_SLOT, metresText(it)) } ?: measureUnknown
+                drawWord(
+                    words,
+                    measure.labelPlace(MEASURE_LABEL_AWAY),
+                    view,
+                    unit,
+                    textMeasurer,
+                    streetStyle,
+                    colors.accent,
+                )
+            }
+            shown.front?.let { drawStreetMarker(it, view, street, textMeasurer, streetStyle, colors.accent) }
             overlay?.invoke(this, view)
             eraserAt?.let {
                 val at = view.toScreen(it)
@@ -356,13 +527,36 @@ fun PlanWhiteboard(
         }
         if (drawing.isEmpty && inProgress == null) {
             Text(
-                text = stringResource(Res.string.board_hint),
+                text = hint ?: stringResource(Res.string.board_hint),
                 style = MaterialTheme.typography.bodyLarge,
                 color = scheme.onSurfaceVariant,
-                modifier = Modifier.align(Alignment.Center).widthIn(max = 360.dp).padding(Spacing.Xl),
+                textAlign = TextAlign.Center,
+                modifier =
+                    Modifier
+                        // Under the example when the board draws one, in the middle otherwise.
+                        .align(if (ghost && !touched) BiasAlignment(0f, GHOST_HINT_BIAS) else Alignment.Center)
+                        .widthIn(max = 360.dp)
+                        .padding(Spacing.Xl),
             )
         }
-        Toolbar(tool, enabled, Modifier.align(Alignment.TopCenter).padding(Spacing.Sm)) { tool = it }
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(Spacing.Xs),
+            modifier = Modifier.align(Alignment.TopCenter).padding(Spacing.Sm),
+        ) {
+            Toolbar(tool, enabled, Modifier) {
+                tool = it
+                selected = null
+                measureAsked = null
+            }
+            if (tool == BoardTool.STAMP && enabled) {
+                Row(horizontalArrangement = Arrangement.spacedBy(Spacing.Xs), modifier = Modifier.selectableGroup()) {
+                    PlanSymbolKind.entries.forEach { kind ->
+                        ChoicePill(label = kind.label(), selected = kind == stampKind, onClick = { stampKind = kind })
+                    }
+                }
+            }
+        }
         Column(
             verticalArrangement = Arrangement.spacedBy(Spacing.Sm),
             modifier = Modifier.align(Alignment.BottomStart).padding(Spacing.Sm),
@@ -371,15 +565,81 @@ fun PlanWhiteboard(
                 WordEntry(
                     text = labelText,
                     onText = { labelText = it.take(InkLabel.MAX_LENGTH) },
-                    onAdd = {
-                        InkLabel
-                            .textOf(
-                                labelText,
-                            )?.let { commit(current.copy(labels = current.labels + InkLabel(it, at))) }
+                    onAdd = { word ->
+                        InkLabel.textOf(word)?.let { commit(current.copy(labels = current.labels + InkLabel(it, at))) }
                         labelAt = null
                     },
                     onCancel = { labelAt = null },
                 )
+            }
+            measureAsked?.takeIf { it in drawing.measures.indices && enabled }?.let { index ->
+                MeasureEntry(
+                    text = measureText,
+                    onText = { measureText = it.take(MEASURE_TEXT_LENGTH) },
+                    onSet = {
+                        PlanDimension.parseMetres(measureText)?.let { metres ->
+                            commit(
+                                current.copy(
+                                    measures =
+                                        current.measures.mapIndexed { at, measure ->
+                                            if (at == index) measure.copy(metres = metres) else measure
+                                        },
+                                ),
+                            )
+                            measureAsked = null
+                        }
+                    },
+                    onSkip = { measureAsked = null },
+                )
+            }
+            if (held != null && enabled) {
+                Row(horizontalArrangement = Arrangement.spacedBy(Spacing.Sm)) {
+                    SecondaryButton(
+                        text = stringResource(Res.string.board_selected_duplicate),
+                        onClick = {
+                            current.duplicated(held, InkPoint(DUPLICATE_SHIFT, DUPLICATE_SHIFT))?.let { (next, copy) ->
+                                commit(next)
+                                if (!full) selected = copy
+                            }
+                        },
+                    )
+                    SecondaryButton(
+                        text = stringResource(Res.string.board_selected_delete),
+                        onClick = {
+                            commit(current.without(held))
+                            selected = null
+                        },
+                    )
+                }
+            }
+            if (confirmingClear) {
+                // It wraps on a narrow screen, so neither answer is ever off the edge.
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.Sm),
+                    verticalArrangement = Arrangement.spacedBy(Spacing.Xs),
+                    itemVerticalAlignment = Alignment.CenterVertically,
+                    modifier =
+                        Modifier
+                            .clip(StructLensShapes.Card)
+                            .background(scheme.surface)
+                            .border(Dimens.Hairline, scheme.outlineVariant, StructLensShapes.Card)
+                            .padding(Spacing.Sm),
+                ) {
+                    Text(
+                        text = stringResource(Res.string.board_clear_question),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = scheme.onSurface,
+                    )
+                    SecondaryButton(
+                        text = stringResource(Res.string.board_clear_confirm),
+                        onClick = {
+                            commit(InkDrawing())
+                            selected = null
+                            confirmingClear = false
+                        },
+                    )
+                    SecondaryButton(stringResource(Res.string.board_clear_keep), { confirmingClear = false })
+                }
             }
             if (full) {
                 Text(
@@ -392,14 +652,16 @@ fun PlanWhiteboard(
             // Keyed on the tick so the buttons are read again after every step of the history.
             val canUndo = remember(historyTick) { history.canUndo }
             val canRedo = remember(historyTick) { history.canRedo }
-            FlowRow(
+            // One row that slides sideways on a narrow screen: a second row would take paper from the drawing.
+            Row(
                 horizontalArrangement = Arrangement.spacedBy(Spacing.Sm),
-                verticalArrangement = Arrangement.spacedBy(Spacing.Sm),
+                modifier = Modifier.horizontalScroll(rememberScrollState()),
             ) {
                 SecondaryButton(
                     text = stringResource(Res.string.board_undo),
                     onClick = {
                         history.undo(current)?.let(change)
+                        selected = null
                         historyTick++
                     },
                     enabled = enabled && canUndo,
@@ -408,13 +670,15 @@ fun PlanWhiteboard(
                     text = stringResource(Res.string.board_redo),
                     onClick = {
                         history.redo(current)?.let(change)
+                        selected = null
                         historyTick++
                     },
                     enabled = enabled && canRedo,
                 )
                 SecondaryButton(
                     text = stringResource(Res.string.board_clear),
-                    onClick = { commit(InkDrawing()) },
+                    // Asked once more: a whole drawing is a lot to lose to a slip of the finger.
+                    onClick = { confirmingClear = true },
                     enabled = enabled && !drawing.isEmpty,
                 )
                 if (stylusSeen) {
@@ -443,7 +707,10 @@ fun PlanWhiteboard(
     }
 }
 
-/** The tools as a row of buttons where one is in hand. */
+/**
+ * The tools as a row of buttons where one is in hand, each with its picture and a short name under
+ * it. On a screen too narrow for all of them the row itself slides sideways.
+ */
 @Composable
 private fun Toolbar(
     selected: BoardTool,
@@ -453,34 +720,59 @@ private fun Toolbar(
 ) {
     val scheme = MaterialTheme.colorScheme
     Row(
-        horizontalArrangement = Arrangement.spacedBy(Spacing.Xxs),
         modifier =
             modifier
                 .clip(StructLensShapes.Card)
                 .background(scheme.surface)
                 .border(Dimens.Hairline, scheme.outlineVariant, StructLensShapes.Card)
+                .horizontalScroll(rememberScrollState())
                 .padding(Spacing.Xxs)
                 .selectableGroup(),
     ) {
         BoardTool.entries.forEach { tool ->
             val isSelected = tool == selected
             val description = tool.label()
-            Box(
-                contentAlignment = Alignment.Center,
+            val ink = if (isSelected) scheme.onPrimaryContainer else scheme.onSurface
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center,
                 modifier =
                     Modifier
-                        .size(Dimens.TouchTarget)
+                        .size(width = TOOL_WIDTH, height = TOOL_HEIGHT)
                         .clip(StructLensShapes.Control)
                         .background(if (isSelected) scheme.primaryContainer else Color.Transparent)
                         .selectable(isSelected, enabled, Role.RadioButton) { onSelect(tool) }
                         .semantics { contentDescription = description },
             ) {
-                val ink = if (isSelected) scheme.onPrimaryContainer else scheme.onSurface
-                Canvas(Modifier.size(22.dp)) { drawToolIcon(tool, ink) }
+                Canvas(Modifier.size(20.dp)) { drawToolIcon(tool, ink) }
+                Text(
+                    text = tool.shortName(),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = ink,
+                    maxLines = 1,
+                    // The full sentence above is what a screen reader says; this is its short form.
+                    modifier = Modifier.clearAndSetSemantics {},
+                )
             }
         }
     }
 }
+
+@Composable
+private fun BoardTool.shortName(): String =
+    stringResource(
+        when (this) {
+            BoardTool.PEN -> Res.string.board_short_pen
+            BoardTool.LINE -> Res.string.board_short_line
+            BoardTool.RECT -> Res.string.board_short_rect
+            BoardTool.STAMP -> Res.string.board_short_stamp
+            BoardTool.MEASURE -> Res.string.board_short_measure
+            BoardTool.SELECT -> Res.string.board_short_select
+            BoardTool.ERASER -> Res.string.board_short_eraser
+            BoardTool.LABEL -> Res.string.board_short_label
+            BoardTool.FRONT -> Res.string.board_short_front
+        },
+    )
 
 @Composable
 private fun BoardTool.label(): String =
@@ -489,19 +781,73 @@ private fun BoardTool.label(): String =
             BoardTool.PEN -> Res.string.board_tool_pen
             BoardTool.LINE -> Res.string.board_tool_line
             BoardTool.RECT -> Res.string.board_tool_rect
+            BoardTool.STAMP -> Res.string.board_tool_stamp
+            BoardTool.MEASURE -> Res.string.board_tool_measure
+            BoardTool.SELECT -> Res.string.board_tool_select
             BoardTool.ERASER -> Res.string.board_tool_eraser
             BoardTool.LABEL -> Res.string.board_tool_label
             BoardTool.FRONT -> Res.string.board_tool_front
         },
     )
 
-/** The field for a word to write on the drawing, with its two buttons. */
+/**
+ * The field for a word to write on the drawing, with its two buttons, under the names of the rooms
+ * most homes have: one tap on a name writes it, with no typing.
+ */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun WordEntry(
     text: String,
     onText: (String) -> Unit,
-    onAdd: () -> Unit,
+    onAdd: (String) -> Unit,
     onCancel: () -> Unit,
+) {
+    val scheme = MaterialTheme.colorScheme
+    Column(
+        verticalArrangement = Arrangement.spacedBy(Spacing.Sm),
+        modifier =
+            Modifier
+                .widthIn(max = 520.dp)
+                .fillMaxWidth()
+                .clip(StructLensShapes.Card)
+                .background(scheme.surface)
+                .border(Dimens.Hairline, scheme.outlineVariant, StructLensShapes.Card)
+                .padding(Spacing.Sm),
+    ) {
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(Spacing.Xs),
+            verticalArrangement = Arrangement.spacedBy(Spacing.Xs),
+        ) {
+            ROOM_NAMES.forEach { name ->
+                val room = stringResource(name)
+                ChoicePill(label = room, selected = false, onClick = { onAdd(room) })
+            }
+        }
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(Spacing.Sm),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            OutlinedTextField(
+                value = text,
+                onValueChange = onText,
+                label = { Text(stringResource(Res.string.board_label_field)) },
+                singleLine = true,
+                shape = StructLensShapes.Control,
+                modifier = Modifier.weight(1f).testTag(BOARD_LABEL_FIELD_TAG),
+            )
+            SecondaryButton(stringResource(Res.string.board_label_add), { onAdd(text) }, enabled = text.isNotBlank())
+            SecondaryButton(stringResource(Res.string.board_label_cancel), onCancel)
+        }
+    }
+}
+
+/** The field for the length of a measure line. Only a length that can be read is taken. */
+@Composable
+private fun MeasureEntry(
+    text: String,
+    onText: (String) -> Unit,
+    onSet: () -> Unit,
+    onSkip: () -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
     Row(
@@ -519,13 +865,51 @@ private fun WordEntry(
         OutlinedTextField(
             value = text,
             onValueChange = onText,
-            label = { Text(stringResource(Res.string.board_label_field)) },
+            label = { Text(stringResource(Res.string.board_measure_field)) },
             singleLine = true,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
             shape = StructLensShapes.Control,
-            modifier = Modifier.weight(1f).testTag(BOARD_LABEL_FIELD_TAG),
+            modifier = Modifier.weight(1f).testTag(BOARD_MEASURE_FIELD_TAG),
         )
-        SecondaryButton(stringResource(Res.string.board_label_add), onAdd, enabled = text.isNotBlank())
-        SecondaryButton(stringResource(Res.string.board_label_cancel), onCancel)
+        SecondaryButton(
+            text = stringResource(Res.string.board_measure_set),
+            onClick = onSet,
+            enabled = PlanDimension.parseMetres(text) != null,
+        )
+        SecondaryButton(stringResource(Res.string.board_measure_skip), onSkip)
+    }
+}
+
+@Composable
+private fun PlanSymbolKind.label(): String =
+    stringResource(
+        when (this) {
+            PlanSymbolKind.DOOR -> Res.string.board_stamp_door
+            PlanSymbolKind.WINDOW -> Res.string.board_stamp_window
+            PlanSymbolKind.COLUMN -> Res.string.board_stamp_column
+            PlanSymbolKind.STAIRS -> Res.string.board_stamp_stairs
+        },
+    )
+
+/** The example of the empty board, as far as it has been drawn, in the middle of the page. */
+private fun DrawScope.drawGhost(
+    progress: Float,
+    color: Color,
+    width: Float,
+) {
+    val side = minOf(size.width, size.height) * GHOST_SHARE
+    val left = (size.width - side) / 2
+    val top = (size.height - side) / 2
+    ghostDrawnSoFar(progress).forEach { line ->
+        line.zipWithNext { from, to ->
+            drawLine(
+                color,
+                Offset(left + from.x * side, top + from.y * side),
+                Offset(left + to.x * side, top + to.y * side),
+                width,
+                StrokeCap.Round,
+            )
+        }
     }
 }
 
@@ -597,6 +981,36 @@ private fun DrawScope.drawToolIcon(
             )
         }
 
+        BoardTool.STAMP -> {
+            // A door: its leaf and the arc it swings through.
+            drawLine(color, Offset(w * 0.2f, h * 0.85f), Offset(w * 0.2f, h * 0.2f), line, StrokeCap.Round)
+            drawArc(
+                color,
+                -90f,
+                90f,
+                false,
+                Offset(w * -0.45f, h * 0.2f),
+                androidx.compose.ui.geometry
+                    .Size(w * 1.3f, h * 1.3f),
+                style = stroke,
+            )
+        }
+
+        BoardTool.MEASURE -> {
+            drawLine(color, Offset(w * 0.1f, h * 0.5f), Offset(w * 0.9f, h * 0.5f), line, StrokeCap.Round)
+            drawLine(color, Offset(w * 0.1f, h * 0.25f), Offset(w * 0.1f, h * 0.75f), line, StrokeCap.Round)
+            drawLine(color, Offset(w * 0.9f, h * 0.25f), Offset(w * 0.9f, h * 0.75f), line, StrokeCap.Round)
+        }
+
+        BoardTool.SELECT -> {
+            // An arrow with four heads: pick up and move.
+            drawLine(color, Offset(w * 0.1f, h * 0.5f), Offset(w * 0.9f, h * 0.5f), line, StrokeCap.Round)
+            drawLine(color, Offset(w * 0.5f, h * 0.1f), Offset(w * 0.5f, h * 0.9f), line, StrokeCap.Round)
+            for ((x, y, dx, dy) in MOVE_ARROW_HEADS) {
+                drawLine(color, Offset(w * x, h * y), Offset(w * (x + dx), h * (y + dy)), line, StrokeCap.Round)
+            }
+        }
+
         BoardTool.ERASER -> {
             drawRoundRect(
                 color,
@@ -634,4 +1048,45 @@ private val STREET_MARK = 22.dp
 private val STREET_LINE = 4.dp
 private val STREET_DOT = 5.dp
 private const val MOVE_SLOP = 4f
+private val PICK_RADIUS = 18.dp
+
+/** Half the size of a stamp, in canvas units, so it grows with the drawing. */
+private const val SYMBOL_REACH = 14f
+private const val MEASURE_LABEL_AWAY = 12f
+private val MEASURE_LINE = 1.4.dp
+private val MEASURE_TICK = 6.dp
+private const val MEASURE_TEXT_LENGTH = 10
+private const val METRES_SLOT = "#"
+private const val DUPLICATE_SHIFT = 24f
+private val TOOL_WIDTH = 40.dp
+private val TOOL_HEIGHT = 52.dp
+private const val GHOST_MILLIS = 3_000
+private const val GHOST_SHARE = 0.42f
+private const val GHOST_HINT_BIAS = 0.7f
+private val GHOST_LINE = 2.dp
+
+/** The eight short strokes of the four heads of the move arrow: where each starts and how far it goes. */
+private val MOVE_ARROW_HEADS =
+    listOf(
+        listOf(0.1f, 0.5f, 0.14f, -0.14f),
+        listOf(0.1f, 0.5f, 0.14f, 0.14f),
+        listOf(0.9f, 0.5f, -0.14f, -0.14f),
+        listOf(0.9f, 0.5f, -0.14f, 0.14f),
+        listOf(0.5f, 0.1f, -0.14f, 0.14f),
+        listOf(0.5f, 0.1f, 0.14f, 0.14f),
+        listOf(0.5f, 0.9f, -0.14f, -0.14f),
+        listOf(0.5f, 0.9f, 0.14f, -0.14f),
+    )
+
+private val ROOM_NAMES =
+    listOf(
+        Res.string.board_room_kitchen,
+        Res.string.board_room_living,
+        Res.string.board_room_bedroom,
+        Res.string.board_room_bathroom,
+        Res.string.board_room_patio,
+        Res.string.board_room_stairs,
+        Res.string.board_room_shop,
+        Res.string.board_room_garage,
+    )
 private const val WHEEL_ZOOM = 1.12f

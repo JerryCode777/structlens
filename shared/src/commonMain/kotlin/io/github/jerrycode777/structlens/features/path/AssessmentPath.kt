@@ -10,8 +10,28 @@ import io.github.jerrycode777.structlens.core.domain.BuildingAssessment
 import io.github.jerrycode777.structlens.core.domain.ConstructionMaterial
 import io.github.jerrycode777.structlens.core.domain.isConfirmedPlanStale
 
-/** The steps of an assessment, in the one order they are walked. */
-enum class PathStepId { PHOTOS, DETAILS, FLOOR_PLAN, FINDINGS, REPORT }
+/**
+ * The steps of an assessment, in the one order they are walked: the owner draws the home, sees the
+ * model made of it, photographs it, says where it is and what it is made of, and reads what was found.
+ * The names are stored, so a step keeps its name when the order changes.
+ */
+enum class PathStepId {
+    /** The floor plan drawn by hand, and the sheets of the building's drawings. */
+    FLOOR_PLAN,
+
+    /** The model of the home, as far as it is known. */
+    MODEL,
+    PHOTOS,
+
+    /** Where the building is, then the remaining questions about it. */
+    DETAILS,
+    FINDINGS,
+    REPORT,
+    ;
+
+    /** True for a step that may be skipped: it is never the step to do now. */
+    val isOptional: Boolean get() = this == FLOOR_PLAN || this == MODEL
+}
 
 /** Where a step stands. Exactly one step is [NEXT] until every required step is [DONE]. */
 enum class StepState {
@@ -57,6 +77,11 @@ sealed interface StepReason {
         val startedOnly: Boolean = false,
     ) : StepReason
 
+    /** The model shows what is known; [coloured] once photos have given it its colours. */
+    data class Model(
+        val coloured: Boolean = false,
+    ) : StepReason
+
     /** The rule engine lists [count] things to review. */
     data class ThingsToReview(
         val count: Int,
@@ -77,7 +102,8 @@ data class PathStep(
 }
 
 /**
- * The path through [assessment]: photos, details, the optional floor plan and drawings, findings, report.
+ * The path through [assessment]: the optional drawing and the model made of it, photos, place and
+ * details, findings, report. The model is done once it has been looked at.
  *
  * Photos are done once one photo shows the building, and the details once the material and the
  * number of storeys are known: the two things the screening cannot start without. The reason line
@@ -116,6 +142,7 @@ fun assessmentPath(
             PathStepId.PHOTOS to (taken > 0),
             PathStepId.DETAILS to decisiveFactsKnown,
             PathStepId.FLOOR_PLAN to (planDrawn || sheets > 0),
+            PathStepId.MODEL to (PathStepId.MODEL in visited),
             // Opening the findings or the report of a building nobody has photographed reads nothing:
             // they count as read only once there is a photo behind them.
             PathStepId.FINDINGS to (taken > 0 && PathStepId.FINDINGS in visited),
@@ -132,16 +159,18 @@ fun assessmentPath(
                     drawingsDeclared = profile.hasStructuralDrawings == Answer.YES,
                     startedOnly = drawingStarted && !planRead,
                 ),
+            // The seam for the colours photos give the model: nothing stores them yet.
+            PathStepId.MODEL to StepReason.Model(coloured = false),
             PathStepId.FINDINGS to StepReason.ThingsToReview(result.findings.size),
             PathStepId.REPORT to StepReason.ReportToRead,
         )
-    // The first required step that is not done; the optional floor plan is never it.
-    val next = PathStepId.entries.firstOrNull { it != PathStepId.FLOOR_PLAN && done[it] != true }
+    // The first required step that is not done; the drawing and the model are never it.
+    val next = PathStepId.entries.firstOrNull { !it.isOptional && done[it] != true }
     return PathStepId.entries.map { id ->
         val state =
             when {
                 done[id] == true -> StepState.DONE
-                id == PathStepId.FLOOR_PLAN -> StepState.OPTIONAL
+                id.isOptional -> StepState.OPTIONAL
                 id == next -> StepState.NEXT
                 else -> StepState.TODO
             }

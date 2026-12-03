@@ -48,6 +48,7 @@ import io.github.jerrycode777.structlens.resources.path_back_to_overview
 import io.github.jerrycode777.structlens.resources.path_details
 import io.github.jerrycode777.structlens.resources.path_findings
 import io.github.jerrycode777.structlens.resources.path_floor_plan
+import io.github.jerrycode777.structlens.resources.path_model
 import io.github.jerrycode777.structlens.resources.path_next
 import io.github.jerrycode777.structlens.resources.path_overview
 import io.github.jerrycode777.structlens.resources.path_photos
@@ -57,6 +58,8 @@ import io.github.jerrycode777.structlens.resources.path_reason_answers_missing
 import io.github.jerrycode777.structlens.resources.path_reason_basics_answered
 import io.github.jerrycode777.structlens.resources.path_reason_drawings_declared
 import io.github.jerrycode777.structlens.resources.path_reason_findings
+import io.github.jerrycode777.structlens.resources.path_reason_model
+import io.github.jerrycode777.structlens.resources.path_reason_model_coloured
 import io.github.jerrycode777.structlens.resources.path_reason_no_photos
 import io.github.jerrycode777.structlens.resources.path_reason_no_sheets
 import io.github.jerrycode777.structlens.resources.path_reason_optional_missing
@@ -85,6 +88,7 @@ internal fun PathStepId.label(): String =
             PathStepId.PHOTOS -> Res.string.path_photos
             PathStepId.DETAILS -> Res.string.path_details
             PathStepId.FLOOR_PLAN -> Res.string.path_floor_plan
+            PathStepId.MODEL -> Res.string.path_model
             PathStepId.FINDINGS -> Res.string.path_findings
             PathStepId.REPORT -> Res.string.path_report
         },
@@ -137,6 +141,10 @@ internal fun StepReason.text(): String =
             } else {
                 "${sketchText()} · ${sheetsText()}"
             }
+        }
+
+        is StepReason.Model -> {
+            stringResource(if (coloured) Res.string.path_reason_model_coloured else Res.string.path_reason_model)
         }
 
         is StepReason.ThingsToReview -> {

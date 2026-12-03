@@ -1,5 +1,6 @@
 package io.github.jerrycode777.structlens.features.plan.freehand
 
+import io.github.jerrycode777.structlens.core.domain.PlanSymbolKind
 import kotlin.math.abs
 import kotlin.math.sin
 import kotlin.test.Test
@@ -279,6 +280,97 @@ class InkTest {
         assertEquals("street side", InkLabel.textOf("  street\n side "))
         assertNull(InkLabel.textOf("   "))
         assertEquals(InkLabel.MAX_LENGTH, assertNotNull(InkLabel.textOf("x".repeat(90))).length)
+    }
+
+    // endregion
+
+    // region Picking up, moving, copying
+
+    private val twoLinesAndAWord =
+        InkDrawing(
+            strokes =
+                listOf(
+                    straightLine(InkPoint(0f, 0f), InkPoint(100f, 0f)),
+                    straightLine(InkPoint(50f, -50f), InkPoint(50f, 50f)),
+                ),
+            labels = listOf(InkLabel("kitchen", InkPoint(200f, 200f))),
+        )
+
+    @Test
+    fun aTapPicksUpTheStrokeOnTopAndAWordBeforeAStroke() {
+        // Where the two lines cross, the one drawn last is on top.
+        assertEquals(InkTarget.Stroke(1), twoLinesAndAWord.targetAt(InkPoint(50f, 2f), 10f))
+        assertEquals(InkTarget.Stroke(0), twoLinesAndAWord.targetAt(InkPoint(10f, 3f), 10f))
+        assertEquals(InkTarget.Word(0), twoLinesAndAWord.targetAt(InkPoint(205f, 198f), 10f))
+        assertNull(twoLinesAndAWord.targetAt(InkPoint(300f, -300f), 10f))
+    }
+
+    @Test
+    fun movingCopyingAndRemovingTouchOnlyTheirTarget() {
+        val by = InkPoint(10f, 20f)
+
+        val moved = twoLinesAndAWord.moved(InkTarget.Stroke(0), by)
+        assertEquals(listOf(InkPoint(10f, 20f), InkPoint(110f, 20f)), moved.strokes[0].points)
+        assertEquals(twoLinesAndAWord.strokes[1], moved.strokes[1])
+        assertEquals(InkPoint(210f, 220f), twoLinesAndAWord.moved(InkTarget.Word(0), by).labels[0].at)
+
+        val (copied, copy) = assertNotNull(twoLinesAndAWord.duplicated(InkTarget.Stroke(1), by))
+        assertEquals(InkTarget.Stroke(2), copy)
+        assertEquals(twoLinesAndAWord.strokes, copied.strokes.take(2))
+        assertEquals(twoLinesAndAWord.strokes[1].points.map { it + by }, copied.strokes[2].points)
+
+        assertEquals(listOf(twoLinesAndAWord.strokes[1]), twoLinesAndAWord.without(InkTarget.Stroke(0)).strokes)
+        assertTrue(twoLinesAndAWord.without(InkTarget.Word(0)).labels.isEmpty())
+
+        // A target that is no longer there changes nothing.
+        assertEquals(twoLinesAndAWord, twoLinesAndAWord.moved(InkTarget.Stroke(9), by))
+        assertNull(twoLinesAndAWord.duplicated(InkTarget.Word(4), by))
+    }
+
+    @Test
+    fun stampsAndMeasureLinesArePickedUpMovedAndErasedLikeInk() {
+        val drawing =
+            InkDrawing(
+                strokes = listOf(straightLine(InkPoint(0f, 0f), InkPoint(100f, 0f))),
+                symbols = listOf(InkSymbol(PlanSymbolKind.DOOR, InkPoint(50f, 0f))),
+                measures = listOf(InkMeasure(InkPoint(0f, 40f), InkPoint(100f, 40f), 4.5)),
+            )
+        val by = InkPoint(5f, 5f)
+
+        // A stamp sitting on a wall is picked up before the wall under it.
+        assertEquals(InkTarget.Symbol(0), drawing.targetAt(InkPoint(52f, 1f), 10f))
+        assertEquals(InkTarget.Measure(0), drawing.targetAt(InkPoint(30f, 42f), 10f))
+        assertEquals(InkPoint(55f, 5f), drawing.moved(InkTarget.Symbol(0), by).symbols[0].at)
+        val movedLine = drawing.moved(InkTarget.Measure(0), by).measures[0]
+        assertEquals(InkMeasure(InkPoint(5f, 45f), InkPoint(105f, 45f), 4.5), movedLine)
+        assertEquals(2, assertNotNull(drawing.duplicated(InkTarget.Measure(0), by)).first.measures.size)
+        assertTrue(drawing.without(InkTarget.Symbol(0)).symbols.isEmpty())
+
+        val erased = erased(drawing, InkPoint(50f, 40f), 6f)
+        assertTrue(erased.measures.isEmpty())
+        assertEquals(1, erased.symbols.size)
+
+        // Either alone is a drawing: it is not an empty page, and it is inside the bounds.
+        assertFalse(InkDrawing(symbols = drawing.symbols).isEmpty)
+        assertEquals(40f, assertNotNull(drawing.bounds()).bottom)
+    }
+
+    @Test
+    fun aLengthIsWrittenWithoutNeedlessDecimals() {
+        assertEquals("4", metresText(4.0))
+        assertEquals("4.5", metresText(4.5))
+        assertEquals("4.25", metresText(4.25))
+        assertEquals("12.05", metresText(12.049))
+    }
+
+    @Test
+    fun theExampleOfTheEmptyBoardIsDrawnLineByLine() {
+        assertTrue(ghostDrawnSoFar(0f).isEmpty())
+        assertEquals(GHOST_LINES, ghostDrawnSoFar(1f))
+        // Part of the way, the lines under way stop short and the later ones have not begun.
+        val half = ghostDrawnSoFar(0.5f)
+        assertEquals(1, half.size)
+        assertTrue(pathLength(half.single()) < pathLength(GHOST_LINES.first()))
     }
 
     // endregion

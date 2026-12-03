@@ -1,12 +1,14 @@
 package io.github.jerrycode777.structlens.features.plan.freehand
 
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import io.github.jerrycode777.structlens.core.domain.PlanSymbolKind
 import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.math.sin
@@ -134,3 +136,82 @@ private const val SECOND_PASS_ALPHA = 0.55f
 private const val SKETCH_BOW_SHARE = 0.012f
 private const val SKETCH_MAX_BOW = 2.4f
 private const val SKETCH_END_NUDGE = 1.1f
+
+/**
+ * A stamp, drawn the way plans draw it: a door as its leaf and the arc it swings through, a window
+ * as two lines across the wall, a column as a filled square, stairs as a box of treads. [reach] is
+ * half its size on screen.
+ */
+internal fun DrawScope.drawSymbol(
+    kind: PlanSymbolKind,
+    at: InkPoint,
+    view: CanvasView,
+    color: Color,
+    reach: Float,
+    width: Float,
+) {
+    val on = view.toScreen(at)
+    val line = Stroke(width, cap = StrokeCap.Round, join = StrokeJoin.Round)
+    when (kind) {
+        PlanSymbolKind.DOOR -> {
+            drawLine(
+                color,
+                Offset(on.x - reach, on.y + reach),
+                Offset(on.x - reach, on.y - reach),
+                width,
+                StrokeCap.Round,
+            )
+            drawArc(
+                color = color,
+                startAngle = -90f,
+                sweepAngle = 90f,
+                useCenter = false,
+                topLeft = Offset(on.x - 3 * reach, on.y - reach),
+                size = Size(4 * reach, 4 * reach),
+                style = line,
+            )
+        }
+
+        PlanSymbolKind.WINDOW -> {
+            val gap = reach * 0.3f
+            drawLine(color, Offset(on.x - reach, on.y - gap), Offset(on.x + reach, on.y - gap), width, StrokeCap.Round)
+            drawLine(color, Offset(on.x - reach, on.y + gap), Offset(on.x + reach, on.y + gap), width, StrokeCap.Round)
+            drawLine(color, Offset(on.x - reach, on.y - gap * 2), Offset(on.x - reach, on.y + gap * 2), width)
+            drawLine(color, Offset(on.x + reach, on.y - gap * 2), Offset(on.x + reach, on.y + gap * 2), width)
+        }
+
+        PlanSymbolKind.COLUMN -> {
+            val half = reach * 0.6f
+            drawRect(color, Offset(on.x - half, on.y - half), Size(half * 2, half * 2))
+        }
+
+        PlanSymbolKind.STAIRS -> {
+            drawRect(color, Offset(on.x - reach, on.y - reach * 0.7f), Size(reach * 2, reach * 1.4f), style = line)
+            for (tread in 1..3) {
+                val x = on.x - reach + tread * reach / 2
+                drawLine(color, Offset(x, on.y - reach * 0.7f), Offset(x, on.y + reach * 0.7f), width)
+            }
+        }
+    }
+}
+
+/** A measure line: thin, with a short tick across each end. Its number is written by the caller. */
+internal fun DrawScope.drawMeasureLine(
+    measure: InkMeasure,
+    view: CanvasView,
+    color: Color,
+    width: Float,
+    tick: Float,
+) {
+    val a = view.toScreen(measure.a)
+    val b = view.toScreen(measure.b)
+    drawLine(color, Offset(a.x, a.y), Offset(b.x, b.y), width, StrokeCap.Round)
+    val length = a.distanceTo(b)
+    if (length == 0f) return
+    // A unit vector across the line.
+    val nx = -(b.y - a.y) / length * tick
+    val ny = (b.x - a.x) / length * tick
+    for (end in listOf(a, b)) {
+        drawLine(color, Offset(end.x - nx, end.y - ny), Offset(end.x + nx, end.y + ny), width, StrokeCap.Round)
+    }
+}

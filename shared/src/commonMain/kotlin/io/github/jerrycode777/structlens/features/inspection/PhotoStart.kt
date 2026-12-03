@@ -76,3 +76,29 @@ internal fun PhotoStartButtons(
         }
     }
 }
+
+/**
+ * The photo start as plain outlined buttons, for a place where something else is the main action:
+ * the camera where there is one, and the library.
+ */
+@Composable
+internal fun PhotoStartLinks(
+    start: PhotoStart,
+    contentColor: Color = MaterialTheme.colorScheme.onSurface,
+    borderColor: Color = StructLensTheme.palette.controlBorder,
+) {
+    if (start.canTakePhoto) {
+        SecondaryButton(
+            text = stringResource(Res.string.photo_take),
+            onClick = { start.onStart(CaptureMode.CAMERA) },
+            contentColor = contentColor,
+            borderColor = borderColor,
+        )
+    }
+    SecondaryButton(
+        text = stringResource(Res.string.inspection_choose_photo),
+        onClick = { start.onStart(CaptureMode.LIBRARY) },
+        contentColor = contentColor,
+        borderColor = borderColor,
+    )
+}
