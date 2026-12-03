@@ -146,7 +146,7 @@ geometry lives in `features/building/scene3d`, which has no Compose in it and is
 3. **Mesh.** `buildModelMesh` raises floors cut to the outline, the walls with windows cut between sill
    and lintel and doors down to the floor, glass and door leaves, columns, a short flight where the plan
    has stairs, and the roof: flat, two slopes over an outline with four corners, or one slope over any
-   other outline. Only the storey the plan shows gets walls, unless the owner said the others are alike.
+   other outline, with a thickness, a fascia and the walls continued up to it. Only the storey the plan shows gets walls, unless the owner said the others are alike.
    Round what is declared it adds the detail that makes it read as a building (`MeshDetail.kt`): a frame
    in each window and door, a sill under an outside window, a lintel over a wide opening, a step at a
    street door, a parapet round a flat roof. Each follows from an opening, its kind, an outside wall or
@@ -174,7 +174,14 @@ or sloped (`BuildingProfile.roofShape`); nothing else decides it, and which slop
 model's choice. A flight of stairs is laid along the nearest wall, because a plan says only where
 stairs are. An opening nobody named is a dashed panel. A building nobody drew is translucent from the ground up, and its caption calls it a
 placeholder. The legend names each of these, and the caption says the model is not a survey and whether
-it is to scale. Colours from `BuildingAppearance` change how the model looks and nothing else: a
+it is to scale. Scenery is kept apart from what is known. The strip for the street is drawn only in front of a side
+the owner marked as the front (`spec.frontMarked`); an assumed front gets none. Windows are lit in the
+dark theme as atmosphere, and say nothing about the building. The band the building stands on has dashed
+edges until the owner says they know the foundation. When the model is built up, `place` drops each
+floor a little past its place and lets it settle (`landing`), and raises the walls; the motion is only a
+way of showing the storeys in order.
+
+Colours from `BuildingAppearance` change how the model looks and nothing else: a
 translucent wall stays translucent whatever colour it is given, and a part nobody gave a colour to
 keeps a neutral one. The model shows no score and no verdict.
 With "Structure" on, columns are drawn solid, and walls only when the declared material is one in which
