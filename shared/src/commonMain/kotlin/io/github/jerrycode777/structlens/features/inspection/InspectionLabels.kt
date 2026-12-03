@@ -47,6 +47,7 @@ import io.github.jerrycode777.structlens.resources.field_region
 import io.github.jerrycode777.structlens.resources.field_removed
 import io.github.jerrycode777.structlens.resources.field_removed_above
 import io.github.jerrycode777.structlens.resources.field_removed_note
+import io.github.jerrycode777.structlens.resources.field_roof_shape
 import io.github.jerrycode777.structlens.resources.field_setting
 import io.github.jerrycode777.structlens.resources.field_settlement
 import io.github.jerrycode777.structlens.resources.field_site
@@ -160,6 +161,7 @@ internal fun ProfileField.label(): String =
             ProfileField.EARTHEN_WALL_BASE_GETS_WET -> Res.string.field_context_earth_base
             ProfileField.HEAVY_ROOF_ON_EARTHEN_WALLS -> Res.string.field_context_heavy_roof
             ProfileField.RUST_NEAR_THE_SEA -> Res.string.field_context_rust
+            ProfileField.ROOF_SHAPE -> Res.string.field_roof_shape
         },
     )
 

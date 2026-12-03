@@ -99,16 +99,28 @@ internal class ModelColors(
         val base =
             when (surface) {
                 Surface.BASE -> BASE
+
                 Surface.WALL -> walls
+
                 Surface.PARTITION -> mix(walls, PLASTER, PARTITION_PLASTER)
+
                 Surface.COLUMN -> columnColour(material)
+
                 Surface.SLAB -> SLAB
+
                 Surface.FLOOR -> FLOOR
-                Surface.ROOF -> appearance?.roofColour?.rgb ?: ROOF
+
+                // A roof nobody gave a colour to has none of its own: the neutral of a slab, never tiles.
+                Surface.ROOF -> appearance?.roofColour?.rgb ?: NEUTRAL_ROOF_COLOUR
+
                 Surface.GLASS -> if (scenery.dark) GLASS_LIT else GLASS
+
                 Surface.DOOR -> appearance?.doorColour?.rgb ?: DOOR
+
                 Surface.GHOST_WALL -> appearance?.wallColourOf(layer.storey + 1)?.rgb ?: scenery.ghostFill
+
                 Surface.GHOST_ROOF -> appearance?.roofColour?.rgb ?: scenery.ghostFill
+
                 Surface.GHOST_SLAB, Surface.UNKNOWN_OPENING -> scenery.ghostFill
             }
         val alpha =
@@ -166,7 +178,6 @@ internal class ModelColors(
         const val BASE = 0xC2BCB0
         const val SLAB = 0xCFCBC3
         const val FLOOR = 0xE6DFD0
-        const val ROOF = 0xB4583F
         const val GLASS = 0xA9D2F0
         const val GLASS_LIT = 0xFFD88A
         const val DOOR = 0x7E5538
@@ -211,6 +222,9 @@ private fun columnColour(material: ConstructionMaterial): Int =
         ConstructionMaterial.STEEL -> 0x5F6F84
         else -> 0xB9B5AD
     }
+
+/** The colour of a roof nobody gave a colour to: the neutral of a slab. */
+internal const val NEUTRAL_ROOF_COLOUR = 0xCFCBC3
 
 private const val BRICK = 0xCB7A5B
 private const val PLASTERED = 0xEFE8DC

@@ -11,6 +11,7 @@ import io.github.jerrycode777.structlens.core.domain.GeographicSetting
 import io.github.jerrycode777.structlens.core.domain.Interviewer
 import io.github.jerrycode777.structlens.core.domain.Language
 import io.github.jerrycode777.structlens.core.domain.ProfileField
+import io.github.jerrycode777.structlens.core.domain.RoofShape
 import io.github.jerrycode777.structlens.core.domain.SettlementKind
 import io.github.jerrycode777.structlens.core.domain.SiteContext
 import io.github.jerrycode777.structlens.core.domain.text
@@ -44,6 +45,7 @@ internal fun timberOnPostsIn(language: Language) =
                 storeys = 1,
                 approximateAgeYears = 12,
                 primaryMaterial = ConstructionMaterial.TIMBER,
+                roofShape = RoofShape.SLOPED,
                 use = BuildingUse.RESIDENTIAL,
                 hasVerticalExpansion = Answer.NO,
                 hasStructuralDrawings = Answer.NO,

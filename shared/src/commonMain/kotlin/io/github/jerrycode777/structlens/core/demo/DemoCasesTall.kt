@@ -13,6 +13,7 @@ import io.github.jerrycode777.structlens.core.domain.Interviewer
 import io.github.jerrycode777.structlens.core.domain.Language
 import io.github.jerrycode777.structlens.core.domain.PhotoRegion
 import io.github.jerrycode777.structlens.core.domain.ProfileField
+import io.github.jerrycode777.structlens.core.domain.RoofShape
 import io.github.jerrycode777.structlens.core.domain.SettlementKind
 import io.github.jerrycode777.structlens.core.domain.SiteContext
 import io.github.jerrycode777.structlens.core.domain.StructuralIndicator
@@ -47,6 +48,7 @@ internal fun grownInStagesIn(language: Language) =
                 storeys = 4,
                 approximateAgeYears = 30,
                 primaryMaterial = ConstructionMaterial.CONFINED_MASONRY,
+                roofShape = RoofShape.FLAT,
                 use = BuildingUse.RESIDENTIAL,
                 hasVerticalExpansion = Answer.YES,
                 expansionAssessedByEngineer = Answer.NO,
@@ -200,6 +202,7 @@ internal fun multiFamilyIn(language: Language) =
                 storeys = 5,
                 approximateAgeYears = 10,
                 primaryMaterial = ConstructionMaterial.REINFORCED_CONCRETE,
+                roofShape = RoofShape.FLAT,
                 use = BuildingUse.MIXED_USE,
                 hasVerticalExpansion = Answer.NO,
                 hasStructuralDrawings = Answer.YES,

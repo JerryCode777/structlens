@@ -61,7 +61,8 @@ internal fun modelLayers(spec: BuildingModelSpec): List<LayerDraft> {
     val lid = LayerDraft(LayerKind.FLOOR, last, lidTop - ModelMesh.SLAB_THICKNESS, lidTop)
     val gable = spec.roof == RoofKind.GABLE && spec.outline.size == GABLE_CORNERS && known
     when {
-        spec.roof == RoofKind.UNDECLARED || !known -> {
+        // A lid, not a roof: nobody said what the roof is, or it slopes in a way that is not drawn.
+        spec.roof == RoofKind.UNDECLARED || !known || spec.slopedRoofNotDrawn -> {
             lid.prism(floor, lid.yBase, lidTop, Surface.GHOST_ROOF, Surface.GHOST_ROOF, last)
         }
 
@@ -500,6 +501,14 @@ private const val FLAT_ROOF_EAVE = 0.12f
 private const val GABLE_EAVE = 0.45f
 private const val GABLE_RISE = 0.36f
 private const val GABLE_CORNERS = 4
+
+/**
+ * True when the owner said the roof slopes and the model cannot draw its slopes: two slopes are
+ * drawn only over an outline with four corners. The roof is then left as a translucent lid, and
+ * never drawn flat, which would contradict what the owner said.
+ */
+internal val BuildingModelSpec.slopedRoofNotDrawn: Boolean
+    get() = roof == RoofKind.GABLE && outlineKnown && outline.size != GABLE_CORNERS
 private const val SNAP_SHARE = 0.022f
 private const val MIN_SNAP = 0.15f
 private const val MAX_SNAP = 0.45f

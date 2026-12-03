@@ -5,6 +5,7 @@ import io.github.jerrycode777.structlens.core.domain.BuildingProfile
 import io.github.jerrycode777.structlens.core.domain.BuildingUse
 import io.github.jerrycode777.structlens.core.domain.ConstructionMaterial
 import io.github.jerrycode777.structlens.core.domain.ProfileField
+import io.github.jerrycode777.structlens.core.domain.RoofShape
 
 /**
  * Returns the profile with one answer replaced by what the owner said. "UNKNOWN" clears an answer:
@@ -75,6 +76,10 @@ internal fun BuildingProfile.withAnswer(
 
         in SETTING_FIELDS -> {
             withSetting(field, value)
+        }
+
+        ProfileField.ROOF_SHAPE -> {
+            copy(roofShape = enumValue<RoofShape>("value", value))
         }
 
         in CONTEXT_FIELDS -> {

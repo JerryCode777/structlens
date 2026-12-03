@@ -34,7 +34,8 @@ import kotlin.test.Test
  * Draws the 3D model to PNG files so that it can be looked at: every demo case and a few homes
  * drawn for the purpose, on a tablet lying down and a phone held upright, in both themes and in
  * each view. It runs only when STRUCTLENS_RENDER_DIR names a folder and does nothing otherwise, so
- * normal builds write no files.
+ * normal builds write no files. STRUCTLENS_RENDER_ONLY keeps the cases whose name contains it, and
+ * STRUCTLENS_RENDER_EVERY_VIEW draws the demo cases in every view too, to look inside their plans.
  */
 class BuildingModelRenderTest {
     private val engine = StructuralRuleEngine()
@@ -62,6 +63,7 @@ class BuildingModelRenderTest {
         val folder = System.getenv("STRUCTLENS_RENDER_DIR")?.takeIf { it.isNotBlank() }?.let(::File) ?: return
         folder.mkdirs()
         val only = System.getenv("STRUCTLENS_RENDER_ONLY")?.takeIf { it.isNotBlank() }
+        val everyView = !System.getenv("STRUCTLENS_RENDER_EVERY_VIEW").isNullOrBlank()
         val cases =
             ModelFixtures.all + DemoAssessments.all.map { it.id.removePrefix("demo-") to it } +
                 ("no-plan" to BuildingAssessment(id = "empty", title = "Home"))
@@ -72,7 +74,7 @@ class BuildingModelRenderTest {
                 for (dark in listOf(false, true)) {
                     for (shot in shots) {
                         // Every view of the homes drawn for the purpose; the demo cases whole and exploded.
-                        val drawnForThis = ModelFixtures.all.any { it.first == name }
+                        val drawnForThis = everyView || ModelFixtures.all.any { it.first == name }
                         if (!drawnForThis && shot.name != "whole" && shot.name != "exploded") continue
                         val file = File(folder, "$name-$device-${if (dark) "dark" else "light"}-${shot.name}.png")
                         file.writeBytes(render(width, height, dark, assessment, shot.view()))

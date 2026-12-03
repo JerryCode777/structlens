@@ -9,13 +9,14 @@ import io.github.jerrycode777.structlens.core.domain.OpeningKind
 import io.github.jerrycode777.structlens.core.domain.PlanPoint
 import io.github.jerrycode777.structlens.core.domain.PlanScale
 import io.github.jerrycode777.structlens.core.domain.PlanSide
+import io.github.jerrycode777.structlens.core.domain.RoofShape
 import io.github.jerrycode777.structlens.core.domain.WallKind
 import io.github.jerrycode777.structlens.features.building.Footprint
 import io.github.jerrycode777.structlens.features.building.FootprintCell
 import io.github.jerrycode777.structlens.features.building.footprintFor
 import io.github.jerrycode777.structlens.features.building.footprintOf
 
-/** The kind of roof the model raises. Nothing in the owner's answers declares one yet. */
+/** The kind of roof the model raises, from the shape the owner declared (see [roofKindOf]). */
 enum class RoofKind {
     /** Not declared: drawn as a translucent lid, never as a roof. */
     UNDECLARED,
@@ -88,7 +89,7 @@ private val DRAWABLE_SPAN_METRES = 3.0..60.0
  */
 internal fun modelSpecOf(
     assessment: BuildingAssessment,
-    roof: RoofKind = RoofKind.UNDECLARED,
+    roof: RoofKind = roofKindOf(assessment),
 ): BuildingModelSpec {
     val profile = assessment.profile
     val declaredStoreys = profile.storeys?.takeIf { it >= 1 }
@@ -118,6 +119,18 @@ internal fun modelSpecOf(
         frontMarked = drawn != null,
     )
 }
+
+/**
+ * The roof to raise for [assessment]: flat or with slopes when its owner said so, and undeclared,
+ * a translucent lid, for as long as they did not. Nothing else decides it: not the material, not
+ * the answer about a heavy roof, not a photograph.
+ */
+internal fun roofKindOf(assessment: BuildingAssessment): RoofKind =
+    when (assessment.profile.roofShape) {
+        RoofShape.FLAT -> RoofKind.FLAT
+        RoofShape.SLOPED -> RoofKind.GABLE
+        RoofShape.UNKNOWN -> RoofKind.UNDECLARED
+    }
 
 private fun BuildingModelSpec.withPlan(
     plan: ConfirmedPlan,

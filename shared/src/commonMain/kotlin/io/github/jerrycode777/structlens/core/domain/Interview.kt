@@ -53,6 +53,9 @@ enum class ProfileField {
     EARTHEN_WALL_BASE_GETS_WET,
     HEAVY_ROOF_ON_EARTHEN_WALLS,
     RUST_NEAR_THE_SEA,
+
+    // [BuildingProfile.roofShape], a choice from a short list. Only the model of the home uses it.
+    ROOF_SHAPE,
 }
 
 /**
