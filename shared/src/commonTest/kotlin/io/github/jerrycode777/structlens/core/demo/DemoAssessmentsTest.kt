@@ -153,7 +153,16 @@ class DemoAssessmentsTest {
         val priorities = DemoAssessments.all.mapTo(mutableSetOf()) { engine.evaluate(it).overallPriority }
 
         // Everything but the emergency, which a demo must not stage, and three signs no case tells.
-        val notShown = setOf("immediate-danger", "missing-evidence", "plan-irregularity", "differential-settlement")
+        val notShown =
+            setOf("immediate-danger", "missing-evidence", "plan-irregularity", "differential-settlement") +
+                // Questions about the kind of land, which no demo case answers yet.
+                setOf(
+                    "flooding-or-water-nearby",
+                    "timber-ground-contact-or-decay",
+                    "earthen-wall-base-wet",
+                    "heavy-roof-on-earthen-walls",
+                    "rust-near-the-sea",
+                )
         assertEquals(engine.ruleIds() - notShown, shown)
         assertEquals(
             setOf(
