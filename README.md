@@ -259,9 +259,9 @@ These are limits of the current design, not bugs waiting for a fix.
   completeness and for wording that reads as a verdict, not for style.
 - **Live AI analysis is lightly exercised.** See "What works today"; no photo of a real building has been
   analysed, and no drawing has been read by a live model.
-- **The pictures are renders, and the iOS UI tests predate the drawing start.** The images under
-  "Screens" are drawn by the test harness, not captured on a device. The iOS UI tests still look for the
-  earlier welcome screen; see "What was verified, and what was not".
+- **The pictures are renders, and the iOS UI tests have never been run in their current form.** The
+  images under "Screens" are drawn by the test harness, not captured on a device. The iOS UI tests were
+  rewritten for the drawing start, compiled, never run; see "iOS simulator UI tests".
 
 ## Run it
 
@@ -355,16 +355,27 @@ xcodebuild test -project iosApp/iosApp.xcodeproj -scheme iosApp \
   -derivedDataPath iosApp/build
 ```
 
-**These tests were written for the earlier welcome screen and have not been run since the app began on
-the drawing board.** They look for texts that the start no longer shows, so expect them to fail until
-they are updated. What they covered when they last passed:
+**These tests were rewritten for the drawing start, compiled, never run.** Nobody has run them, so
+whether they pass is not known. They and the app compile with the command below, which starts no
+simulator; it builds for Apple silicon simulators only, because the shared module has no Intel
+simulator target:
 
-It runs four tests: the demo case with its findings and read-only inspection; a new assessment from the
-profile to the inspection; choosing a photo on the welcome screen, which must open the photo library
-without any form first; and choosing a photo from the library, which must be stored as "not reviewed"
-and open in the evidence viewer. The tests find controls by their English text, so the simulator has to
-be set to English. The photo test is skipped with a message when the simulator's photo library is empty.
-Each run leaves assessments named "Untitled building" in the simulator app.
+```
+xcodebuild build-for-testing -project iosApp/iosApp.xcodeproj -scheme iosApp -configuration Debug \
+  -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+  -derivedDataPath iosApp/build EXCLUDED_ARCHS=x86_64
+```
+
+This is also the only check that builds the iOS app itself: the Gradle task used on every change
+compiles the shared Kotlin for iOS but not the Objective-C header Xcode reads.
+
+There are five: the start is a board that asks for a drawing, and reading it is offered only once
+something is drawn; without a key the board says that reading needs the AI and keeps the drawing; the
+example offered on the start is read step by step under its "synthetic" label; an example is walked from
+the list to its model, its findings and its report; and choosing a photo on the start opens the photo
+library without any form first. The tests find controls by their English text, so the simulator has to
+be set to English. They draw by dragging across the middle of the screen. A run that draws leaves an
+assessment named "Untitled building" in the simulator app.
 
 ### What was verified, and what was not
 
@@ -402,7 +413,7 @@ run on a Mac; the tests, the formatting check and the desktop and Android builds
 | Desktop | `:desktopApp:run` started the app and it kept running without errors. The window itself was not inspected. |
 | Desktop packaging | Not verified. See the note under "Desktop". |
 | Android emulator | `installDebug` installed the app and it opened on its start screen. Nothing further was tapped in that pass. |
-| iOS simulator | On an iPhone 18 Pro Max simulator (iOS 27.0) the app built, installed and launched, and the XCUITest target passed. Those tests no longer match the start screen; see "iOS simulator UI tests". |
+| iOS simulator | On an iPhone 18 Pro Max simulator (iOS 27.0) the app built, installed and launched, and the XCUITest target of that build passed. Those tests have since been rewritten for the drawing start, compiled, never run; see "iOS simulator UI tests". |
 | iOS device | Not verified. No signing team is configured in the Xcode project. |
 | Windows and Linux | Not verified, apart from the tests passing in CI on Linux. |
 

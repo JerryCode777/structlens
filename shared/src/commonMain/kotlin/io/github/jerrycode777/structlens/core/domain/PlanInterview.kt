@@ -1,6 +1,8 @@
 package io.github.jerrycode777.structlens.core.domain
 
 import kotlinx.serialization.Serializable
+import kotlin.experimental.ExperimentalObjCName
+import kotlin.native.ObjCName
 
 /** What kind of answer a [PlanQuestion] takes. */
 @Serializable
@@ -207,11 +209,16 @@ data class PlanAnswer(
     /** True when the owner said they do not know. */
     val isUnknown: Boolean get() = value == null
 
+    // YES and NO are words of Objective-C: under those names the header of the iOS framework does
+    // not compile, so each has another name there. Kotlin code sees no difference.
+    @OptIn(ExperimentalObjCName::class)
     companion object {
         /** The stored value of a yes. */
+        @ObjCName("yesValue")
         const val YES = "yes"
 
         /** The stored value of a no. */
+        @ObjCName("noValue")
         const val NO = "no"
     }
 }
