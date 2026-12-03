@@ -150,7 +150,10 @@ fun InspectionScreen(
             }
             // Something the owner knows and no photo shows; it needs no photo to be drawn.
             if (onOpenPlan != null) {
-                PlanEntryCard(hasSketch = assessment.planSketch != null, onOpen = onOpenPlan)
+                PlanEntryCard(
+                    hasSketch = assessment.planDrawing != null || assessment.planSketch != null,
+                    onOpen = onOpenPlan,
+                )
             }
             // These layouts have no photo pane, so each photo's actions are listed here.
             session?.let { ManagePhotosCard(assessment, it, thumbnailLoader) }

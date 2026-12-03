@@ -14,7 +14,10 @@ import io.github.jerrycode777.structlens.core.domain.Evidence
 import io.github.jerrycode777.structlens.core.domain.EvidenceQuality
 import io.github.jerrycode777.structlens.core.domain.PhotoScopeIssue
 import io.github.jerrycode777.structlens.core.domain.PlanCell
+import io.github.jerrycode777.structlens.core.domain.PlanDrawing
+import io.github.jerrycode777.structlens.core.domain.PlanPoint
 import io.github.jerrycode777.structlens.core.domain.PlanSketch
+import io.github.jerrycode777.structlens.core.domain.PlanStroke
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -113,6 +116,17 @@ class AssessmentPathTest {
         assertEquals(StepState.DONE, pathOf(drawn)[2].state)
         // An empty grid is not a plan.
         assertEquals(StepState.OPTIONAL, pathOf(assessment.copy(planSketch = PlanSketch()))[2].state)
+    }
+
+    @Test
+    fun aFreehandDrawingCompletesTheOptionalStepAndIsSaidNotToBeInterpretedYet() {
+        val stroke = PlanStroke(points = listOf(PlanPoint(0.0, 0.0), PlanPoint(1.0, 0.0)))
+        val drawn = empty.copy(planDrawing = PlanDrawing(strokes = listOf(stroke)))
+
+        val step = pathOf(drawn)[2]
+
+        assertEquals(StepState.DONE, step.state)
+        assertEquals(true, (step.reason as StepReason.FloorPlan).startedOnly)
     }
 
     @Test

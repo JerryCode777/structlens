@@ -8,6 +8,7 @@ import io.github.jerrycode777.structlens.core.assessment.showsTheBuilding
 import io.github.jerrycode777.structlens.core.domain.Answer
 import io.github.jerrycode777.structlens.core.domain.BuildingAssessment
 import io.github.jerrycode777.structlens.core.domain.ConstructionMaterial
+import io.github.jerrycode777.structlens.core.domain.isConfirmedPlanStale
 
 /** The steps of an assessment, in the one order they are walked. */
 enum class PathStepId { PHOTOS, DETAILS, FLOOR_PLAN, FINDINGS, REPORT }
@@ -52,6 +53,8 @@ sealed interface StepReason {
         val drawn: Boolean,
         val sheets: Int = 0,
         val drawingsDeclared: Boolean = false,
+        /** True when there is a freehand drawing that has not been read into a plan yet. */
+        val startedOnly: Boolean = false,
     ) : StepReason
 
     /** The rule engine lists [count] things to review. */
@@ -100,7 +103,12 @@ fun assessmentPath(
             (if (profile.storeys == null) 1 else 0) +
             (if (profile.declaredPlace.isEmpty) 1 else 0)
     val decisiveFactsKnown = profile.primaryMaterial != ConstructionMaterial.UNKNOWN && profile.storeys != null
-    val planDrawn = assessment.planSketch?.isEmpty == false
+    // A plan the rules can read: the grid sketch, or a drawing confirmed and not changed since.
+    val planRead =
+        assessment.planSketch?.isEmpty == false ||
+            (assessment.confirmedPlan != null && !isConfirmedPlanStale(assessment))
+    val drawingStarted = assessment.planDrawing != null
+    val planDrawn = planRead || drawingStarted
     val sheets = assessment.drawings.size
 
     val done =
@@ -118,7 +126,12 @@ fun assessmentPath(
             PathStepId.PHOTOS to StepReason.Photos(taken, taken + stillToTake),
             PathStepId.DETAILS to StepReason.Answers(missingAnswers, basicsKnown = decisiveFactsKnown),
             PathStepId.FLOOR_PLAN to
-                StepReason.FloorPlan(planDrawn, sheets, profile.hasStructuralDrawings == Answer.YES),
+                StepReason.FloorPlan(
+                    drawn = planDrawn,
+                    sheets = sheets,
+                    drawingsDeclared = profile.hasStructuralDrawings == Answer.YES,
+                    startedOnly = drawingStarted && !planRead,
+                ),
             PathStepId.FINDINGS to StepReason.ThingsToReview(result.findings.size),
             PathStepId.REPORT to StepReason.ReportToRead,
         )

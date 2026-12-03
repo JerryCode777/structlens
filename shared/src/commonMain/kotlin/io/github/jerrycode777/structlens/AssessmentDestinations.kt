@@ -33,6 +33,7 @@ import io.github.jerrycode777.structlens.features.path.OverviewScreen
 import io.github.jerrycode777.structlens.features.path.PathStepId
 import io.github.jerrycode777.structlens.features.path.PlanAndDrawingsScreen
 import io.github.jerrycode777.structlens.features.path.assessmentPath
+import io.github.jerrycode777.structlens.features.profile.PlanBoardScreen
 import io.github.jerrycode777.structlens.features.profile.PlanScreen
 import io.github.jerrycode777.structlens.features.profile.QuickProfile
 import io.github.jerrycode777.structlens.features.profile.declaring
@@ -433,11 +434,39 @@ internal fun PlanAndDrawingsDestination(
 ) {
     val navigator = shown.state.navigator
     PlanAndDrawingsScreen(
-        hasSketch = assessment.planSketch?.isEmpty == false,
+        hasSketch = assessment.planDrawing != null || assessment.planSketch?.isEmpty == false,
         sheets = assessment.drawings.size,
         wide = shown.wide,
+        isExample = assessment.isDemo,
         onOpenPlan = { navigator.open(Screen.Plan(assessment.id)) },
+        onOpenGrid = { navigator.open(Screen.PlanGrid(assessment.id)) }.takeUnless { assessment.isDemo },
         // An example has no drawings to attach.
         onOpenDrawings = { navigator.open(Screen.Drawings(assessment.id)) }.takeUnless { assessment.isDemo },
+    )
+}
+
+/**
+ * The floor plan of [assessment] as a whiteboard. Each finished action is written onto the stored
+ * assessment at once, as that one field. An example shows its drawing and changes nothing.
+ */
+@Composable
+internal fun PlanBoardDestination(
+    shown: Shown,
+    assessment: BuildingAssessment,
+) {
+    val state = shown.state
+    val editable = !assessment.isDemo && !state.inspectionMemories.isBusy(assessment.id)
+    PlanBoardScreen(
+        drawing = assessment.planDrawing,
+        onDrawingChange = { drawn ->
+            if (editable) {
+                state.scope.launch {
+                    state.storage.guarded { state.store.update(assessment.id) { it.copy(planDrawing = drawn) } }
+                }
+            }
+        },
+        onBack = state.navigator::back,
+        enabled = editable,
+        isExample = assessment.isDemo,
     )
 }

@@ -3,6 +3,7 @@ package io.github.jerrycode777.structlens.ui
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
@@ -557,7 +558,8 @@ class AppFlowUiTest {
             // The rail goes straight to it.
             click("Floor plan and drawings")
             awaitText("Two things only you can add")
-            click("Draw the floor plan")
+            // The older grid stays reachable while the rules still read it.
+            click("Adjust on a grid")
             awaitText("FLOOR PLAN SKETCH")
             awaitText("Nothing drawn yet")
         }
@@ -571,36 +573,77 @@ class AppFlowUiTest {
         }
 
     @Test
-    fun theFloorPlanIsDrawnOnItsOwnScreenAndSavedWithoutAButton() =
-        runComposeUiTest {
-            saveBeforeLaunch(crackedWallHouse("plan-house", "Plan house", EvidenceQuality.SUFFICIENT))
-            launchApp(NARROW_WIDTH)
-            awaitText(WELCOME_TITLE)
-            click("My assessments")
-            click("Plan house")
-            click("Photos")
-            awaitPhotosStep()
+    fun theFloorPlanIsDrawnFreelyOnAScreenOfItsOwnAndSavedAtOnce() {
+        for (width in listOf(NARROW_WIDTH, WIDE_WIDTH)) {
+            runComposeUiTest {
+                saveBeforeLaunch(crackedWallHouse("plan-house", "Plan house", EvidenceQuality.SUFFICIENT))
+                launchApp(width)
+                awaitText(WELCOME_TITLE)
+                click("My assessments")
+                click("Plan house")
+                awaitText("No floor plan sketch yet")
+                click("Floor plan and drawings")
 
-            click("Draw the floor plan")
-            awaitText("FLOOR PLAN SKETCH")
-            awaitText("Nothing drawn yet")
-            assertEquals(null, runSavedAssessments().single().planSketch)
+                click("Draw the floor plan")
+                awaitText("Saved as you draw.")
+                // The whiteboard has the screen to itself: no step bar and no button to the next step.
+                assertEquals(0, count(hasText("Next:", substring = true)))
+                assertEquals(0, count(hasText("Step 3 of 5", substring = true)))
+                assertEquals(null, runSavedAssessments().single().planDrawing)
 
-            onNodeWithTag("plan-grid").performScrollTo().performTouchInput { click(center) }
-            waitUntil("the drawing to be saved", TIMEOUT_MILLIS) {
-                runSavedAssessments()
-                    .single()
-                    .planSketch
-                    ?.cells
-                    ?.size == 1
+                onNodeWithTag("plan-whiteboard").performTouchInput {
+                    down(center)
+                    moveBy(Offset(120f, 0f))
+                    moveBy(Offset(0f, 90f))
+                    up()
+                }
+                waitUntil("the drawing to be saved", TIMEOUT_MILLIS) {
+                    runSavedAssessments().single().planDrawing !=
+                        null
+                }
+                // Only the drawing was written: the grid plan the rules read is untouched.
+                assertEquals(null, runSavedAssessments().single().planSketch)
+                assertEquals(1, runSavedAssessments().single().observations.size)
+
+                onAllNodes(hasContentDescription("Back")).onFirst().performClick()
+                awaitText("Edit the plan")
+                // The way to the summary: a button on a wide window, the bar's arrow on a narrow one.
+                if (width == WIDE_WIDTH) {
+                    click("Summary")
+                } else {
+                    onNode(hasContentDescription("Back to the summary")).performClick()
+                }
+                awaitText("Drawing started · not interpreted yet")
             }
-            // Only the plan was written.
-            assertEquals(1, runSavedAssessments().single().observations.size)
+        }
+    }
 
-            onAllNodes(hasContentDescription("Back")).onFirst().performClick()
-            awaitPhotosStep()
-            awaitText("A plan is drawn.")
-            awaitText("Edit the plan")
+    @Test
+    fun anExampleOffersToSeeItsFloorPlanAndNotToChangeIt() =
+        runComposeUiTest {
+            openDemoFromWelcome()
+            click("Floor plan and drawings")
+
+            awaitText("See the floor plan")
+            assertEquals(0, count(hasText("Adjust on a grid")))
+            click("See the floor plan")
+            awaitText("The demo case is read-only: its photos and answers are synthetic.")
+        }
+
+    @Test
+    fun theFloorPlanIsNamedInSpanishToo() =
+        runComposeUiTest {
+            saveBeforeLaunch(BuildingAssessment(id = "casa", title = "Casa"))
+            launchApp()
+            awaitText(WELCOME_TITLE)
+            click("ES")
+            click("Mis evaluaciones")
+            click("Casa")
+            click("Planta y planos")
+            awaitText("Ajustar en cuadrícula")
+            click("Dibujar la planta")
+            awaitText("Se guarda mientras dibujas.")
+            awaitText("Planta")
         }
 
     @Test
