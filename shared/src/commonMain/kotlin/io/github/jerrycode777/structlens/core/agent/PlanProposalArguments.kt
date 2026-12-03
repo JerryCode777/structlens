@@ -61,7 +61,7 @@ internal fun planProposalFrom(arguments: JsonObject): PlanProposal {
         )
     when (val checked = proposal.validated()) {
         is PlanValidation.Valid -> return checked.proposal
-        is PlanValidation.Invalid -> reject(rejectionFor(checked.failures), describe(checked.failures))
+        is PlanValidation.Invalid -> reject(rejectionFor(checked.failures), describe(checked.failures, proposal))
     }
 }
 
@@ -77,11 +77,23 @@ private fun rejectionFor(failures: List<PlanFailure>): ToolRejection {
 }
 
 /** Every failure, so the model can fix them all at once instead of one per attempt. */
-private fun describe(failures: List<PlanFailure>): String =
-    "The proposal is not a valid plan: " +
-        failures.take(MAX_FAILURES_TOLD).joinToString("; ") { failure ->
-            failure.kind.name + (failure.index?.let { " at item $it" } ?: "")
-        } + "."
+private fun describe(
+    failures: List<PlanFailure>,
+    proposal: PlanProposal,
+): String {
+    val listed =
+        "The proposal is not a valid plan: " +
+            failures.take(MAX_FAILURES_TOLD).joinToString("; ") { failure ->
+                failure.kind.name + (failure.index?.let { " at item $it" } ?: "")
+            } + "."
+    if (failures.none { it.kind == PlanFailureKind.POINT_OUT_OF_RANGE }) return listed
+    // The commonest slip of a model: percentages or pixels where fractions are expected. Saying the
+    // range, and how far off the numbers are, lets the next call get it right.
+    val points = proposal.outline + proposal.walls.flatMap { listOf(it.a, it.b) } + proposal.columns
+    val largest =
+        points.flatMap { listOf(it.x, it.y) }.filter { it.isFinite() }.maxOfOrNull { kotlin.math.abs(it) } ?: 0.0
+    return listed + " " + expectedRange(largest)
+}
 
 private fun JsonObject.list(name: String): JsonArray {
     val element = this[name]

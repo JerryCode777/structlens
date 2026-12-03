@@ -140,10 +140,12 @@ class InspectionToolbox(
         assessment: BuildingAssessment,
     ): ToolExecution {
         val interview = assessment.planInterview ?: PlanInterview()
-        if (!interview.isComplete) {
+        // A model may send its questions one call at a time: those add to the round being put together.
+        val adding = interview.openRound.isNotEmpty()
+        if (!interview.isComplete && !adding) {
             reject(ToolRejection.NOT_ALLOWED_IN_THIS_TURN, "Questions are already waiting for the owner. Stop here.")
         }
-        if (!interview.canAskMore) {
+        if (!adding && !interview.canAskMore) {
             reject(ToolRejection.LIMIT_REACHED, "No more questions may be asked. Propose the plan with what you have.")
         }
         val asked = interview.asking(call.arguments)

@@ -403,5 +403,12 @@ internal fun planRoundNote(request: PlanInterpretationRequest): String {
         } else {
             "No more questions may be asked. Propose the plan now with what is known; what is unknown stays out."
         }
-    return asked + "\n" + next
+    val reminder =
+        if (request.remindToUseTools) {
+            "\nYour last reply called no tool, so nothing came of it. Do not describe the drawing in words: " +
+                "call ask_about_plan or propose_plan_from_drawing now."
+        } else {
+            ""
+        }
+    return asked + "\n" + next + reminder
 }

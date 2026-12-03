@@ -52,6 +52,11 @@ data class PlanInterpretationRequest(
     val interview: PlanInterview = PlanInterview(),
     /** How many more questions may be asked now; 0 when the plan has to be proposed with what is known. */
     val questionsLeft: Int = 0,
+    /**
+     * True when the model was already asked once and answered in words, calling no tool: it is
+     * asked again and told that only a tool call counts.
+     */
+    val remindToUseTools: Boolean = false,
 )
 
 /** Everything a model needs for one step of looking at a sheet of drawings. [sheet] is the stored image. */

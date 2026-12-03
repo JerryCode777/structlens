@@ -40,17 +40,35 @@ object PlanQuestionLimits {
  */
 val PlanInterview.roundsAsked: Int
     get() =
-        exchanges.maxOfOrNull { exchange ->
-            ROUND_ID
-                .matchEntire(exchange.question.id)
-                ?.groupValues
-                ?.get(1)
-                ?.toIntOrNull() ?: 1
-        } ?: 0
+        exchanges.maxOfOrNull { roundOf(it.question.id) } ?: 0
 
 /** True when a model may still ask: nothing waits for the owner, and neither limit is reached. */
 val PlanInterview.canAskMore: Boolean
     get() = isComplete && roundsAsked < PlanQuestionLimits.MAX_ROUNDS && exchanges.size < PlanInterview.MAX_EXCHANGES
+
+/**
+ * The questions of the round that is still being put together: the latest round, while none of its
+ * questions has a reply. Some models send one call per question instead of one call with all of
+ * them; those calls add to the same round, up to its limit. Empty once the owner has replied to any
+ * of them, or when nothing waits.
+ */
+internal val PlanInterview.openRound: List<PlanQuestion>
+    get() {
+        val round = roundsAsked
+        val ofRound = exchanges.filter { roundOf(it.question.id) == round }
+        return if (ofRound.isNotEmpty() && ofRound.all { it.answer == null } && pending.size == ofRound.size) {
+            ofRound.map { it.question }
+        } else {
+            emptyList()
+        }
+    }
+
+private fun roundOf(id: String): Int =
+    ROUND_ID
+        .matchEntire(id)
+        ?.groupValues
+        ?.get(1)
+        ?.toIntOrNull() ?: 1
 
 /**
  * This interview with the questions in the arguments of `ask_about_plan` added as one more round.
@@ -66,17 +84,23 @@ internal fun PlanInterview.asking(arguments: JsonObject): PlanInterview {
         arguments["questions"] as? JsonArray
             ?: reject(ToolRejection.MISSING_ARGUMENT, "Missing argument 'questions', a list.")
     if (items.isEmpty()) reject(ToolRejection.MISSING_ARGUMENT, "Ask at least one question, or propose the plan.")
-    if (items.size > PlanQuestionLimits.MAX_PER_ROUND) {
-        reject(ToolRejection.LIMIT_REACHED, "At most ${PlanQuestionLimits.MAX_PER_ROUND} questions at a time.")
+    // Calls made one after another in the same turn fill one round between them.
+    val open = openRound
+    if (open.size + items.size > PlanQuestionLimits.MAX_PER_ROUND) {
+        reject(
+            ToolRejection.LIMIT_REACHED,
+            "At most ${PlanQuestionLimits.MAX_PER_ROUND} questions at a time, and ${open.size} already wait. " +
+                "Stop now: the owner answers, and you are asked again.",
+        )
     }
     if (exchanges.size + items.size > PlanInterview.MAX_EXCHANGES) {
         val left = PlanInterview.MAX_EXCHANGES - exchanges.size
         reject(ToolRejection.LIMIT_REACHED, "Only $left more questions may be asked in all.")
     }
-    val round = roundsAsked + 1
+    val round = if (open.isEmpty()) roundsAsked + 1 else roundsAsked
     var interview = this
     items.forEachIndexed { index, element ->
-        val question = question(element, id = "r$round-q${index + 1}", where = "questions[$index]")
+        val question = question(element, id = "r$round-q${open.size + index + 1}", where = "questions[$index]")
         if (interview.exchanges.any { it.question.text.equals(question.text, ignoreCase = true) }) {
             reject(ToolRejection.INVALID_VALUE, "questions[$index] was already asked. Use the answer you were given.")
         }
@@ -92,7 +116,14 @@ private fun question(
     where: String,
 ): PlanQuestion {
     val fields = element as? JsonObject ?: reject(ToolRejection.INVALID_VALUE, "'$where' must be an object.")
-    if (fields.keys.any { it !in QUESTION_FIELDS }) reject(ToolRejection.UNKNOWN_ARGUMENT, "Unknown field in '$where'.")
+    fields.keys.firstOrNull { it !in QUESTION_FIELDS }?.let { extra ->
+        reject(
+            ToolRejection.UNKNOWN_ARGUMENT,
+            "Unknown field '${extra.take(
+                MAX_NAME_ECHO,
+            )}' in '$where'. A question takes text, kind, choices and wall only.",
+        )
+    }
     val text = fields.string("text", where).trim()
     val kind = enumValue<PlanQuestionKind>("$where.kind", fields.string("kind", where))
     val choices =
@@ -140,7 +171,11 @@ private fun segment(
     if (fields.keys != setOf("a", "b")) reject(ToolRejection.INVALID_VALUE, "'$where' takes exactly 'a' and 'b'.")
     val segment = PlanSegment(point(fields.getValue("a"), "$where.a"), point(fields.getValue("b"), "$where.b"))
     if (!segment.isDrawable) {
-        reject(ToolRejection.OUT_OF_RANGE, "'$where' must be two different points within the drawing, from 0 to 1.")
+        val largest = listOf(segment.a.x, segment.a.y, segment.b.x, segment.b.y).maxOf { kotlin.math.abs(it) }
+        reject(
+            ToolRejection.OUT_OF_RANGE,
+            "'$where' must be two different points on the drawing. " + expectedRange(largest),
+        )
     }
     return segment
 }
@@ -247,6 +282,27 @@ fun PlanInterview.briefForModel(): JsonArray =
     }
 
 private val QUESTION_FIELDS = setOf("text", "kind", "choices", "wall")
+private const val MAX_NAME_ECHO = 40
+
+/**
+ * What to tell a model whose coordinates are off the drawing: the range that is expected, and, when
+ * the numbers look like percentages or pixels, that they have to be scaled down. The model can then
+ * correct them in its next call.
+ */
+internal fun expectedRange(largest: Double): String {
+    val base =
+        "Every coordinate is a fraction from 0 to 1 over the drawing, the same as the strokes you were given: " +
+            "0,0 is the top left and 1,1 the bottom right."
+    val sent = largest.takeIf { it.isFinite() }?.toInt()
+    return when {
+        sent == null -> base
+        largest > PIXEL_LIKE -> "$base You sent values up to $sent, which look like pixels: send fractions instead."
+        largest > 1.0 + PlanSegment.MARGIN -> "$base You sent up to $sent: divide by 100 if they are percentages."
+        else -> base
+    }
+}
+
+private const val PIXEL_LIKE = 100.0
 private val ROUND_ID = Regex("""r(\d{1,2})-q\d{1,2}""")
 
 /** A number with a unit of length, as in "4 m", "3,5 metros" or "120 cm". */

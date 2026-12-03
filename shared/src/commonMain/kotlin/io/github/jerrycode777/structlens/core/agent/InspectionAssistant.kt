@@ -175,10 +175,18 @@ class InspectionAssistant(
         // Once no more may be asked, the question tool is not even offered.
         val tools =
             toolbox.planDefinitions.filter { questionsLeft > 0 || it.name != InspectionToolbox.ASK_ABOUT_PLAN }
-        val result =
+
+        suspend fun turn(remind: Boolean) =
             runTurn(assessment, TurnScope.PlanInterpretation) { steps ->
-                agent.interpretPlan(PlanInterpretationRequest(brief, picture, tools, steps, interview, questionsLeft))
+                agent.interpretPlan(
+                    PlanInterpretationRequest(brief, picture, tools, steps, interview, questionsLeft, remind),
+                )
             }
+        val first = turn(remind = false)
+        // Some models describe the drawing in words instead of calling a tool. Words are dropped, so
+        // nothing came of that reply: the model is asked once more and told that only a tool counts.
+        val wordsOnly = first.turn.end == TurnEnd.Completed && first.turn.outcomes.isEmpty()
+        val result = if (wordsOnly) turn(remind = true) else first
         val asked = result.turn.assessment.planInterview ?: interview
         // A question put in this turn waits for the owner; a plan proposed beside it is not looked at.
         val proposal = result.planProposal.takeIf { asked.isComplete }
