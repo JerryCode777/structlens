@@ -9,6 +9,7 @@ import io.github.jerrycode777.structlens.features.shell.RailItem
 import io.github.jerrycode777.structlens.resources.Res
 import io.github.jerrycode777.structlens.resources.nav_assessments
 import io.github.jerrycode777.structlens.resources.nav_findings
+import io.github.jerrycode777.structlens.resources.nav_floor_plan
 import io.github.jerrycode777.structlens.resources.nav_inspection
 import io.github.jerrycode777.structlens.resources.nav_profile
 import io.github.jerrycode777.structlens.resources.nav_report
@@ -164,6 +165,7 @@ internal class Navigator(
 internal enum class RailSection {
     ASSESSMENTS,
     PROFILE,
+    FLOOR_PLAN,
     INSPECTION,
     FINDINGS,
     REPORT,
@@ -182,9 +184,10 @@ internal val Screen.railSection: RailSection?
 
             is Screen.Profile -> RailSection.PROFILE
 
+            is Screen.Plan -> RailSection.FLOOR_PLAN
+
             is Screen.Inspection,
             is Screen.Evidence,
-            is Screen.Plan,
             -> RailSection.INSPECTION
 
             is Screen.Findings,
@@ -204,7 +207,11 @@ internal fun railItems(
         add(RailItem(RailSection.ASSESSMENTS.name, stringResource(Res.string.nav_assessments)))
         if (assessment != null) {
             // The demo case is read-only, so its profile cannot be edited.
-            if (!assessment.isDemo) add(RailItem(RailSection.PROFILE.name, stringResource(Res.string.nav_profile)))
+            if (!assessment.isDemo) {
+                add(RailItem(RailSection.PROFILE.name, stringResource(Res.string.nav_profile)))
+                // The floor plan sketch drawn by the owner, with or without photos.
+                add(RailItem(RailSection.FLOOR_PLAN.name, stringResource(Res.string.nav_floor_plan)))
+            }
             add(RailItem(RailSection.INSPECTION.name, stringResource(Res.string.nav_inspection)))
             add(RailItem(RailSection.FINDINGS.name, stringResource(Res.string.nav_findings), findingCount?.toString()))
             add(RailItem(RailSection.REPORT.name, stringResource(Res.string.nav_report)))
@@ -236,6 +243,10 @@ internal fun Navigator.jumpToSection(
 
         RailSection.PROFILE -> {
             assessmentId?.let { jumpTo(Screen.Assessments, Screen.Profile(it)) }
+        }
+
+        RailSection.FLOOR_PLAN -> {
+            assessmentId?.let { jumpTo(Screen.Assessments, Screen.Plan(it)) }
         }
 
         RailSection.INSPECTION -> {

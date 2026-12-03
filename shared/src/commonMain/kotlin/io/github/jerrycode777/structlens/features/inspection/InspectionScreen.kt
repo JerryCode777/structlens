@@ -405,7 +405,9 @@ internal fun PhotoOutcome(
         PhotoResultCard(assessment, latest, plan, findings, imageLoader, onOpenFindings, onOpenFinding)
     }
     // Asked after the first photo, never before it.
-    if (quickProfile != null && assessment.evidence.isNotEmpty()) QuickProfileCard(assessment.profile, quickProfile)
+    if (quickProfile != null && assessment.evidence.isNotEmpty()) {
+        QuickProfileCard(assessment.profile, quickProfile, hasPlan = assessment.planSketch != null)
+    }
 }
 
 /** The first photo nobody has reviewed yet, if any. */

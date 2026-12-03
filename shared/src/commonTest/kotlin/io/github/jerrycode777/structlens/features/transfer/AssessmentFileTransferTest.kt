@@ -46,7 +46,8 @@ class AssessmentFileTransferTest {
 
             val notice = importBundle(bundleWithOnePhoto(), transfer, save = { saved += it }, discardPhotos = {})
 
-            assertEquals(TransferNotice.Imported("Carried home", photosNotRestored = 0), notice)
+            // The notice knows which assessment it is about, so it can lead to it.
+            assertEquals(TransferNotice.Imported("Carried home", photosNotRestored = 0, saved.single().id), notice)
             assertEquals(listOf(saved.single().id), photoFolders())
         }
 

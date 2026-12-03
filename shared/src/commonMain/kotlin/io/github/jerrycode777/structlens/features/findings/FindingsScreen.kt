@@ -202,7 +202,7 @@ private fun CompactFindings(
         }
         // "Insufficient information" is the next step, not the end: the two facts are asked right here.
         if (quickProfile != null && assessment.profile.lacksDecisiveFacts) {
-            item { QuickProfileCard(assessment.profile, quickProfile) }
+            item { QuickProfileCard(assessment.profile, quickProfile, hasPlan = assessment.planSketch != null) }
         }
         if (assessment.isDemo) item { DemoNotice() }
         findingCards(assessment, result.findings, selectedId, expandSelected = true, onSelect = onSelect, onAsk = onAsk)
@@ -244,7 +244,7 @@ private fun WideFindings(
             item { OverallPriorityCard(assessment, result) }
             // "Insufficient information" is the next step, not the end: the two facts are asked right here.
             if (quickProfile != null && assessment.profile.lacksDecisiveFacts) {
-                item { QuickProfileCard(assessment.profile, quickProfile) }
+                item { QuickProfileCard(assessment.profile, quickProfile, hasPlan = assessment.planSketch != null) }
             }
             if (assessment.isDemo) item { DemoNotice() }
             findingCards(
