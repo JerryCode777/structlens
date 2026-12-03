@@ -94,10 +94,11 @@ test. The list of countries in `core/domain/Countries.kt` is likewise only names
   roof timbers for timber; column bases, bolts, welds and braces for steel. Adobe and brick without
   columns keep their wall-bearing plan.
 - **Context questions.** `contextQuestionsFor(profile)` returns the yes / no / not sure questions
-  that the declared kind of land and material call for (flooding or a river nearby, timber touching
-  the ground or decaying, the base of earthen walls getting wet, a heavy roof on earthen walls, rust
-  near the sea). Each has one rule, which fires only on a "yes" and says what a professional should
-  check. No rule reads the name of a place.
+  asked of a building. Flooding or a river nearby is asked of every building, whatever was declared:
+  water is not a matter of one kind of land. The others follow the declared kind of land and
+  material (timber touching the ground or decaying, the base of earthen walls getting wet, a heavy
+  roof on earthen walls, rust near the sea). Each has one rule, which fires only on a "yes" and says
+  what a professional should check. No rule reads the name of a place.
 - **No typical material per region.** StructLens has no source for what is usually built where, so
   it has no such table and never remarks that a material is unusual for a place.
 - **Report.** The report carries a "Location and context" block (`LocationContext`): the place, the

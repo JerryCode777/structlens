@@ -106,9 +106,9 @@ generated from the domain enums (`ToolSchemas`), so they cannot drift from what 
 | `set_evidence_quality` | Sets the quality of the photo being analysed to `SUFFICIENT`, `UNCLEAR` or `INSUFFICIENT` |
 | `report_photo_out_of_scope` | Closes the photo being analysed because it does not show a home; see "Photos that are not of a home" |
 | `describe_drawing_sheet` | Offered only while the model looks at a sheet of the building's drawings: records what kind of sheet it appears to be, whether it can be read and which listed things it shows; see "Drawings" |
-| `update_profile_answer` | Records one answer the owner has just given: a profile answer or one of the history answers (see "What only the owner knows"); `UNKNOWN` clears it |
+| `update_profile_answer` | Records one answer the owner has just given: a profile answer, one of the history answers (see "What only the owner knows"), or the kind of land and a context answer (see "Where the building stands"); `UNKNOWN` clears it |
 | `request_additional_photo` | Returns an `AdditionalPhotoRequest` to the caller; stores nothing |
-| `get_inspection_status` | Returns recorded profile answers, photos, observations, contradictions with a suggested question, and the photos still needed |
+| `get_inspection_status` | Returns recorded profile answers, what is unknown about the place and the context questions that apply, photos, observations, contradictions with a suggested question, and the photos still needed |
 
 There is deliberately no tool that writes a finding or a priority, and none that removes or edits an
 observation. `get_inspection_status` never returns findings, priorities or file locations.
@@ -294,6 +294,24 @@ finding. The model records what the owner says; it is not an observation from a 
   Like all instructions this is a request to the model; what is enforced is the validation above.
 - The findings come from the rule engine: `HistoryAnswersTest` records "damage is new or growing"
   in a scripted interview and checks that the `new-or-growing-damage` finding appears.
+
+### Where the building stands
+
+The interview can record two things about the place, each a choice from a fixed list:
+`GEOGRAPHIC_SETTING` (the kind of land, as the owner describes it) and `SETTLEMENT_KIND` (town or
+countryside). It can also record the answer to a context question, one `ProfileField` per question:
+`FLOODS_OR_IS_NEAR_WATER`, `TIMBER_TOUCHES_GROUND_OR_DECAYS`, `EARTHEN_WALL_BASE_GETS_WET`,
+`HEAVY_ROOF_ON_EARTHEN_WALLS` and `RUST_NEAR_THE_SEA`.
+
+- A context answer is accepted only while its question is asked for the building
+  (`ContextQuestion.appliesTo`); otherwise it is refused with `INVALID_VALUE`. The question about
+  water is asked of every building.
+- There is no field for a department or a province: the owner picks those in the app, and nothing said
+  in a conversation becomes one.
+- `get_inspection_status` has a `place` section: whether the country, the department and the province
+  are chosen, what is still unknown, and the context questions that apply with their answers.
+- The findings come from the rule engine and only from a "yes"; `ContextAnswersTest` covers the
+  validation and the status. See [LOCATION.md](LOCATION.md).
 
 ### Messages to the owner
 

@@ -27,8 +27,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.jerrycode777.structlens.core.agent.InspectionAssistant
@@ -67,36 +65,20 @@ private val AnswerBubble = RoundedCornerShape(topStart = 14.dp, topEnd = 4.dp, b
 private val BubbleMaxWidth = 320.dp
 
 /**
- * The one row a step of the path keeps for itself under the step bar: what this assessment is
- * called and, where the step counts something, the count.
+ * The one line a step of the path keeps for itself under the step bar, where it counts something.
+ * The step bar already names the assessment and the step.
  */
 @Composable
-internal fun StepTitleRow(
-    title: String,
+internal fun StepCount(
+    text: String,
     modifier: Modifier = Modifier,
-    detail: String? = null,
 ) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Spacing.Md),
-        modifier = modifier.fillMaxWidth(),
-    ) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.onSurface,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f).semantics { heading() },
-        )
-        if (detail != null) {
-            Text(
-                text = detail,
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-    }
+    Text(
+        text = text,
+        style = MaterialTheme.typography.titleMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = modifier,
+    )
 }
 
 /** Thumbnails of the photos taken so far. Tapping one opens it. */

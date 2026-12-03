@@ -125,7 +125,9 @@ class HistoryRulesTest {
         val report = buildAssessmentReport(assessment(allNo), engine.evaluate(assessment(allNo)))
 
         assertTrue(findings(allNo).isEmpty())
-        assertTrue(report.unknowns.none { "damage is new" in it || "removed" in it || "slope" in it || "heavy" in it })
+        // ("heavy rain" is the context question about water, which this history does not answer.)
+        val aboutHistory = report.unknowns.filterNot { "heavy rain" in it }
+        assertTrue(aboutHistory.none { "damage is new" in it || "removed" in it || "slope" in it || "heavy" in it })
     }
 
     @Test

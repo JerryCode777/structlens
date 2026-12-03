@@ -41,7 +41,11 @@ internal fun adobeHeavyRoofIn(language: Language) =
         profile =
             BuildingProfile(
                 siteContext =
-                    SiteContext(earthenWallBaseGetsWet = Answer.YES, heavyRoofOnEarthenWalls = Answer.YES),
+                    SiteContext(
+                        floodsOrIsNearWater = Answer.NO,
+                        earthenWallBaseGetsWet = Answer.YES,
+                        heavyRoofOnEarthenWalls = Answer.YES,
+                    ),
                 storeys = 1,
                 approximateAgeYears = 45,
                 primaryMaterial = ConstructionMaterial.ADOBE,
@@ -269,6 +273,7 @@ internal fun removedWallIn(language: Language) =
                 storeys = 2,
                 approximateAgeYears = 35,
                 primaryMaterial = ConstructionMaterial.UNREINFORCED_MASONRY,
+                siteContext = SiteContext(floodsOrIsNearWater = Answer.YES),
                 use = BuildingUse.RESIDENTIAL,
                 hasVerticalExpansion = Answer.NO,
                 hasStructuralDrawings = Answer.NO,
@@ -347,6 +352,24 @@ internal fun removedWallIn(language: Language) =
             ),
         interview =
             listOf(
+                answered(
+                    id = "q-water",
+                    question =
+                        language.text(
+                            english =
+                                "Does the site flood in heavy rain, or is the building close to a river or a stream?",
+                            spanish =
+                                "¿El lugar se inunda cuando llueve fuerte, o el edificio está cerca de un río o " +
+                                    "una quebrada?",
+                        ),
+                    answer =
+                        language.text(
+                            english = "Yes, the street fills with water when it rains hard.",
+                            spanish = "Sí, la calle se llena de agua cuando llueve fuerte.",
+                        ),
+                    ProfileField.FLOODS_OR_IS_NEAR_WATER,
+                    askedBy = Interviewer.APP,
+                ),
                 answered(
                     id = "q-removed",
                     question =

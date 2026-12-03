@@ -9,8 +9,9 @@ import io.github.jerrycode777.structlens.core.domain.Localized
 import io.github.jerrycode777.structlens.core.domain.SiteContext
 
 /**
- * A yes / no / not sure question about the conditions the building lives in. Which ones are asked
- * follows what the owner declared: the kind of land and the main material. Nothing is assumed from
+ * A yes / no / not sure question about the conditions the building lives in. The one about water
+ * is asked of every building; the others follow what the owner declared: the kind of land and the
+ * main material. Nothing is assumed from
  * the place itself; a question is only a way of letting the owner say what is there.
  */
 enum class ContextQuestion(
@@ -68,8 +69,10 @@ enum class ContextQuestion(
         val setting = profile.declaredPlace.setting
         val material = profile.primaryMaterial
         return when (this) {
+            // Water is not a matter of one kind of land: a river or a flood-prone street is found on
+            // the coast and in the highlands too, so every building is asked, whatever was declared.
             FLOODING_OR_WATER_NEARBY -> {
-                setting == GeographicSetting.RAINFOREST
+                true
             }
 
             TIMBER_GROUND_CONTACT_OR_DECAY -> {
@@ -90,7 +93,10 @@ enum class ContextQuestion(
     }
 }
 
-/** The context questions asked for [profile], in a fixed order. Empty until a setting or material calls for one. */
+/**
+ * The context questions asked for [profile], in a fixed order: the one about water always, the
+ * others when the declared kind of land or material calls for them.
+ */
 fun contextQuestionsFor(profile: BuildingProfile): List<ContextQuestion> =
     ContextQuestion.entries.filter { it.appliesTo(profile) }
 

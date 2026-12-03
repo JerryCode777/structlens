@@ -154,6 +154,22 @@ They do not replace the immediate-danger rule: cracks reported as growing rapidl
 None of them asks the owner to look closer; the site findings say to keep away from the edge of an
 excavation, a cut or a slope.
 
+### Rules from where the building stands
+
+Five rules use yes / no / not sure questions about the conditions the building lives in. The question
+about water is asked of every building; the others are asked when the kind of land or the material the
+owner declared calls for them. As above, only a "yes" produces a finding, each rests on the owner's word
+alone, and all have the priority "further investigation required". No rule reads the name of a place.
+[LOCATION.md](LOCATION.md) describes what is asked about the place and what is not stored.
+
+| Rule | Asked when | Reacts to | What it does **not** conclude |
+| --- | --- | --- | --- |
+| Flooding or water nearby | Always | The owner declares that the site floods in heavy rain, or that the building is close to a river or a stream | That the ground or the foundation was affected. Neither can be seen from above the ground. |
+| Timber in contact with the ground or decayed | The material is timber, or the land is rainforest | The owner declares timber touching the ground, or with rot or insect damage | How much of any piece is affected. Timber can be sound or hollow under the same surface. |
+| Base of earthen walls wet or worn | The material is adobe, or the land is highlands while the material is unknown | The owner declares that the base of adobe or earth walls gets wet or is worn away | How much of the wall is affected, or where the water comes from. |
+| Heavy roof on earthen walls | As the previous one | The owner declares that the roof over adobe or earth walls is a heavy one | How the roof rests on the walls, or whether the walls are tied together at the top. |
+| Rust near the sea | The land is coast | The owner declares that the building is close to the sea and shows rust stains or rusted bars | How much steel has been lost. That cannot be judged from stains on the surface. |
+
 An observation that rests only on unclear or insufficient photographs is **not** discarded. The finding
 built on it is still produced, with the same priority, and the engine adds a limitation to it saying that
 it may change once the photographs are retaken. Separately, the evidence quality rule asks for the retake.

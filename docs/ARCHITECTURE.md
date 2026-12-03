@@ -126,6 +126,8 @@ Core, with no user interface:
   `buildAssessmentReport` (counts, ordered actions, unknowns, limitations), `detectContradictions`
   (things to ask about, never resolved here) and the `RegionalAssessmentStrategy` seam.
 - `core/knowledge` — small catalogue of published references, cited by title and publisher only.
+- `core/location` — the first-level divisions of Peru and their provinces as plain names, and the
+  simplified outline of the departments that the place picker draws. See [LOCATION.md](LOCATION.md).
 - `core/storage` — one JSON file per assessment (`AssessmentCodec`, `FileAssessmentRepository`, with
   atomic saves) and `AssessmentStore`, the observable app state. `AssessmentStore.update` applies a
   change to the latest stored assessment under a lock and never recreates a deleted one, and
@@ -139,20 +141,27 @@ Core, with no user interface:
   settings behind a `SecretStore` port. Tool calls that set a priority or declare the building safe
   are rejected. See [AI_AGENT.md](AI_AGENT.md).
 - `core/voice` — `SpeechInput` and `SpeechOutput` ports for dictation and read-aloud.
-- `core/demo` — the labelled synthetic case.
+- `core/demo` — the labelled synthetic cases, each built once per language.
 
 Shared user interface:
 
 - `designsystem` — theme, colours, type, layout thresholds and reusable components.
 - `features/welcome`, `features/assessments` — entry screen and the list, with import.
-- `features/profile` — the profile form and `saveProfileForm`, which writes only what the owner changed.
+- `features/path` — the five steps of an assessment as a pure function of what is stored
+  (`assessmentPath`), the step bar, the summary screen and the step for the floor plan and drawings.
+- `features/profile` — the details form and `saveProfileForm`, which writes only what the owner changed,
+  the example homes and the two-question card.
+- `features/location` — the offline place picker and the tappable map of Peru's departments.
+- `features/plan`, `features/drawings` — the plan editor on a grid, and the sheets of the building's
+  drawings with their controller.
 - `features/inspection` — the guided inspection: photos, the interview, the evidence viewer, "Ask about
   this finding", the safety interrupt, and the controller and session that run one action at a time.
-- `features/findings`, `features/building` — findings with their trace, and the isometric sketch.
+- `features/findings`, `features/building` — findings with their trace, and the 3D sketch of what is known.
+- `features/photo` — a photo with the places of its observations marked on it.
 - `features/report` — the report screen and its export as an HTML page.
 - `features/settings` — language, provider key, model, privacy option, delete all.
 - `features/transfer` — the file dialogs for import and export, and the staged export file.
-- `features/shell` — navigation rail, flow steps, system back and system bar appearance.
+- `features/shell` — navigation rail, system back and system bar appearance.
 
 At the root of the package:
 
@@ -169,8 +178,8 @@ key storage and the HTTP engine dependency.
 
 Dependencies point inwards. Nothing under `core` imports `features` or `designsystem`. Within `core`:
 `agent` uses `assessment`, `evidence` and `domain`; `bundle` uses `evidence` and `domain`; `storage`
-uses `assessment` and `domain`; `assessment` uses `knowledge` and `domain`; `domain` and `voice` use
-nothing else. Nothing in `core/domain` imports Compose, I/O or networking.
+uses `assessment`, `demo` and `domain`; `assessment` uses `knowledge` and `domain`; `location` and `demo`
+use `domain`; `domain` and `voice` use nothing else. Nothing in `core/domain` imports Compose, I/O or networking.
 
 ## Decision log
 

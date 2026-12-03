@@ -51,14 +51,12 @@ import io.github.jerrycode777.structlens.features.building.BuildingSketch
 import io.github.jerrycode777.structlens.features.inspection.EvidenceImageLoader
 import io.github.jerrycode777.structlens.features.inspection.EvidencePhoto
 import io.github.jerrycode777.structlens.features.inspection.StagePanels
-import io.github.jerrycode777.structlens.features.inspection.StepTitleRow
 import io.github.jerrycode777.structlens.features.inspection.WithReadAloud
 import io.github.jerrycode777.structlens.features.inspection.photosOfTheBuilding
 import io.github.jerrycode777.structlens.features.profile.QuickProfile
 import io.github.jerrycode777.structlens.features.profile.QuickProfileCard
 import io.github.jerrycode777.structlens.features.profile.lacksDecisiveFacts
 import io.github.jerrycode777.structlens.resources.Res
-import io.github.jerrycode777.structlens.resources.assessment_untitled
 import io.github.jerrycode777.structlens.resources.count_findings
 import io.github.jerrycode777.structlens.resources.count_photos
 import io.github.jerrycode777.structlens.resources.demo_notice
@@ -81,9 +79,6 @@ private val ThreePaneMinWidth = 1080.dp
  * where the selected card expands, or the list, the detail with its trace and (if there is room)
  * the building overview side by side.
  *
- * @param showBack not used any more: the step bar that frames this screen offers the way back.
- * @param onBack not used any more, for the same reason.
- * @param onOpenReport not used any more: the report is the next step, offered under this screen.
  * @param initialFindingId the finding to show first, when arriving from a photo.
  * @param onAskAboutFinding opens the assistant's explanation of a finding. When it is null on a real
  *   assessment the action is shown switched off with the reason (no provider key); the demo case has none.
@@ -93,9 +88,6 @@ private val ThreePaneMinWidth = 1080.dp
 fun FindingsScreen(
     assessment: BuildingAssessment,
     result: AssessmentResult,
-    @Suppress("UNUSED_PARAMETER") showBack: Boolean,
-    @Suppress("UNUSED_PARAMETER") onBack: () -> Unit,
-    @Suppress("UNUSED_PARAMETER") onOpenReport: () -> Unit,
     initialFindingId: String? = null,
     onAskAboutFinding: ((AssessmentFinding) -> Unit)? = null,
     quickProfile: QuickProfile? = null,
@@ -178,7 +170,6 @@ private fun CompactFindings(
         contentPadding = PaddingValues(Spacing.Xl),
         verticalArrangement = Arrangement.spacedBy(Spacing.Lg),
     ) {
-        item { StepTitleRow(assessment.title.ifBlank { stringResource(Res.string.assessment_untitled) }) }
         item { OverallPriorityCard(assessment, result) }
         // The house leads: each finding is a numbered pin on it, and a pin opens its finding below.
         item {
@@ -239,7 +230,6 @@ private fun WideFindings(
             contentPadding = PaddingValues(horizontal = Spacing.Xl, vertical = Spacing.Xxl),
             verticalArrangement = Arrangement.spacedBy(Spacing.Md),
         ) {
-            item { StepTitleRow(assessment.title.ifBlank { stringResource(Res.string.assessment_untitled) }) }
             item { OverallPriorityCard(assessment, result) }
             // "Insufficient information" is the next step, not the end: the two facts are asked right here.
             if (quickProfile != null && assessment.profile.lacksDecisiveFacts) {
