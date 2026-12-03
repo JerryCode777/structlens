@@ -43,6 +43,7 @@ class PlanWhiteboardTest {
     private fun ComposeUiTest.showBoard(
         language: AppLanguage = AppLanguage.ENGLISH,
         enabled: Boolean = true,
+        pencilOnly: Boolean = false,
     ) {
         setContentIn(language) {
             StructLensTheme {
@@ -55,6 +56,7 @@ class PlanWhiteboardTest {
                             drawing = it
                         },
                         enabled = enabled,
+                        startPencilOnly = pencilOnly,
                     )
                 }
             }
@@ -362,5 +364,39 @@ class PlanWhiteboardTest {
             onNode(hasText("Deshacer")).assertIsNotEnabled()
             onNode(hasContentDescription("Pizarra para el plano de planta", substring = true)).assertExists()
             assertNull(drawing.front)
+        }
+
+    @Test
+    fun withPencilOnlyAFingerMovesThePageInsteadOfDrawing() =
+        runComposeUiTest {
+            showBoard(pencilOnly = true)
+            onNode(hasText("Pencil only: fingers move the page") and hasClickAction()).assertIsSelected()
+
+            // A finger, or a resting palm, drags across the board: no ink.
+            stroke(run(at(200, 300), at(400, 300)))
+            assertTrue(drawing.isEmpty)
+            assertEquals(0, changes)
+
+            // Switched off, a finger draws again, and the page has moved under it by that first drag.
+            press("Pencil only: fingers move the page")
+            stroke(run(at(200, 600), at(400, 600)))
+
+            val drawn =
+                drawing.strokes
+                    .single()
+                    .points
+                    .first()
+            assertEquals(0f, drawn.x, 4f)
+            assertEquals(600f, drawn.y, 4f)
+        }
+
+    @Test
+    fun theSwitchIsNotOfferedUntilAStylusHasBeenSeen() =
+        runComposeUiTest {
+            showBoard()
+
+            onNode(hasText("Pencil only: fingers move the page")).assertDoesNotExist()
+            stroke(run(at(200, 300), at(400, 300)))
+            assertEquals(1, drawing.strokes.size)
         }
 }

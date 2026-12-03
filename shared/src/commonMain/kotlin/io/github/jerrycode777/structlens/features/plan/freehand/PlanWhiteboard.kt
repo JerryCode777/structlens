@@ -41,6 +41,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChanged
 import androidx.compose.ui.layout.onSizeChanged
@@ -55,6 +56,7 @@ import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import io.github.jerrycode777.structlens.designsystem.ChoicePill
 import io.github.jerrycode777.structlens.designsystem.Dimens
 import io.github.jerrycode777.structlens.designsystem.SecondaryButton
 import io.github.jerrycode777.structlens.designsystem.Spacing
@@ -69,6 +71,7 @@ import io.github.jerrycode777.structlens.resources.board_hint
 import io.github.jerrycode777.structlens.resources.board_label_add
 import io.github.jerrycode777.structlens.resources.board_label_cancel
 import io.github.jerrycode777.structlens.resources.board_label_field
+import io.github.jerrycode777.structlens.resources.board_pencil_only
 import io.github.jerrycode777.structlens.resources.board_redo
 import io.github.jerrycode777.structlens.resources.board_street
 import io.github.jerrycode777.structlens.resources.board_tool_eraser
@@ -105,6 +108,11 @@ internal const val BOARD_LABEL_FIELD_TAG = "plan-whiteboard-label"
  * is handed to [onDrawingChange] once, so the caller decides how to save it. The tool in hand, the
  * view and the history live here.
  *
+ * - **Pencil only.** Once a stylus has touched the board, only the stylus (and a mouse) draws:
+ *   a finger or a resting palm moves the page instead. A switch turns that off. The eraser end or
+ *   button of a stylus erases whatever tool is in hand.
+ *
+ * @param startPencilOnly true to start with fingers moving the page instead of drawing.
  * @param overlay drawn over the ink in the same view, for example what was understood from the drawing.
  */
 @OptIn(ExperimentalLayoutApi::class)
@@ -115,6 +123,7 @@ fun PlanWhiteboard(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     initialTool: BoardTool = BoardTool.PEN,
+    startPencilOnly: Boolean = false,
     overlay: (DrawScope.(CanvasView) -> Unit)? = null,
 ) {
     val scheme = MaterialTheme.colorScheme
@@ -140,6 +149,9 @@ fun PlanWhiteboard(
     var labelAt by remember { mutableStateOf<InkPoint?>(null) }
     var labelText by remember { mutableStateOf("") }
     var full by remember { mutableStateOf(false) }
+    // Offered once a stylus has been seen on this board, and switched on by its first touch.
+    var stylusSeen by rememberSaveable { mutableStateOf(startPencilOnly) }
+    var pencilOnly by rememberSaveable { mutableStateOf(startPencilOnly) }
     val current by rememberUpdatedState(drawing)
     val change by rememberUpdatedState(onDrawingChange)
     val textMeasurer = rememberTextMeasurer()
@@ -189,35 +201,43 @@ fun PlanWhiteboard(
                             wheel.consume()
                         }
                     }
-                }.pointerInput(enabled, tool, unit) {
+                }.pointerInput(enabled, tool, unit, pencilOnly) {
                     if (!enabled) return@pointerInput
                     val eraserRadius = ERASER_RADIUS.toPx()
                     awaitEachGesture {
                         val down = awaitFirstDown(requireUnconsumed = false)
+                        if (down.type == PointerType.Stylus && !stylusSeen) {
+                            stylusSeen = true
+                            pencilOnly = true
+                        }
+                        // With "pencil only" a finger never draws: it moves the page, alone or with a second one.
+                        val pageOnly = pencilOnly && down.type == PointerType.Touch
+                        // The eraser end of a stylus erases, whatever tool is in hand.
+                        val inHand = if (down.type == PointerType.Eraser) BoardTool.ERASER else tool
                         val start = current
                         val origin = view.toCanvas(down.position.x, down.position.y)
                         val builder = StrokeBuilder(origin, down.uptimeMillis)
                         var working = start
                         var tidied: InkStroke? = null
                         var moved = false
-                        var transforming = false
+                        var transforming = pageOnly
 
                         fun erase(at: InkPoint) {
                             eraserAt = at
                             working = erased(working, at, eraserRadius / view.scale)
                         }
-                        if (tool == BoardTool.ERASER) erase(origin)
+                        if (inHand == BoardTool.ERASER && !pageOnly) erase(origin)
                         while (true) {
                             // No event for a while means the hand is holding still.
                             val event = withTimeoutOrNull(StrokeBuilder.HOLD_MILLIS) { awaitPointerEvent() }
                             if (event == null) {
-                                if (tool == BoardTool.PEN && !transforming && tidied == null) {
+                                if (inHand == BoardTool.PEN && !transforming && tidied == null) {
                                     tidied = snapped(builder.finish())?.also { inProgress = it }
                                 }
                                 continue
                             }
                             val fingers = event.changes.count { it.pressed }
-                            if (fingers >= 2) {
+                            if (fingers >= 2 || (pageOnly && fingers == 1)) {
                                 // A second finger: whatever was being drawn is dropped and the canvas moves.
                                 transforming = true
                                 inProgress = null
@@ -239,7 +259,7 @@ fun PlanWhiteboard(
                                 val up = event.changes.firstOrNull { it.id == down.id }
                                 if (!transforming) {
                                     val at = up?.position?.let { view.toCanvas(it.x, it.y) } ?: origin
-                                    when (tool) {
+                                    when (inHand) {
                                         BoardTool.PEN -> {
                                             val drawn = tidied ?: builder.finish()
                                             if (moved &&
@@ -292,7 +312,7 @@ fun PlanWhiteboard(
                             val finger = event.changes.firstOrNull { it.id == down.id && it.pressed } ?: continue
                             val at = view.toCanvas(finger.position.x, finger.position.y)
                             if (at.distanceTo(origin) > MOVE_SLOP / view.scale) moved = true
-                            when (tool) {
+                            when (inHand) {
                                 BoardTool.PEN -> {
                                     builder.add(at, finger.uptimeMillis)
                                     // Moving on after a hold takes the stroke back to freehand.
@@ -397,6 +417,13 @@ fun PlanWhiteboard(
                     onClick = { commit(InkDrawing()) },
                     enabled = enabled && !drawing.isEmpty,
                 )
+                if (stylusSeen) {
+                    ChoicePill(
+                        label = stringResource(Res.string.board_pencil_only),
+                        selected = pencilOnly,
+                        onClick = { pencilOnly = !pencilOnly },
+                    )
+                }
                 SecondaryButton(
                     text = stringResource(Res.string.board_fit),
                     onClick = {

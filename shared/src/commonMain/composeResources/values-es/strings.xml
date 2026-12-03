@@ -645,6 +645,7 @@
     <string name="board_redo">Rehacer</string>
     <string name="board_clear">Borrar todo</string>
     <string name="board_fit">Ajustar</string>
+    <string name="board_pencil_only">Solo lápiz: los dedos mueven la hoja</string>
     <string name="board_full">La hoja está llena: ese último trazo no se agregó. Borra algo o borra todo para seguir dibujando.</string>
     <string name="board_label_field">Palabra, por ejemplo cocina</string>
     <string name="board_label_add">Agregar</string>
