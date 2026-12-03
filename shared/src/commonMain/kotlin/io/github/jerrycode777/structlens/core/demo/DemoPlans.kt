@@ -19,6 +19,7 @@ import io.github.jerrycode777.structlens.core.domain.ProposedOpening
 import io.github.jerrycode777.structlens.core.domain.ProposedWall
 import io.github.jerrycode777.structlens.core.domain.text
 import kotlin.math.abs
+import kotlin.math.hypot
 
 /*
  * The freehand plans of the demo cases that have one: the ink, the stamps and the measure lines
@@ -63,12 +64,16 @@ internal fun shopPlanDrawing(language: Language): PlanDrawing =
 /**
  * The confirmed plan of [shopPlanDrawing]. The story: asked whether the front is open from side to
  * side, the owner said yes, so the plan has one wide opening there; asked how many columns stand
- * along it, four, where the stamps are; asked how long the side wall is, 6 m.
+ * along it, four, where the stamps are; asked how long the side wall is, 6 m. The window at the back
+ * is where the owner stamped it.
  */
 internal fun shopConfirmedPlan(language: Language): ConfirmedPlan =
     demoConfirmedPlan(
         drawing = shopPlanDrawing(language),
-        completion = { proposal -> proposal.withAnOpenFront().withTheStampedColumns(shopPlanDrawing(language)) },
+        completion = { proposal ->
+            val drawing = shopPlanDrawing(language)
+            proposal.withAnOpenFront().withTheStampedColumns(drawing).withOpeningsAtTheStamps(drawing)
+        },
         interview = { proposal ->
             val (side, stretch) = proposal.wallAlong { it.runsAlongX(proposal.outline.maxOf { point -> point.x }) }
             demoPlanInterview(
@@ -119,6 +124,42 @@ private fun PlanProposal.withTheStampedColumns(drawing: PlanDrawing): PlanPropos
     return copy(columns = drawing.symbols.filter { it.kind == PlanSymbolKind.COLUMN }.map { box.toNormalised(it.at) })
 }
 
+/** This plan with a door or a window in the wall nearest each door or window stamp of [drawing], centred on it. */
+private fun PlanProposal.withOpeningsAtTheStamps(drawing: PlanDrawing): PlanProposal {
+    val box = drawing.normalisedBox() ?: return this
+    val added =
+        drawing.symbols.mapNotNull { stamp ->
+            val kind =
+                when (stamp.kind) {
+                    PlanSymbolKind.DOOR -> OpeningKind.DOOR
+                    PlanSymbolKind.WINDOW -> OpeningKind.WINDOW
+                    PlanSymbolKind.COLUMN, PlanSymbolKind.STAIRS -> return@mapNotNull null
+                }
+            val at = box.toNormalised(stamp.at)
+            // Where along each wall the stamp falls, and how far from the wall it is.
+            val nearest =
+                walls
+                    .mapIndexed { index, wall ->
+                        val dx = wall.b.x - wall.a.x
+                        val dy = wall.b.y - wall.a.y
+                        val along =
+                            (((at.x - wall.a.x) * dx + (at.y - wall.a.y) * dy) / (dx * dx + dy * dy)).coerceIn(
+                                0.0,
+                                1.0,
+                            )
+                        val away = hypot(at.x - (wall.a.x + along * dx), at.y - (wall.a.y + along * dy))
+                        Triple(index, along, away)
+                    }.minByOrNull { it.third } ?: return@mapNotNull null
+            val half = STAMPED_OPENING / 2
+            val middle = nearest.second.coerceIn(half, 1.0 - half)
+            ProposedOpening(nearest.first, middle - half, middle + half, kind)
+        }
+    return copy(openings = openings + added)
+}
+
+/** How much of its wall an opening placed at a stamp takes. */
+private const val STAMPED_OPENING = 0.2
+
 /** True for a wall that runs up and down the drawing at [x], give or take a slip of the hand. */
 private fun ProposedWall.runsAlongX(x: Double): Boolean = abs(a.x - x) < SAME_SIDE && abs(b.x - x) < SAME_SIDE
 
@@ -161,12 +202,13 @@ internal fun slopePlanDrawing(language: Language): PlanDrawing =
 
 /**
  * The confirmed plan of [slopePlanDrawing]: the outline exactly as the geometric pre-reading finds
- * it in the ink. The story: asked how long the left wall is, the owner did not know, and that stays
+ * it in the ink, with a door and a window where the owner stamped them. The story: asked how long the left wall is, the owner did not know, and that stays
  * unknown; asked what the corner the outline leaves out is, a patio.
  */
 internal fun slopeConfirmedPlan(language: Language): ConfirmedPlan =
     demoConfirmedPlan(
         drawing = slopePlanDrawing(language),
+        completion = { proposal -> proposal.withOpeningsAtTheStamps(slopePlanDrawing(language)) },
         interview = { proposal ->
             val (left, stretch) = proposal.wallAlong { it.runsAlongX(proposal.outline.minOf { point -> point.x }) }
             val patio = language.text(english = "A patio", spanish = "Un patio")

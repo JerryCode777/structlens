@@ -39,3 +39,64 @@ internal val timberAppearance =
         roofColour = AppearanceColour.seenInPhoto(0x7A8288, DEMO_FACADE),
         doorColour = AppearanceColour.chosenByOwner(0x3F6B4F),
     )
+
+/** The family home: plastered below, and the storey that was added later still in bare brick. Roof and windows are unknown. */
+internal val familyAppearance =
+    BuildingAppearance(
+        wallColour = AppearanceColour.seenInPhoto(0xD8C7A8, DEMO_FACADE),
+        wallFinish = AppearanceFinish.seenInPhoto(WallFinish.PLASTERED, DEMO_FACADE),
+        doorColour = AppearanceColour.chosenByOwner(0x5B3A1E),
+        storeyWallColours = mapOf(2 to AppearanceColour.seenInPhoto(0xB5533C, DEMO_FACADE)),
+        storeyWallFinishes = mapOf(2 to AppearanceFinish.seenInPhoto(WallFinish.EXPOSED_BRICK, DEMO_FACADE)),
+    )
+
+/** The adobe home: earth-coloured walls and the new clay tiles. No listed finish is adobe, so the finish is unknown. */
+internal val adobeAppearance =
+    BuildingAppearance(
+        wallColour = AppearanceColour.seenInPhoto(0xC2A27C, DEMO_FACADE),
+        roofColour = AppearanceColour.seenInPhoto(0xA9522F, DEMO_FACADE),
+        doorColour = AppearanceColour.chosenByOwner(0x2F5D62),
+    )
+
+/** The brick home: bare brick, with the white window frames the owner picked. Door and roof are unknown. */
+internal val brickAppearance =
+    BuildingAppearance(
+        wallColour = AppearanceColour.seenInPhoto(0xA9523A, DEMO_FACADE),
+        wallFinish = AppearanceFinish.seenInPhoto(WallFinish.EXPOSED_BRICK, DEMO_FACADE),
+        windowFrameColour = AppearanceColour.chosenByOwner(0xF4F1EA),
+    )
+
+/** The building that grew: plastered and painted below, each later storey left in brick. The roof is unknown. */
+internal val narrowAppearance =
+    BuildingAppearance(
+        wallColour = AppearanceColour.seenInPhoto(0xE3D9C6, DEMO_FACADE),
+        wallFinish = AppearanceFinish.seenInPhoto(WallFinish.PAINTED, DEMO_FACADE),
+        doorColour = AppearanceColour.chosenByOwner(0x3C4A57),
+        storeyWallColours =
+            mapOf(
+                3 to AppearanceColour.seenInPhoto(0xB5533C, DEMO_FACADE),
+                4 to AppearanceColour.seenInPhoto(0xB5533C, DEMO_FACADE),
+            ),
+        storeyWallFinishes =
+            mapOf(
+                3 to AppearanceFinish.seenInPhoto(WallFinish.EXPOSED_BRICK, DEMO_FACADE),
+                4 to AppearanceFinish.seenInPhoto(WallFinish.EXPOSED_BRICK, DEMO_FACADE),
+            ),
+    )
+
+/** The building over shops: painted, with dark window frames. Door and roof are unknown. */
+internal val shopsAppearance =
+    BuildingAppearance(
+        wallColour = AppearanceColour.seenInPhoto(0x9FB4C7, DEMO_FACADE),
+        wallFinish = AppearanceFinish.seenInPhoto(WallFinish.PAINTED, DEMO_FACADE),
+        windowFrameColour = AppearanceColour.seenInPhoto(0x3A3F45, DEMO_FACADE),
+    )
+
+/** The home with its papers in order: painted, with the roof and door its owner picked. Window frames are unknown. */
+internal val tidyAppearance =
+    BuildingAppearance(
+        wallColour = AppearanceColour.seenInPhoto(0xF2EFE6, DEMO_FACADE),
+        wallFinish = AppearanceFinish.seenInPhoto(WallFinish.PAINTED, DEMO_FACADE),
+        roofColour = AppearanceColour.chosenByOwner(0x6B6F73),
+        doorColour = AppearanceColour.chosenByOwner(0x6B4226),
+    )
