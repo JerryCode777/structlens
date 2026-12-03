@@ -352,8 +352,8 @@ the finish of the walls; with `storey`, the wall colour and finish of that store
   the instructions say that a stain, a crack or damaged masonry is an observation, never a look.
 
 Not verified: no live model has been asked for colours, so how well a model names them from a photo
-in sun or shade is unknown. The tool is listed with the photo and interview tools, so a model is also
-told about it in an interview, where a call to it is refused.
+in sun or shade is unknown. The tool is offered only in photo turns (`AgentToolbox.photoDefinitions`);
+an interview is not told about it, and a call to it there is refused all the same.
 
 ### Drawings
 

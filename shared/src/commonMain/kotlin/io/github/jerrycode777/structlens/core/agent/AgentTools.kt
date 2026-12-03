@@ -140,8 +140,11 @@ data class ToolExecution(
 
 /** The only way a model can act on an assessment. Implementations validate every call. */
 interface AgentToolbox {
-    /** The tools a model is told about in a photo or an interview turn. */
+    /** The tools a model is told about in an interview turn, and the ones a photo turn shares with it. */
     val definitions: List<ToolDefinition>
+
+    /** The tools a model is told about while it analyses a photo: [definitions] unless a toolbox adds to them. */
+    val photoDefinitions: List<ToolDefinition> get() = definitions
 
     /** The tools a model is told about while it looks at a sheet of drawings. None unless a toolbox offers them. */
     val drawingDefinitions: List<ToolDefinition> get() = emptyList()

@@ -8,6 +8,10 @@ import io.github.jerrycode777.structlens.core.domain.BuildingAssessment
 import io.github.jerrycode777.structlens.core.domain.ElementType
 import io.github.jerrycode777.structlens.core.domain.Evidence
 import io.github.jerrycode777.structlens.core.domain.InformationSource
+import io.github.jerrycode777.structlens.core.domain.PlanDrawing
+import io.github.jerrycode777.structlens.core.domain.PlanPoint
+import io.github.jerrycode777.structlens.core.domain.PlanStroke
+import io.github.jerrycode777.structlens.core.domain.PlanStrokeTool
 import io.github.jerrycode777.structlens.core.domain.WallFinish
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.JsonElement
@@ -263,5 +267,55 @@ class BuildingAppearanceToolTest {
             )
             assertNull(turn.assessment.appearance?.roofColour, "The colour out of range was refused, not clamped")
             assertEquals(1, turn.outcomes.count { it is ToolOutcome.Rejected })
+        }
+
+    @Test
+    fun eachToolIsOfferedOnlyInTheKindOfTurnItBelongsTo() =
+        runTest {
+            val agent = ScriptedVisionAgent()
+            val assistant =
+                InspectionAssistant(
+                    agent,
+                    toolbox,
+                    loadPhoto = { AgentPhoto(it.id, it.subject, "image/jpeg", byteArrayOf(1)) },
+                )
+            val drawn =
+                assessment.copy(
+                    planDrawing =
+                        PlanDrawing(
+                            listOf(PlanStroke(listOf(PlanPoint(0.0, 0.0), PlanPoint(90.0, 60.0)), PlanStrokeTool.RECT)),
+                        ),
+                )
+
+            assistant.analysePhoto(drawn, "photo-facade")
+            assistant.continueInterview(drawn)
+            assistant.interpretPlan(drawn)
+
+            val inPhoto =
+                agent.photoRequests
+                    .first()
+                    .tools
+                    .map { it.name }
+            val inInterview =
+                agent.interviewRequests
+                    .first()
+                    .tools
+                    .map { it.name }
+            val inPlan =
+                agent.planRequests
+                    .first()
+                    .tools
+                    .map { it.name }
+            val look = InspectionToolbox.DESCRIBE_BUILDING_APPEARANCE
+            val planTools = listOf(InspectionToolbox.ASK_ABOUT_PLAN, InspectionToolbox.PROPOSE_PLAN_FROM_DRAWING)
+            // The look of the building: only while a photo is analysed.
+            assertTrue(look in inPhoto)
+            assertTrue(look !in inInterview)
+            assertTrue(look !in inPlan)
+            // Asking about the drawing and proposing the plan: only in the plan turn.
+            assertEquals(planTools, inPlan)
+            assertTrue(planTools.none { it in inPhoto || it in inInterview })
+            // What a photo turn and an interview share is the same list.
+            assertEquals(inInterview, inPhoto - look)
         }
 }

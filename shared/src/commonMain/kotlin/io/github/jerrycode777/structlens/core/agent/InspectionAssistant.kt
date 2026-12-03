@@ -132,7 +132,7 @@ class InspectionAssistant(
             )
         val turn =
             runTurn(fresh, TurnScope.PhotoAnalysis(evidenceId, photo.orientation)) { steps ->
-                agent.analysePhoto(PhotoAnalysisRequest(photo, toolbox.definitions, steps))
+                agent.analysePhoto(PhotoAnalysisRequest(photo, toolbox.photoDefinitions, steps))
             }.turn
         // A turn that changed nothing leaves the earlier mark in place.
         if (turn.assessment == fresh) return turn.copy(assessment = assessment)

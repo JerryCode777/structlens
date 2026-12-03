@@ -131,6 +131,14 @@ internal object ToolSchemas {
                 description = "Read what is recorded: profile, photos, observations, open questions, photos needed.",
                 parameters = objectSchema(required = emptyList()),
             ),
+        )
+
+    /**
+     * Offered only while a photo is analysed, beside [ALL]: how the home looks in that photo. It has
+     * no use in an interview, so a model is not told about it there.
+     */
+    val PHOTO_ONLY: List<ToolDefinition> =
+        listOf(
             ToolDefinition(
                 name = InspectionToolbox.DESCRIBE_BUILDING_APPEARANCE,
                 description =
