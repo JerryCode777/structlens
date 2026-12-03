@@ -52,6 +52,7 @@ import io.github.jerrycode777.structlens.resources.assessment_delete_busy
 import io.github.jerrycode777.structlens.resources.back
 import io.github.jerrycode777.structlens.resources.examples_show
 import io.github.jerrycode777.structlens.resources.history_title
+import io.github.jerrycode777.structlens.resources.inspection_demo_read_only
 import io.github.jerrycode777.structlens.resources.profile_busy
 import io.github.jerrycode777.structlens.resources.profile_continue
 import io.github.jerrycode777.structlens.resources.profile_foundation_unknown
@@ -98,6 +99,8 @@ private val MATERIAL_CHOICES =
  * @param onOpenPlan opens the floor plan sketch; null while the assessment does not exist yet.
  * @param onOpenDrawings opens the building's drawings; null while the assessment does not exist yet.
  * @param onDelete asks to delete this assessment; null while it does not exist yet.
+ * @param saveLabel what the button that saves says: where saving leads next.
+ * @param isExample true for a built-in example: its answers are shown, and nothing can be saved.
  */
 @Composable
 fun ProfileScreen(
@@ -114,6 +117,8 @@ fun ProfileScreen(
     onOpenDrawings: (() -> Unit)? = null,
     drawingSheets: Int = 0,
     onDelete: (() -> Unit)? = null,
+    saveLabel: String = stringResource(Res.string.profile_continue),
+    isExample: Boolean = false,
 ) {
     val profile = draft.profile
     // While an analysis of this assessment runs, nothing here changes: its result is about to be saved.
@@ -126,7 +131,18 @@ fun ProfileScreen(
         // In a short window (a phone on its side, or with the keyboard open) a fixed button would
         // take too much of the room left for the questions, so there it ends the form instead.
         val pinSave = maxHeight >= MinHeightForPinnedSave
-        ProfileLayout(pinSave, saveBar = { SaveBar(readOnly, wide, inScroll = !pinSave, onSave = save) }) {
+        ProfileLayout(
+            pinSave,
+            saveBar = {
+                if (isExample) {
+                    ExampleNote(
+                        wide,
+                    )
+                } else {
+                    SaveBar(readOnly, wide, saveLabel, inScroll = !pinSave, onSave = save)
+                }
+            },
+        ) {
             Column(
                 verticalArrangement = Arrangement.spacedBy(22.dp),
                 modifier =
@@ -279,11 +295,23 @@ private fun ProfileLayout(
     }
 }
 
+/** Said where the save button would be, on an example: these answers are only to look at. */
+@Composable
+private fun ExampleNote(wide: Boolean) {
+    Text(
+        text = stringResource(Res.string.inspection_demo_read_only),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(horizontal = if (wide) Spacing.Section else Spacing.Xl, vertical = Spacing.Sm),
+    )
+}
+
 /** The button that saves the form and moves on, with the reason when it is disabled. */
 @Composable
 private fun SaveBar(
     readOnly: Boolean,
     wide: Boolean,
+    label: String,
     inScroll: Boolean,
     onSave: () -> Unit,
 ) {
@@ -304,7 +332,7 @@ private fun SaveBar(
             )
         }
         PrimaryButton(
-            text = stringResource(Res.string.profile_continue),
+            text = label,
             onClick = onSave,
             enabled = !readOnly,
             modifier = Modifier.fillMaxWidth(),

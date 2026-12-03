@@ -50,6 +50,7 @@ import io.github.jerrycode777.structlens.features.findings.UnclearPhotoMarker
 import io.github.jerrycode777.structlens.features.findings.dashedBorder
 import io.github.jerrycode777.structlens.features.findings.label
 import io.github.jerrycode777.structlens.features.findings.ordinalCode
+import io.github.jerrycode777.structlens.features.findings.reportLabel
 import io.github.jerrycode777.structlens.features.findings.shortLabel
 import io.github.jerrycode777.structlens.features.settings.LocalAppLanguage
 import io.github.jerrycode777.structlens.features.transfer.TransferNotice
@@ -404,7 +405,7 @@ private fun Note(text: String) {
 @Composable
 private fun reportHtmlLabels(): ReportHtmlLabels {
     val priorities = InspectionPriority.entries.associateWith { it.label() }
-    val sources = InformationSource.entries.associateWith { it.label() }
+    val sources = InformationSource.entries.associateWith { it.reportLabel() }
     val codePattern = stringResource(Res.string.finding_code, CODE_PLACEHOLDER)
     return ReportHtmlLabels(
         languageTag = LocalAppLanguage.current.tag,

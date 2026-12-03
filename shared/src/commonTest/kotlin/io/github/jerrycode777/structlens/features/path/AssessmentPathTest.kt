@@ -1,0 +1,165 @@
+package io.github.jerrycode777.structlens.features.path
+
+import io.github.jerrycode777.structlens.core.assessment.StructuralRuleEngine
+import io.github.jerrycode777.structlens.core.demo.DemoAssessments
+import io.github.jerrycode777.structlens.core.domain.Answer
+import io.github.jerrycode777.structlens.core.domain.BuildingAssessment
+import io.github.jerrycode777.structlens.core.domain.BuildingProfile
+import io.github.jerrycode777.structlens.core.domain.ConstructionMaterial
+import io.github.jerrycode777.structlens.core.domain.DrawingSheet
+import io.github.jerrycode777.structlens.core.domain.ElementType
+import io.github.jerrycode777.structlens.core.domain.Evidence
+import io.github.jerrycode777.structlens.core.domain.EvidenceQuality
+import io.github.jerrycode777.structlens.core.domain.PhotoScopeIssue
+import io.github.jerrycode777.structlens.core.domain.PlanCell
+import io.github.jerrycode777.structlens.core.domain.PlanSketch
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+class AssessmentPathTest {
+    private val engine = StructuralRuleEngine()
+    private val empty = BuildingAssessment(id = "a-1", title = "")
+    private val facade = Evidence("p-1", ElementType.FACADE, "a-1/p-1.jpg", EvidenceQuality.SUFFICIENT)
+    private val knownProfile = BuildingProfile(primaryMaterial = ConstructionMaterial.ADOBE, storeys = 1)
+
+    private fun pathOf(
+        assessment: BuildingAssessment,
+        visited: Set<PathStepId> = emptySet(),
+    ) = assessmentPath(assessment, engine.evaluate(assessment), visited)
+
+    private fun List<PathStep>.states() = associate { it.id to it.state }
+
+    @Test
+    fun theStepsAlwaysComeInTheSameOrder() {
+        assertEquals(PathStepId.entries, pathOf(empty).map { it.id })
+        assertEquals(listOf(1, 2, 3, 4, 5), pathOf(empty).map { it.number })
+    }
+
+    @Test
+    fun aNewAssessmentStartsAtThePhotos() {
+        val path = pathOf(empty)
+
+        assertEquals(
+            mapOf(
+                PathStepId.PHOTOS to StepState.NEXT,
+                PathStepId.DETAILS to StepState.TODO,
+                PathStepId.FLOOR_PLAN to StepState.OPTIONAL,
+                PathStepId.FINDINGS to StepState.TODO,
+                PathStepId.REPORT to StepState.TODO,
+            ),
+            path.states(),
+        )
+        assertEquals(PathStepId.PHOTOS, path.stepToContinue.id)
+        assertEquals(StepReason.Answers(missing = 5), path[1].reason)
+    }
+
+    @Test
+    fun afterAFirstPhotoTheDetailsAreNextAndThePhotosSayHowManyAreLeft() {
+        val path = pathOf(empty.copy(evidence = listOf(facade)))
+
+        assertEquals(StepState.DONE, path[0].state)
+        assertEquals(StepState.NEXT, path[1].state)
+        val photos = path[0].reason as StepReason.Photos
+        assertEquals(1, photos.taken)
+        assertTrue(photos.planned > photos.taken, "One photo is not the whole plan")
+    }
+
+    @Test
+    fun aPhotoThatDoesNotShowTheBuildingDoesNotCompleteThePhotos() {
+        val bridge = facade.copy(quality = EvidenceQuality.INSUFFICIENT, scopeIssue = PhotoScopeIssue.NOT_A_BUILDING)
+
+        val path = pathOf(empty.copy(evidence = listOf(bridge)))
+
+        assertEquals(StepState.NEXT, path[0].state)
+        assertEquals(0, (path[0].reason as StepReason.Photos).taken)
+    }
+
+    @Test
+    fun withPhotosAndTheTwoFactsTheFindingsAreNextAndTheReasonCountsThem() {
+        val assessment = empty.copy(evidence = listOf(facade), profile = knownProfile)
+
+        val path = pathOf(assessment)
+
+        assertEquals(StepState.NEXT, path[3].state)
+        assertEquals(StepReason.ThingsToReview(engine.evaluate(assessment).findings.size), path[3].reason)
+        // The other basic questions are still open, and the reason says so without holding the path.
+        assertEquals(StepState.DONE, path[1].state)
+        assertEquals(StepReason.Answers(missing = 3), path[1].reason)
+    }
+
+    @Test
+    fun theFloorPlanIsOptionalUntilDrawnAndNeverTheNextStep() {
+        val assessment = empty.copy(evidence = listOf(facade), profile = knownProfile)
+        val drawn = assessment.copy(planSketch = PlanSketch(cells = setOf(PlanCell(1, 1))))
+
+        assertEquals(StepState.OPTIONAL, pathOf(assessment)[2].state)
+        assertEquals(StepReason.FloorPlan(drawn = false), pathOf(assessment)[2].reason)
+        assertEquals(StepState.DONE, pathOf(drawn)[2].state)
+        // An empty grid is not a plan.
+        assertEquals(StepState.OPTIONAL, pathOf(assessment.copy(planSketch = PlanSketch()))[2].state)
+    }
+
+    @Test
+    fun sheetsOfDrawingsAlsoCompleteTheOptionalStepAndDeclaredDrawingsAreAskedFor() {
+        val assessment = empty.copy(profile = knownProfile.copy(hasStructuralDrawings = Answer.YES))
+        val sheet = DrawingSheet(id = "s-1", uri = "a-1/s-1.jpg")
+
+        val declared = pathOf(assessment)[2]
+        val attached = pathOf(assessment.copy(drawings = listOf(sheet)))[2]
+
+        assertEquals(StepState.OPTIONAL, declared.state)
+        assertEquals(StepReason.FloorPlan(drawn = false, sheets = 0, drawingsDeclared = true), declared.reason)
+        assertEquals(StepState.DONE, attached.state)
+        assertEquals(StepReason.FloorPlan(drawn = false, sheets = 1, drawingsDeclared = true), attached.reason)
+    }
+
+    @Test
+    fun onceTheFindingsAndTheReportWereOpenedEverythingIsDoneAndTheReportIsWhereToContinue() {
+        val assessment =
+            empty.copy(
+                evidence = listOf(facade),
+                profile = knownProfile.copy(hasOpenGroundFloor = Answer.NO),
+            )
+
+        val afterFindings = pathOf(assessment, setOf(PathStepId.FINDINGS))
+        val finished = pathOf(assessment, setOf(PathStepId.FINDINGS, PathStepId.REPORT))
+
+        assertEquals(StepState.NEXT, afterFindings[4].state)
+        assertEquals(0, finished.count { it.state == StepState.NEXT })
+        assertEquals(PathStepId.REPORT, finished.stepToContinue.id)
+    }
+
+    @Test
+    fun exactlyOneStepIsNextUntilEverythingRequiredIsDone() {
+        val stages =
+            listOf(
+                empty,
+                empty.copy(evidence = listOf(facade)),
+                empty.copy(profile = knownProfile),
+                empty.copy(evidence = listOf(facade), profile = knownProfile),
+            )
+
+        stages.forEach { assessment ->
+            assertEquals(1, pathOf(assessment).count { it.state == StepState.NEXT }, assessment.toString())
+        }
+    }
+
+    @Test
+    fun everyExampleCaseHasAPathWithOneNextStep() {
+        DemoAssessments.all.forEach { demo ->
+            val path = pathOf(demo)
+
+            assertEquals(PathStepId.entries, path.map { it.id }, demo.title)
+            assertEquals(1, path.count { it.state == StepState.NEXT }, demo.title)
+        }
+    }
+
+    @Test
+    fun theStepsKnowTheirNeighbours() {
+        assertEquals(PathStepId.DETAILS, PathStepId.PHOTOS.following())
+        assertEquals(null, PathStepId.REPORT.following())
+        assertEquals(null, PathStepId.PHOTOS.preceding())
+        assertEquals(PathStepId.FINDINGS, PathStepId.REPORT.preceding())
+    }
+}

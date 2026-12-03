@@ -29,6 +29,10 @@ import io.github.jerrycode777.structlens.features.inspection.InspectionScreen
 import io.github.jerrycode777.structlens.features.inspection.InspectionSession
 import io.github.jerrycode777.structlens.features.inspection.SafetyInterruptScreen
 import io.github.jerrycode777.structlens.features.inspection.rememberInspectionSession
+import io.github.jerrycode777.structlens.features.path.OverviewScreen
+import io.github.jerrycode777.structlens.features.path.PathStepId
+import io.github.jerrycode777.structlens.features.path.PlanAndDrawingsScreen
+import io.github.jerrycode777.structlens.features.path.assessmentPath
 import io.github.jerrycode777.structlens.features.profile.PlanScreen
 import io.github.jerrycode777.structlens.features.profile.QuickProfile
 import io.github.jerrycode777.structlens.features.profile.declaring
@@ -60,7 +64,7 @@ private fun inspectionSession(
 
 /** What the rule engine produces for [assessment], written in the app language unless [language] says otherwise. */
 @Composable
-private fun Shown.result(
+internal fun Shown.result(
     assessment: BuildingAssessment,
     language: Language = this.language.content,
 ) = remember(assessment, language) { state.store.evaluate(assessment, language) }
@@ -133,8 +137,10 @@ internal fun InspectionDestination(
     if (plan.isSuspendedForSafety) {
         SafetyInterruptScreen(
             finding = findings.firstOrNull { it.ruleId == ImmediateDangerRule.id },
-            onSeeRecorded = openFindings,
-            showBack = showBack,
+            // Both lead to steps of the path, with the summary underneath like any other step.
+            onSeeRecorded = { shown.goToStep(PathStepId.FINDINGS) },
+            onOpenReport = { shown.goToStep(PathStepId.REPORT) },
+            showBack = true,
             onBack = navigator::back,
         )
         return
@@ -220,6 +226,7 @@ internal fun FindingsDestination(
             }.takeIf { !assessment.isDemo && shown.hasKey },
         quickProfile = quickProfile(shown, assessment),
         imageLoader = shown.state.services.thumbnailImages(assessment.id),
+        onOpenSettings = { navigator.open(Screen.Settings) },
     )
 }
 
@@ -353,7 +360,7 @@ internal fun DrawingsDestination(
 /**
  * The floor plan sketch of [assessment]. The drawing is kept here while it is edited and written
  * onto the stored assessment a moment after the last stroke and again on leaving, always as that
- * one field, so nothing else recorded meanwhile is overwritten. The demo case has no plan to edit.
+ * one field, so nothing else recorded meanwhile is overwritten. An example shows its plan read-only.
  */
 @Composable
 internal fun PlanDestination(
@@ -361,15 +368,14 @@ internal fun PlanDestination(
     assessment: BuildingAssessment,
 ) {
     val state = shown.state
-    if (assessment.isDemo) {
-        LeaveIfGone(state)
-        return
-    }
     var sketch by remember(assessment.id) { mutableStateOf(assessment.planSketch ?: PlanSketch()) }
     val save: suspend (PlanSketch) -> Unit = { drawn ->
-        state.storage.guarded {
-            // An empty grid is no plan at all.
-            state.store.update(assessment.id) { it.copy(planSketch = drawn.takeUnless(PlanSketch::isEmpty)) }
+        // An example is only looked at: nothing of it is ever written.
+        if (!assessment.isDemo) {
+            state.storage.guarded {
+                // An empty grid is no plan at all.
+                state.store.update(assessment.id) { it.copy(planSketch = drawn.takeUnless(PlanSketch::isEmpty)) }
+            }
         }
     }
     LaunchedEffect(sketch) {
@@ -388,6 +394,46 @@ internal fun PlanDestination(
         showBack = !shown.wide,
         onBack = state.navigator::back,
         wide = shown.wide,
-        enabled = !state.inspectionMemories.isBusy(assessment.id),
+        enabled = !assessment.isDemo && !state.inspectionMemories.isBusy(assessment.id),
+        isExample = assessment.isDemo,
+    )
+}
+
+/** Where an assessment opens: its steps and the one to do now. */
+@Composable
+internal fun OverviewDestination(
+    shown: Shown,
+    assessment: BuildingAssessment,
+) {
+    val state = shown.state
+    val result = shown.result(assessment)
+    OverviewScreen(
+        assessment = assessment,
+        result = result,
+        path = assessmentPath(assessment, result, state.visitedSteps(assessment.id)),
+        wide = shown.wide,
+        showBack = !shown.wide,
+        onBack = state.navigator::back,
+        onStep = shown::goToStep,
+    )
+}
+
+/** The optional third step of [assessment]: its floor plan sketch and its sheets of drawings. */
+@Composable
+internal fun PlanAndDrawingsDestination(
+    shown: Shown,
+    assessment: BuildingAssessment,
+) {
+    val navigator = shown.state.navigator
+    PlanAndDrawingsScreen(
+        title = assessment.title.ifBlank { stringResource(Res.string.assessment_untitled) },
+        hasSketch = assessment.planSketch?.isEmpty == false,
+        sheets = assessment.drawings.size,
+        wide = shown.wide,
+        showBack = !shown.wide,
+        onBack = navigator::back,
+        onOpenPlan = { navigator.open(Screen.Plan(assessment.id)) },
+        // An example has no drawings to attach.
+        onOpenDrawings = { navigator.open(Screen.Drawings(assessment.id)) }.takeUnless { assessment.isDemo },
     )
 }

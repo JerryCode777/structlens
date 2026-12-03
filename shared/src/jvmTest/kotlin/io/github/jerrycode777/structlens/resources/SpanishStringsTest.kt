@@ -84,6 +84,7 @@ class SpanishStringsTest {
                 "inspection_asked_by_app",
                 // Codes and counters made only of arguments and symbols.
                 "assessment_code",
+                "step_label",
                 "inspection_photos_progress",
                 // The same word in both languages.
                 "answer_no",

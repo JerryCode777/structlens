@@ -10,8 +10,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import io.github.jerrycode777.structlens.core.domain.Answer
 import io.github.jerrycode777.structlens.core.domain.BuildingAssessment
 import io.github.jerrycode777.structlens.features.assessments.AssessmentsScreen
+import io.github.jerrycode777.structlens.features.path.PathStepId
+import io.github.jerrycode777.structlens.features.path.assessmentPath
+import io.github.jerrycode777.structlens.features.path.stepToContinue
 import io.github.jerrycode777.structlens.features.profile.ProfileScreen
 import io.github.jerrycode777.structlens.features.profile.saveProfileForm
 import io.github.jerrycode777.structlens.features.settings.SettingsScreen
@@ -21,10 +25,12 @@ import io.github.jerrycode777.structlens.resources.assessment_delete_body
 import io.github.jerrycode777.structlens.resources.assessment_delete_confirm
 import io.github.jerrycode777.structlens.resources.assessment_delete_title
 import io.github.jerrycode777.structlens.resources.cancel
+import io.github.jerrycode777.structlens.resources.profile_continue
 import io.github.jerrycode777.structlens.resources.profile_leave_body
 import io.github.jerrycode777.structlens.resources.profile_leave_discard
 import io.github.jerrycode777.structlens.resources.profile_leave_keep
 import io.github.jerrycode777.structlens.resources.profile_leave_title
+import io.github.jerrycode777.structlens.resources.profile_save_continue
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
@@ -37,22 +43,15 @@ internal fun AssessmentsDestination(shown: Shown) {
         assessments = shown.assessments,
         resultOf = { state.store.evaluate(it, shown.language.content) },
         wide = shown.wide,
-        // A case with nothing photographed yet has no findings worth opening on: it opens where the
-        // photos are taken. The examples and anything with a photo open on their findings.
-        onOpen = {
-            if (it.isDemo || it.evidence.isNotEmpty()) {
-                navigator.openFindings(it.id)
-            } else {
-                navigator.jumpTo(Screen.Assessments, Screen.Inspection(it.id))
-            }
-        },
+        // Every assessment opens on its overview: the steps in order and the one to do now.
+        onOpen = { navigator.openOverview(it.id) },
         photoStart = shown.photoStart,
         onNew = { state.openProfile(state.store.newAssessment(), isNew = true) },
         onOpenSettings = { navigator.open(Screen.Settings) },
         onImport = shown.fileTransfer::importAssessment,
         importNotice = shown.fileTransfer.importNotice,
         isTransferring = shown.fileTransfer.isBusy,
-        onOpenImported = { id -> navigator.jumpTo(Screen.Assessments, Screen.Inspection(id)) },
+        onOpenImported = { id -> navigator.openOverview(id) },
         thumbnailLoaderOf = state.services::thumbnailImages,
     )
 }
@@ -131,11 +130,18 @@ internal fun ProfileDestination(
         draft = draft,
         wide = shown.wide,
         onDraftChange = { form.draft = it },
-        readOnly = busy,
+        // An example's answers are shown; only one's own can be changed.
+        readOnly = busy || draft.isDemo,
+        isExample = draft.isDemo,
+        saveLabel =
+            stringResource(
+                // A new assessment goes on to its first photo; one that has photos, to what comes next.
+                if (draft.evidence.isEmpty()) Res.string.profile_continue else Res.string.profile_save_continue,
+            ),
         openSections = form.openSections,
         onToggleSection = form::toggle,
         // The form's unsaved answers stay in its working copy while the plan is drawn.
-        onOpenPlan = { navigator.open(Screen.Plan(draft.id)) }.takeIf { form.opened != null },
+        onOpenPlan = { navigator.open(Screen.Plan(draft.id)) }.takeIf { form.opened != null && !draft.isDemo },
         hasPlan = state.store.find(draft.id)?.planSketch != null,
         // The demo case is read-only: it has no drawings to attach.
         onOpenDrawings = { navigator.open(Screen.Drawings(draft.id)) }.takeIf { form.opened != null && !draft.isDemo },
@@ -144,7 +150,7 @@ internal fun ProfileDestination(
                 .find(draft.id)
                 ?.drawings
                 ?.size ?: 0,
-        onDelete = { confirmingDelete = true }.takeIf { form.opened != null },
+        onDelete = { confirmingDelete = true }.takeIf { form.opened != null && !draft.isDemo },
         onBack = { form.leave(navigator::back) },
         onSave = { saved ->
             state.scope.launch {
@@ -160,8 +166,25 @@ internal fun ProfileDestination(
                         navigator.jumpTo(Screen.Assessments)
                     }
 
+                    // On to the step to do now, with the overview underneath.
                     else -> {
-                        navigator.jumpTo(Screen.Assessments, Screen.Inspection(saved.id))
+                        val kept = checkNotNull(stored)
+                        val path = assessmentPath(kept, state.store.evaluate(kept), state.visitedSteps(kept.id))
+                        val drawingsToAttach =
+                            kept.profile.hasStructuralDrawings == Answer.YES && kept.drawings.isEmpty()
+                        val next =
+                            when {
+                                // Said to exist and not attached yet: the next thing to do is to attach them.
+                                drawingsToAttach -> {
+                                    PathStepId.FLOOR_PLAN
+                                }
+
+                                else -> {
+                                    path.stepToContinue.id.takeUnless { it == PathStepId.DETAILS }
+                                        ?: PathStepId.FINDINGS
+                                }
+                            }
+                        navigator.openStep(kept.id, next)
                     }
                 }
             }

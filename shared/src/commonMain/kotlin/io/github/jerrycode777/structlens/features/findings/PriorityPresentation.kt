@@ -28,6 +28,7 @@ import io.github.jerrycode777.structlens.resources.priority_none_short
 import io.github.jerrycode777.structlens.resources.source_ai_inference
 import io.github.jerrycode777.structlens.resources.source_ai_visual
 import io.github.jerrycode777.structlens.resources.source_owner
+import io.github.jerrycode777.structlens.resources.source_owner_report
 import io.github.jerrycode777.structlens.resources.source_rule_engine
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
@@ -68,6 +69,14 @@ internal fun InformationSource.label(): String =
             InformationSource.RULE_ENGINE -> Res.string.source_rule_engine
         },
     )
+
+/**
+ * The source as a report names it. A report is read by a professional, to whom "your answers" would
+ * read as their own: there the owner's statements are said to be the owner's.
+ */
+@Composable
+internal fun InformationSource.reportLabel(): String =
+    if (this == InformationSource.OWNER_DECLARED) stringResource(Res.string.source_owner_report) else label()
 
 internal val ConstructionMaterial.labelResource: StringResource
     get() =

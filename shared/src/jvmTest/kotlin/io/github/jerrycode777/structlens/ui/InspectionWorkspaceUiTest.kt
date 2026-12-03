@@ -72,20 +72,8 @@ class InspectionWorkspaceUiTest {
         }
         tap(if (language == AppLanguage.ENGLISH) "My assessments" else "Mis evaluaciones")
         tap(title)
-        // An assessment without photos opens on its inspection; one with photos opens on its findings.
-        if (!hasPhotos) return
-        await(
-            hasText(
-                if (language ==
-                    AppLanguage.ENGLISH
-                ) {
-                    "OVERALL REVIEW PRIORITY"
-                } else {
-                    "PRIORIDAD GENERAL DE REVISIÓN"
-                },
-            ),
-        )
-        tap(if (language == AppLanguage.ENGLISH) "Inspection" else "Inspección")
+        // Every assessment opens on its summary; the photos are its first step.
+        tap(if (language == AppLanguage.ENGLISH) "Photos" else "Fotos")
     }
 
     private val complete =

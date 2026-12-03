@@ -1,5 +1,6 @@
 package io.github.jerrycode777.structlens
 
+import io.github.jerrycode777.structlens.features.path.PathStepId
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -21,6 +22,7 @@ class NavigationTest {
             Screen.Report("a-1"),
             Screen.Plan("a-1"),
             Screen.Drawings("a-1"),
+            Screen.Overview("a-1"),
         )
 
     @Test
@@ -64,14 +66,29 @@ class NavigationTest {
     }
 
     @Test
-    fun openingFindingsPutsTheInspectionUnderneath() {
+    fun backFromAnyStepReturnsToTheOverviewAndThenToTheList() {
+        PathStepId.entries.forEach { step ->
+            val navigator = Navigator()
+
+            navigator.openStep("a-1", step)
+
+            assertEquals(step, navigator.current.pathStep)
+            navigator.back()
+            assertEquals(Screen.Overview("a-1"), navigator.current)
+            navigator.back()
+            assertEquals(Screen.Assessments, navigator.current)
+        }
+    }
+
+    @Test
+    fun openingFindingsPutsTheOverviewUnderneath() {
         val navigator = Navigator()
 
         navigator.openFindings("a-1")
 
         assertEquals(Screen.Findings("a-1"), navigator.current)
         navigator.back()
-        assertEquals(Screen.Inspection("a-1"), navigator.current)
+        assertEquals(Screen.Overview("a-1"), navigator.current)
         assertTrue(navigator.canGoBack)
     }
 }

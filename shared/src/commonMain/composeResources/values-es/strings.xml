@@ -29,7 +29,7 @@
     <string name="assessment_untitled">Edificio sin nombre</string>
     <string name="assessment_code">A-%1$s</string>
     <string name="assessment_saved">GUARDADA</string>
-    <string name="step_label">PASO %1$d DE %2$d · %3$s</string>
+    <string name="step_label">%3$s</string>
     <string name="step_profile">PERFIL</string>
     <string name="step_findings">HALLAZGOS</string>
     <string name="profile_title">Cuéntanos sobre el edificio</string>
@@ -75,6 +75,7 @@
     <string name="priority_insufficient_short">Desconocido</string>
     <string name="priority_none_short">Sin hallazgos</string>
     <string name="source_owner">Tus respuestas</string>
+    <string name="source_owner_report">Declarado por el propietario</string>
     <string name="source_ai_visual">Análisis visual de IA</string>
     <string name="source_ai_inference">Inferencia de IA</string>
     <string name="source_rule_engine">Motor de reglas</string>
@@ -217,6 +218,7 @@
     <string name="safety_why_body">StructLens no puede confirmar ni descartar una emergencia. Cuando una señal reportada podría significar peligro inmediato, deja de pedir evidencia.</string>
     <string name="safety_rule_source">REGLA %1$s · FUENTE %2$s</string>
     <string name="safety_see_recorded">Ver lo registrado</string>
+    <string name="safety_open_report">Abrir el informe</string>
     <string name="inspection_ask_next">Hazme la siguiente pregunta</string>
     <string name="inspection_busy">Trabajando en ello</string>
     <string name="inspection_synthetic">ASISTENTE DE DEMOSTRACIÓN GUIONIZADO · NO ES ANÁLISIS DE IA EN VIVO</string>
@@ -555,4 +557,45 @@
     <string name="location_settlement_urban">Ciudad o pueblo</string>
     <string name="location_settlement_rural">Campo</string>
     <string name="location_not_sure">No lo sé</string>
+
+    <!-- The guided path through an assessment (ui lane). -->
+    <string name="path_overview">Resumen</string>
+    <string name="path_overview_overline">RESUMEN</string>
+    <string name="path_photos">Fotos</string>
+    <string name="path_details">Detalles</string>
+    <string name="path_floor_plan">Planta y planos</string>
+    <string name="path_findings">Hallazgos</string>
+    <string name="path_report">Informe</string>
+    <string name="path_steps">Pasos de esta evaluación</string>
+    <string name="path_step_of">Paso %1$d de %2$d · %3$s</string>
+    <string name="path_previous">Paso anterior: %1$s</string>
+    <string name="path_next">Siguiente: %1$s</string>
+    <string name="path_continue">Continuar: %1$s</string>
+    <string name="path_back_to_overview">Volver al resumen</string>
+    <string name="path_state_done">Listo</string>
+    <string name="path_state_next">Empieza aquí</string>
+    <string name="path_state_todo">Después</string>
+    <string name="path_state_optional">Opcional</string>
+    <string name="path_reason_no_photos">Aún sin fotos</string>
+    <string name="path_reason_photos">%1$d de %2$d fotos</string>
+    <string name="path_reason_answers_complete">Las preguntas básicas están respondidas</string>
+    <string name="path_reason_plan_drawn">Hay una planta dibujada</string>
+    <string name="path_reason_plan_optional">Aún sin boceto de planta</string>
+    <string name="path_reason_report">La lista para leer con un profesional, o para exportar</string>
+    <string name="profile_save_continue">Guardar y continuar</string>
+    <string name="path_reason_no_sheets">sin láminas de planos</string>
+    <string name="path_reason_drawings_declared">Dijiste que hay planos: adjúntalos aquí</string>
+    <string name="path_documents_intro">Dos cosas que solo tú puedes agregar, ambas opcionales: cómo se ve el edificio desde arriba, y sus planos si los tienes.</string>
+    <plurals name="path_reason_sheets">
+        <item quantity="one">%1$d lámina de planos</item>
+        <item quantity="other">%1$d láminas de planos</item>
+    </plurals>
+    <plurals name="path_reason_answers_missing">
+        <item quantity="one">Falta %1$d respuesta</item>
+        <item quantity="other">Faltan %1$d respuestas</item>
+    </plurals>
+    <plurals name="path_reason_findings">
+        <item quantity="one">%1$d cosa por revisar</item>
+        <item quantity="other">%1$d cosas por revisar</item>
+    </plurals>
 </resources>

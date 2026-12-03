@@ -6,6 +6,7 @@ import io.github.jerrycode777.structlens.core.domain.DrawingContent
 import io.github.jerrycode777.structlens.core.domain.DrawingKind
 import io.github.jerrycode777.structlens.core.domain.InformationSource
 import io.github.jerrycode777.structlens.features.findings.label
+import io.github.jerrycode777.structlens.features.findings.reportLabel
 import io.github.jerrycode777.structlens.resources.Res
 import io.github.jerrycode777.structlens.resources.drawings_content_columns
 import io.github.jerrycode777.structlens.resources.drawings_content_dimensions
@@ -65,7 +66,7 @@ internal fun reportLine(drawing: ReportDrawing): String {
     val kind =
         when (val source = drawing.kindSource) {
             null -> stringResource(Res.string.report_drawing_no_kind)
-            else -> "${drawing.kind.label()} (${source.label()})"
+            else -> "${drawing.kind.label()} (${source.reportLabel()})"
         }
     val read =
         when {

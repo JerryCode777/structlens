@@ -22,6 +22,7 @@ import io.github.jerrycode777.structlens.designsystem.StructLensCard
 import io.github.jerrycode777.structlens.features.plan.PlanSketchEditor
 import io.github.jerrycode777.structlens.resources.Res
 import io.github.jerrycode777.structlens.resources.back
+import io.github.jerrycode777.structlens.resources.inspection_demo_read_only
 import io.github.jerrycode777.structlens.resources.plan_entry_body
 import io.github.jerrycode777.structlens.resources.plan_entry_drawn
 import io.github.jerrycode777.structlens.resources.plan_entry_edit
@@ -40,6 +41,7 @@ import org.jetbrains.compose.resources.stringResource
  *
  * @param showBack false when a navigation rail is on screen and already offers the way back.
  * @param enabled false while an analysis of this assessment is running; the drawing is then read-only.
+ * @param isExample true for a built-in example, which is shown and never changed.
  */
 @Composable
 fun PlanScreen(
@@ -50,6 +52,7 @@ fun PlanScreen(
     onBack: () -> Unit,
     wide: Boolean,
     enabled: Boolean = true,
+    isExample: Boolean = false,
 ) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -71,7 +74,14 @@ fun PlanScreen(
                 onBack = onBack.takeIf { showBack },
             )
             Text(
-                text = stringResource(if (enabled) Res.string.plan_screen_saved else Res.string.plan_screen_busy),
+                text =
+                    stringResource(
+                        when {
+                            isExample -> Res.string.inspection_demo_read_only
+                            enabled -> Res.string.plan_screen_saved
+                            else -> Res.string.plan_screen_busy
+                        },
+                    ),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

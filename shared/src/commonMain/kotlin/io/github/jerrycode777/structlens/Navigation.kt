@@ -4,15 +4,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.listSaver
-import io.github.jerrycode777.structlens.core.domain.BuildingAssessment
+import io.github.jerrycode777.structlens.features.path.PathStepId
 import io.github.jerrycode777.structlens.features.shell.RailItem
 import io.github.jerrycode777.structlens.resources.Res
 import io.github.jerrycode777.structlens.resources.nav_assessments
-import io.github.jerrycode777.structlens.resources.nav_findings
-import io.github.jerrycode777.structlens.resources.nav_floor_plan
-import io.github.jerrycode777.structlens.resources.nav_inspection
-import io.github.jerrycode777.structlens.resources.nav_profile
-import io.github.jerrycode777.structlens.resources.nav_report
 import io.github.jerrycode777.structlens.resources.nav_settings
 import org.jetbrains.compose.resources.stringResource
 
@@ -56,6 +51,16 @@ internal sealed interface Screen {
         override val assessmentId: String,
     ) : Screen
 
+    /** The optional step that holds the floor plan sketch and the sheets of drawings. */
+    data class PlanAndDrawings(
+        override val assessmentId: String,
+    ) : Screen
+
+    /** Where an assessment opens: its steps in order and the one to do now. */
+    data class Overview(
+        override val assessmentId: String,
+    ) : Screen
+
     /** The floor plan sketch of the assessment, drawn on a grid. */
     data class Plan(
         override val assessmentId: String,
@@ -81,6 +86,8 @@ internal fun Screen.encode(): String =
         is Screen.Report -> listOf(REPORT, assessmentId)
         is Screen.Plan -> listOf(PLAN, assessmentId)
         is Screen.Drawings -> listOf(DRAWINGS, assessmentId)
+        is Screen.Overview -> listOf(OVERVIEW, assessmentId)
+        is Screen.PlanAndDrawings -> listOf(PLAN_AND_DRAWINGS, assessmentId)
     }.joinToString(SEPARATOR)
 
 /** The screen [text] stands for, or null when it is not something [encode] produced. */
@@ -99,6 +106,8 @@ internal fun decodeScreen(text: String): Screen? {
         REPORT -> id?.let(Screen::Report)
         PLAN -> id?.let(Screen::Plan)
         DRAWINGS -> id?.let(Screen::Drawings)
+        OVERVIEW -> id?.let(Screen::Overview)
+        PLAN_AND_DRAWINGS -> id?.let(Screen::PlanAndDrawings)
         else -> null
     }
 }
@@ -111,6 +120,8 @@ private const val SETTINGS = "settings"
 private const val PROFILE = "profile"
 private const val PLAN = "plan"
 private const val DRAWINGS = "drawings"
+private const val OVERVIEW = "overview"
+private const val PLAN_AND_DRAWINGS = "documents"
 private const val INSPECTION = "inspection"
 private const val EVIDENCE = "evidence"
 private const val FINDINGS = "findings"
@@ -169,14 +180,9 @@ internal class Navigator(
     }
 }
 
-/** Sections of the navigation rail. */
+/** Sections of the navigation rail. What belongs to one assessment is in its step bar, not here. */
 internal enum class RailSection {
     ASSESSMENTS,
-    PROFILE,
-    FLOOR_PLAN,
-    INSPECTION,
-    FINDINGS,
-    REPORT,
     SETTINGS,
 }
 
@@ -186,93 +192,70 @@ internal val Screen.railSection: RailSection?
         when (this) {
             Screen.Welcome -> null
 
-            Screen.Assessments -> RailSection.ASSESSMENTS
-
             Screen.Settings -> RailSection.SETTINGS
 
-            // The drawings are opened from the profile and belong to what the owner declares.
-            is Screen.Profile,
-            is Screen.Drawings,
-            -> RailSection.PROFILE
-
-            is Screen.Plan -> RailSection.FLOOR_PLAN
-
-            is Screen.Inspection,
-            is Screen.Evidence,
-            -> RailSection.INSPECTION
-
-            is Screen.Findings,
-            is Screen.FindingQuestions,
-            -> RailSection.FINDINGS
-
-            is Screen.Report -> RailSection.REPORT
+            // The list, and every screen of an assessment opened from it.
+            else -> RailSection.ASSESSMENTS
         }
 
-/** Rail entries: the assessment sections only appear while an assessment is open. */
-@Composable
-internal fun railItems(
-    assessment: BuildingAssessment?,
-    findingCount: Int?,
-): List<RailItem> =
-    buildList {
-        add(RailItem(RailSection.ASSESSMENTS.name, stringResource(Res.string.nav_assessments)))
-        if (assessment != null) {
-            // The demo case is read-only, so its profile cannot be edited.
-            if (!assessment.isDemo) {
-                add(RailItem(RailSection.PROFILE.name, stringResource(Res.string.nav_profile)))
-                // The floor plan sketch drawn by the owner, with or without photos.
-                add(RailItem(RailSection.FLOOR_PLAN.name, stringResource(Res.string.nav_floor_plan)))
-            }
-            add(RailItem(RailSection.INSPECTION.name, stringResource(Res.string.nav_inspection)))
-            add(RailItem(RailSection.FINDINGS.name, stringResource(Res.string.nav_findings), findingCount?.toString()))
-            add(RailItem(RailSection.REPORT.name, stringResource(Res.string.nav_report)))
+/** The step of the path a screen belongs to; null for the overview and for screens outside an assessment. */
+internal val Screen.pathStep: PathStepId?
+    get() =
+        when (this) {
+            is Screen.Inspection, is Screen.Evidence -> PathStepId.PHOTOS
+
+            is Screen.Profile -> PathStepId.DETAILS
+
+            // The sketch and the sheets are the two halves of the optional third step.
+            is Screen.PlanAndDrawings, is Screen.Plan, is Screen.Drawings -> PathStepId.FLOOR_PLAN
+
+            is Screen.Findings, is Screen.FindingQuestions -> PathStepId.FINDINGS
+
+            is Screen.Report -> PathStepId.REPORT
+
+            else -> null
         }
-        add(RailItem(RailSection.SETTINGS.name, stringResource(Res.string.nav_settings)))
+
+/** The screen where [step] of the assessment [assessmentId] is done. */
+internal fun PathStepId.screenFor(assessmentId: String): Screen =
+    when (this) {
+        PathStepId.PHOTOS -> Screen.Inspection(assessmentId)
+        PathStepId.DETAILS -> Screen.Profile(assessmentId)
+        PathStepId.FLOOR_PLAN -> Screen.PlanAndDrawings(assessmentId)
+        PathStepId.FINDINGS -> Screen.Findings(assessmentId)
+        PathStepId.REPORT -> Screen.Report(assessmentId)
     }
 
-/**
- * Opens the findings of an assessment with its inspection underneath, so "back" from the findings
- * returns to the photos and the interview, as in the three-step flow.
- */
-internal fun Navigator.openFindings(assessmentId: String) {
-    jumpTo(Screen.Assessments, Screen.Inspection(assessmentId), Screen.Findings(assessmentId))
+/** Rail entries: the list and the settings. */
+@Composable
+internal fun railItems(): List<RailItem> =
+    listOf(
+        RailItem(RailSection.ASSESSMENTS.name, stringResource(Res.string.nav_assessments)),
+        RailItem(RailSection.SETTINGS.name, stringResource(Res.string.nav_settings)),
+    )
+
+/** Opens the overview of an assessment above the list: "back" from it returns to the list. */
+internal fun Navigator.openOverview(assessmentId: String) {
+    jumpTo(Screen.Assessments, Screen.Overview(assessmentId))
 }
 
-/** Where a rail section leads for [assessmentId]. Every assessment section sits above the list. */
-internal fun Navigator.jumpToSection(
-    section: RailSection,
-    assessmentId: String?,
+/** Opens one step of an assessment above its overview: "back" from any step returns to the overview. */
+internal fun Navigator.openStep(
+    assessmentId: String,
+    step: PathStepId,
 ) {
+    jumpTo(Screen.Assessments, Screen.Overview(assessmentId), step.screenFor(assessmentId))
+}
+
+/** Opens the findings of an assessment, with its overview underneath. */
+internal fun Navigator.openFindings(assessmentId: String) {
+    openStep(assessmentId, PathStepId.FINDINGS)
+}
+
+/** Where a rail section leads. */
+internal fun Navigator.jumpToSection(section: RailSection) {
     when (section) {
-        RailSection.ASSESSMENTS -> {
-            jumpTo(Screen.Assessments)
-        }
-
-        RailSection.SETTINGS -> {
-            jumpTo(Screen.Assessments, Screen.Settings)
-        }
-
-        RailSection.PROFILE -> {
-            assessmentId?.let { jumpTo(Screen.Assessments, Screen.Profile(it)) }
-        }
-
-        RailSection.FLOOR_PLAN -> {
-            assessmentId?.let { jumpTo(Screen.Assessments, Screen.Plan(it)) }
-        }
-
-        RailSection.INSPECTION -> {
-            assessmentId?.let { jumpTo(Screen.Assessments, Screen.Inspection(it)) }
-        }
-
-        RailSection.FINDINGS -> {
-            assessmentId?.let(::openFindings)
-        }
-
-        RailSection.REPORT -> {
-            assessmentId?.let {
-                openFindings(it)
-                open(Screen.Report(it))
-            }
-        }
+        RailSection.ASSESSMENTS -> jumpTo(Screen.Assessments)
+        RailSection.SETTINGS -> jumpTo(Screen.Assessments, Screen.Settings)
     }
 }

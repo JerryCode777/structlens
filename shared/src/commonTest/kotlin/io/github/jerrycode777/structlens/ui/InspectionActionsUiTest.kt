@@ -142,6 +142,8 @@ class InspectionActionsUiTest {
         val report: String,
         val overallPriority: String,
         val newAssessment: String,
+        val photosStep: String,
+        val findingsStep: String,
     )
 
     private val words =
@@ -161,6 +163,8 @@ class InspectionActionsUiTest {
                     report = "Report",
                     overallPriority = "OVERALL REVIEW PRIORITY",
                     newAssessment = "New assessment",
+                    photosStep = "Photos",
+                    findingsStep = "Findings",
                 ),
             AppLanguage.SPANISH to
                 Words(
@@ -177,23 +181,22 @@ class InspectionActionsUiTest {
                     report = "Informe",
                     overallPriority = "PRIORIDAD GENERAL DE REVISIÓN",
                     newAssessment = "",
+                    photosStep = "Fotos",
+                    findingsStep = "Hallazgos",
                 ),
         )
 
-    /** Opens the saved assessment on a phone: the list, then its findings, then back to its inspection. */
+    /** Opens the saved assessment on a phone: the list, then its summary, then the photos step. */
     private fun ComposeUiTest.openInspectionOnAPhone(
         language: AppLanguage,
         title: String,
-        hasPhotos: Boolean = true,
     ) {
         val w = words.getValue(language)
         launch(NARROW_WIDTH, language)
         tap(w.myAssessments)
         tap(title)
-        // An assessment without photos opens on its inspection; one with photos opens on its findings.
-        if (!hasPhotos) return
-        find(w.overallPriority)
-        goBack(language)
+        // Every assessment opens on its summary; the photos are its first step.
+        tap(w.photosStep)
     }
 
     @Test
@@ -244,7 +247,7 @@ class InspectionActionsUiTest {
         runComposeUiTest {
             // What is left on screen when the camera was opened and cancelled: an assessment without photos.
             save(BuildingAssessment(id = "empty", title = "Empty house"))
-            openInspectionOnAPhone(AppLanguage.ENGLISH, "Empty house", hasPhotos = false)
+            openInspectionOnAPhone(AppLanguage.ENGLISH, "Empty house")
 
             find("NEXT PHOTO · FACADE")
             find("Tell us two things to complete this")
@@ -260,6 +263,7 @@ class InspectionActionsUiTest {
                 launch(NARROW_WIDTH, language)
                 tap(w.myAssessments)
                 tap("Complete house")
+                tap(w.findingsStep)
                 find(w.overallPriority)
 
                 // Findings: the action is there, cannot be pressed, and says why.
@@ -270,6 +274,7 @@ class InspectionActionsUiTest {
 
                 // Inspection: the same for the interview.
                 goBack(language)
+                tap(w.photosStep)
                 waitUntil("the interview control", TIMEOUT_MILLIS) { count(hasText(w.askNext) and isNotEnabled()) == 1 }
                 onNode(hasText(w.askNext)).assertIsDisplayed()
                 assertTrue(count(hasText(w.needsKey)) > 0)
@@ -287,6 +292,7 @@ class InspectionActionsUiTest {
                 launch(TWO_PANE_WIDTH, language)
                 tap(w.myAssessments)
                 tap("Complete house")
+                tap(w.findingsStep)
                 find(w.overallPriority)
 
                 val report = hasText(w.report) and hasClickAction()

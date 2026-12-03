@@ -29,7 +29,7 @@
     <string name="assessment_untitled">Untitled building</string>
     <string name="assessment_code">A-%1$s</string>
     <string name="assessment_saved">SAVED</string>
-    <string name="step_label">STEP %1$d OF %2$d · %3$s</string>
+    <string name="step_label">%3$s</string>
     <string name="step_profile">PROFILE</string>
     <string name="step_findings">FINDINGS</string>
     <string name="profile_title">Tell us about the building</string>
@@ -75,6 +75,7 @@
     <string name="priority_insufficient_short">Unknown</string>
     <string name="priority_none_short">No findings</string>
     <string name="source_owner">Your answers</string>
+    <string name="source_owner_report">Declared by the owner</string>
     <string name="source_ai_visual">AI visual analysis</string>
     <string name="source_ai_inference">AI inference</string>
     <string name="source_rule_engine">Rule engine</string>
@@ -217,6 +218,7 @@
     <string name="safety_why_body">StructLens cannot confirm or dismiss an emergency. When a reported sign could mean immediate danger, it stops asking for evidence.</string>
     <string name="safety_rule_source">RULE %1$s · SOURCE %2$s</string>
     <string name="safety_see_recorded">See what was recorded</string>
+    <string name="safety_open_report">Open the report</string>
     <string name="inspection_ask_next">Ask me the next question</string>
     <string name="inspection_busy">Working on it</string>
     <string name="inspection_synthetic">SCRIPTED DEMO ASSISTANT · NOT LIVE AI ANALYSIS</string>
@@ -555,4 +557,45 @@
     <string name="location_settlement_urban">Town or city</string>
     <string name="location_settlement_rural">Countryside</string>
     <string name="location_not_sure">Not sure</string>
+
+    <!-- The guided path through an assessment (ui lane). -->
+    <string name="path_overview">Summary</string>
+    <string name="path_overview_overline">SUMMARY</string>
+    <string name="path_photos">Photos</string>
+    <string name="path_details">Details</string>
+    <string name="path_floor_plan">Floor plan and drawings</string>
+    <string name="path_findings">Findings</string>
+    <string name="path_report">Report</string>
+    <string name="path_steps">Steps of this assessment</string>
+    <string name="path_step_of">Step %1$d of %2$d · %3$s</string>
+    <string name="path_previous">Previous step: %1$s</string>
+    <string name="path_next">Next: %1$s</string>
+    <string name="path_continue">Continue: %1$s</string>
+    <string name="path_back_to_overview">Back to the summary</string>
+    <string name="path_state_done">Done</string>
+    <string name="path_state_next">Start here</string>
+    <string name="path_state_todo">Later</string>
+    <string name="path_state_optional">Optional</string>
+    <string name="path_reason_no_photos">No photos yet</string>
+    <string name="path_reason_photos">%1$d of %2$d photos</string>
+    <string name="path_reason_answers_complete">The basic questions are answered</string>
+    <string name="path_reason_plan_drawn">A floor plan is drawn</string>
+    <string name="path_reason_plan_optional">No floor plan sketch yet</string>
+    <string name="path_reason_report">The list to read with a professional, or to export</string>
+    <string name="profile_save_continue">Save and continue</string>
+    <string name="path_reason_no_sheets">no sheets of drawings</string>
+    <string name="path_reason_drawings_declared">You said there are drawings: attach them here</string>
+    <string name="path_documents_intro">Two things only you can add, both optional: what the building looks like from above, and its drawings if you have them.</string>
+    <plurals name="path_reason_sheets">
+        <item quantity="one">%1$d sheet of drawings</item>
+        <item quantity="other">%1$d sheets of drawings</item>
+    </plurals>
+    <plurals name="path_reason_answers_missing">
+        <item quantity="one">%1$d answer missing</item>
+        <item quantity="other">%1$d answers missing</item>
+    </plurals>
+    <plurals name="path_reason_findings">
+        <item quantity="one">%1$d thing to review</item>
+        <item quantity="other">%1$d things to review</item>
+    </plurals>
 </resources>
