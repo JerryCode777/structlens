@@ -12,7 +12,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /** How a finger stroke is read, in grid units so the numbers are easy to follow. */
-class PlanStrokeTest {
+class GridStrokeTest {
     private val geometry = PlanGridGeometry(side = 1000f)
     private val building = PlanSketch(block(0..5, 0..3))
 
@@ -28,7 +28,7 @@ class PlanStrokeTest {
         vararg points: Pair<Float, Float>,
         in_: PlanGridGeometry = geometry,
     ): PlanSketch {
-        val stroke = PlanStroke(in_, tool, start)
+        val stroke = GridStroke(in_, tool, start)
         stroke.down(points.first().first, points.first().second)
         points.drop(1).forEach { (x, y) -> stroke.move(x, y) }
         stroke.up()
@@ -59,7 +59,7 @@ class PlanStrokeTest {
 
     @Test
     fun draggingBackShortensTheWall() {
-        val stroke = PlanStroke(geometry, PlanTool.WALLS, building)
+        val stroke = GridStroke(geometry, PlanTool.WALLS, building)
         val (x, y) = at(0.5f, 0f)
         stroke.down(x, y)
         at(5.5f, 0.1f).let { (mx, my) -> stroke.move(mx, my) }
