@@ -10,6 +10,7 @@ import io.github.jerrycode777.structlens.features.building.SceneFeature
 import io.github.jerrycode777.structlens.features.building.buildingSceneOf
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 class HomeExamplesTest {
     private val engine = StructuralRuleEngine()
@@ -20,9 +21,22 @@ class HomeExamplesTest {
 
     @Test
     fun everyExampleIsDrawnDifferentlyFromTheOthers() {
-        val scenes = HomeExample.entries.map(::sceneOf)
+        // A drawing is its scene and its material: timber and brick with columns share a frame of
+        // posts and beams, and are told apart by boards against courses.
+        val drawings = HomeExample.entries.map { sceneOf(it) to it.declaration.material }
 
-        assertEquals(scenes.size, scenes.distinct().size, "Two examples would be the same drawing")
+        assertEquals(drawings.size, drawings.distinct().size, "Two examples would be the same drawing")
+        // Where two examples do share a scene, both materials are ones the sketch draws in their own way.
+        val textured =
+            setOf(
+                ConstructionMaterial.CONFINED_MASONRY,
+                ConstructionMaterial.UNREINFORCED_MASONRY,
+                ConstructionMaterial.ADOBE,
+                ConstructionMaterial.TIMBER,
+            )
+        drawings.groupBy({ it.first }, { it.second }).values.filter { it.size > 1 }.forEach { materials ->
+            assertTrue(materials.all { it in textured }, "Same scene, and nothing to tell them apart: $materials")
+        }
     }
 
     @Test
