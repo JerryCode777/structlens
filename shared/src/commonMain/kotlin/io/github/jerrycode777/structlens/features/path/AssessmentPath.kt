@@ -6,8 +6,10 @@ import io.github.jerrycode777.structlens.core.assessment.PhotoRequestReason
 import io.github.jerrycode777.structlens.core.assessment.inspectionPlanFor
 import io.github.jerrycode777.structlens.core.assessment.showsTheBuilding
 import io.github.jerrycode777.structlens.core.domain.Answer
+import io.github.jerrycode777.structlens.core.domain.BuildingAppearance
 import io.github.jerrycode777.structlens.core.domain.BuildingAssessment
 import io.github.jerrycode777.structlens.core.domain.ConstructionMaterial
+import io.github.jerrycode777.structlens.core.domain.InformationSource
 import io.github.jerrycode777.structlens.core.domain.isConfirmedPlanStale
 
 /**
@@ -156,8 +158,7 @@ fun assessmentPath(
                     drawingsDeclared = profile.hasStructuralDrawings == Answer.YES,
                     startedOnly = drawingStarted && !planRead,
                 ),
-            // The seam for the colours photos give the model: nothing stores them yet.
-            PathStepId.MODEL to StepReason.Model(coloured = false),
+            PathStepId.MODEL to StepReason.Model(coloured = assessment.appearance?.hasPhotoColours == true),
             PathStepId.FINDINGS to StepReason.ThingsToReview(result.findings.size),
             PathStepId.REPORT to StepReason.ReportToRead,
         )
@@ -186,3 +187,13 @@ fun PathStepId.following(): PathStepId? = PathStepId.entries.getOrNull(ordinal +
 
 /** The step before [id] in the fixed order, or null before the first one. */
 fun PathStepId.preceding(): PathStepId? = PathStepId.entries.getOrNull(ordinal - 1)
+
+/** True when a model took at least one colour or finish of this appearance from a photograph. */
+val BuildingAppearance.hasPhotoColours: Boolean
+    get() =
+        (listOfNotNull(wallColour, roofColour, doorColour, windowFrameColour) + storeyWallColours.values)
+            .any { it.source == InformationSource.AI_VISUAL_ANALYSIS } ||
+            (listOfNotNull(wallFinish) + storeyWallFinishes.values).any {
+                it.source ==
+                    InformationSource.AI_VISUAL_ANALYSIS
+            }

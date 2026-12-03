@@ -49,6 +49,7 @@ import io.github.jerrycode777.structlens.features.path.PathStepId
 import io.github.jerrycode777.structlens.features.path.StepBar
 import io.github.jerrycode777.structlens.features.path.StepState
 import io.github.jerrycode777.structlens.features.path.assessmentPath
+import io.github.jerrycode777.structlens.features.path.hasPhotoColours
 import io.github.jerrycode777.structlens.features.path.label
 import io.github.jerrycode777.structlens.features.settings.AppLanguage
 import io.github.jerrycode777.structlens.features.shell.NavigationRail
@@ -65,6 +66,8 @@ import io.github.jerrycode777.structlens.resources.drawings_entry_open
 import io.github.jerrycode777.structlens.resources.inspection_choose_photo
 import io.github.jerrycode777.structlens.resources.notice_storage_failed
 import io.github.jerrycode777.structlens.resources.photo_take
+import io.github.jerrycode777.structlens.resources.photos_model_action
+import io.github.jerrycode777.structlens.resources.photos_model_note
 import io.github.jerrycode777.structlens.resources.plan_sheets_none
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
@@ -129,7 +132,6 @@ internal fun AppScaffold(
                     onSeeExampleRead =
                         { navigator.openStep(READING_EXAMPLE_ID, PathStepId.FLOOR_PLAN) }
                             .takeUnless { state.services.planInterpreter(agentConfiguration.hasKey).hasAssistant },
-                    wide = wide,
                     language = language,
                     onLanguageChange = state.settings::selectLanguage,
                     photoStart = shown.photoStart,
@@ -241,7 +243,11 @@ private fun ColumnScope.AssessmentFrame(shown: Shown) {
     val state = shown.state
     val assessment = shown.assessment
     val step = shown.current.pathStep
-    if (assessment == null || step == null || !shown.current.isFramed()) {
+    // The whole-screen view belongs to the model step: any other screen ends it.
+    val onModel = shown.current is Screen.Model
+    LaunchedEffect(onModel) { if (!onModel) state.modelFullScreen = false }
+    val modelAlone = onModel && state.modelFullScreen
+    if (assessment == null || step == null || !shown.current.isFramed() || modelAlone) {
         Box(Modifier.weight(1f)) { Destination(shown) }
         return
     }
@@ -268,6 +274,7 @@ private fun ColumnScope.AssessmentFrame(shown: Shown) {
     )
     ExampleNote(shown)
     DrawingSheetsNote(shown, assessment)
+    ModelColoursNote(shown, assessment)
     Box(Modifier.weight(1f)) { Destination(shown) }
     if (!nextInBar && !ownDetails) {
         NextStepFooter(
@@ -288,6 +295,37 @@ private fun Screen.isFramed(): Boolean =
         is Screen.Evidence, is Screen.FindingQuestions -> false
         else -> true
     }
+
+/**
+ * On the photos, once a photo has given the model colours: the way back to see them on it.
+ */
+@Composable
+private fun ModelColoursNote(
+    shown: Shown,
+    assessment: BuildingAssessment,
+) {
+    if (shown.current !is Screen.Inspection || assessment.appearance?.hasPhotoColours != true) return
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Spacing.Md),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .background(MaterialTheme.colorScheme.surfaceVariant)
+                .padding(horizontal = Spacing.Xl, vertical = Spacing.Sm),
+    ) {
+        Text(
+            text = stringResource(Res.string.photos_model_note),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.weight(1f),
+        )
+        SecondaryButton(
+            text = stringResource(Res.string.photos_model_action),
+            onClick = { shown.goToStep(PathStepId.MODEL) },
+        )
+    }
+}
 
 /**
  * On the board of one's own assessment: the way to the sheets of the building's drawings, the second

@@ -547,6 +547,69 @@ fun PlanWhiteboard(
                         .padding(Spacing.Xl),
             )
         }
+        // On a phone the bottom of the board belongs to whatever hosts it, so the group sits under the tools.
+        val narrow = size.width > 0 && size.width / unit < NARROW_BOARD
+        val historyGroup: @Composable () -> Unit = {
+            // Keyed on the tick so the buttons are read again after every step of the history.
+            val canUndo = remember(historyTick) { history.canUndo }
+            val canRedo = remember(historyTick) { history.canRedo }
+            // One quiet group: they serve the drawing and must not compete with what the screen is for.
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier =
+                    Modifier
+                        .clip(StructLensShapes.Card)
+                        .background(scheme.surface)
+                        .border(Dimens.Hairline, scheme.outlineVariant, StructLensShapes.Card)
+                        .horizontalScroll(rememberScrollState()),
+            ) {
+                QuietButton(
+                    text = stringResource(Res.string.board_undo),
+                    onClick = {
+                        history.undo(current)?.let(change)
+                        selected = null
+                        historyTick++
+                    },
+                    enabled = enabled && canUndo,
+                )
+                QuietButton(
+                    text = stringResource(Res.string.board_redo),
+                    onClick = {
+                        history.redo(current)?.let(change)
+                        selected = null
+                        historyTick++
+                    },
+                    enabled = enabled && canRedo,
+                )
+                QuietButton(
+                    text = stringResource(Res.string.board_clear),
+                    // Asked once more: a whole drawing is a lot to lose to a slip of the finger.
+                    onClick = { confirmingClear = true },
+                    enabled = enabled && !drawing.isEmpty,
+                )
+                if (stylusSeen) {
+                    ChoicePill(
+                        label = stringResource(Res.string.board_pencil_only),
+                        selected = pencilOnly,
+                        onClick = { pencilOnly = !pencilOnly },
+                    )
+                }
+                QuietButton(
+                    text = stringResource(Res.string.board_fit),
+                    onClick = {
+                        val bounds = drawing.bounds()
+                        val width = size.width.toFloat()
+                        val height = size.height.toFloat()
+                        view =
+                            if (bounds == null) {
+                                CanvasView(scale = unit)
+                            } else {
+                                CanvasView.fitting(bounds, width, height, fitMargin, unit)
+                            }
+                    },
+                )
+            }
+        }
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(Spacing.Xs),
@@ -563,6 +626,7 @@ fun PlanWhiteboard(
                 selected = null
                 measureAsked = null
             }
+            if (narrow) historyGroup()
             if (tool == BoardTool.STAMP && enabled) {
                 Row(horizontalArrangement = Arrangement.spacedBy(Spacing.Xs), modifier = Modifier.selectableGroup()) {
                     PlanSymbolKind.entries.forEach { kind ->
@@ -663,65 +727,7 @@ fun PlanWhiteboard(
                     modifier = Modifier.widthIn(max = 420.dp),
                 )
             }
-            // Keyed on the tick so the buttons are read again after every step of the history.
-            val canUndo = remember(historyTick) { history.canUndo }
-            val canRedo = remember(historyTick) { history.canRedo }
-            // One quiet group: they serve the drawing and must not compete with what the screen is for.
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier =
-                    Modifier
-                        .clip(StructLensShapes.Card)
-                        .background(scheme.surface)
-                        .border(Dimens.Hairline, scheme.outlineVariant, StructLensShapes.Card)
-                        .horizontalScroll(rememberScrollState()),
-            ) {
-                QuietButton(
-                    text = stringResource(Res.string.board_undo),
-                    onClick = {
-                        history.undo(current)?.let(change)
-                        selected = null
-                        historyTick++
-                    },
-                    enabled = enabled && canUndo,
-                )
-                QuietButton(
-                    text = stringResource(Res.string.board_redo),
-                    onClick = {
-                        history.redo(current)?.let(change)
-                        selected = null
-                        historyTick++
-                    },
-                    enabled = enabled && canRedo,
-                )
-                QuietButton(
-                    text = stringResource(Res.string.board_clear),
-                    // Asked once more: a whole drawing is a lot to lose to a slip of the finger.
-                    onClick = { confirmingClear = true },
-                    enabled = enabled && !drawing.isEmpty,
-                )
-                if (stylusSeen) {
-                    ChoicePill(
-                        label = stringResource(Res.string.board_pencil_only),
-                        selected = pencilOnly,
-                        onClick = { pencilOnly = !pencilOnly },
-                    )
-                }
-                QuietButton(
-                    text = stringResource(Res.string.board_fit),
-                    onClick = {
-                        val bounds = drawing.bounds()
-                        val width = size.width.toFloat()
-                        val height = size.height.toFloat()
-                        view =
-                            if (bounds == null) {
-                                CanvasView(scale = unit)
-                            } else {
-                                CanvasView.fitting(bounds, width, height, fitMargin, unit)
-                            }
-                    },
-                )
-            }
+            if (!narrow) historyGroup()
         }
     }
 }
@@ -1089,6 +1095,9 @@ private val MIN_TOOL_HEIGHT = 52.dp
 private const val TOOLBAR_MARGIN = 40f
 private const val GHOST_MILLIS = 3_000
 private const val GHOST_SHARE = 0.42f
+
+/** Below this width in dp the board is on a phone. */
+private const val NARROW_BOARD = 480f
 
 /** From this width in dp on, the board is on a tablet and writes its invitation larger. */
 private const val ROOMY_BOARD = 600f

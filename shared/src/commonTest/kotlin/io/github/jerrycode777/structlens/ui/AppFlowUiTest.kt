@@ -37,6 +37,8 @@ import io.github.jerrycode777.structlens.core.assessment.ContextQuestion
 import io.github.jerrycode777.structlens.core.assessment.locationContextFor
 import io.github.jerrycode777.structlens.core.demo.DemoAssessments
 import io.github.jerrycode777.structlens.core.domain.Answer
+import io.github.jerrycode777.structlens.core.domain.AppearanceColour
+import io.github.jerrycode777.structlens.core.domain.BuildingAppearance
 import io.github.jerrycode777.structlens.core.domain.BuildingAssessment
 import io.github.jerrycode777.structlens.core.domain.BuildingLocation
 import io.github.jerrycode777.structlens.core.domain.BuildingProfile
@@ -1034,7 +1036,7 @@ class AppFlowUiTest {
             }
             // A second stroke lands on the same assessment.
             onNodeWithTag("plan-whiteboard").performTouchInput {
-                down(center - Offset(60f, 120f))
+                down(center + Offset(-80f, 40f))
                 moveBy(Offset(80f, 0f))
                 moveBy(Offset(80f, 10f))
                 up()
@@ -1163,6 +1165,75 @@ class AppFlowUiTest {
         }
         waitForIdle()
     }
+
+    @Test
+    fun theModelStepExplainsItsPlaceholderAndLeadsToHavingTheDrawingRead() =
+        runComposeUiTest {
+            saveBeforeLaunch(BuildingAssessment(id = "drawn", title = "Drawn", planDrawing = PlanFixtures.drawing))
+            launchApp(agent = ScriptedVisionAgent.proposingPlan(PlanFixtures.proposal))
+            awaitText(WELCOME_TITLE)
+            click("My assessments")
+            click("Drawn")
+            click("Your model")
+
+            awaitText("Your home, as far as it is known")
+            onNodeWithTag("building-model-3d").assertExists()
+            awaitText("This shape is only a placeholder: no plan has been read from a drawing yet.")
+            // One action, and it does what it says: the board opens with the reading under way.
+            click("Have the AI read my drawing")
+            awaitText("Proposed by the AI from your drawing. Check it before it counts.")
+        }
+
+    @Test
+    fun theModelTakesTheWholeScreenAndGivesItBack() =
+        runComposeUiTest {
+            openDemoFromWelcome()
+            click("Your model")
+            awaitText("Your home, as far as it is known")
+
+            click("Full screen")
+            // Only the model: no header of the step, no step bar, no button to the next step.
+            awaitNoText("Your home, as far as it is known")
+            assertEquals(0, count(hasText("Next: Photos")))
+            onNodeWithTag("building-model-3d").assertExists()
+
+            click("Close full screen")
+            awaitText("Your home, as far as it is known")
+            assertTrue(count(hasText("Next: Photos")) > 0)
+        }
+
+    @Test
+    fun theModelStepOfAHomeNobodyDrewLeadsToTheBoard() =
+        runComposeUiTest {
+            saveBeforeLaunch(BuildingAssessment(id = "bare", title = "Bare"))
+            launchApp()
+            awaitText(WELCOME_TITLE)
+            click("My assessments")
+            click("Bare")
+            click("Your model")
+
+            awaitText("This shape is only a placeholder: no plan has been read from a drawing yet.")
+            click("Draw your house")
+            awaitText("Do you have the building's drawings on paper?")
+        }
+
+    @Test
+    fun coloursTakenFromAPhotoAreSaidOnThePhotosAndLeadBackToTheModel() =
+        runComposeUiTest {
+            val house = crackedWallHouse("coloured", "Coloured house", EvidenceQuality.SUFFICIENT)
+            val wall = AppearanceColour.seenInPhoto(0xB5533C, house.evidence.first().id)
+            saveBeforeLaunch(house.copy(appearance = BuildingAppearance(wallColour = wall)))
+            launchApp()
+            awaitText(WELCOME_TITLE)
+            click("My assessments")
+            click("Coloured house")
+            awaitText("Coloured from your photos")
+            click("Photos")
+
+            awaitText("Your photos gave the model its colours.")
+            click("See your model with these colours")
+            awaitText("Your home, as far as it is known")
+        }
 
     @Test
     fun withAssessmentsTheListLeadsWithDrawingANewHouse() =

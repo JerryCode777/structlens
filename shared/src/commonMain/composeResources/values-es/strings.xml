@@ -542,7 +542,10 @@
     <string name="path_reason_model">Una vista 3D de lo que se sabe hasta ahora</string>
     <string name="path_reason_model_coloured">Coloreado con tus fotos</string>
     <string name="model_title">Tu casa, hasta donde se sabe</string>
-    <string name="model_body">Hecho con tu dibujo y tus respuestas. Las fotos y los detalles completan el resto. Es un esquema: no es un levantamiento ni un modelo estructural.</string>
+    <string name="model_body">Hecho con tu dibujo y tus respuestas. Gíralo, sepáralo, míralo por dentro. Es un esquema, no un levantamiento ni un modelo estructural.</string>
+    <string name="model_placeholder">Esta forma es solo provisional: todavía no se ha leído ningún plano de un dibujo.</string>
+    <string name="photos_model_note">Tus fotos le dieron sus colores al modelo.</string>
+    <string name="photos_model_action">Ver tu modelo con estos colores</string>
     <string name="draw_start_title">Dibuja tu casa</string>
     <string name="draw_start_subtitle">La planta, vista desde arriba. Sin formularios antes: tu primer trazo la empieza.</string>
     <string name="draw_start_hint">Dibuja aquí el contorno de tu casa y luego sus muros.</string>

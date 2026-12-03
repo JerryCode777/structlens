@@ -1,13 +1,14 @@
 package io.github.jerrycode777.structlens.features.path
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -15,63 +16,103 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import io.github.jerrycode777.structlens.core.assessment.AssessmentResult
+import io.github.jerrycode777.structlens.core.domain.BuildingAppearance
 import io.github.jerrycode777.structlens.core.domain.BuildingAssessment
+import io.github.jerrycode777.structlens.designsystem.PrimaryButton
 import io.github.jerrycode777.structlens.designsystem.Spacing
 import io.github.jerrycode777.structlens.designsystem.StructLensCard
-import io.github.jerrycode777.structlens.features.building.BuildingSketch
+import io.github.jerrycode777.structlens.features.building.BuildingModel3d
 import io.github.jerrycode777.structlens.resources.Res
 import io.github.jerrycode777.structlens.resources.model_body
+import io.github.jerrycode777.structlens.resources.model_placeholder
 import io.github.jerrycode777.structlens.resources.model_title
 import org.jetbrains.compose.resources.stringResource
 
+/** What the model step offers while there is no plan to build the model from: one action, named. */
+data class ModelStart(
+    val label: String,
+    val onStart: () -> Unit,
+)
+
 /**
- * The second step: the home as a model, made of the drawing and of whatever else is known. The
- * owner turns it and looks; nothing is asked here.
+ * The second step: the home as a 3D model that fills the step. Nothing around it scrolls, because
+ * a finger on the model turns it. Above it is one slim header, which goes away when the model takes
+ * the whole screen.
+ *
+ * While there is no plan to build it from, the model is a placeholder volume: a card over it says
+ * so and offers [start], the one thing that changes that.
+ *
+ * @param fullScreen whether the caller shows this screen over everything else right now.
+ * @param onFindingClick opens a finding whose pin was selected on the model.
+ * @param onAppearanceChange stores a colour the owner chose; null for an example, which is never changed.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ModelScreen(
     assessment: BuildingAssessment,
     result: AssessmentResult,
     wide: Boolean,
+    fullScreen: Boolean = false,
+    onFullScreenChange: ((Boolean) -> Unit)? = null,
+    onFindingClick: ((String) -> Unit)? = null,
+    onAppearanceChange: ((BuildingAppearance) -> Unit)? = null,
+    start: ModelStart? = null,
 ) {
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
-    ) {
-        Column(
-            verticalArrangement = Arrangement.spacedBy(Spacing.Md),
-            modifier =
-                Modifier
-                    .widthIn(max = 760.dp)
-                    .fillMaxWidth()
-                    .padding(if (wide) Spacing.Section else Spacing.Lg),
-        ) {
-            Text(
-                text = stringResource(Res.string.model_title),
-                style = MaterialTheme.typography.headlineSmall,
-                color = MaterialTheme.colorScheme.onSurface,
+    val edge = if (wide) Spacing.Section else Spacing.Lg
+    Column(Modifier.fillMaxSize()) {
+        if (!fullScreen) {
+            Column(Modifier.padding(horizontal = edge).padding(top = Spacing.Md, bottom = Spacing.Sm)) {
+                Text(
+                    text = stringResource(Res.string.model_title),
+                    style = if (wide) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.titleLarge,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                // On a phone the model needs the height, and its own caption says what it is.
+                if (wide) {
+                    Text(
+                        text = stringResource(Res.string.model_body),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        }
+        Box(Modifier.weight(1f).fillMaxWidth()) {
+            BuildingModel3d(
+                assessment = assessment,
+                result = result,
+                fullScreen = fullScreen,
+                onFullScreenChange = onFullScreenChange,
+                onFindingClick = onFindingClick,
+                onAppearanceChange = onAppearanceChange,
+                modifier = Modifier.fillMaxSize(),
             )
-            Text(
-                text = stringResource(Res.string.model_body),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            StructLensCard(Modifier.fillMaxWidth()) {
-                BuildingModel(assessment, result, Modifier.fillMaxWidth().padding(Spacing.Lg))
+            if (!assessment.hasPlanForTheModel && !fullScreen) {
+                StructLensCard(
+                    Modifier
+                        .align(Alignment.Center)
+                        .padding(Spacing.Lg)
+                        .widthIn(max = 420.dp),
+                ) {
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(Spacing.Md),
+                        verticalArrangement = Arrangement.spacedBy(Spacing.Md),
+                        itemVerticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.padding(Spacing.Lg),
+                    ) {
+                        Text(
+                            text = stringResource(Res.string.model_placeholder),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                        if (start != null) PrimaryButton(text = start.label, onClick = start.onStart)
+                    }
+                }
             }
         }
     }
 }
 
-/**
- * The one place that decides what draws the model of a home. Today it is the sketch; the 3D view
- * takes its place here, in this one call.
- */
-@Composable
-private fun BuildingModel(
-    assessment: BuildingAssessment,
-    result: AssessmentResult,
-    modifier: Modifier = Modifier,
-) {
-    BuildingSketch(assessment = assessment, result = result, modifier = modifier)
-}
+/** True when the model has a real ground plan to stand on: a confirmed plan, or the older grid sketch. */
+val BuildingAssessment.hasPlanForTheModel: Boolean
+    get() = confirmedPlan != null || planSketch?.isEmpty == false
