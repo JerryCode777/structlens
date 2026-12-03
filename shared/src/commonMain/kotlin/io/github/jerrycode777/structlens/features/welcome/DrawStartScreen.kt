@@ -21,6 +21,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.jerrycode777.structlens.core.domain.PlanDrawing
 import io.github.jerrycode777.structlens.designsystem.BrandLockup
@@ -190,10 +191,14 @@ private fun DrawStartContent(
                 }
                 if (wide) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
+                        // One line or nothing: where the actions leave it no room it is cut, never stacked.
                         Text(
                             text = stringResource(Res.string.draw_start_saved),
                             style = MaterialTheme.typography.bodySmall,
                             color = scheme.onSurfaceVariant,
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Clip,
                             modifier = Modifier.weight(1f),
                         )
                         quiet()
