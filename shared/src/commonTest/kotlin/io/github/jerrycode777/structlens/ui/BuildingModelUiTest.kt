@@ -278,6 +278,28 @@ class BuildingModelUiTest {
         }
 
     @Test
+    fun aTapIsReadOnTheModelThatIsShownNowNotOnTheOneShownBefore() =
+        runComposeUiTest {
+            var home by mutableStateOf(ModelFixtures.adobeHouse)
+            setContentIn { Model(home, onAppearanceChange = {}) }
+            press("Paint")
+            await(hasText("Tap the walls, the roof, a door or a window to choose its colour."))
+
+            // High in the picture there is only sky over a house of one storey.
+            onNode(model).performTouchInput { click(Offset(center.x, height * 0.3f)) }
+            waitForIdle()
+            assertEquals(0, count(hasText("Original")))
+
+            // Three storeys reach up there: the same tap, long enough after the first not to be a double tap,
+            // now lands on the building.
+            home = ModelFixtures.overAShop
+            waitForIdle()
+            mainClock.advanceTimeBy(1_000)
+            onNode(model).performTouchInput { click(Offset(center.x, height * 0.3f)) }
+            await(hasText("Original"))
+        }
+
+    @Test
     fun aTappedSurfaceIsPaintedWithTheChosenColourAndReportedAsTheOwnersChoice() =
         runComposeUiTest {
             var appearance by mutableStateOf<BuildingAppearance?>(null)

@@ -24,6 +24,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -178,6 +179,11 @@ fun BuildingModel3d(
     var wide by remember { mutableStateOf(false) }
     var tall by remember { mutableStateOf(true) }
     val selectedNumber = pins.pins.firstOrNull { it.findingId == state.selectedFindingId }?.number ?: -1
+    // The gestures outlive a change of the plan: they read the model that is shown now, not the one they started with.
+    val shown by rememberUpdatedState(renderer)
+    val pinned by rememberUpdatedState(pins)
+    val building by rememberUpdatedState(build)
+    val canPaint by rememberUpdatedState(onAppearanceChange != null)
 
     Box(
         modifier
@@ -201,19 +207,19 @@ fun BuildingModel3d(
                             view = state,
                             scope = scope,
                             animated = moves,
-                            worldPerPixel = { renderer.distance / renderer.view.focal },
-                            onTouch = { if (build.value < 1f) scope.launch { build.snapTo(1f) } },
+                            worldPerPixel = { shown.distance / shown.view.focal },
+                            onTouch = { building.let { if (it.value < 1f) scope.launch { it.snapTo(1f) } } },
                             onTap = { at ->
-                                val pin = renderer.pinAt(at.x, at.y, PIN_REACH_DP * density)
+                                val pin = shown.pinAt(at.x, at.y, PIN_REACH_DP * density)
                                 when {
                                     pin >= 0 -> {
-                                        val id = pins.pins[pin].findingId
+                                        val id = pinned.pins[pin].findingId
                                         state.selectedFindingId = id.takeIf { it != state.selectedFindingId }
                                     }
 
-                                    state.painting && onAppearanceChange != null -> {
-                                        val drawn = renderer.frame.pick(at.x, at.y)
-                                        painted = if (drawn >= 0) partOf(renderer.frame.surfaceAt(drawn)) else null
+                                    state.painting && canPaint -> {
+                                        val drawn = shown.frame.pick(at.x, at.y)
+                                        painted = if (drawn >= 0) partOf(shown.frame.surfaceAt(drawn)) else null
                                     }
 
                                     else -> {
