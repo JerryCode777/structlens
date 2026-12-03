@@ -65,7 +65,6 @@ class InspectionWorkspaceUiTest {
         language: AppLanguage,
         title: String,
         agent: VisionAgent? = null,
-        hasPhotos: Boolean = true,
     ) {
         setContentIn(language) {
             App(dataDirectory = dataDirectory.toString(), settings = AppSettings(language), agentOverride = agent)
@@ -129,17 +128,42 @@ class InspectionWorkspaceUiTest {
         }
 
     @Test
-    fun thePlanCardNeedsNoPhotoAndTheInterviewSaysWhyItIsOff() =
+    fun beforeTheFirstPhotoEvenAWideWindowShowsOnlyThePhotoToTake() {
+        for (language in AppLanguage.entries) {
+            runDesktopComposeUiTest(width = WIDTH, height = HEIGHT) {
+                save(BuildingAssessment(id = "empty", title = "Empty house"))
+                val english = language == AppLanguage.ENGLISH
+                openInspection(language, "Empty house")
+
+                await(hasText(if (english) "Take the first photo" else "Toma la primera foto"))
+                await(hasText(if (english) "NEXT PHOTO · FACADE" else "PRÓXIMA FOTO · FACHADA"))
+                await(hasText(if (english) "0 / 7 photos" else "0 / 7 fotos"))
+                // No evidence list, no interview pane and nothing about a key: there is nothing to list yet.
+                for (later in listOf(
+                    if (english) "Overview" else "Vista general",
+                    if (english) "STILL NEEDED" else "AÚN FALTA",
+                    if (english) "INTERVIEW" else "ENTREVISTA",
+                    if (english) "Floor plan sketch (optional)" else "Boceto de la planta (opcional)",
+                    if (english) "Ask me the next question" else "Hazme la siguiente pregunta",
+                    if (english) "Open settings" else "Abrir ajustes",
+                )) {
+                    assertEquals(0, count(hasText(later, substring = true)), "$language: $later")
+                }
+            }
+        }
+    }
+
+    @Test
+    fun withAPhotoTheWorkspaceIsBackWithOneQuietLineAboutTheKey() =
         runDesktopComposeUiTest(width = WIDTH, height = HEIGHT) {
-            save(BuildingAssessment(id = "empty", title = "Empty house"))
-            openInspection(AppLanguage.ENGLISH, "Empty house", hasPhotos = false)
+            save(complete)
+            openInspection(AppLanguage.ENGLISH, "Complete house")
 
             await(hasText("Overview"))
-            await(hasText("Floor plan sketch (optional)"))
-            await(hasText("NEXT PHOTO · FACADE"))
-            // No key in a test: the interview control is shown, switched off, with the reason.
-            await(hasText("Ask me the next question"))
-            await(hasText("This needs an AI provider key. Add one in Settings to use it."))
+            await(hasText("7 / 7 photos"))
+            await(hasText("No AI provider key is saved", substring = true))
+            assertEquals(0, count(hasText("Ask me the next question")))
+            assertEquals(0, count(hasContentDescription("Back")))
         }
 
     /** A live provider as far as the app can tell: it is not synthetic, so sending a photo needs the owner's consent. */

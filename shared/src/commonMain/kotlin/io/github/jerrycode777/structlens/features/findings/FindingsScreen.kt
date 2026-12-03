@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -41,8 +40,6 @@ import io.github.jerrycode777.structlens.core.domain.InspectionPriority
 import io.github.jerrycode777.structlens.designsystem.Dimens
 import io.github.jerrycode777.structlens.designsystem.MonoLabel
 import io.github.jerrycode777.structlens.designsystem.NumberBadge
-import io.github.jerrycode777.structlens.designsystem.PrimaryButton
-import io.github.jerrycode777.structlens.designsystem.ScreenHeader
 import io.github.jerrycode777.structlens.designsystem.Spacing
 import io.github.jerrycode777.structlens.designsystem.StructLensCard
 import io.github.jerrycode777.structlens.designsystem.StructLensColors
@@ -54,15 +51,14 @@ import io.github.jerrycode777.structlens.features.building.BuildingSketch
 import io.github.jerrycode777.structlens.features.inspection.EvidenceImageLoader
 import io.github.jerrycode777.structlens.features.inspection.EvidencePhoto
 import io.github.jerrycode777.structlens.features.inspection.StagePanels
+import io.github.jerrycode777.structlens.features.inspection.StepTitleRow
 import io.github.jerrycode777.structlens.features.inspection.WithReadAloud
 import io.github.jerrycode777.structlens.features.inspection.photosOfTheBuilding
 import io.github.jerrycode777.structlens.features.profile.QuickProfile
 import io.github.jerrycode777.structlens.features.profile.QuickProfileCard
 import io.github.jerrycode777.structlens.features.profile.lacksDecisiveFacts
-import io.github.jerrycode777.structlens.features.shell.FlowStep
 import io.github.jerrycode777.structlens.resources.Res
 import io.github.jerrycode777.structlens.resources.assessment_untitled
-import io.github.jerrycode777.structlens.resources.back
 import io.github.jerrycode777.structlens.resources.count_findings
 import io.github.jerrycode777.structlens.resources.count_photos
 import io.github.jerrycode777.structlens.resources.demo_notice
@@ -72,10 +68,6 @@ import io.github.jerrycode777.structlens.resources.findings_none
 import io.github.jerrycode777.structlens.resources.findings_overall
 import io.github.jerrycode777.structlens.resources.findings_overall_note
 import io.github.jerrycode777.structlens.resources.findings_select
-import io.github.jerrycode777.structlens.resources.nav_findings
-import io.github.jerrycode777.structlens.resources.nav_report
-import io.github.jerrycode777.structlens.resources.step_findings
-import io.github.jerrycode777.structlens.resources.step_label
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -89,7 +81,9 @@ private val ThreePaneMinWidth = 1080.dp
  * where the selected card expands, or the list, the detail with its trace and (if there is room)
  * the building overview side by side.
  *
- * @param showBack false when a navigation rail is on screen and already offers the way back.
+ * @param showBack not used any more: the step bar that frames this screen offers the way back.
+ * @param onBack not used any more, for the same reason.
+ * @param onOpenReport not used any more: the report is the next step, offered under this screen.
  * @param initialFindingId the finding to show first, when arriving from a photo.
  * @param onAskAboutFinding opens the assistant's explanation of a finding. When it is null on a real
  *   assessment the action is shown switched off with the reason (no provider key); the demo case has none.
@@ -99,9 +93,9 @@ private val ThreePaneMinWidth = 1080.dp
 fun FindingsScreen(
     assessment: BuildingAssessment,
     result: AssessmentResult,
-    showBack: Boolean,
-    onBack: () -> Unit,
-    onOpenReport: () -> Unit,
+    @Suppress("UNUSED_PARAMETER") showBack: Boolean,
+    @Suppress("UNUSED_PARAMETER") onBack: () -> Unit,
+    @Suppress("UNUSED_PARAMETER") onOpenReport: () -> Unit,
     initialFindingId: String? = null,
     onAskAboutFinding: ((AssessmentFinding) -> Unit)? = null,
     quickProfile: QuickProfile? = null,
@@ -126,9 +120,6 @@ fun FindingsScreen(
             result,
             selectedId,
             { selectedId = it },
-            showBack,
-            onBack,
-            onOpenReport,
             ask,
             quickProfile,
             imageLoader,
@@ -142,9 +133,6 @@ private fun FindingsLayout(
     result: AssessmentResult,
     selectedId: String?,
     onSelected: (String?) -> Unit,
-    showBack: Boolean,
-    onBack: () -> Unit,
-    onOpenReport: () -> Unit,
     ask: AskAboutFinding,
     quickProfile: QuickProfile?,
     imageLoader: EvidenceImageLoader?,
@@ -156,10 +144,7 @@ private fun FindingsLayout(
                 result = result,
                 selectedId = selectedId,
                 showDetailPane = maxWidth >= ThreePaneMinWidth,
-                // A window can be wide enough for two panes and still have no rail to go back with.
-                onBack = onBack.takeIf { showBack },
                 onSelect = { onSelected(it) },
-                onOpenReport = onOpenReport,
                 ask = ask,
                 quickProfile = quickProfile,
                 imageLoader = imageLoader,
@@ -170,8 +155,6 @@ private fun FindingsLayout(
                 result = result,
                 selectedId = selectedId,
                 onSelect = { onSelected(if (selectedId == it) null else it) },
-                onBack = onBack.takeIf { showBack },
-                onOpenReport = onOpenReport,
                 ask = ask,
                 quickProfile = quickProfile,
                 imageLoader = imageLoader,
@@ -186,8 +169,6 @@ private fun CompactFindings(
     result: AssessmentResult,
     selectedId: String?,
     onSelect: (String) -> Unit,
-    onBack: (() -> Unit)?,
-    onOpenReport: () -> Unit,
     ask: AskAboutFinding,
     quickProfile: QuickProfile?,
     imageLoader: EvidenceImageLoader?,
@@ -197,21 +178,7 @@ private fun CompactFindings(
         contentPadding = PaddingValues(Spacing.Xl),
         verticalArrangement = Arrangement.spacedBy(Spacing.Lg),
     ) {
-        item {
-            ScreenHeader(
-                overline =
-                    stringResource(
-                        Res.string.step_label,
-                        FlowStep.FINDINGS.number,
-                        FlowStep.COUNT,
-                        stringResource(Res.string.step_findings),
-                    ),
-                title = assessment.title.ifBlank { stringResource(Res.string.assessment_untitled) },
-                backDescription = stringResource(Res.string.back),
-                onBack = onBack,
-                trailing = { ReportButton(onOpenReport) },
-            )
-        }
+        item { StepTitleRow(assessment.title.ifBlank { stringResource(Res.string.assessment_untitled) }) }
         item { OverallPriorityCard(assessment, result) }
         // The house leads: each finding is a numbered pin on it, and a pin opens its finding below.
         item {
@@ -257,9 +224,7 @@ private fun WideFindings(
     result: AssessmentResult,
     selectedId: String?,
     showDetailPane: Boolean,
-    onBack: (() -> Unit)?,
     onSelect: (String) -> Unit,
-    onOpenReport: () -> Unit,
     ask: AskAboutFinding,
     quickProfile: QuickProfile?,
     imageLoader: EvidenceImageLoader?,
@@ -274,16 +239,7 @@ private fun WideFindings(
             contentPadding = PaddingValues(horizontal = Spacing.Xl, vertical = Spacing.Xxl),
             verticalArrangement = Arrangement.spacedBy(Spacing.Md),
         ) {
-            item {
-                ScreenHeader(
-                    overline = stringResource(Res.string.nav_findings).uppercase(),
-                    title = assessment.title.ifBlank { stringResource(Res.string.assessment_untitled) },
-                    backDescription = stringResource(Res.string.back),
-                    onBack = onBack,
-                    // On top as well as at the end of the list: the end is a long scroll away.
-                    trailing = { ReportButton(onOpenReport) },
-                )
-            }
+            item { StepTitleRow(assessment.title.ifBlank { stringResource(Res.string.assessment_untitled) }) }
             item { OverallPriorityCard(assessment, result) }
             // "Insufficient information" is the next step, not the end: the two facts are asked right here.
             if (quickProfile != null && assessment.profile.lacksDecisiveFacts) {
@@ -298,7 +254,6 @@ private fun WideFindings(
                 onSelect = onSelect,
                 ask = ask,
             )
-            item { PrimaryButton(stringResource(Res.string.nav_report), onOpenReport, Modifier.fillMaxWidth()) }
             item { Disclaimer() }
         }
         Box(Modifier.width(Dimens.Hairline).fillMaxHeight().background(hairline))
@@ -514,17 +469,6 @@ private fun overallAccent(priority: InspectionPriority) =
         InspectionPriority.NO_CONCERNING_INDICATORS,
         -> StructLensColors.OnInkSubtle
     }
-
-@Composable
-private fun ReportButton(onClick: () -> Unit) {
-    PrimaryButton(
-        text = stringResource(Res.string.nav_report),
-        onClick = onClick,
-        containerColor = MaterialTheme.colorScheme.secondary,
-        contentColor = MaterialTheme.colorScheme.onSecondary,
-        modifier = Modifier.height(Dimens.TouchTarget),
-    )
-}
 
 @Composable
 internal fun DemoNotice(modifier: Modifier = Modifier) {

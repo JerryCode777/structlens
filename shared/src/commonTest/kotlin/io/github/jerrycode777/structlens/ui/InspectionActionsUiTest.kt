@@ -26,6 +26,7 @@ import io.github.jerrycode777.structlens.core.assessment.fullCoverageEvidence
 import io.github.jerrycode777.structlens.core.domain.Answer
 import io.github.jerrycode777.structlens.core.domain.BuildingAssessment
 import io.github.jerrycode777.structlens.core.domain.ElementType
+import io.github.jerrycode777.structlens.core.domain.Evidence
 import io.github.jerrycode777.structlens.core.domain.EvidenceConfidence
 import io.github.jerrycode777.structlens.core.domain.InformationSource
 import io.github.jerrycode777.structlens.core.domain.StructuralIndicator
@@ -95,18 +96,6 @@ class InspectionActionsUiTest {
 
     private fun ComposeUiTest.tap(text: String) = find(text, clickable = true).performClick()
 
-    /** Presses the back arrow of the screen, scrolling up to it when the list has moved it out of sight. */
-    private fun ComposeUiTest.goBack(language: AppLanguage) {
-        val back = hasContentDescription(if (language == AppLanguage.ENGLISH) "Back" else "Atrás")
-        waitUntil("the back arrow", TIMEOUT_MILLIS) {
-            repeat(count(hasScrollToNodeAction())) { index ->
-                runCatching { onAllNodes(hasScrollToNodeAction())[index].performScrollToNode(back) }
-            }
-            count(back) > 0
-        }
-        onAllNodes(back).onFirst().performClick()
-    }
-
     /** A home with its facts known and a usable photo of every part the plan asks for, one of them with a crack. */
     private val complete =
         BuildingAssessment(
@@ -144,6 +133,11 @@ class InspectionActionsUiTest {
         val newAssessment: String,
         val photosStep: String,
         val findingsStep: String,
+        val findingsStepInBar: String,
+        val noKeyLine: String,
+        val back: String,
+        val nextReport: String,
+        val reportHeading: String,
     )
 
     private val words =
@@ -165,6 +159,11 @@ class InspectionActionsUiTest {
                     newAssessment = "New assessment",
                     photosStep = "Photos",
                     findingsStep = "Findings",
+                    findingsStepInBar = "Step 4 of 5 · Findings",
+                    noKeyLine = "No AI provider key is saved",
+                    back = "Back",
+                    nextReport = "Next: Report",
+                    reportHeading = "What to verify with a professional",
                 ),
             AppLanguage.SPANISH to
                 Words(
@@ -176,13 +175,18 @@ class InspectionActionsUiTest {
                     askNext = "Hazme la siguiente pregunta",
                     askAboutFinding = "Preguntar sobre este hallazgo",
                     needsKey = "Esto necesita una clave de proveedor de IA. Agrega una en Ajustes para usarlo.",
-                    openSettings = "",
-                    settingsTitle = "",
+                    openSettings = "Abrir ajustes",
+                    settingsTitle = "Tu clave del proveedor de IA",
                     report = "Informe",
                     overallPriority = "PRIORIDAD GENERAL DE REVISIÓN",
                     newAssessment = "",
                     photosStep = "Fotos",
                     findingsStep = "Hallazgos",
+                    findingsStepInBar = "Paso 4 de 5 · Hallazgos",
+                    noKeyLine = "No hay una clave de proveedor de IA guardada",
+                    back = "Atrás",
+                    nextReport = "Siguiente: Informe",
+                    reportHeading = "Qué verificar con un profesional",
                 ),
         )
 
@@ -242,20 +246,113 @@ class InspectionActionsUiTest {
             find("NEXT PHOTO · WALL")
         }
 
-    @Test
-    fun beforeAnyPhotoAPhoneOffersMoreThanTheCamera() =
-        runComposeUiTest {
-            // What is left on screen when the camera was opened and cancelled: an assessment without photos.
-            save(BuildingAssessment(id = "empty", title = "Empty house"))
-            openInspectionOnAPhone(AppLanguage.ENGLISH, "Empty house")
+    /** What the Photos step holds back until there is a first photo, in both languages. */
+    private val afterTheFirstPhoto =
+        mapOf(
+            AppLanguage.ENGLISH to
+                listOf(
+                    "STILL NEEDED",
+                    "Tell us two things",
+                    "Floor plan sketch (optional)",
+                    "YOUR PHOTOS",
+                    "INTERVIEW",
+                    "Ask me the next question",
+                    "No AI provider key is saved",
+                    "Open settings",
+                    "Findings",
+                ),
+            AppLanguage.SPANISH to
+                listOf(
+                    "AÚN FALTA",
+                    "Cuéntanos dos cosas",
+                    "Boceto de la planta (opcional)",
+                    "TUS FOTOS",
+                    "ENTREVISTA",
+                    "Hazme la siguiente pregunta",
+                    "No hay una clave de proveedor de IA guardada",
+                    "Abrir ajustes",
+                    "Hallazgos",
+                ),
+        )
 
-            find("NEXT PHOTO · FACADE")
-            find("Tell us two things to complete this")
-            find("Floor plan sketch (optional)")
+    @Test
+    fun beforeTheFirstPhotoThePhotosStepIsOnlyThePhotoToTake() {
+        for (language in AppLanguage.entries) {
+            for (width in listOf(NARROW_WIDTH, TWO_PANE_WIDTH)) {
+                runComposeUiTest {
+                    save(BuildingAssessment(id = "empty", title = "Empty house"))
+                    val english = language == AppLanguage.ENGLISH
+                    launch(width, language)
+                    tap(words.getValue(language).myAssessments)
+                    tap("Empty house")
+                    tap(words.getValue(language).photosStep)
+
+                    find(if (english) "Take the first photo" else "Toma la primera foto")
+                    find(if (english) "NEXT PHOTO · FACADE" else "PRÓXIMA FOTO · FACHADA")
+                    find(if (english) "0 / 7 photos" else "0 / 7 fotos")
+                    find(if (english) "After it you will see" else "Después verás")
+                    // The test platform has no camera, so choosing a photo is the one button of the card.
+                    val choose = hasText(if (english) "Choose a photo" else "Elegir una foto") and hasClickAction()
+                    assertEquals(1, count(choose), "$language $width")
+                    onNode(choose).assertIsDisplayed()
+                    // The screen has no header of its own under the step bar.
+                    assertEquals(0, count(hasContentDescription(words.getValue(language).back)))
+                    // Everything else waits for the first photo. On a narrow window the step bar has no
+                    // step names, so the word for the findings appears nowhere either.
+                    val waiting =
+                        afterTheFirstPhoto.getValue(language).let {
+                            if (width ==
+                                NARROW_WIDTH
+                            ) {
+                                it
+                            } else {
+                                it.dropLast(1)
+                            }
+                        }
+                    for (later in waiting) {
+                        assertEquals(0, count(hasText(later, substring = true)), "$language $width: $later")
+                    }
+                }
+            }
         }
+    }
 
     @Test
-    fun withoutAKeyTheInterviewAndTheAskActionAreShownSwitchedOffWithTheReason() {
+    fun afterTheFirstPhotoTheRestOfThePhotosStepAppears() {
+        for (language in AppLanguage.entries) {
+            for (width in listOf(NARROW_WIDTH, TWO_PANE_WIDTH)) {
+                runComposeUiTest {
+                    save(
+                        BuildingAssessment(
+                            id = "one",
+                            title = "One photo house",
+                            evidence = listOf(Evidence("p-facade", ElementType.FACADE, "one/p-facade.jpg")),
+                        ),
+                    )
+                    val english = language == AppLanguage.ENGLISH
+                    openInspectionOnAPhone(language, "One photo house")
+
+                    find(if (english) "1 / 7 photos" else "1 / 7 fotos")
+                    assertEquals(0, count(hasText(if (english) "Take the first photo" else "Toma la primera foto")))
+                    for (now in afterTheFirstPhoto.getValue(language).take(4)) find(now)
+                    // The two questions are shown; the gallery of examples waits behind its button.
+                    find(if (english) "What is it mainly built of?" else "¿De qué está construido principalmente?")
+                    find(if (english) "See the examples" else "Ver los ejemplos", clickable = true)
+                    assertEquals(
+                        0,
+                        count(hasText(if (english) "Which one looks like" else "¿Cuál se parece", substring = true)),
+                    )
+                    // No key: one line says so, and nothing is pinned under the screen for it.
+                    find(words.getValue(language).noKeyLine)
+                    assertEquals(0, count(hasText(words.getValue(language).askNext)))
+                    assertEquals(0, count(hasContentDescription(words.getValue(language).back)))
+                }
+            }
+        }
+    }
+
+    @Test
+    fun withoutAKeyTheAskActionIsShownSwitchedOffAndThePhotosSayItInOneLine() {
         for (language in AppLanguage.entries) {
             runComposeUiTest {
                 save(complete)
@@ -272,33 +369,38 @@ class InspectionActionsUiTest {
                 assertTrue(count(hasText(w.askAboutFinding) and isNotEnabled()) > 0)
                 find(w.needsKey)
 
-                // Inspection: the same for the interview.
-                goBack(language)
+                // Photos: one quiet line with the way to Settings, and no switched-off bar under the screen.
+                tap(w.findingsStepInBar)
                 tap(w.photosStep)
-                waitUntil("the interview control", TIMEOUT_MILLIS) { count(hasText(w.askNext) and isNotEnabled()) == 1 }
-                onNode(hasText(w.askNext)).assertIsDisplayed()
-                assertTrue(count(hasText(w.needsKey)) > 0)
+                find(w.noKeyLine)
+                assertEquals(0, count(hasText(w.askNext)))
+                tap(w.openSettings)
+                find(w.settingsTitle)
             }
         }
     }
 
     @Test
-    fun theReportCanBeOpenedFromTheTopOfTheFindingsOnAWindowWithoutARail() {
+    fun theFindingsLeaveTheWayToTheReportToTheStepThatFollows() {
         for (language in AppLanguage.entries) {
-            runComposeUiTest {
-                save(complete)
-                val w = words.getValue(language)
-                // Wide enough for the findings' two panes, too narrow for the app's rail.
-                launch(TWO_PANE_WIDTH, language)
-                tap(w.myAssessments)
-                tap("Complete house")
-                tap(w.findingsStep)
-                find(w.overallPriority)
+            for (width in listOf(NARROW_WIDTH, TWO_PANE_WIDTH)) {
+                runComposeUiTest {
+                    save(complete)
+                    val w = words.getValue(language)
+                    launch(width, language)
+                    tap(w.myAssessments)
+                    tap("Complete house")
+                    tap(w.findingsStep)
+                    find(w.overallPriority)
 
-                val report = hasText(w.report) and hasClickAction()
-                waitUntil("the report button", TIMEOUT_MILLIS) { count(report) > 0 }
-                // The first one is in the header, on screen without scrolling.
-                onAllNodes(report).onFirst().assertIsDisplayed()
+                    // No header of their own: no back arrow, no step line, no report button.
+                    assertEquals(0, count(hasContentDescription(w.back)), "$language $width")
+                    assertEquals(0, count(hasText(w.report) and hasClickAction()), "$language $width")
+                    // The one way on is the footer of the path.
+                    onNode(hasText(w.nextReport) and hasClickAction()).assertIsDisplayed()
+                    tap(w.nextReport)
+                    find(w.reportHeading)
+                }
             }
         }
     }

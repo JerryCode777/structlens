@@ -63,6 +63,9 @@ internal val BuildingProfile.lacksDecisiveFacts: Boolean
  * the example homes, the faster way to both; "none of these" leads to the two questions, each asked
  * only while it is unknown. It turns "insufficient information" into the next step. The card goes
  * away once both are known; the full form stays one tap away.
+ *
+ * @param examplesFirst false where the card shares the screen with something that matters more: the
+ *   examples then wait behind "See the examples" and the two questions are shown.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -71,11 +74,12 @@ internal fun QuickProfileCard(
     quick: QuickProfile,
     modifier: Modifier = Modifier,
     hasPlan: Boolean = false,
+    examplesFirst: Boolean = true,
 ) {
     if (!profile.lacksDecisiveFacts) return
     val nothingKnown = profile.primaryMaterial == ConstructionMaterial.UNKNOWN && profile.storeys == null
     // The examples lead while nothing is known; afterwards they stay one tap away.
-    var showExamples by rememberSaveable { mutableStateOf(nothingKnown) }
+    var showExamples by rememberSaveable { mutableStateOf(nothingKnown && examplesFirst) }
     var showPlace by rememberSaveable { mutableStateOf(false) }
     StructLensCard(modifier = modifier.fillMaxWidth(), highlighted = true) {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.Lg), modifier = Modifier.padding(Spacing.Lg)) {
