@@ -47,7 +47,6 @@ internal fun Destination(shown: Shown) {
         is Screen.Model -> assessment.orLeave(shown) { ModelScreen(it, shown.result(it), shown.wide) }
         is Screen.Drawings -> assessment.orLeave(shown) { DrawingsDestination(shown, it) }
         is Screen.Overview -> assessment.orLeave(shown) { OverviewDestination(shown, it) }
-        is Screen.PlanAndDrawings -> assessment.orLeave(shown) { PlanAndDrawingsDestination(shown, it) }
     }
 }
 

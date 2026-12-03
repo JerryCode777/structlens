@@ -31,7 +31,6 @@ import io.github.jerrycode777.structlens.features.inspection.SafetyInterruptScre
 import io.github.jerrycode777.structlens.features.inspection.rememberInspectionSession
 import io.github.jerrycode777.structlens.features.path.OverviewScreen
 import io.github.jerrycode777.structlens.features.path.PathStepId
-import io.github.jerrycode777.structlens.features.path.PlanAndDrawingsScreen
 import io.github.jerrycode777.structlens.features.path.assessmentPath
 import io.github.jerrycode777.structlens.features.plan.PlanConfirmedPayoff
 import io.github.jerrycode777.structlens.features.plan.freehand.withPlanDrawing
@@ -381,24 +380,6 @@ internal fun OverviewDestination(
     )
 }
 
-/** The optional third step of [assessment]: its floor plan sketch and its sheets of drawings. */
-@Composable
-internal fun PlanAndDrawingsDestination(
-    shown: Shown,
-    assessment: BuildingAssessment,
-) {
-    val navigator = shown.state.navigator
-    PlanAndDrawingsScreen(
-        hasSketch = assessment.planDrawing != null || assessment.planSketch?.isEmpty == false,
-        sheets = assessment.drawings.size,
-        wide = shown.wide,
-        isExample = assessment.isDemo,
-        onOpenPlan = { navigator.open(Screen.Plan(assessment.id)) },
-        // An example has no drawings to attach.
-        onOpenDrawings = { navigator.open(Screen.Drawings(assessment.id)) }.takeUnless { assessment.isDemo },
-    )
-}
-
 /**
  * The floor plan of [assessment] as a whiteboard. Each finished action is written onto the stored
  * assessment at once, as that one field. An example shows its drawing and changes nothing.
@@ -416,11 +397,24 @@ internal fun PlanBoardDestination(
     var justConfirmed by remember(assessment.id) { mutableStateOf(false) }
     if (justConfirmed && assessment.confirmedPlan != null) {
         val result = remember(assessment, shown.language) { state.store.evaluate(assessment, shown.language.content) }
-        PlanConfirmedPayoff(assessment, result, onContinue = { justConfirmed = false })
+        PlanConfirmedPayoff(
+            assessment,
+            result,
+            // From the plan the owner confirmed straight on to the model made of it.
+            onContinue = {
+                justConfirmed = false
+                shown.goToStep(PathStepId.MODEL)
+            },
+        )
         return
     }
+    // Taken once: only the visit that "have the AI read my drawing" opened starts a reading by itself.
+    val startReading = remember(assessment.id) { state.takeReadOnArrival(assessment.id) }
     PlanBoardScreen(
         drawing = assessment.planDrawing,
+        startReading = startReading && editable,
+        // The step bar above already has the way back and the name.
+        showBar = false,
         onDrawingChange = { drawn ->
             if (editable) {
                 state.scope.launch {

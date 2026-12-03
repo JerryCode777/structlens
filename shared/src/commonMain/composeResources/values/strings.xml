@@ -548,6 +548,9 @@
     <string name="draw_start_hint">Draw the outline of your house here, then its walls.</string>
     <string name="draw_start_saved">Saved as you draw.</string>
     <string name="draw_start_new">Draw a new house</string>
+    <string name="draw_start_read">Have the AI read my drawing</string>
+    <string name="draw_start_example_read">See an example being read</string>
+    <string name="plan_sheets_none">Do you have the building's drawings on paper?</string>
     <string name="path_findings">Findings</string>
     <string name="path_report">Report</string>
     <string name="path_steps">Steps of this assessment</string>

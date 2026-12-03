@@ -180,11 +180,19 @@ internal fun ProfileDestination(
                                 }
 
                                 else -> {
-                                    path.stepToContinue.id.takeUnless { it == PathStepId.DETAILS }
-                                        ?: PathStepId.FINDINGS
+                                    when (val toContinue = path.stepToContinue.id) {
+                                        PathStepId.DETAILS -> PathStepId.FINDINGS
+
+                                        // The form's button says it goes on to the photos, and it does.
+                                        PathStepId.FLOOR_PLAN -> PathStepId.PHOTOS
+
+                                        else -> toContinue
+                                    }
                                 }
                             }
                         navigator.openStep(kept.id, next)
+                        // The sheets are opened from the board: go straight to them.
+                        if (drawingsToAttach) navigator.open(Screen.Drawings(kept.id))
                     }
                 }
             }

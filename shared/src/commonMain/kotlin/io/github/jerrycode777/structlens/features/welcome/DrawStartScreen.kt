@@ -1,6 +1,7 @@
 package io.github.jerrycode777.structlens.features.welcome
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -12,20 +13,22 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.draw.clip
 import io.github.jerrycode777.structlens.core.domain.PlanDrawing
 import io.github.jerrycode777.structlens.designsystem.BrandLockup
+import io.github.jerrycode777.structlens.designsystem.Dimens
 import io.github.jerrycode777.structlens.designsystem.PrimaryButton
+import io.github.jerrycode777.structlens.designsystem.QuietButton
 import io.github.jerrycode777.structlens.designsystem.SecondaryButton
 import io.github.jerrycode777.structlens.designsystem.SettingsButton
 import io.github.jerrycode777.structlens.designsystem.Spacing
+import io.github.jerrycode777.structlens.designsystem.StructLensShapes
 import io.github.jerrycode777.structlens.features.inspection.PhotoStart
 import io.github.jerrycode777.structlens.features.inspection.PhotoStartLinks
 import io.github.jerrycode777.structlens.features.plan.freehand.FreehandPlanEditor
@@ -34,7 +37,9 @@ import io.github.jerrycode777.structlens.features.shell.LanguageToggle
 import io.github.jerrycode777.structlens.resources.Res
 import io.github.jerrycode777.structlens.resources.app_name
 import io.github.jerrycode777.structlens.resources.disclaimer_short
+import io.github.jerrycode777.structlens.resources.draw_start_example_read
 import io.github.jerrycode777.structlens.resources.draw_start_hint
+import io.github.jerrycode777.structlens.resources.draw_start_read
 import io.github.jerrycode777.structlens.resources.draw_start_saved
 import io.github.jerrycode777.structlens.resources.draw_start_subtitle
 import io.github.jerrycode777.structlens.resources.draw_start_title
@@ -50,17 +55,24 @@ import org.jetbrains.compose.resources.stringResource
  *
  * The screen keeps nothing: [drawing] is what is shown and every finished action goes to
  * [onDrawingChange], whose first call is where the caller creates the assessment. Once something is
- * drawn, [onContinue] leads on along its path.
+ * drawn, the one main action is [onRead]: the AI reads the drawing, asks what it cannot see and
+ * proposes the plan. Everything else is quiet beside it.
  *
- * @param continueLabel what the button that leads on says, naming the step it goes to.
+ * @param modelLabel the name of the model step, for the quiet way straight to it.
+ * @param onSeeExampleRead opens an example whose drawing is read step by step; null when the AI is
+ *   set up and the owner's own drawing can be read.
+ * @param wide true on a tablet or a desktop window, where the board is framed and the words are larger.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun DrawStartScreen(
     drawing: PlanDrawing?,
     onDrawingChange: (PlanDrawing?) -> Unit,
-    continueLabel: String,
-    onContinue: () -> Unit,
+    onRead: () -> Unit,
+    modelLabel: String,
+    onOpenModel: () -> Unit,
+    onSeeExampleRead: (() -> Unit)?,
+    wide: Boolean,
     language: AppLanguage,
     onLanguageChange: (AppLanguage) -> Unit,
     photoStart: PhotoStart,
@@ -91,53 +103,74 @@ fun DrawStartScreen(
             LanguageToggle(language = language, onLanguageChange = onLanguageChange)
             SettingsButton(stringResource(Res.string.nav_settings), onOpenSettings)
         }
-        Column(Modifier.padding(horizontal = Spacing.Lg).padding(bottom = Spacing.Sm)) {
+        val edge = if (wide) Spacing.Section else Spacing.Lg
+        Column(Modifier.padding(horizontal = edge).padding(bottom = Spacing.Sm)) {
             Text(
                 text = stringResource(Res.string.draw_start_title),
-                style = MaterialTheme.typography.headlineMedium,
+                style = if (wide) MaterialTheme.typography.displaySmall else MaterialTheme.typography.headlineMedium,
                 color = scheme.onBackground,
             )
             // Once the hand is drawing, the board needs the room more than the explanation does.
             if (drawing == null) {
                 Text(
                     text = stringResource(Res.string.draw_start_subtitle),
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = if (wide) MaterialTheme.typography.bodyLarge else MaterialTheme.typography.bodyMedium,
                     color = scheme.onSurfaceVariant,
                 )
             }
         }
+        // On a tablet the board is a sheet with its own edge; on a phone it runs to the sides.
+        val board =
+            if (wide) {
+                Modifier
+                    .padding(horizontal = edge)
+                    .clip(StructLensShapes.Card)
+                    .border(Dimens.Hairline, scheme.outlineVariant, StructLensShapes.Card)
+            } else {
+                Modifier
+            }
         FreehandPlanEditor(
             drawing = drawing,
             onDrawingChange = onDrawingChange,
             hint = stringResource(Res.string.draw_start_hint),
             ghost = true,
-            modifier = Modifier.weight(1f).fillMaxWidth(),
+            modifier = Modifier.weight(1f).fillMaxWidth().then(board),
         )
         Column(
-            verticalArrangement = Arrangement.spacedBy(Spacing.Sm),
-            modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.Lg, vertical = Spacing.Sm),
+            verticalArrangement = Arrangement.spacedBy(Spacing.Xs),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = edge, vertical = Spacing.Sm),
         ) {
             if (drawing != null) {
-                // While drawing: what was saved, then the way to the other assessments and the way on.
-                Text(
-                    text = stringResource(Res.string.draw_start_saved),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = scheme.onSurfaceVariant,
-                )
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(Spacing.Sm),
-                ) {
-                    SecondaryButton(
-                        text = stringResource(Res.string.welcome_my_assessments),
-                        onClick = onOpenAssessments,
-                    )
-                    // As wide as a phone allows, and no wider than a button should be on a tablet.
+                // One main action: have the drawing read. The rest is quiet, in one group beside it.
+                val quiet: @Composable () -> Unit = {
+                    QuietButton(stringResource(Res.string.welcome_my_assessments), onOpenAssessments)
+                    QuietButton(modelLabel, onOpenModel)
+                    if (onSeeExampleRead != null) {
+                        QuietButton(stringResource(Res.string.draw_start_example_read), onSeeExampleRead)
+                    }
+                }
+                if (wide) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = stringResource(Res.string.draw_start_saved),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = scheme.onSurfaceVariant,
+                            modifier = Modifier.weight(1f),
+                        )
+                        quiet()
+                        PrimaryButton(
+                            text = stringResource(Res.string.draw_start_read),
+                            onClick = onRead,
+                            modifier = Modifier.padding(start = Spacing.Md),
+                        )
+                    }
+                } else {
                     PrimaryButton(
-                        text = continueLabel,
-                        onClick = onContinue,
-                        modifier = Modifier.weight(1f).widthIn(max = 360.dp),
+                        text = stringResource(Res.string.draw_start_read),
+                        onClick = onRead,
+                        modifier = Modifier.fillMaxWidth(),
                     )
+                    FlowRow { quiet() }
                 }
             } else {
                 FlowRow(

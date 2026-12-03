@@ -65,12 +65,15 @@ import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.coerceIn
 import androidx.compose.ui.unit.dp
 import io.github.jerrycode777.structlens.core.domain.PlanDimension
 import io.github.jerrycode777.structlens.core.domain.PlanSymbolKind
 import io.github.jerrycode777.structlens.designsystem.ChoicePill
 import io.github.jerrycode777.structlens.designsystem.Dimens
+import io.github.jerrycode777.structlens.designsystem.QuietButton
 import io.github.jerrycode777.structlens.designsystem.SecondaryButton
 import io.github.jerrycode777.structlens.designsystem.Spacing
 import io.github.jerrycode777.structlens.designsystem.StructLensShapes
@@ -528,14 +531,19 @@ fun PlanWhiteboard(
         if (drawing.isEmpty && inProgress == null) {
             Text(
                 text = hint ?: stringResource(Res.string.board_hint),
-                style = MaterialTheme.typography.bodyLarge,
+                style =
+                    if (size.width / unit >= ROOMY_BOARD) {
+                        MaterialTheme.typography.titleLarge
+                    } else {
+                        MaterialTheme.typography.bodyLarge
+                    },
                 color = scheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
                 modifier =
                     Modifier
                         // Under the example when the board draws one, in the middle otherwise.
                         .align(if (ghost && !touched) BiasAlignment(0f, GHOST_HINT_BIAS) else Alignment.Center)
-                        .widthIn(max = 360.dp)
+                        .widthIn(max = 480.dp)
                         .padding(Spacing.Xl),
             )
         }
@@ -544,7 +552,13 @@ fun PlanWhiteboard(
             verticalArrangement = Arrangement.spacedBy(Spacing.Xs),
             modifier = Modifier.align(Alignment.TopCenter).padding(Spacing.Sm),
         ) {
-            Toolbar(tool, enabled, Modifier) {
+            // As much of a tablet as the tools can use, and as little as nine of them need on a phone.
+            val toolWidth =
+                ((size.width / unit - TOOLBAR_MARGIN) / BoardTool.entries.size).dp.coerceIn(
+                    MIN_TOOL,
+                    MAX_TOOL,
+                )
+            Toolbar(tool, enabled, toolWidth, Modifier) {
                 tool = it
                 selected = null
                 measureAsked = null
@@ -652,12 +666,17 @@ fun PlanWhiteboard(
             // Keyed on the tick so the buttons are read again after every step of the history.
             val canUndo = remember(historyTick) { history.canUndo }
             val canRedo = remember(historyTick) { history.canRedo }
-            // One row that slides sideways on a narrow screen: a second row would take paper from the drawing.
+            // One quiet group: they serve the drawing and must not compete with what the screen is for.
             Row(
-                horizontalArrangement = Arrangement.spacedBy(Spacing.Sm),
-                modifier = Modifier.horizontalScroll(rememberScrollState()),
+                verticalAlignment = Alignment.CenterVertically,
+                modifier =
+                    Modifier
+                        .clip(StructLensShapes.Card)
+                        .background(scheme.surface)
+                        .border(Dimens.Hairline, scheme.outlineVariant, StructLensShapes.Card)
+                        .horizontalScroll(rememberScrollState()),
             ) {
-                SecondaryButton(
+                QuietButton(
                     text = stringResource(Res.string.board_undo),
                     onClick = {
                         history.undo(current)?.let(change)
@@ -666,7 +685,7 @@ fun PlanWhiteboard(
                     },
                     enabled = enabled && canUndo,
                 )
-                SecondaryButton(
+                QuietButton(
                     text = stringResource(Res.string.board_redo),
                     onClick = {
                         history.redo(current)?.let(change)
@@ -675,7 +694,7 @@ fun PlanWhiteboard(
                     },
                     enabled = enabled && canRedo,
                 )
-                SecondaryButton(
+                QuietButton(
                     text = stringResource(Res.string.board_clear),
                     // Asked once more: a whole drawing is a lot to lose to a slip of the finger.
                     onClick = { confirmingClear = true },
@@ -688,7 +707,7 @@ fun PlanWhiteboard(
                         onClick = { pencilOnly = !pencilOnly },
                     )
                 }
-                SecondaryButton(
+                QuietButton(
                     text = stringResource(Res.string.board_fit),
                     onClick = {
                         val bounds = drawing.bounds()
@@ -715,10 +734,13 @@ fun PlanWhiteboard(
 private fun Toolbar(
     selected: BoardTool,
     enabled: Boolean,
+    toolWidth: Dp,
     modifier: Modifier,
     onSelect: (BoardTool) -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
+    // On a tablet a tool is a square a finger cannot miss, with a name that can be read at arm's length.
+    val roomy = toolWidth >= ROOMY_TOOL
     Row(
         modifier =
             modifier
@@ -738,16 +760,16 @@ private fun Toolbar(
                 verticalArrangement = Arrangement.Center,
                 modifier =
                     Modifier
-                        .size(width = TOOL_WIDTH, height = TOOL_HEIGHT)
+                        .size(width = toolWidth, height = maxOf(toolWidth, MIN_TOOL_HEIGHT))
                         .clip(StructLensShapes.Control)
                         .background(if (isSelected) scheme.primaryContainer else Color.Transparent)
                         .selectable(isSelected, enabled, Role.RadioButton) { onSelect(tool) }
                         .semantics { contentDescription = description },
             ) {
-                Canvas(Modifier.size(20.dp)) { drawToolIcon(tool, ink) }
+                Canvas(Modifier.size(if (roomy) 28.dp else 20.dp)) { drawToolIcon(tool, ink) }
                 Text(
                     text = tool.shortName(),
-                    style = MaterialTheme.typography.labelSmall,
+                    style = if (roomy) MaterialTheme.typography.labelLarge else MaterialTheme.typography.labelSmall,
                     color = ink,
                     maxLines = 1,
                     // The full sentence above is what a screen reader says; this is its short form.
@@ -1058,10 +1080,18 @@ private val MEASURE_TICK = 6.dp
 private const val MEASURE_TEXT_LENGTH = 10
 private const val METRES_SLOT = "#"
 private const val DUPLICATE_SHIFT = 24f
-private val TOOL_WIDTH = 40.dp
-private val TOOL_HEIGHT = 52.dp
+private val MIN_TOOL = 40.dp
+private val MAX_TOOL = 76.dp
+private val ROOMY_TOOL = 64.dp
+private val MIN_TOOL_HEIGHT = 52.dp
+
+/** What the row of tools leaves free on each side of the board, in dp. */
+private const val TOOLBAR_MARGIN = 40f
 private const val GHOST_MILLIS = 3_000
 private const val GHOST_SHARE = 0.42f
+
+/** From this width in dp on, the board is on a tablet and writes its invitation larger. */
+private const val ROOMY_BOARD = 600f
 private const val GHOST_HINT_BIAS = 0.7f
 private val GHOST_LINE = 2.dp
 

@@ -361,7 +361,7 @@ class AppFlowUiTest {
             awaitText("Step 3 of 6 · Photos")
             assertTrue(count(hasText("Named house")) > 0)
             onNode(hasContentDescription("Back to the summary")).performClick()
-            awaitText("Continue: Photos")
+            awaitText("Continue: Your drawing")
         }
 
     @Test
@@ -395,7 +395,7 @@ class AppFlowUiTest {
             awaitText("OVERALL REVIEW PRIORITY")
 
             click("Summary")
-            awaitText("Continue: Photos")
+            awaitText("Continue: Your drawing")
             assertEquals(0, count(hasText("DONE")))
         }
 
@@ -436,8 +436,7 @@ class AppFlowUiTest {
             // The first step, which holds the drawing and the sheets, is one tap away on the summary.
             click("Step 4 of 6 · Place and details")
             click("Your drawing")
-            awaitText("Floor plan sketch (optional)")
-            awaitText("Drawings of the building (optional)")
+            awaitText("Do you have the building's drawings on paper?")
             onAllNodes(hasContentDescription("Settings")).onFirst().performClick()
             awaitText("Your AI provider key")
         }
@@ -581,18 +580,19 @@ class AppFlowUiTest {
             click("My assessments")
             click("Bare house")
             // A new assessment says where to start.
-            awaitText("Continue: Photos")
+            awaitText("Continue: Your drawing")
             awaitText("START HERE")
             click("Photos")
             awaitText("NEXT PHOTO · FACADE")
 
-            // The rail goes straight to it.
+            // The first step is the whiteboard itself; the grid of squares is gone.
             click("Your drawing")
-            awaitText("Two things only you can add")
-            // There is one way to the plan, the whiteboard; the grid of squares is gone.
+            awaitText(
+                "Draw the outline of your home with a finger, then its walls. Two fingers move and zoom the page.",
+            )
             assertEquals(0, count(hasText("Adjust on a grid")))
-            click("Draw the floor plan")
-            awaitText("Draw the outline of your home with a finger")
+            // The sheets of the building's drawings are one quiet line above the board.
+            awaitText("Do you have the building's drawings on paper?")
         }
 
     @Test
@@ -636,7 +636,6 @@ class AppFlowUiTest {
             click("My assessments")
             click("Drawn plan")
             click("Your drawing")
-            click("Edit the plan")
             awaitText("Saved as you draw.")
             assertEquals(0, count(hasText("Tidy my drawing")), "Only the AI reads a drawing")
 
@@ -657,7 +656,10 @@ class AppFlowUiTest {
             )
             assertEquals(drawing, stored.planDrawing, "The drawing is kept beside the plan")
 
+            // From the confirmed plan straight on to the model; the board then says the plan is confirmed.
             click("Continue")
+            awaitText("Your home, as far as it is known")
+            click("Your drawing")
             awaitText("Plan confirmed. The findings use it now.")
         }
 
@@ -686,7 +688,6 @@ class AppFlowUiTest {
             click("My assessments")
             click("Asked")
             click("Your drawing")
-            click("Edit the plan")
 
             click("Interpret my drawing")
             awaitText("Question 1 of 2")
@@ -729,7 +730,6 @@ class AppFlowUiTest {
             scrollToText("Two-storey home over a shop (synthetic demo)")
             click("Two-storey home over a shop (synthetic demo)")
             click("Your drawing")
-            click("See the floor plan")
             awaitText("The demo case is read-only: its photos and answers are synthetic.")
 
             click("See how this plan was read")
@@ -762,7 +762,6 @@ class AppFlowUiTest {
             click("My assessments")
             click("No key")
             click("Your drawing")
-            click("Edit the plan")
 
             awaitText("Reading your drawing needs the AI, which is not set up. Your drawing is kept.")
             assertEquals(0, count(hasText("Tidy my drawing")))
@@ -784,11 +783,6 @@ class AppFlowUiTest {
                 awaitText("No floor plan sketch yet")
                 click("Your drawing")
 
-                click("Draw the floor plan")
-                awaitText("Saved as you draw.")
-                // The whiteboard has the screen to itself: no step bar and no button to the next step.
-                assertEquals(0, count(hasText("Next:", substring = true)))
-                assertEquals(0, count(hasText("Step 1 of 6", substring = true)))
                 assertEquals(null, runSavedAssessments().single().planDrawing)
 
                 onNodeWithTag("plan-whiteboard").performTouchInput {
@@ -805,8 +799,6 @@ class AppFlowUiTest {
                 assertEquals(null, runSavedAssessments().single().planSketch)
                 assertEquals(1, runSavedAssessments().single().observations.size)
 
-                onAllNodes(hasContentDescription("Back")).onFirst().performClick()
-                awaitText("Edit the plan")
                 // The way to the summary: a button on a wide window, the bar's arrow on a narrow one.
                 if (width == WIDE_WIDTH) {
                     click("Summary")
@@ -824,9 +816,7 @@ class AppFlowUiTest {
             openDemoFromWelcome()
             click("Your drawing")
 
-            awaitText("See the floor plan")
             assertEquals(0, count(hasText("Adjust on a grid")))
-            click("See the floor plan")
             awaitText("The demo case is read-only: its photos and answers are synthetic.")
         }
 
@@ -840,7 +830,6 @@ class AppFlowUiTest {
             click("My assessments")
             click("Grid house")
             click("Your drawing")
-            click("Edit the plan")
 
             awaitText("This plan was drawn on the old grid of squares.")
             assertEquals(0, count(hasText("Tidy my drawing")))
@@ -861,9 +850,10 @@ class AppFlowUiTest {
             click("Mis evaluaciones")
             click("Casa")
             click("Tu dibujo")
-            click("Dibujar la planta")
-            awaitText("Se guarda mientras dibujas.")
-            awaitText("Planta")
+            awaitText(
+                "Dibuja con un dedo el contorno de tu vivienda y luego sus muros. Con dos dedos mueves y acercas la hoja.",
+            )
+            awaitText("¿Tienes los planos del edificio en papel?")
         }
 
     @Test
@@ -879,7 +869,7 @@ class AppFlowUiTest {
             // A house without drawings: the profile offers to add them, and the screen says how.
             click("Bare house")
             click("Your drawing")
-            awaitText("Drawings of the building (optional)")
+            awaitText("Do you have the building's drawings on paper?")
             click("Add drawings")
             awaitText("DRAWINGS")
             awaitText("No sheets yet.")
@@ -1030,7 +1020,7 @@ class AppFlowUiTest {
             awaitText("Draw the outline of your house here, then its walls.")
             // Nothing exists and nothing leads on until something is drawn.
             assertEquals(0, runSavedAssessments().size)
-            assertEquals(0, count(hasText("Next: Your model")))
+            assertEquals(0, count(hasText("Have the AI read my drawing")))
             awaitText("Preliminary screening and guidance. Not a safety certificate.")
 
             onNodeWithTag("plan-whiteboard").performTouchInput {
@@ -1057,8 +1047,9 @@ class AppFlowUiTest {
                     ?.size == 2
             }
 
-            // From the board on along the path: the model, then photos.
-            click("Next: Your model")
+            // Reading the drawing is the main action; the model is still one quiet tap away.
+            assertEquals(1, count(hasText("Have the AI read my drawing") and hasClickAction()))
+            click("Your model")
             awaitText("Your home, as far as it is known")
             click("Next: Photos")
             awaitText("NEXT PHOTO · FACADE")
@@ -1070,6 +1061,108 @@ class AppFlowUiTest {
             awaitText("Drawing started · not interpreted yet")
             awaitText("Continue: Photos")
         }
+
+    @Test
+    fun fromTheStartTheAiReadsTheDrawingAsksAndThePlanTheOwnerConfirmsLeadsToTheModel() =
+        runComposeUiTest {
+            val agent =
+                ScriptedVisionAgent.interviewingAboutPlan(
+                    rounds =
+                        listOf(
+                            listOf(
+                                ScriptedVisionAgent.planQuestion("How many columns are there?", PlanQuestionKind.COUNT),
+                            ),
+                        ),
+                    proposal = PlanFixtures.proposal,
+                )
+            launchApp(agent = agent)
+            awaitText(WELCOME_TITLE)
+            drawAHouseOnTheBoard()
+            waitUntil("the drawing to create the assessment", TIMEOUT_MILLIS) {
+                runSavedAssessments().singleOrNull()?.planDrawing != null
+            }
+            // With an AI set up there is no need for the example.
+            assertEquals(0, count(hasText("See an example being read")))
+
+            // One press: the board of the assessment opens and the reading starts by itself.
+            click("Have the AI read my drawing")
+            awaitText("Question 1 of 1")
+            awaitText("How many columns are there?")
+            click("I don't know")
+            awaitText("Proposed by the AI from your drawing. Check it before it counts.")
+            assertEquals(null, runSavedAssessments().single().confirmedPlan, "Looking at a proposal stores nothing")
+            click("This is my plan")
+            awaitText("Your home now has the shape you drew")
+            assertNotNull(runSavedAssessments().single().confirmedPlan)
+
+            // From the confirmed plan straight on to the model.
+            click("Continue")
+            awaitText("Your home, as far as it is known")
+        }
+
+    @Test
+    fun comingBackToTheBoardDoesNotSendTheDrawingToBeReadAgain() =
+        runComposeUiTest {
+            val agent = ScriptedVisionAgent.proposingPlan(PlanFixtures.proposal)
+            launchApp(agent = agent)
+            awaitText(WELCOME_TITLE)
+            drawAHouseOnTheBoard()
+            waitUntil("the drawing to create the assessment", TIMEOUT_MILLIS) {
+                runSavedAssessments().singleOrNull()?.planDrawing != null
+            }
+            click("Have the AI read my drawing")
+            awaitText("Proposed by the AI from your drawing. Check it before it counts.")
+
+            // The owner leaves without confirming, and comes back to the board.
+            click("Summary")
+            awaitText("Continue: Photos")
+            click("Your drawing")
+
+            // Nothing was read a second time: the board waits to be asked.
+            awaitText("Interpret my drawing")
+            assertEquals(0, count(hasText("Proposed by the AI from your drawing. Check it before it counts.")))
+        }
+
+    @Test
+    fun withoutAnAiTheStartOffersAnExampleBeingReadAndTheBoardPointsToSettings() =
+        runComposeUiTest {
+            launchApp()
+            awaitText(WELCOME_TITLE)
+            drawAHouseOnTheBoard()
+            waitUntil("the drawing to create the assessment", TIMEOUT_MILLIS) {
+                runSavedAssessments().singleOrNull()?.planDrawing != null
+            }
+
+            click("Have the AI read my drawing")
+            awaitText("Reading your drawing needs the AI, which is not set up. Your drawing is kept.")
+            assertTrue(count(hasText("Open Settings") and hasClickAction()) > 0)
+            assertNotNull(runSavedAssessments().single().planDrawing)
+        }
+
+    @Test
+    fun withoutAnAiTheExampleOnTheStartIsTheShopWhoseDrawingWasRead() =
+        runComposeUiTest {
+            launchApp()
+            awaitText(WELCOME_TITLE)
+            drawAHouseOnTheBoard()
+            awaitText("Have the AI read my drawing")
+
+            click("See an example being read")
+            awaitText("The demo case is read-only: its photos and answers are synthetic.")
+            click("See how this plan was read")
+            awaitText("EXAMPLE · synthetic questions and answers, not a live AI analysis")
+            awaitText("Is the front of the shop open from side to side, with no wall?")
+        }
+
+    private fun ComposeUiTest.drawAHouseOnTheBoard() {
+        onNodeWithTag("plan-whiteboard").performTouchInput {
+            down(center)
+            moveBy(Offset(120f, 0f))
+            moveBy(Offset(0f, 90f))
+            up()
+        }
+        waitForIdle()
+    }
 
     @Test
     fun withAssessmentsTheListLeadsWithDrawingANewHouse() =
@@ -1467,7 +1560,7 @@ class AppFlowUiTest {
             assertTrue(count(hasContentDescription("Back")) > 0)
             onAllNodes(hasContentDescription("Back")).onFirst().performClick()
             // Back from a step is the summary; back from the summary is the list.
-            awaitText("Continue: Photos")
+            awaitText("Continue: Your drawing")
             onAllNodes(hasContentDescription("Back")).onFirst().performClick()
 
             awaitText("New assessment")
