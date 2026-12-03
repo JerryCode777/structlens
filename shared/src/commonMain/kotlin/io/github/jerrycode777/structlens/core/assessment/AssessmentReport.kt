@@ -94,7 +94,7 @@ fun buildAssessmentReport(
             (
                 assessment.profile.unknownFacts(language) +
                     assessment.profile.unknownContext(language) +
-                    planSketchUnknowns(assessment.planSketch, language) +
+                    planUnknowns(assessment, language) +
                     findings.flatMap { it.missingInformation }
             ).distinct(),
         limitations =

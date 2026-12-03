@@ -7,6 +7,7 @@ import io.github.jerrycode777.structlens.core.assessment.answerTo
 import io.github.jerrycode777.structlens.core.assessment.contextQuestionsFor
 import io.github.jerrycode777.structlens.core.assessment.detectContradictions
 import io.github.jerrycode777.structlens.core.assessment.inspectionPlanFor
+import io.github.jerrycode777.structlens.core.assessment.tidy
 import io.github.jerrycode777.structlens.core.bundle.AssessmentTransfer
 import io.github.jerrycode777.structlens.core.bundle.BundleExportResult
 import io.github.jerrycode777.structlens.core.bundle.BundleFailure
@@ -18,7 +19,10 @@ import io.github.jerrycode777.structlens.core.domain.ElementType
 import io.github.jerrycode777.structlens.core.domain.GeographicSetting
 import io.github.jerrycode777.structlens.core.domain.InspectionPriority
 import io.github.jerrycode777.structlens.core.domain.Language
+import io.github.jerrycode777.structlens.core.domain.OpeningKind
+import io.github.jerrycode777.structlens.core.domain.PlanProposer
 import io.github.jerrycode777.structlens.core.domain.SettlementKind
+import io.github.jerrycode777.structlens.core.domain.isConfirmedPlanStale
 import io.github.jerrycode777.structlens.core.domain.text
 import io.github.jerrycode777.structlens.core.evidence.EvidencePhotoStore
 import io.github.jerrycode777.structlens.core.location.PeruDivisions
@@ -253,6 +257,65 @@ class DemoAssessmentsTest {
                 contextQuestionsFor(demo.profile).filter { demo.profile.siteContext.answerTo(it) == Answer.YES }
             }
         assertEquals(ContextQuestion.entries.toSet(), answeredYes)
+    }
+
+    @Test
+    fun aCaseWithAGridPlanAlsoShowsTheSamePlanDrawnFreehandAndConfirmed() {
+        val drawn = DemoAssessments.all.filter { it.planSketch != null }
+        assertEquals(setOf("demo-open-ground-floor", "demo-slope-and-tank"), drawn.mapTo(mutableSetOf()) { it.id })
+        assertTrue(
+            DemoAssessments.all.filter { it.planSketch == null }.all {
+                it.planDrawing == null &&
+                    it.confirmedPlan == null
+            },
+        )
+
+        for (language in Language.entries) {
+            for (demo in DemoAssessments.all(language).filter { it.planSketch != null }) {
+                val drawing = assertNotNull(demo.planDrawing, demo.id)
+                val plan = assertNotNull(demo.confirmedPlan, demo.id)
+
+                assertTrue(drawing.isWithinLimits, demo.id)
+                assertNotNull(drawing.frontMarker, demo.id)
+                assertTrue(plan.isUsable, demo.id)
+                assertFalse(isConfirmedPlanStale(demo), demo.id)
+                // The drawn plan and the grid plan are the same shape: with either one, the same findings.
+                val fromDrawing = engine.evaluate(demo, language).findings.map { it.id }
+                val fromGrid = engine.evaluate(demo.copy(confirmedPlan = null), language).findings.map { it.id }
+                assertEquals(fromGrid, fromDrawing, demo.id)
+                assertTrue(fromDrawing.any { it.startsWith("plan-sketch:") }, demo.id)
+            }
+        }
+        // One is exactly what the app's own tidy reads in the ink; the other was corrected by its owner.
+        val slope = DemoAssessments.all.first { it.id == "demo-slope-and-tank" }
+        assertEquals(PlanProposer.LOCAL_TIDY, slope.confirmedPlan?.proposedBy)
+        assertEquals(tidy(assertNotNull(slope.planDrawing)), slope.confirmedPlan?.proposal)
+        assertEquals(
+            6,
+            slope.confirmedPlan
+                ?.proposal
+                ?.outline
+                ?.size,
+        )
+        val shop = DemoAssessments.all.first { it.id == "demo-open-ground-floor" }
+        assertEquals(PlanProposer.OWNER_EDIT, shop.confirmedPlan?.proposedBy)
+        assertEquals(
+            OpeningKind.WIDE_OPENING,
+            shop.confirmedPlan
+                ?.proposal
+                ?.openings
+                ?.single()
+                ?.kind,
+        )
+        assertTrue("plan-sketch:open-side" in engine.evaluate(shop).findings.map { it.id })
+        // The same plan in both languages: only the labels the owner wrote are in the language.
+        for (id in listOf(slope.id, shop.id)) {
+            val plans =
+                Language.entries.map { language ->
+                    DemoAssessments.all(language).first { it.id == id }.confirmedPlan
+                }
+            assertEquals(1, plans.toSet().size, id)
+        }
     }
 
     private fun StructuralRuleEngine.ruleIds(): Set<String> =

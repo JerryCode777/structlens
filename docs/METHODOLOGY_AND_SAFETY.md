@@ -207,7 +207,22 @@ The owner can draw the plan of the home on a grid of 12 by 12 squares: which squ
 covers, where there are walls (on the lines of the grid), how big one square is (0.5, 1, 1.5 or 2 m, or
 "not sure") and which side of the drawing faces the street. No AI is involved. Kotlin reads the drawing
 with plain geometry (`readPlan` in `core/assessment/PlanReading.kt`) and one rule, `PlanSketchRule`,
-turns three clear cases into findings.
+turns four clear cases into findings.
+
+**Drawn freehand instead.** The plan can also be drawn freehand (`PlanDrawing`: strokes, labels and a
+mark on the street side). Ink alone is not a plan. A proposal of what it shows (`PlanProposal`: an
+outline, walls, openings) is made either by a model or by the app's own `tidy`, plain geometry with no
+AI, which answers "unreadable" when the ink has no closed outline instead of guessing one. A proposal
+is checked (`validated()`) and shown to the owner; the rule engine reads it only after the owner
+confirms it (`ConfirmedPlan`, which records who proposed it). If the drawing is changed afterwards the
+confirmed plan stays as confirmed and the app can say that the drawing changed. A freehand plan has no
+scale: nothing in it is a length.
+
+**One reading for both.** The rule does not look at squares or at strokes. Both kinds of plan are
+reduced to the same counts and shares (`PlanMeasures`), which do not depend on how large the plan was
+drawn, and the same shape gives the same findings whichever way it was drawn. A confirmed freehand
+plan is read first; a grid sketch is read when nothing was confirmed. Only what a plan states is
+counted: an outline is a shape, not a wall, and an opening is taken out of the wall it is in.
 
 **What the sketch is.** A drawing from memory. It gives the outline of one storey, the typical floor, and
 where the owner remembers walls.
@@ -222,10 +237,10 @@ parts of the bounding box that are not building (a missing corner, a bite out of
 each with its size as a share of the bounding box; the number of inward corners; the total length of
 wall parallel to the front and from front to back; the shorter of those two divided by the longer; and
 how far the walls of each direction sit, on average, from the middle of the drawn squares, as a share of
-the plan's size in that direction. Lengths and areas are in metres only when the owner set the size of a
-square.
+the plan's size in that direction; and, for each side of the outline, the share of it that has no wall.
+Lengths and areas are in metres only when the owner set the size of a square.
 
-**The three heuristics.** They are StructLens's own screening thresholds: round numbers chosen to catch
+**The four heuristics.** They are StructLens's own screening thresholds: round numbers chosen to catch
 only clear cases. They are **not taken from any building code**, they have **not been validated by
 structural engineers**, and they are stated here so they can be reviewed and changed. Each finding
 prints the numbers it used.
@@ -235,11 +250,14 @@ prints the numbers it used.
 | Plan with inward corners | A part missing from the bounding box takes at least a quarter (0.25) of the plan in both directions | That the building twists or that the corner is damaged. How the parts are tied together is not in a drawing. |
 | Far fewer walls in one direction | The direction with less wall has less than half (0.5) of the wall length of the other | That the building lacks resistance in that direction. Frames, wall material and thickness are not in the sketch. |
 | Walls gathered on one side | The average position of the walls of one direction is at least a fifth (0.2) of the plan away from its middle | That the building will twist. Each wall segment counts the same, whatever it is made of. |
+| A side that is mostly open | At least half (0.5) of a side of the outline has no wall: none drawn on the grid, or an opening in a confirmed plan | That the side is weak. Columns and beams that frame an opening, and wall below or above it, are not in a plan. On the grid, a side without a wall may simply not have been drawn. |
 
-All three are "further investigation", carry the sources *owner declared* and *rule engine*, and carry the
-limitation that the plan was drawn by the owner on a grid and is not a survey.
+All four are "further investigation", carry the sources *owner declared* and *rule engine*, and carry the
+limitation that the plan was drawn by the owner and is not a survey. A finding from a freehand plan that
+a model read also carries *AI inference*, and its limitation says who read the drawing and that the owner
+confirmed that reading.
 
-**Silence is not a result.** When none of the three fires, the rule produces nothing. It never says that
+**Silence is not a result.** When none of the four fires, the rule produces nothing. It never says that
 a plan is regular, balanced or acceptable. A sketch with nothing drawn asks for nothing. A sketch drawn
 in several separate pieces produces no finding; that, missing walls, sides without a wall and an unknown
 square size are listed among the report's unknowns.
