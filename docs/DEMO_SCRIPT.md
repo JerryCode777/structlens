@@ -18,7 +18,6 @@ step has been verified, in these words only:
   in `docs/AI_AGENT.md`; not repeated since the app began on the drawing board.
 - **Never run**: the code exists and its logic is tested with a scripted agent or a mock, but this step
   has not been run for real. Rehearse it before recording and drop it if it does not work.
-- **Pending**: not in the app yet.
 
 On hardware, one fact is verified: the app installs and launches on a Galaxy Tab S6 Lite. Every step
 below still has to be rehearsed on the device you record on.
@@ -49,7 +48,7 @@ examples.
 | A2 | Start, then the examples, then a summary | Tap **See examples**, then open **Two-storey home over a shop (synthetic demo)**. Hold on the summary with its six steps. | "This is a built-in example, labelled as synthetic on every screen. Every assessment is the same six steps: your drawing, your model, photos, place and details, findings, report." | Tested headless |
 | A3 | Your drawing | Open **Your drawing**. Point at the ink, the column stamps along the front, and the measure line with 8 m typed on it. | "The owner drew the floor plan by hand, seen from above, stamped the columns and typed one length they knew. The drawing is not to scale and nothing is measured from it." | Tested headless |
 | A4 | Your drawing, replay | Tap **See how this plan was read** and step through the questions with **Next**. Keep the "EXAMPLE" label in frame. | "Before proposing a plan, the AI asks what a drawing cannot show: is the front open, how many columns, how long is this wall. Only the owner's answer counts, and 'I don't know' stays unknown. In this example the questions and answers are recorded, not live." | Tested headless |
-| A5 | Your model | Open **Your model**. | "The home appears as a model built from the confirmed plan." | **Pending.** Today this step shows the earlier sketch: the outline of the plan and the declared storeys (tested headless). The view with walls, openings, columns and colours is being built. Record this step only when it has landed, or show the sketch and say only what it shows. |
+| A5 | Your model | Open **Your model**. Turn the model with one finger. Tap **Exploded** to lift the storeys apart, then **Cut-away** and look into storey 1: the shop front open between its columns, the walls from front to back, the stairs and the back window. Tap **What am I seeing?** and hold on the legend. | "The home appears as a model raised from the confirmed plan: the walls, the openings and the columns I drew. What nobody drew or declared is translucent, and the legend names it: here the upper storey and the roof. It is a schematic, not a survey, and heights are not to scale." | Tested headless, and looked at as headless renders of this example at tablet size. **Never run** on a device: turning and zooming with fingers have not been tried on hardware. |
 | A6 | Photos | Open **Photos**. Point at the photos taken, the next photo asked for, and the recorded interview. | "The app asks for one photo at a time. In an example the pictures are drawings, labelled as not being photos." | Tested headless |
 | A7 | Findings, then one finding | Open **Findings**. Point at the overall priority and the sketch with its numbered markers, then open the first finding: "Possible explanations", "What we do not know", and the trace at the bottom. | "The top line is a review priority, not a safety score. Every finding lists several possible explanations and what is unknown, and its trace shows where it came from: the owner's answers or drawing, then a rule in the rule engine. No AI model decided this priority." | Tested headless |
 | A8 | Report, then the desktop app | Open **Report**. Scroll through the next steps, "The drawn plan: questions and declared lengths", "What is still unknown" and "Limits of this report". Then show the same example in the desktop app on its wide layout. | "The report is what I would hand to an engineer: what to verify, in order, what was asked about my drawing and what I answered, what is still unknown, and the limits of this screening. The same Kotlin code draws this on Android, iOS and Desktop." | Report: tested headless. Desktop: the app started once on an earlier build and its wide layout passes the headless tests; the window was not watched. |
@@ -65,7 +64,7 @@ examples.
 | B5 | Place and details | Open **Place and details**, pick the place, and answer two questions, one of them with "Not sure". | "Every question accepts 'Not sure', and the app never guesses." | Tested headless |
 | B6 | Findings, a finding, then "Ask about this finding" | Open a finding, tap **Ask about this finding**, then **Explain this finding**. | "I can ask the assistant to explain a finding in plain words, in my language. It explains what the rule engine recorded. It cannot change it." | **Seen once, earlier build**, through the JVM test only, answered in Spanish. Never run from this screen in the app. |
 | B7 | Report | Open **Report**, then **Export report** and save the file. | "It exports as a page I can print or save as PDF." | The page's content is tested. **Never run**: the save dialog, and the page opened in a browser. |
-| B8 | A slide or the README table | Cut to the shared-code table in the README. | "About 98 percent of the Kotlin in this project is shared: the model, the rules, the AI agent, the storage and every screen. The platforms add only the launcher, the camera and photo picker, voice, and key storage." | The figure is measured (98.5% at the last measurement; re-run the command in the README before recording). |
+| B8 | A slide or the README table | Cut to the shared-code table in the README. | "Almost 99 percent of the Kotlin in this project is shared: the model, the rules, the AI agent, the storage and every screen. The platforms add only the launcher, the camera and photo picker, voice, and key storage." | The figure is measured (98.7% at the last measurement; re-run the command in the README before recording). |
 | B9 | Start | Return to the start and hold on the disclaimer line. | "StructLens is a preliminary screening and a guide. It does not certify safety and does not replace an on-site evaluation by a structural engineer." | Tested headless |
 
 ## If something cannot be shown
@@ -75,8 +74,8 @@ examples.
   the drawing needs the AI and that the drawing is kept.
 - **The model's questions or proposal do not work in rehearsal:** drop B2 and B3 and let the example's
   replay (A4) carry that part. Do not re-enact a live reading with the example.
-- **The model step is still the sketch:** keep A5 to one sentence about what the sketch shows, or leave
-  it out.
+- **The model is slow or hard to turn on the recording device:** it has not been tried on hardware. Keep
+  A5 to the first view and the legend, without turning.
 - **Export does not work in rehearsal:** drop B7 and end the report on screen.
 - **Short on time:** drop B5 and B6.
 

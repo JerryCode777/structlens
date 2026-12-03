@@ -324,6 +324,29 @@ the number of storeys, the shape of the roof and whether the storeys are alike
 profile does not know yet. A reply that says something else than what was already declared is not
 written: the earlier declaration stays, and the difference is raised as a contradiction to ask about.
 
+### Constants that are StructLens's own
+
+Every number below was chosen for this app. None comes from a building code or a published method, and
+none has been validated by a structural engineer or against real buildings. They are listed so that they
+can be reviewed and changed; each is a named constant in the code.
+
+| Constant | Value | What it decides | Reaches a finding? |
+| --- | --- | --- | --- |
+| Inward corner | A missing part takes at least 0.25 of the plan in both directions | The "plan with inward corners" finding | Yes |
+| Wall balance | The direction with less wall has less than 0.5 of the other's wall length | The "far fewer walls in one direction" finding | Yes |
+| Wall offset | Walls sit, on average, at least 0.2 of the plan's size from its middle | The "walls gathered on one side" finding | Yes |
+| Open side | At least 0.5 of a side of the outline has no wall | The "side that is mostly open" finding | Yes |
+| Agreement of declared lengths | Two declared lengths put the plan's size more than 1.5 times apart | Whether the plan is given a size, and the contradiction that asks about it | No: it raises a question, never a finding |
+| Longest declared length | 200 m | Which typed lengths are accepted | No |
+| Questions about a drawing | At most 12 in all, 4 at a time, in 3 rounds | How much a model may ask before it must propose | No |
+| Tying a question to a wall | Both ends within 0.08 of the drawing | Which wall an answered length is declared for | No |
+| Size at which a plan is drawn in metres | The longer side between 3 m and 60 m | Whether the model uses the declared size or stays schematic | No |
+| The geometric first reading (`tidy`) | A set of tolerances as shares of the drawing, such as 0.03 to simplify a stroke and 0.07 to merge its ends | The outline handed to the model as a guess that may be wrong | No |
+| The model's proportions | Storey height, wall thickness, the rise of a roof, the run of a flight of stairs | How the model looks; none is declared by the owner and none is to scale | No |
+
+Only the first four reach a finding, and each of those findings is "further investigation", prints the
+numbers it used and says what it does not conclude.
+
 ## Safety behaviour
 
 - **Possible immediate danger.** If any observation reports leaning, partial collapse or rapidly growing
@@ -352,8 +375,9 @@ written: the earlier declaration stays, and the difference is raised as a contra
   can be screened.
 - Owner answers are not verified.
 - AI observations can be wrong: a model can miss a sign that is present or report one that is not.
-- The plan sketch is the owner's drawing from memory on a coarse grid. Its three heuristics use thresholds
-  chosen by StructLens, not validated and not from a building code.
+- The plan is the owner's drawing from memory, read by a model and confirmed by the owner. Its four
+  heuristics use thresholds chosen by StructLens, not validated and not from a building code; see
+  "Constants that are StructLens's own".
 - The rule set is small and generic. It does not cover every structural system, material or hazard, and it
   does not implement any building code or standard.
 
