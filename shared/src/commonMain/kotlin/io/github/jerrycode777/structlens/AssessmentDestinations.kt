@@ -15,6 +15,7 @@ import io.github.jerrycode777.structlens.core.domain.BuildingAssessment
 import io.github.jerrycode777.structlens.core.domain.DrawingSheet
 import io.github.jerrycode777.structlens.core.domain.ElementType
 import io.github.jerrycode777.structlens.core.domain.Language
+import io.github.jerrycode777.structlens.core.domain.PlanInterview
 import io.github.jerrycode777.structlens.core.domain.isConfirmedPlanStale
 import io.github.jerrycode777.structlens.core.evidence.rememberPhotoPicker
 import io.github.jerrycode777.structlens.features.drawings.DrawingsActions
@@ -33,6 +34,7 @@ import io.github.jerrycode777.structlens.features.path.PathStepId
 import io.github.jerrycode777.structlens.features.path.PlanAndDrawingsScreen
 import io.github.jerrycode777.structlens.features.path.assessmentPath
 import io.github.jerrycode777.structlens.features.plan.PlanConfirmedPayoff
+import io.github.jerrycode777.structlens.features.plan.freehand.withPlanDrawing
 import io.github.jerrycode777.structlens.features.profile.PlanBoardScreen
 import io.github.jerrycode777.structlens.features.profile.QuickProfile
 import io.github.jerrycode777.structlens.features.profile.declaring
@@ -422,7 +424,8 @@ internal fun PlanBoardDestination(
         onDrawingChange = { drawn ->
             if (editable) {
                 state.scope.launch {
-                    state.storage.guarded { state.store.update(assessment.id) { it.copy(planDrawing = drawn) } }
+                    // Questions asked about a drawing that has changed are dropped with the change.
+                    state.storage.guarded { state.store.update(assessment.id) { it.withPlanDrawing(drawn) } }
                 }
             }
         },
@@ -434,19 +437,25 @@ internal fun PlanBoardDestination(
         // A plan from before the whiteboard is shown as it is, with the way to draw it again.
         oldGrid = assessment.planSketch?.takeUnless { it.isEmpty },
         // Pressing the button is the owner's agreement to send this drawing.
+        // The assessment is read from the store, so a reply stored a moment ago is part of the request.
         interpret =
-            suspend {
-                interpreter.interpret(
-                    latest,
-                    ownerAgreedToShare = true,
-                )
-            }.takeIf { interpreter.hasAssistant },
+            suspend { interpreter.interpretStored(assessment.id, ownerAgreedToShare = true) }
+                .takeIf { interpreter.hasAssistant },
+        interview = assessment.planInterview,
+        onAnswer = { questionId, raw ->
+            var answered: PlanInterview? = null
+            if (editable) state.storage.guarded { answered = interpreter.answer(assessment.id, questionId, raw) }
+            answered
+        },
+        onStartOver = {
+            if (editable) state.scope.launch { state.storage.guarded { interpreter.startOver(assessment.id) } }
+        },
         onOpenSettings = { state.navigator.open(Screen.Settings) },
-        onConfirm = { proposal, proposedBy ->
+        onConfirm = { proposal, proposedBy, interview ->
             if (editable) {
                 state.scope.launch {
                     state.storage.guarded {
-                        if (interpreter.confirm(assessment.id, proposal, proposedBy)) justConfirmed = true
+                        if (interpreter.confirm(assessment.id, proposal, proposedBy, interview)) justConfirmed = true
                     }
                 }
             }

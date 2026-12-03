@@ -42,9 +42,11 @@ import androidx.compose.ui.unit.dp
 import io.github.jerrycode777.structlens.core.domain.ConfirmedPlan
 import io.github.jerrycode777.structlens.core.domain.OpeningKind
 import io.github.jerrycode777.structlens.core.domain.PlanDrawing
+import io.github.jerrycode777.structlens.core.domain.PlanInterview
 import io.github.jerrycode777.structlens.core.domain.PlanPoint
 import io.github.jerrycode777.structlens.core.domain.PlanProposal
 import io.github.jerrycode777.structlens.core.domain.PlanProposer
+import io.github.jerrycode777.structlens.core.domain.PlanQuestion
 import io.github.jerrycode777.structlens.core.domain.WallKind
 import io.github.jerrycode777.structlens.designsystem.ChoicePill
 import io.github.jerrycode777.structlens.designsystem.Dimens
@@ -59,6 +61,7 @@ import io.github.jerrycode777.structlens.resources.free_add_column_hint
 import io.github.jerrycode777.structlens.resources.free_add_opening
 import io.github.jerrycode777.structlens.resources.free_add_wall
 import io.github.jerrycode777.structlens.resources.free_add_wall_hint
+import io.github.jerrycode777.structlens.resources.free_answer
 import io.github.jerrycode777.structlens.resources.free_back
 import io.github.jerrycode777.structlens.resources.free_by_ai
 import io.github.jerrycode777.structlens.resources.free_by_tidy
@@ -85,11 +88,14 @@ import io.github.jerrycode777.structlens.resources.free_opening_unknown
 import io.github.jerrycode777.structlens.resources.free_opening_wide
 import io.github.jerrycode777.structlens.resources.free_opening_window
 import io.github.jerrycode777.structlens.resources.free_reading
+import io.github.jerrycode777.structlens.resources.free_reading_answers
 import io.github.jerrycode777.structlens.resources.free_remove
+import io.github.jerrycode777.structlens.resources.free_replay
 import io.github.jerrycode777.structlens.resources.free_retry
 import io.github.jerrycode777.structlens.resources.free_review_description
 import io.github.jerrycode777.structlens.resources.free_review_hint
 import io.github.jerrycode777.structlens.resources.free_stale
+import io.github.jerrycode777.structlens.resources.free_start_over
 import io.github.jerrycode777.structlens.resources.free_unreadable
 import io.github.jerrycode777.structlens.resources.free_wall_exterior
 import io.github.jerrycode777.structlens.resources.free_wall_interior
@@ -109,6 +115,8 @@ private class Review(
     val reading: Int,
     /** True when this is the plan the owner had already confirmed, opened again to be corrected. */
     val isStored: Boolean = false,
+    /** What was asked and answered on the way to this proposal, kept in step with the owner's edits. */
+    val interview: PlanInterview? = null,
 )
 
 /**
@@ -128,6 +136,12 @@ private class Review(
  * @param interpret asks the model; null when none is set up: the board then says that reading the
  *   drawing needs the AI and offers the way to the settings. The drawing is kept either way.
  * @param onOpenSettings opens the settings, where the AI is set up; null where there is no way there.
+ * @param interview the questions a model asked about this drawing and the replies so far, as stored.
+ * @param onAnswer stores the owner's reply to one question (null is "I don't know") and returns the
+ *   interview as it is then; null when the reply could not be stored.
+ * @param onStartOver forgets the questions asked so far; null where that is not offered.
+ * @param isExample true for a built-in example: what is replayed is synthetic, and labelled so.
+ * @param startAsking true to open on the question that waits, for still pictures.
  * @param sendsToProvider true when asking the model sends the drawing to a live provider.
  * @param animated false to show a proposal at once, for tests and still pictures.
  * @param startWith a proposal to open on, already under review, for still pictures.
@@ -141,7 +155,7 @@ fun FreehandPlan(
     stale: Boolean,
     onDrawingChange: (PlanDrawing?) -> Unit,
     interpret: (suspend () -> PlanReadOutcome)?,
-    onConfirm: (PlanProposal, PlanProposer) -> Unit,
+    onConfirm: (PlanProposal, PlanProposer, PlanInterview?) -> Unit,
     modifier: Modifier = Modifier,
     sendsToProvider: Boolean = false,
     enabled: Boolean = true,
@@ -149,19 +163,44 @@ fun FreehandPlan(
     startWith: PlanReadOutcome.Proposed? = null,
     startSelected: PlanElement? = null,
     onOpenSettings: (() -> Unit)? = null,
+    interview: PlanInterview? = null,
+    onAnswer: suspend (questionId: String, raw: String?) -> PlanInterview? = { _, _ -> null },
+    onStartOver: (() -> Unit)? = null,
+    isExample: Boolean = false,
+    startAsking: Boolean = false,
 ) {
     val scope = rememberCoroutineScope()
-    var review by remember { mutableStateOf(startWith?.let { Review(it.proposal, it.by, reading = 0) }) }
+    var review by remember {
+        mutableStateOf(startWith?.let { Review(it.proposal, it.by, reading = 0, interview = it.interview) })
+    }
     var readings by remember { mutableStateOf(0) }
     var busy by remember { mutableStateOf(false) }
     var notice by remember { mutableStateOf<PlanReadOutcome?>(null) }
+    // The questions as last heard of: from the store, or straight from the answer just given.
+    var asked by remember(interview) { mutableStateOf(interview) }
+    // True while the owner is answering, one question at a time.
+    var asking by remember { mutableStateOf(startAsking) }
+    // The place in the replay of how a confirmed plan was read; null when it is not being replayed.
+    var replayAt by remember { mutableStateOf<Int?>(null) }
 
     fun take(outcome: PlanReadOutcome) {
-        if (outcome is PlanReadOutcome.Proposed) {
-            notice = null
-            review = Review(outcome.proposal, outcome.by, reading = ++readings)
-        } else {
-            notice = outcome
+        when (outcome) {
+            is PlanReadOutcome.Proposed -> {
+                notice = null
+                asking = false
+                review = Review(outcome.proposal, outcome.by, reading = ++readings, interview = outcome.interview)
+            }
+
+            is PlanReadOutcome.Asking -> {
+                notice = null
+                asked = outcome.interview
+                asking = true
+            }
+
+            else -> {
+                asking = false
+                notice = outcome
+            }
         }
     }
 
@@ -177,8 +216,60 @@ fun FreehandPlan(
         }
     }
 
+    /** Stores one reply; once nothing waits for the owner, the model is asked again with the answers. */
+    fun answer(
+        question: PlanQuestion,
+        raw: String?,
+    ) {
+        busy = true
+        scope.launch {
+            try {
+                val next = onAnswer(question.id, raw)
+                if (next != null) {
+                    asked = next
+                    val ask = interpret
+                    if (next.isComplete && ask != null) take(ask())
+                }
+            } finally {
+                busy = false
+            }
+        }
+    }
+
     val reviewing = review
     val box = drawing?.normalisedBox()
+    val waiting = asked?.pending?.firstOrNull()
+    val replayed = replayAt?.let { confirmed?.interview?.exchanges?.getOrNull(it) }
+    if (replayed != null && drawing != null && reviewing == null) {
+        val exchanges = confirmed?.interview?.exchanges.orEmpty()
+        val at = replayAt ?: 0
+        PlanQuestionStep(
+            drawing = drawing,
+            question = replayed.question,
+            number = at + 1,
+            total = exchanges.size,
+            onAnswer = { replayAt = (at + 1).takeIf { it < exchanges.size } },
+            onBack = { replayAt = (at - 1).takeIf { it >= 0 } },
+            modifier = modifier,
+            recorded = replayed.answer,
+            isReplay = true,
+            isExample = isExample,
+        )
+        return
+    }
+    if (asking && !busy && waiting != null && drawing != null && reviewing == null && enabled) {
+        val all = asked?.exchanges.orEmpty()
+        PlanQuestionStep(
+            drawing = drawing,
+            question = waiting,
+            number = all.indexOfFirst { it.question.id == waiting.id } + 1,
+            total = all.size,
+            onAnswer = { answer(waiting, it) },
+            onBack = { asking = false },
+            modifier = modifier,
+        )
+        return
+    }
     if (reviewing != null && drawing != null && box != null) {
         ProposalReview(
             drawing = drawing,
@@ -193,10 +284,16 @@ fun FreehandPlan(
                         edited = true,
                         reading = reviewing.reading,
                         isStored = reviewing.isStored,
+                        // A removed wall takes its question's tie with it; the others follow their walls.
+                        interview = reviewing.interview?.afterEdit(reviewing.proposal, next),
                     )
             },
             onConfirm = {
-                onConfirm(reviewing.proposal, if (reviewing.edited) PlanProposer.OWNER_EDIT else reviewing.source)
+                onConfirm(
+                    reviewing.proposal,
+                    if (reviewing.edited) PlanProposer.OWNER_EDIT else reviewing.source,
+                    reviewing.interview,
+                )
                 review = null
             },
             // A plan that was already confirmed is corrected here, not read again; that is on the board.
@@ -238,7 +335,7 @@ fun FreehandPlan(
             modifier = Modifier.align(Alignment.BottomEnd).padding(Spacing.Sm).widthIn(max = 340.dp),
         ) {
             val needsStreet = box != null && drawing?.frontMarker == null && confirmed == null
-            statusText(confirmed, stale, busy, notice, needsStreet)?.let { (text, isError) ->
+            statusText(confirmed, stale, busy, notice, needsStreet, asking)?.let { (text, isError) ->
                 Text(
                     text = text,
                     style = MaterialTheme.typography.bodyMedium,
@@ -257,12 +354,31 @@ fun FreehandPlan(
                     text = stringResource(Res.string.free_edit_confirmed),
                     onClick = {
                         notice = null
-                        review = Review(confirmed.proposal, confirmed.proposedBy, reading = ++readings, isStored = true)
+                        review =
+                            Review(
+                                confirmed.proposal,
+                                confirmed.proposedBy,
+                                reading = ++readings,
+                                isStored = true,
+                                interview = confirmed.interview,
+                            )
                     },
                 )
             }
+            if (!busy && hasInk && confirmed != null && !stale &&
+                confirmed.interview?.exchanges?.isNotEmpty() == true
+            ) {
+                // What was asked and answered on the way to this plan can be looked at again, step by step.
+                SecondaryButton(stringResource(Res.string.free_replay), onClick = { replayAt = 0 })
+            }
             if (!enabled) {
                 // Read-only, as for a built-in example: the drawing and its reading are only looked at.
+            } else if (interpret != null && waiting != null) {
+                // Questions already asked wait here: answering them sends nothing and costs nothing.
+                PrimaryButton(stringResource(Res.string.free_answer), { asking = true }, enabled = !busy)
+                if (onStartOver != null) {
+                    SecondaryButton(stringResource(Res.string.free_start_over), onStartOver, enabled = !busy)
+                }
             } else if (interpret != null) {
                 PrimaryButton(
                     stringResource(Res.string.free_interpret),
@@ -305,8 +421,11 @@ private fun statusText(
     busy: Boolean,
     notice: PlanReadOutcome?,
     needsStreet: Boolean,
+    answering: Boolean,
 ): Pair<String, Boolean>? =
     when {
+        busy && answering -> stringResource(Res.string.free_reading_answers) to false
+
         busy -> stringResource(Res.string.free_reading) to false
 
         notice == PlanReadOutcome.Unreadable -> stringResource(Res.string.free_unreadable) to true

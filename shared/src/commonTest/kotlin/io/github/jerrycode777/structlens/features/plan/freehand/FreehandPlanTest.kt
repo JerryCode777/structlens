@@ -73,9 +73,9 @@ class FreehandPlanTest {
                             } else {
                                 null
                             },
-                        onConfirm = { proposal, by ->
+                        onConfirm = { proposal, by, interview ->
                             confirmations += proposal to by
-                            plan = ink?.let { confirmedPlanOf(it, proposal, by) }
+                            plan = ink?.let { confirmedPlanOf(it, proposal, by, interview) }
                         },
                         sendsToProvider = sendsToProvider,
                         animated = false,
@@ -223,7 +223,7 @@ class FreehandPlanTest {
                             stale = false,
                             onDrawingChange = { ink = it },
                             interpret = suspend { PlanReadOutcome.Unreadable },
-                            onConfirm = { _, _ -> },
+                            onConfirm = { _, _, _ -> },
                             enabled = false,
                         )
                     }

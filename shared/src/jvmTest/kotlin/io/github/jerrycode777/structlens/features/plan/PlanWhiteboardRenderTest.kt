@@ -100,7 +100,7 @@ class PlanWhiteboardRenderTest {
             stale = false,
             onDrawingChange = {},
             interpret = suspend { PlanReadOutcome.Unreadable },
-            onConfirm = { _, _ -> },
+            onConfirm = { _, _, _ -> },
             modifier = Modifier.fillMaxSize(),
             sendsToProvider = true,
             animated = false,
