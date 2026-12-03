@@ -18,6 +18,7 @@ internal fun SceneRenderer.wallTexture(
     face: FrameFace,
     solid: Float,
 ) {
+    if (material == ConstructionMaterial.TIMBER) return boardTexture(face, solid)
     val blockRatio =
         when (material) {
             ConstructionMaterial.CONFINED_MASONRY, ConstructionMaterial.UNREINFORCED_MASONRY -> BRICK_RATIO
@@ -55,6 +56,30 @@ internal fun SceneRenderer.wallTexture(
         }
     }
     scope.drawPath(lines, paint.edge.faded(strength), style = stroke(TEXTURE_LINE))
+}
+
+/** Timber drawn as upright boards, as many as fit without turning to noise. Nothing like the courses of brick. */
+private fun SceneRenderer.boardTexture(
+    face: FrameFace,
+    solid: Float,
+) {
+    val boards = boardsFor(frame.scale / dp)
+    if (boards == 0) return
+    val strength = TEXTURE_STRENGTH * solid * (TEXTURE_UNSEEN + (1f - TEXTURE_UNSEEN) * solidOf(BuildingPart.WALLS))
+    val lines = Path()
+    for (board in 1 until boards) {
+        val from = on(face, board / boards.toFloat(), 0f)
+        val to = on(face, board / boards.toFloat(), 1f)
+        lines.moveTo(from.x, from.y)
+        lines.lineTo(to.x, to.y)
+    }
+    scope.drawPath(lines, paint.edge.faded(strength), style = stroke(TEXTURE_LINE))
+}
+
+/** Boards across one wall face for a storey that is [storeyDp] high on screen; 0 when it is too small to show any. */
+internal fun boardsFor(storeyDp: Float): Int {
+    val wanted = (storeyDp * SceneMesh.CELL / BOARD_DP).toInt()
+    return if (wanted < MIN_COURSES) 0 else wanted.coerceAtMost(MAX_BOARDS)
 }
 
 /** Courses per storey for a storey that is [storeyDp] high on screen; 0 when it is too small to show any. */
@@ -186,6 +211,8 @@ private const val ADOBE_RATIO = 1.8f
 private const val FINE_COURSE_DP = 9f
 private const val COARSE_COURSE_DP = 16f
 private const val MIN_COURSES = 3
+private const val BOARD_DP = 10f
+private const val MAX_BOARDS = 12
 private const val MAX_FINE_COURSES = 10
 private const val MAX_COARSE_COURSES = 6
 private const val JOINT_MIN_COURSE_DP = 11f

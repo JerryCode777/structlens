@@ -9,10 +9,13 @@ import io.github.jerrycode777.structlens.core.domain.ConstructionMaterial
 import io.github.jerrycode777.structlens.core.domain.ElementType
 import io.github.jerrycode777.structlens.core.domain.EvidenceConfidence
 import io.github.jerrycode777.structlens.core.domain.EvidenceQuality
+import io.github.jerrycode777.structlens.core.domain.GeographicSetting
 import io.github.jerrycode777.structlens.core.domain.Interviewer
 import io.github.jerrycode777.structlens.core.domain.Language
 import io.github.jerrycode777.structlens.core.domain.PhotoRegion
 import io.github.jerrycode777.structlens.core.domain.ProfileField
+import io.github.jerrycode777.structlens.core.domain.SettlementKind
+import io.github.jerrycode777.structlens.core.domain.SiteContext
 import io.github.jerrycode777.structlens.core.domain.StructuralIndicator
 import io.github.jerrycode777.structlens.core.domain.text
 
@@ -37,8 +40,8 @@ internal fun adobeHeavyRoofIn(language: Language) =
         isDemo = true,
         profile =
             BuildingProfile(
-                country = language.text(english = "Peru", spanish = "Perú"),
-                region = "Cusco",
+                siteContext =
+                    SiteContext(earthenWallBaseGetsWet = Answer.YES, heavyRoofOnEarthenWalls = Answer.YES),
                 storeys = 1,
                 approximateAgeYears = 45,
                 primaryMaterial = ConstructionMaterial.ADOBE,
@@ -56,6 +59,14 @@ internal fun adobeHeavyRoofIn(language: Language) =
                         heavyLoadAdded = Answer.YES,
                         addedLoadIsOnAnUpperFloor = Answer.YES,
                     ),
+            ).withPlace(
+                demoPlace(
+                    language,
+                    department = "Cusco",
+                    province = "Anta",
+                    setting = GeographicSetting.HIGHLANDS,
+                    settlement = SettlementKind.RURAL,
+                ),
             ),
         evidence =
             listOf(
@@ -98,19 +109,25 @@ internal fun adobeHeavyRoofIn(language: Language) =
                         ),
                     ProfileField.HEAVY_LOAD_ADDED,
                     ProfileField.ADDED_LOAD_IS_ON_AN_UPPER_FLOOR,
+                    ProfileField.HEAVY_ROOF_ON_EARTHEN_WALLS,
                 ),
                 answered(
                     id = "q-damp",
                     question =
                         language.text(
-                            english = "Is there anything else about the walls you would like to mention?",
-                            spanish = "¿Hay algo más sobre los muros que quieras mencionar?",
+                            english =
+                                "Does the base of the adobe walls get wet from rain or from the ground, or is " +
+                                    "it worn away near the ground?",
+                            spanish =
+                                "¿La base de los muros de adobe se moja con la lluvia o con el suelo, o está " +
+                                    "desgastada cerca del suelo?",
                         ),
                     answer =
                         language.text(
-                            english = "The base of the back wall gets damp every rainy season.",
-                            spanish = "La base del muro del fondo se humedece en cada temporada de lluvias.",
+                            english = "Yes, the base of the back wall gets damp every rainy season.",
+                            spanish = "Sí, la base del muro del fondo se humedece en cada temporada de lluvias.",
                         ),
+                    ProfileField.EARTHEN_WALL_BASE_GETS_WET,
                 ),
                 unanswered(
                     id = "q-foundation",
@@ -140,8 +157,7 @@ internal fun openGroundFloorIn(language: Language) =
         isDemo = true,
         profile =
             BuildingProfile(
-                country = language.text(english = "Peru", spanish = "Perú"),
-                region = "Lima",
+                siteContext = SiteContext(rustNearTheSea = Answer.NO),
                 storeys = 2,
                 approximateAgeYears = 20,
                 primaryMaterial = ConstructionMaterial.CONFINED_MASONRY,
@@ -159,6 +175,14 @@ internal fun openGroundFloorIn(language: Language) =
                         excavationOrLostGroundBeside = Answer.NO,
                         heavyLoadAdded = Answer.NO,
                     ),
+            ).withPlace(
+                demoPlace(
+                    language,
+                    department = "Lima",
+                    province = "Lima",
+                    setting = GeographicSetting.COAST,
+                    settlement = SettlementKind.URBAN,
+                ),
             ),
         evidence =
             listOf(
@@ -242,8 +266,6 @@ internal fun removedWallIn(language: Language) =
         isDemo = true,
         profile =
             BuildingProfile(
-                country = language.text(english = "Peru", spanish = "Perú"),
-                region = "Piura",
                 storeys = 2,
                 approximateAgeYears = 35,
                 primaryMaterial = ConstructionMaterial.UNREINFORCED_MASONRY,
@@ -272,6 +294,14 @@ internal fun removedWallIn(language: Language) =
                         excavationOrLostGroundBeside = Answer.NO,
                         heavyLoadAdded = Answer.NO,
                     ),
+            ).withPlace(
+                demoPlace(
+                    language,
+                    department = "Piura",
+                    province = "Sullana",
+                    setting = GeographicSetting.COAST,
+                    settlement = SettlementKind.URBAN,
+                ),
             ),
         evidence =
             listOf(

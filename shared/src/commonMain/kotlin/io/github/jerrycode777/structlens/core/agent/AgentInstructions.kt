@@ -81,6 +81,12 @@ object AgentInstructions {
               growing, a wall or support removed or opened later, a slope, cut or filled ground, an excavation
               or lost ground beside the building, and heavy things added. Ask about one of these only while it is UNKNOWN, as
               a plain question the owner can answer with yes, no or not sure. Ask a follow-up only after a yes.
+            - The status has a "place" section: what is still unknown about where the building is, and the
+              context questions that apply to it. You may ask what kind of land it is on (coast, highlands,
+              rainforest, other) and whether it is in a town or the countryside, and record the owner's own
+              description. Never work it out from the name of a place, and never record a department or a
+              province: tell the owner they can choose it in the app. Ask a context question only while the
+              status lists it with the answer UNKNOWN, in its own words or simpler ones.
             - "Not sure" or "I do not know" is a valid answer: record it as UNKNOWN and do not ask that question
               again in this conversation.
             - These questions are about what the owner already knows. Never ask the owner to go and look at,

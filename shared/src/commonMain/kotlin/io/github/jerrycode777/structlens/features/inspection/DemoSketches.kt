@@ -91,3 +91,68 @@ internal fun Pen.plainNeighbour() {
     listOf(218f, 280f).forEach { x -> box(x, 96f, 34f, 38f, fill = colors.glass) }
     line(30f, GROUND, 370f, GROUND, width = 3f)
 }
+
+/** A one-storey timber house raised on posts, with a pitched roof and steps up to its door. */
+internal fun Pen.timberHouse() {
+    val floor = 196f
+    val left = 90f
+    val width = 220f
+    // The posts first, so the floor they carry is drawn over their tops.
+    listOf(left + 8f, left + 76f, left + 144f, left + width - 8f).forEach { x ->
+        line(x, floor, x, GROUND, width = HEAVY)
+    }
+    box(left, 112f, width, floor - 112f, fill = colors.fill)
+    boards(left, 112f, width, floor - 112f)
+    box(left - 10f, floor, width + 20f, 8f, fill = colors.paper)
+    box(left + 30f, 132f, 44f, 34f, fill = colors.glass)
+    box(left + 146f, 128f, 36f, floor - 128f, fill = colors.paper)
+    // The roof, wider than the walls, and the steps.
+    val roof = path(left - 26f to 112f, left + width / 2f to 52f, left + width + 26f to 112f, closed = true)
+    scope.drawPath(roof, colors.fill)
+    line(left - 26f, 112f, left + width / 2f, 52f, width = 3f)
+    line(left + width / 2f, 52f, left + width + 26f, 112f, width = 3f)
+    line(left - 26f, 112f, left + width + 26f, 112f, width = 3f)
+    for (step in 0 until STEPS) {
+        val y = floor + 8f + step * (GROUND - floor - 8f) / STEPS
+        line(left + 142f - step * 7f, y, left + 186f - step * 7f, y)
+    }
+    line(30f, GROUND, 370f, GROUND, width = 3f)
+}
+
+/** One timber post from the floor it carries down to the ground, with what is below the ground left unknown. */
+internal fun Pen.timberPost() {
+    box(20f, 30f, 360f, 30f, fill = colors.fill)
+    box(170f, 60f, 60f, 180f, fill = colors.fill)
+    listOf(190f, 210f).forEach { x -> line(x, 64f, x, 236f, color = colors.unknown) }
+    // A diagonal brace from the post up to the floor.
+    line(230f, 150f, 310f, 62f, width = HEAVY)
+    line(10f, 240f, 390f, 240f, width = 3f)
+    box(170f, 244f, 60f, 40f, fill = null, outline = colors.unknown, dash = 6f)
+}
+
+/** A wall of upright boards between two posts, with a diagonal brace across it. */
+internal fun Pen.timberWall() {
+    box(50f, 40f, 300f, 200f, fill = colors.fill)
+    boards(50f, 40f, 300f, 200f)
+    line(50f, 40f, 50f, 240f, width = HEAVY)
+    line(350f, 40f, 350f, 240f, width = HEAVY)
+    line(54f, 236f, 346f, 44f, width = 4f)
+    line(20f, 240f, 380f, 240f, width = 3f)
+}
+
+/** Upright boards across a box. */
+private fun Pen.boards(
+    x: Float,
+    y: Float,
+    width: Float,
+    height: Float,
+) {
+    var at = x + BOARD
+    while (at < x + width - 1f) {
+        line(at, y + 2f, at, y + height - 2f, color = colors.unknown, width = 1f)
+        at += BOARD
+    }
+}
+
+private const val BOARD = 20f
+private const val STEPS = 4

@@ -154,9 +154,15 @@ class BuildingSceneTest {
     fun theFrameIsDrawnOnlyForMaterialsThatHaveOne() {
         for (material in ConstructionMaterial.entries) {
             val scene = sceneOf(assessment(BuildingProfile(primaryMaterial = material)))
+            // The same materials the inspection plan asks columns or posts, beams and joints of.
             val framed =
-                material == ConstructionMaterial.REINFORCED_CONCRETE ||
-                    material == ConstructionMaterial.CONFINED_MASONRY
+                material in
+                    setOf(
+                        ConstructionMaterial.REINFORCED_CONCRETE,
+                        ConstructionMaterial.CONFINED_MASONRY,
+                        ConstructionMaterial.TIMBER,
+                        ConstructionMaterial.STEEL,
+                    )
             val wallBearing =
                 material == ConstructionMaterial.ADOBE || material == ConstructionMaterial.UNREINFORCED_MASONRY
 

@@ -41,6 +41,18 @@ enum class ProfileField {
 
     // [BuildingProfile.hasOpenGroundFloor]. Added last so that recorded logs keep reading the same.
     HAS_OPEN_GROUND_FLOOR,
+
+    // The kind of land and of settlement in [BuildingLocation], each a choice from a short list.
+    // The names of places are not answerable fields: they are picked in the app.
+    GEOGRAPHIC_SETTING,
+    SETTLEMENT_KIND,
+
+    // The answers of [SiteContext], one per context question.
+    FLOODS_OR_IS_NEAR_WATER,
+    TIMBER_TOUCHES_GROUND_OR_DECAYS,
+    EARTHEN_WALL_BASE_GETS_WET,
+    HEAVY_ROOF_ON_EARTHEN_WALLS,
+    RUST_NEAR_THE_SEA,
 }
 
 /**

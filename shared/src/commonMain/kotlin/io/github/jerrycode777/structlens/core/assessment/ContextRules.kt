@@ -156,12 +156,12 @@ object TimberDecayRule : AssessmentRule by ContextRule(
         Localized(
             english =
                 "Timber that stays damp can rot, and damp or unprotected timber can be eaten by insects. " +
-                    "Both usually start where a post meets the ground and at connections, and both " +
+                    "Both are often found where a post meets the ground and at connections, and both " +
                     "can hollow a piece out while its surface still looks whole.",
             spanish =
                 "La madera que permanece húmeda puede pudrirse, y la madera húmeda o sin protección " +
-                    "puede ser atacada por insectos. Ambas cosas suelen empezar donde un poste se " +
-                    "encuentra con el suelo y en las uniones, y ambas pueden vaciar una pieza por " +
+                    "puede ser atacada por insectos. Ambas cosas se encuentran a menudo donde un poste " +
+                    "toca el suelo y en las uniones, y ambas pueden vaciar una pieza por " +
                     "dentro mientras su superficie todavía se ve entera.",
         ),
     hypotheses =
@@ -197,12 +197,14 @@ object TimberDecayRule : AssessmentRule by ContextRule(
     recommendedVerification =
         Localized(
             english =
-                "Ask a structural engineer, or a builder experienced in timber, to check the base of the " +
-                    "posts, the connections and the roof timbers. Do not cut, dig around or load " +
+                "Ask a structural engineer, or another qualified professional with experience in timber " +
+                    "buildings, to check the base of the posts, the connections and the roof timbers. " +
+                    "Do not cut, dig around or load " +
                     "the affected pieces to test them.",
             spanish =
-                "Pide a un ingeniero estructural, o a un constructor con experiencia en madera, que " +
-                    "revise la base de los postes, las uniones y la madera del techo. No cortes, " +
+                "Pide a un ingeniero estructural, o a otro profesional calificado con experiencia en " +
+                    "construcciones de madera, que revise la base de los postes, las uniones y la " +
+                    "madera del techo. No cortes, " +
                     "no excaves alrededor ni cargues las piezas afectadas para probarlas.",
         ),
 )
@@ -228,12 +230,12 @@ object EarthenWallBaseRule : AssessmentRule by ContextRule(
     technicalBasis =
         Localized(
             english =
-                "Adobe and earth lose strength when they are wet and wear away with running or " +
+                "Adobe and earth can soften when they are wet and can wear away with running or " +
                     "splashing water. The base of the wall carries the whole wall above it, so a base " +
                     "that is damp or has lost thickness deserves a look by someone who knows this " +
                     "kind of construction.",
             spanish =
-                "El adobe y la tierra pierden resistencia cuando se mojan y se desgastan con el agua " +
+                "El adobe y la tierra pueden ablandarse cuando se mojan y desgastarse con el agua " +
                     "que corre o salpica. La base del muro sostiene todo el muro que tiene encima, " +
                     "así que una base húmeda o que perdió espesor merece que la mire alguien que " +
                     "conozca este tipo de construcción.",
@@ -297,13 +299,13 @@ object HeavyRoofOnEarthenWallsRule : AssessmentRule by ContextRule(
     technicalBasis =
         Localized(
             english =
-                "Weight high in a building increases what an earthquake demands of the walls below it. " +
+                "Weight high in a building adds to what an earthquake asks of the walls below it. " +
                     "How the roof rests on the walls, and whether anything ties the walls together " +
-                    "at the top, matters as much as the weight and is usually hidden.",
+                    "at the top, also matters and is usually hidden.",
             spanish =
                 "El peso en lo alto de un edificio aumenta lo que un sismo les exige a los muros que " +
                     "están debajo. Cómo se apoya el techo sobre los muros, y si algo amarra los " +
-                    "muros entre sí en la parte alta, importa tanto como el peso y suele estar oculto.",
+                    "muros entre sí en la parte alta, también importa y suele estar oculto.",
         ),
     hypotheses =
         Localized(
@@ -365,14 +367,14 @@ object RustNearTheSeaRule : AssessmentRule by ContextRule(
     technicalBasis =
         Localized(
             english =
-                "Salt carried by sea air speeds up the rusting of steel, including the bars inside " +
-                    "concrete. Rust takes up more room than the steel it comes from, so it cracks " +
-                    "the concrete around a bar and lets more salt and water in. How much steel has " +
+                "Salt carried by sea air can speed up the rusting of steel, including the bars inside " +
+                    "concrete. Rust takes up more room than the steel it comes from, so it can crack " +
+                    "the concrete around a bar and let more salt and water in. How much steel has " +
                     "been lost cannot be judged from stains on the surface.",
             spanish =
-                "La sal que trae el aire del mar acelera la oxidación del acero, incluidas las barras " +
-                    "que están dentro del concreto. El óxido ocupa más espacio que el acero del que " +
-                    "proviene, así que agrieta el concreto alrededor de la barra y deja entrar más " +
+                "La sal que trae el aire del mar puede acelerar la oxidación del acero, incluidas las " +
+                    "barras que están dentro del concreto. El óxido ocupa más espacio que el acero del " +
+                    "que proviene, así que puede agrietar el concreto alrededor de la barra y dejar entrar más " +
                     "sal y agua. Cuánto acero se ha perdido no se puede juzgar por las manchas de la " +
                     "superficie.",
         ),

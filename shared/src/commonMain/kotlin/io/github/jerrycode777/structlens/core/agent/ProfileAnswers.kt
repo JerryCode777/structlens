@@ -73,6 +73,14 @@ internal fun BuildingProfile.withAnswer(
             copy(history = history.withAnswer(field, value))
         }
 
+        in SETTING_FIELDS -> {
+            withSetting(field, value)
+        }
+
+        in CONTEXT_FIELDS -> {
+            withContextAnswer(field, value)
+        }
+
         else -> {
             this
         }

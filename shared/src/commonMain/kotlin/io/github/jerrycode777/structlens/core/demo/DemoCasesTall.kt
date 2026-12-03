@@ -8,10 +8,13 @@ import io.github.jerrycode777.structlens.core.domain.BuildingUse
 import io.github.jerrycode777.structlens.core.domain.ConstructionMaterial
 import io.github.jerrycode777.structlens.core.domain.ElementType
 import io.github.jerrycode777.structlens.core.domain.EvidenceConfidence
+import io.github.jerrycode777.structlens.core.domain.GeographicSetting
 import io.github.jerrycode777.structlens.core.domain.Interviewer
 import io.github.jerrycode777.structlens.core.domain.Language
 import io.github.jerrycode777.structlens.core.domain.PhotoRegion
 import io.github.jerrycode777.structlens.core.domain.ProfileField
+import io.github.jerrycode777.structlens.core.domain.SettlementKind
+import io.github.jerrycode777.structlens.core.domain.SiteContext
 import io.github.jerrycode777.structlens.core.domain.StructuralIndicator
 import io.github.jerrycode777.structlens.core.domain.text
 
@@ -37,8 +40,7 @@ internal fun grownInStagesIn(language: Language) =
         isDemo = true,
         profile =
             BuildingProfile(
-                country = language.text(english = "Peru", spanish = "Perú"),
-                region = "Lima",
+                siteContext = SiteContext(rustNearTheSea = Answer.YES),
                 storeys = 4,
                 approximateAgeYears = 30,
                 primaryMaterial = ConstructionMaterial.CONFINED_MASONRY,
@@ -56,6 +58,14 @@ internal fun grownInStagesIn(language: Language) =
                         excavationOrLostGroundBeside = Answer.NO,
                         heavyLoadAdded = Answer.NO,
                     ),
+            ).withPlace(
+                demoPlace(
+                    language,
+                    department = "Callao",
+                    province = "Callao",
+                    setting = GeographicSetting.COAST,
+                    settlement = SettlementKind.URBAN,
+                ),
             ),
         evidence =
             listOf(
@@ -135,6 +145,24 @@ internal fun grownInStagesIn(language: Language) =
                     ProfileField.EXPANSION_ASSESSED_BY_ENGINEER,
                     ProfileField.BUILT_WITH_PROFESSIONAL_SUPERVISION,
                 ),
+                answered(
+                    id = "q-rust",
+                    question =
+                        language.text(
+                            english =
+                                "Is the building close to the sea, and can you see rust stains or rusted steel " +
+                                    "bars in it?",
+                            spanish =
+                                "¿El edificio está cerca del mar y se ven en él manchas de óxido o barras de " +
+                                    "acero oxidadas?",
+                        ),
+                    answer =
+                        language.text(
+                            english = "Yes, we are a few streets from the sea and the bars on the roof are rusty.",
+                            spanish = "Sí, estamos a unas cuadras del mar y los fierros del techo están oxidados.",
+                        ),
+                    ProfileField.RUST_NEAR_THE_SEA,
+                ),
                 unanswered(
                     id = "q-foundation",
                     question =
@@ -163,8 +191,6 @@ internal fun multiFamilyIn(language: Language) =
         drawings = demoStructuralDrawings(),
         profile =
             BuildingProfile(
-                country = language.text(english = "Peru", spanish = "Perú"),
-                region = "Arequipa",
                 storeys = 5,
                 approximateAgeYears = 10,
                 primaryMaterial = ConstructionMaterial.REINFORCED_CONCRETE,
@@ -183,6 +209,14 @@ internal fun multiFamilyIn(language: Language) =
                         heavyLoadAdded = Answer.YES,
                         addedLoadIsOnAnUpperFloor = Answer.YES,
                     ),
+            ).withPlace(
+                demoPlace(
+                    language,
+                    department = "Arequipa",
+                    province = "Arequipa",
+                    setting = GeographicSetting.HIGHLANDS,
+                    settlement = SettlementKind.URBAN,
+                ),
             ),
         evidence =
             listOf(

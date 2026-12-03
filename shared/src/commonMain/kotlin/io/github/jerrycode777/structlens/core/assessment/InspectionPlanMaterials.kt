@@ -19,11 +19,11 @@ internal val TIMBER_SUBJECTS: List<PlannedSubject> =
                     english =
                         "In a timber building the posts carry the weight down to the ground. Their base, " +
                             "where the timber meets the ground or its support, is where damp, rot and " +
-                            "insect damage tend to start.",
+                            "insect damage are often found.",
                     spanish =
                         "En un edificio de madera los postes llevan el peso hasta el suelo. Su base, donde " +
-                            "la madera se encuentra con el suelo o con su apoyo, es donde suelen empezar " +
-                            "la humedad, la pudrición y el daño de insectos.",
+                            "la madera se encuentra con el suelo o con su apoyo, es donde a menudo se " +
+                            "encuentran la humedad, la pudrición y el daño de insectos.",
                 ),
             guidance =
                 Localized(
@@ -60,10 +60,10 @@ internal val TIMBER_SUBJECTS: List<PlannedSubject> =
             purpose =
                 Localized(
                     english =
-                        "Walls and diagonal braces keep a timber building from leaning sideways. The photo " +
+                        "Walls and diagonal braces help keep a timber building from leaning sideways. The photo " +
                             "shows what closes the space between the posts and whether there are braces.",
                     spanish =
-                        "Los muros y las piezas diagonales evitan que un edificio de madera se incline " +
+                        "Los muros y las piezas diagonales ayudan a que un edificio de madera no se incline " +
                             "hacia un lado. La foto muestra qué cierra el espacio entre los postes y si " +
                             "hay piezas diagonales.",
                 ),
@@ -142,12 +142,12 @@ internal val STEEL_SUBJECTS: List<PlannedSubject> =
             purpose =
                 Localized(
                     english =
-                        "Walls and diagonal braces between the columns keep a steel building from leaning " +
+                        "Walls and diagonal braces between the columns help keep a steel building from leaning " +
                             "sideways. The photo shows what fills the space between columns and whether " +
                             "there are braces.",
                     spanish =
-                        "Los muros y las piezas diagonales entre las columnas evitan que un edificio de " +
-                            "acero se incline hacia un lado. La foto muestra qué llena el espacio entre " +
+                        "Los muros y las piezas diagonales entre las columnas ayudan a que un edificio de " +
+                            "acero no se incline hacia un lado. La foto muestra qué llena el espacio entre " +
                             "columnas y si hay piezas diagonales.",
                 ),
             guidance =

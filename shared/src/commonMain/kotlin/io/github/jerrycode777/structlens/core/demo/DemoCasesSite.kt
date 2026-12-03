@@ -8,10 +8,13 @@ import io.github.jerrycode777.structlens.core.domain.BuildingUse
 import io.github.jerrycode777.structlens.core.domain.ConstructionMaterial
 import io.github.jerrycode777.structlens.core.domain.ElementType
 import io.github.jerrycode777.structlens.core.domain.EvidenceQuality
+import io.github.jerrycode777.structlens.core.domain.GeographicSetting
 import io.github.jerrycode777.structlens.core.domain.Interviewer
 import io.github.jerrycode777.structlens.core.domain.Language
 import io.github.jerrycode777.structlens.core.domain.PhotoRegion
 import io.github.jerrycode777.structlens.core.domain.ProfileField
+import io.github.jerrycode777.structlens.core.domain.SettlementKind
+import io.github.jerrycode777.structlens.core.domain.SiteContext
 import io.github.jerrycode777.structlens.core.domain.StructuralIndicator
 import io.github.jerrycode777.structlens.core.domain.text
 
@@ -31,8 +34,7 @@ internal fun slopeAndTankIn(language: Language) =
         isDemo = true,
         profile =
             BuildingProfile(
-                country = language.text(english = "Peru", spanish = "Perú"),
-                region = "Lima",
+                siteContext = SiteContext(rustNearTheSea = Answer.NO),
                 storeys = 3,
                 approximateAgeYears = 12,
                 primaryMaterial = ConstructionMaterial.REINFORCED_CONCRETE,
@@ -51,6 +53,14 @@ internal fun slopeAndTankIn(language: Language) =
                         heavyLoadAdded = Answer.YES,
                         addedLoadIsOnAnUpperFloor = Answer.YES,
                     ),
+            ).withPlace(
+                demoPlace(
+                    language,
+                    department = "Lima",
+                    province = "Lima",
+                    setting = GeographicSetting.COAST,
+                    settlement = SettlementKind.URBAN,
+                ),
             ),
         evidence =
             listOf(
@@ -147,8 +157,6 @@ internal fun wellDocumentedIn(language: Language) =
         drawings = demoStructuralDrawings(),
         profile =
             BuildingProfile(
-                country = language.text(english = "Peru", spanish = "Perú"),
-                region = "Arequipa",
                 storeys = 2,
                 approximateAgeYears = 8,
                 primaryMaterial = ConstructionMaterial.REINFORCED_CONCRETE,
@@ -166,6 +174,14 @@ internal fun wellDocumentedIn(language: Language) =
                         excavationOrLostGroundBeside = Answer.NO,
                         heavyLoadAdded = Answer.NO,
                     ),
+            ).withPlace(
+                demoPlace(
+                    language,
+                    department = "Arequipa",
+                    province = "Arequipa",
+                    setting = GeographicSetting.HIGHLANDS,
+                    settlement = SettlementKind.URBAN,
+                ),
             ),
         evidence =
             listOf(
