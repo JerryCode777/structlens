@@ -47,7 +47,10 @@ import io.github.jerrycode777.structlens.core.domain.PlanPoint
 import io.github.jerrycode777.structlens.core.domain.PlanProposal
 import io.github.jerrycode777.structlens.core.domain.PlanProposer
 import io.github.jerrycode777.structlens.core.domain.PlanQuestion
+import io.github.jerrycode777.structlens.core.domain.PlanScale
 import io.github.jerrycode777.structlens.core.domain.WallKind
+import io.github.jerrycode777.structlens.core.domain.declaredLengthsOf
+import io.github.jerrycode777.structlens.core.domain.planScaleOf
 import io.github.jerrycode777.structlens.designsystem.ChoicePill
 import io.github.jerrycode777.structlens.designsystem.Dimens
 import io.github.jerrycode777.structlens.designsystem.PrimaryButton
@@ -78,6 +81,7 @@ import io.github.jerrycode777.structlens.resources.free_edit_refused
 import io.github.jerrycode777.structlens.resources.free_editing
 import io.github.jerrycode777.structlens.resources.free_failed
 import io.github.jerrycode777.structlens.resources.free_interpret
+import io.github.jerrycode777.structlens.resources.free_lengths_disagree
 import io.github.jerrycode777.structlens.resources.free_narrower
 import io.github.jerrycode777.structlens.resources.free_needs_ai
 import io.github.jerrycode777.structlens.resources.free_no_street
@@ -684,6 +688,19 @@ private fun ProposalReview(
                 style = MaterialTheme.typography.bodySmall,
                 color = if (refused) scheme.error else scheme.onSurfaceVariant,
             )
+            // Two lengths the owner gave that put the plan at very different sizes: said here, before
+            // anything is confirmed, and never settled by the app.
+            val disagree =
+                remember(drawing, review.proposal, review.interview) {
+                    planScaleOf(declaredLengthsOf(drawing, review.proposal, review.interview)) is PlanScale.Disagreeing
+                }
+            if (disagree) {
+                Text(
+                    text = stringResource(Res.string.free_lengths_disagree),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = scheme.error,
+                )
+            }
             SelectedElement(review.proposal, selected, tappedShare) { next ->
                 if (next == null) {
                     refused = true

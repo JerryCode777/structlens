@@ -699,6 +699,39 @@ class AppFlowUiTest {
         }
 
     @Test
+    fun anExampleReplaysTheQuestionsBehindItsPlanStepByStepLabelledAsSynthetic() =
+        runComposeUiTest {
+            // No key and no agent: this is what someone who only opens the app can walk through.
+            launchApp()
+            awaitText(WELCOME_TITLE)
+            click("See examples")
+            scrollToText("Two-storey home over a shop (synthetic demo)")
+            click("Two-storey home over a shop (synthetic demo)")
+            click("Floor plan and drawings")
+            click("See the floor plan")
+            awaitText("The demo case is read-only: its photos and answers are synthetic.")
+
+            click("See how this plan was read")
+
+            awaitText("EXAMPLE · synthetic questions and answers, not a live AI analysis")
+            awaitText("In this example the AI asked:")
+            awaitText("Question 1 of 3")
+            awaitText("Is the front of the shop open from side to side, with no wall?")
+            awaitText("The answer given: Yes")
+            assertEquals(0, count(hasText("I don't know")), "An example is only looked at")
+            click("Next")
+            awaitText("How many columns stand along that open front?")
+            awaitText("The answer given: 4")
+            click("Next")
+            awaitText("Question 3 of 3")
+            click("Next")
+
+            // Back on the drawing, with the plan those answers led to.
+            awaitText("See how this plan was read")
+            assertEquals(0, count(hasText("Interpret my drawing")))
+        }
+
+    @Test
     fun withoutAKeyTheBoardKeepsTheDrawingAndPointsToSettings() =
         runComposeUiTest {
             val drawing = PlanFixtures.drawing

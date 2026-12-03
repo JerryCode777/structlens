@@ -264,4 +264,68 @@ class PlanQuestionsUiTest {
                     ?.isUnknown == true,
             )
         }
+
+    @Test
+    fun lengthsThatDoNotFitTheDrawingAreSaidSoInTheReviewAndNotSettled() =
+        runComposeUiTest {
+            // Two sides drawn equally long, said to be 2 m and 20 m.
+            val topSide = PlanSegment(p(0.0, 0.0), p(1.0, 0.0))
+            val rounds =
+                listOf(
+                    listOf(
+                        ScriptedVisionAgent.planQuestion(
+                            "How long is the top?",
+                            PlanQuestionKind.LENGTH_METRES,
+                            wall = topSide,
+                        ),
+                        ScriptedVisionAgent.planQuestion(
+                            "How long is the left?",
+                            PlanQuestionKind.LENGTH_METRES,
+                            wall = leftSide,
+                        ),
+                    ),
+                )
+            val asker = ScriptedVisionAgent.interviewingAboutPlan(rounds, proposal)
+            val reader =
+                PlanInterpreter(asker, update = {
+                    _,
+                    change,
+                    ->
+                    change(stored).also { stored = it }
+                }, picture = { null })
+            setContentIn(AppLanguage.ENGLISH) {
+                val scope = rememberCoroutineScope()
+                StructLensTheme {
+                    Box(Modifier.requiredSize(720.dp, 720.dp)) {
+                        FreehandPlan(
+                            drawing = stored.planDrawing,
+                            confirmed = stored.confirmedPlan,
+                            stale = false,
+                            onDrawingChange = {},
+                            interpret = suspend { reader.interpretStored("a", ownerAgreedToShare = true) },
+                            onConfirm = {
+                                plan,
+                                by,
+                                interview,
+                                ->
+                                scope.launch { reader.confirm("a", plan, by, interview) }
+                            },
+                            animated = false,
+                            interview = stored.planInterview,
+                            onAnswer = { id, raw -> reader.answer("a", id, raw) },
+                        )
+                    }
+                }
+            }
+            press("Interpret my drawing")
+            type("2")
+            press("Confirm")
+            type("20")
+            press("Confirm")
+
+            assertTrue(shown("Two of the lengths you gave do not fit the proportions of this drawing."))
+            // Both numbers are kept as the owner gave them: nothing is averaged or dropped.
+            press("This is my plan")
+            assertEquals(listOf(2.0, 20.0), stored.confirmedPlan?.declaredLengths?.map { it.metres })
+        }
 }

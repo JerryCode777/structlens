@@ -632,6 +632,7 @@
     <string name="free_replay">Ver cómo se leyó este plano</string>
     <string name="free_start_over">Preguntar desde el inicio</string>
     <string name="free_reading_answers">Leyendo tus respuestas…</string>
+    <string name="free_lengths_disagree">Dos de las longitudes que diste no encajan con las proporciones de este dibujo. Revisa los números o el dibujo; la aplicación no elige una.</string>
     <string name="free_consent">Tu dibujo se enviará al proveedor de IA que configuraste.</string>
     <string name="free_reading">Leyendo el dibujo…</string>
     <string name="free_unreadable">El dibujo no se pudo leer como un plano de planta. Dibuja el contorno de la vivienda como una sola figura cerrada e inténtalo otra vez.</string>

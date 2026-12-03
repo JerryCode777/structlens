@@ -632,6 +632,7 @@
     <string name="free_replay">See how this plan was read</string>
     <string name="free_start_over">Ask from the start</string>
     <string name="free_reading_answers">Reading your answers…</string>
+    <string name="free_lengths_disagree">Two of the lengths you gave do not fit the proportions of this drawing. Check the numbers or the drawing; the app does not pick one.</string>
     <string name="free_consent">Your drawing will be sent to the AI provider you set up.</string>
     <string name="free_reading">Reading the drawing…</string>
     <string name="free_unreadable">The drawing could not be read as a floor plan. Draw the outline of the home as one closed shape and try again.</string>

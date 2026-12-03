@@ -236,19 +236,55 @@ stored as `BuildingAssessment.planDrawing` and says nothing to the rule engine b
 shows is a `PlanProposal`, and it reaches the engine only as `BuildingAssessment.confirmedPlan`,
 after the owner looked at it and confirmed it.
 
-A proposal comes from one of two readers:
+Only a model reads a drawing, in a turn of its own (`InspectionAssistant.interpretPlan`). It receives
+the strokes as numbers in the drawing's normalised box (`PlanDrawing.briefForModel`: 0 to 1 over the
+drawing, the coordinates it must answer in), the owner's stamps (door, window, column, stairs) and
+measure lines with the metres the owner typed on them, and, where the picture can be made, a PNG of
+the ink. The owner's words on the drawing and the street mark travel as data. The app's own geometry
+(`tidy` in `core/assessment`) no longer proposes a plan: its outline is sent along as `outline_guess`,
+marked as a guess that may be wrong, and left out when the geometry cannot tell. Without a provider
+the board says that reading the drawing needs the AI and offers the way to Settings; the drawing is
+kept either way, and nothing produces a `LOCAL_TIDY` plan any more.
 
-- **A model**, when a provider is set up, in a turn of its own (`InspectionAssistant.interpretPlan`).
-  It receives the strokes as numbers in the drawing's normalised box (`PlanDrawing.briefForModel`:
-  0 to 1 over the drawing, the coordinates it must answer in) and, where the picture can be made, a
-  PNG of the ink. The owner's words on the drawing and the street mark travel as data.
-- **The app's own geometry** (`tidy` in `core/assessment`), with no model and no key, so an owner
-  without a provider is never stuck.
+**The model asks first.** Before it proposes, the model may ask the owner what the drawing does not
+tell it, through one typed tool, `ask_about_plan`:
+
+- a call carries at most 4 questions (`PlanQuestionLimits.MAX_PER_ROUND`); each is a `text`, a `kind`
+  from a closed list (`COUNT`, `LENGTH_METRES`, `YES_NO`, `CHOICE`, `FREE_TEXT`), `choices` for a
+  choice and only for it, and optionally `wall`, the stretch of the drawing it is about (two points);
+- any other field is refused (`UNKNOWN_ARGUMENT`): there is no field for an answer, a count or a
+  length, and the app names every question itself (`r<round>-q<number>`);
+- a question whose text states a length (a number with a unit) or reads as a conclusion about the
+  building is refused, as is one already asked. The model never states a count or a length; those come
+  only from the owner: an answer, a stamp, a number on a measure line;
+- the batch is taken whole or refused with the reason; nothing is trimmed or repaired;
+- the questions are stored in `BuildingAssessment.planInterview` and the turn ends. While any of them
+  waits for a reply nothing is sent anywhere, and neither more questions nor a proposal are taken, so
+  leaving the screen and coming back costs nothing;
+- at most 3 rounds (`MAX_ROUNDS`) and 12 questions in all (`PlanInterview.MAX_EXCHANGES`). After the
+  last round the tool is not offered, and a call to it is refused (`LIMIT_REACHED`): the model has to
+  propose with what is known;
+- rounds are stateless. Each request carries the drawing again and every question with its answer
+  (`PlanInterview.briefForModel`); "I don't know" is sent as `OWNER_DOES_NOT_KNOW`, with no value, and
+  the instructions say it stays unknown and is not asked again;
+- a changed drawing drops the questions asked about the old one (`withPlanDrawing`); words written on
+  the drawing do not count as a change.
+
+The owner answers one question at a time over the drawing, with the stretch a question is about
+marked: a stepper for a count, a number field for metres, buttons for yes or no and for a choice, a
+line of text, and always "I don't know". `PlanQuestion.answerOf` decides what is an answer.
+
+When the proposal arrives every question is tied to the wall of the proposal that matches its stretch
+(`matchedTo`: both ends within 0.08 of the drawing), or to none. A length answered for a tied
+question becomes a declared length of the confirmed plan for exactly that wall; without a tie the
+answer is kept and declares nothing. When the owner removes a wall in the review, the ties follow
+their walls (`afterEdit`), so a length is never declared for a wall it was not given for. If two
+declared lengths put the plan at very different sizes, the review says so and keeps both numbers.
 
 In the model's turn:
 
-- the only tool offered is `propose_plan_from_drawing`; every other tool is refused there, and this
-  one is refused in every other turn;
+- the tools offered are `ask_about_plan` and `propose_plan_from_drawing`; every other tool is refused
+  there, and these two are refused in every other turn. A proposal is not taken while questions wait;
 - its fields are `unreadable` (true or false), `outline` (points), `walls` (`a`, `b`, `kind`:
   `EXTERIOR` or `INTERIOR`), `openings` (`wall_index`, `from`, `to`, `kind`: `DOOR`, `WINDOW`,
   `WIDE_OPENING`, `UNKNOWN`), `columns` (points) and an optional `storey`; every value is a number, a
@@ -269,9 +305,11 @@ The owner then sees the proposal drawn over the ink and corrects it (the kind of
 opening, removing a wall, an opening or a column, dragging the end of a wall, adding an opening on a
 wall where the ink showed none and making it wider, which is how an open front is marked, adding a
 wall by dragging from point to point, adding a column with a tap, dragging a corner of the outline
-with the walls on it), asks again, or goes back to drawing. A correction that would break the plan is not made. Confirming calls
-`confirmedPlanOf`, which records who proposed the plan: `AI_INFERENCE`, `LOCAL_TIDY`, or
-`OWNER_EDIT` when the owner corrected it first. The drawing stays stored beside the plan, and
+with the walls on it), asks again, or goes back to drawing. A correction that would break the plan is
+not made. Confirming calls `confirmedPlanOf` with the interview, which records who proposed the plan
+(`AI_INFERENCE`, or `OWNER_EDIT` when the owner corrected it first), what was asked and answered, and
+the declared lengths; the interview in progress is then cleared. (`LOCAL_TIDY` remains only so that
+plans confirmed by earlier versions still load.) The drawing stays stored beside the plan, and
 `isConfirmedPlanStale` tells the screen when the ink changed afterwards.
 
 A confirmed plan can be opened again from the board ("Edit the confirmed plan") and corrected in the
@@ -285,6 +323,12 @@ turns it off.
 The ink travels in the file that "Save assessment file" writes, at `assessment.planDrawing`, with the
 confirmed plan at `assessment.confirmedPlan` (`PlanDrawingInFilesTest`). A drawing made on a device can
 be taken from that file and used as a test fixture.
+
+**The example walkthrough.** Two built-in examples carry a confirmed plan with a synthetic interview.
+On their board, "See how this plan was read" replays the questions and the recorded answers one step
+at a time over the drawing, under the label "EXAMPLE · synthetic questions and answers, not a live AI
+analysis". Nothing can be answered there and no model is called, so the whole flow can be seen
+without a key. The same replay is offered for an owner's own confirmed plan, without that label.
 
 ### Drawings
 
@@ -537,8 +581,11 @@ keeps a finding's uncertainty beyond that one confirmed run.
   the photo again. `NOT_A_RESIDENTIAL_BUILDING` is meant for buildings that are plainly not homes;
   the profile still allows mixed and commercial use. The out-of-scope path has automated tests
   with a scripted agent and an opt-in live case, but no live run of it is on record yet.
-- **Reading a freehand plan has never been run live.** Whether a real model reads a hand drawing well, or
-  better than the local tidy, is unknown. Validation and the owner's confirmation hold either way.
+- **Reading a freehand plan, and asking about it, has never been run live.** Whether a real model reads
+  a hand drawing well, asks useful questions, stops after asking, and ties its questions to the walls
+  it then proposes, is unknown. The check on a question's text (no stated length, no conclusion) is a
+  pattern match, not an understanding of the sentence. Validation, the limits and the owner's
+  confirmation hold either way.
 - **Reading a sheet of drawings has never been run live.** Whether a real model classifies sheets well, and
   whether it keeps to the tool when a sheet is full of numbers, is untested; the validation holds either way.
 - **Location accuracy is unverified.** Whether a real model points at the right place has not been
