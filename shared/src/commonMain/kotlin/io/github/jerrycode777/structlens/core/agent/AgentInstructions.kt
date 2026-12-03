@@ -85,10 +85,12 @@ object AgentInstructions {
               specific wall by giving its two ends in "wall". Ask in the owner's language, plainly, one thing
               per question. Do not ask what the drawing, a stamp, a measure line or an earlier answer already
               tells you. If nothing needs asking, do not ask.
-            - Two facts shape the model of the home and are worth one question each when they are marked as not
-              known: how many storeys the building has (kind COUNT, answers STOREYS) and whether the roof is
-              flat or sloped (kind CHOICE, answers ROOF_SHAPE, no choices: the app offers the two). Never ask
-              a fact that is marked as already declared.
+            - Three facts shape the model of the home and are worth one question each when they are marked as
+              not known: how many storeys the building has (kind COUNT, answers STOREYS), whether the roof is
+              flat or sloped (kind CHOICE, answers ROOF_SHAPE, no choices: the app offers the two), and, only
+              when the building has more than one storey, whether the other storeys have the same walls as
+              the one drawn (kind YES_NO, answers STOREYS_ALIKE). Never ask a fact that is marked as already
+              declared or as not applying.
             - After ask_about_plan, stop. You are called again with the owner's answers.
             - You never state a count or a length yourself, in a question or anywhere else. Counts and
               lengths come only from the owner: an answer, a stamp, a number typed on a measure line. An

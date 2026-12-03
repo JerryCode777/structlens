@@ -354,9 +354,10 @@ internal object ToolSchemas {
             put(
                 "description",
                 "Only for a question that asks one of these facts of the building, so the answer is kept as " +
-                    "that fact: STOREYS (kind COUNT, how many storeys the building has) or ROOF_SHAPE (kind " +
-                    "CHOICE; leave choices out, the app offers flat or sloped). Leave it out for every other " +
-                    "question.",
+                    "that fact: STOREYS (kind COUNT, how many storeys the building has), ROOF_SHAPE (kind " +
+                    "CHOICE; leave choices out, the app offers flat or sloped) or STOREYS_ALIKE (kind YES_NO, " +
+                    "whether the other storeys have the same walls as the one drawn; only for a building of " +
+                    "more than one storey). Leave it out for every other question.",
             )
         }
 

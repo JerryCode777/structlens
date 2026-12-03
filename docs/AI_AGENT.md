@@ -243,8 +243,8 @@ measure lines with the metres the owner typed on them, and, where the picture ca
 the ink. The owner's words on the drawing and the street mark travel as data. The app's own geometry
 (`tidy` in `core/assessment`) no longer proposes a plan: its outline is sent along as `outline_guess`,
 marked as a guess that may be wrong, and left out when the geometry cannot tell. Without a provider
-the board says that reading the drawing needs the AI and offers the way to Settings; the drawing is
-kept either way, and nothing produces a `LOCAL_TIDY` plan any more.
+the board says that reading the drawing needs the AI and offers the way to Settings and, where the
+host passes `onSeeExample`, "See an example being read"; the drawing is kept either way, and nothing produces a `LOCAL_TIDY` plan any more.
 
 **The model asks first.** Before it proposes, the model may ask the owner what the drawing does not
 tell it, through one typed tool, `ask_about_plan`:
@@ -275,12 +275,14 @@ tell it, through one typed tool, `ask_about_plan`:
   (`PlanReadOutcome.DrawingChanged`); and a proposal is confirmed only against the fingerprint it was
   read from (`Proposed.readFrom`), so a plan read from other ink never passes as the plan of this ink.
 
-**Answers that settle a fact.** Two questions can carry `answers`: `STOREYS` (kind `COUNT`, a number a
-building can have) and `ROOF_SHAPE` (kind `CHOICE`). For the roof the app, not the model, gives the
+**Answers that settle a fact.** Three questions can carry `answers`: `STOREYS` (kind `COUNT`, a number
+a building can have), `ROOF_SHAPE` (kind `CHOICE`) and `STOREYS_ALIKE` (kind `YES_NO`: whether the
+other storeys have the same walls as the one drawn; refused when the owner declared a single storey). For the roof the app, not the model, gives the
 two choices (`PlanQuestionSubject.ROOF_SHAPE_CHOICES`, flat or sloped, shown in the owner's language
 and stored as the names the profile takes); whatever the model listed is ignored. A subject with the
 wrong kind, a subject asked twice, and a subject the owner already declared are refused, the last one
-telling the model what was declared. Each request says which of the two facts are known
+telling the model what was declared. Each request says which of the facts are known, and whether the
+question about the other storeys applies
 (`PlanInterpretationRequest.profileKnows`), and the instructions say to ask the unknown ones.
 
 Nothing is written when the question is answered. When the owner confirms the plan, in the same
@@ -331,6 +333,12 @@ not made. Confirming calls `confirmedPlanOf` with the interview, which records w
 the declared lengths; the interview in progress is then cleared. (`LOCAL_TIDY` remains only so that
 plans confirmed by earlier versions still load.) The drawing stays stored beside the plan, and
 `isConfirmedPlanStale` tells the screen when the ink changed afterwards.
+
+**Stamps the plan does not show.** When the owner stamped stairs or a column on the drawing and the
+proposal has none within 0.08 of that stamp (`stampsNotShown`), the review marks the spot and says so,
+with one tap to add them (`withStamps`, validated like any other edit, recorded as `OWNER_EDIT`).
+Nothing is copied from the drawing into the plan without that tap. Door and window stamps are not
+compared: they are openings on walls, not points.
 
 A confirmed plan can be opened again from the board ("Edit the confirmed plan") and corrected in the
 same review without reading the drawing again: nothing is sent anywhere, a change is recorded as
@@ -463,6 +471,9 @@ records them through `update_profile_answer`, with one `ProfileField` per answer
 as a shop, a garage or parking) is recorded the same way. It is a main answer with no follow-up and
 no note, it is listed in the status, and a "yes" lets the rule engine produce its `open-ground-floor`
 finding. The model records what the owner says; it is not an observation from a photo.
+
+`STOREYS_ALIKE` (`BuildingProfile.storeysAlike`: yes, no or unknown; whether the other storeys have
+the same walls as the one drawn) is recorded the same way. Only the model of the home uses it.
 
 `ROOF_SHAPE` (`BuildingProfile.roofShape`: `FLAT` or `SLOPED`) is recorded the same way, as the owner
 describes the roof, and is listed in the status. It shapes the sketch of the home and is the same fact

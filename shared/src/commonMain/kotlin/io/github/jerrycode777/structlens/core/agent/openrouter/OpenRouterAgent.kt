@@ -443,7 +443,9 @@ internal fun planRoundNote(request: PlanInterpretationRequest): String {
     val facts =
         PlanQuestionSubject.entries.joinToString("; ") { subject ->
             val known = request.profileKnows[subject]
-            if (known == null) {
+            if (subject == PlanQuestionSubject.STOREYS_ALIKE && request.singleStorey) {
+                "${subject.name}: does not apply, the owner declared one storey, do not ask"
+            } else if (known == null) {
                 "${subject.name}: not known" + if (request.questionsLeft > 0) ", worth asking with \"answers\"" else ""
             } else {
                 "${subject.name}: the owner already declared $known, do not ask"

@@ -67,6 +67,7 @@ import org.jetbrains.compose.resources.stringResource
  * @param isExample true for a built-in example, which is shown and never changed.
  * @param oldGrid the plan drawn on the old grid of squares, shown read-only while nothing is drawn by hand.
  * @param profile what the owner already declared, so the review can say when an answer disagrees with it.
+ * @param onSeeExample opens a built-in example whose reading is replayed; offered while no AI is set up.
  * @param startReading true to have the AI read the drawing at once on entry, once; see [FreehandPlan].
  * @param showBar false where something above this screen already shows the way back and its name:
  *   the top row is then left out, and only the line that says how the drawing is kept stays, small.
@@ -91,6 +92,7 @@ fun PlanBoardScreen(
     startReading: Boolean = false,
     showBar: Boolean = true,
     profile: BuildingProfile? = null,
+    onSeeExample: (() -> Unit)? = null,
 ) {
     // A plan from before the whiteboard stays on screen until the owner chooses to draw it again.
     var drawingAgain by rememberSaveable { mutableStateOf(false) }
@@ -156,6 +158,7 @@ fun PlanBoardScreen(
             enabled = enabled,
             startReading = startReading,
             profile = profile,
+            onSeeExample = onSeeExample,
             modifier = Modifier.weight(1f).fillMaxWidth(),
         )
     }

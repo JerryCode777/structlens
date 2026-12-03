@@ -63,6 +63,8 @@ data class PlanInterpretationRequest(
      * `knownPlanSubjects`). The model is told them so that it does not ask them again.
      */
     val profileKnows: Map<PlanQuestionSubject, String> = emptyMap(),
+    /** True when the owner declared a single storey, so asking about the other storeys does not apply. */
+    val singleStorey: Boolean = false,
 )
 
 /** Everything a model needs for one step of looking at a sheet of drawings. [sheet] is the stored image. */

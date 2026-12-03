@@ -10,6 +10,7 @@ import io.github.jerrycode777.structlens.core.agent.ScriptedVisionAgent
 import io.github.jerrycode777.structlens.core.agent.VisionAgent
 import io.github.jerrycode777.structlens.core.assessment.PlanSketchRule
 import io.github.jerrycode777.structlens.core.assessment.StructuralRuleEngine
+import io.github.jerrycode777.structlens.core.domain.Answer
 import io.github.jerrycode777.structlens.core.domain.BuildingAssessment
 import io.github.jerrycode777.structlens.core.domain.PlanDrawing
 import io.github.jerrycode777.structlens.core.domain.PlanInterview
@@ -21,6 +22,8 @@ import io.github.jerrycode777.structlens.core.domain.PlanQuestionKind
 import io.github.jerrycode777.structlens.core.domain.PlanQuestionSubject
 import io.github.jerrycode777.structlens.core.domain.PlanSegment
 import io.github.jerrycode777.structlens.core.domain.PlanStroke
+import io.github.jerrycode777.structlens.core.domain.PlanSymbol
+import io.github.jerrycode777.structlens.core.domain.PlanSymbolKind
 import io.github.jerrycode777.structlens.core.domain.RoofShape
 import io.github.jerrycode777.structlens.core.domain.isConfirmedPlanStale
 import io.github.jerrycode777.structlens.core.domain.planAnswerConflicts
@@ -463,4 +466,66 @@ class PlanInterpreterTest {
             assertEquals(before, current.profile)
             assertNull(current.confirmedPlan)
         }
+
+    @Test
+    fun whetherTheOtherStoreysAreAlikeFillsTheDetailsOnConfirmingAndNeverReplacesADeclaration() =
+        runTest {
+            val question =
+                PlanQuestion(
+                    "r1-q1",
+                    "Same walls on the other floors?",
+                    PlanQuestionKind.YES_NO,
+                    answers = PlanQuestionSubject.STOREYS_ALIKE,
+                )
+            val yes = assertNotNull(PlanInterview().asking(question)?.answering("r1-q1", "yes"))
+            val interpreter = interpreter(ScriptedVisionAgent.proposingPlan(proposal))
+            interpreter.saveDrawing("a", drawing)
+
+            assertTrue(interpreter.confirm("a", proposal, PlanProposer.AI_INFERENCE, yes))
+            assertEquals(Answer.YES, current.profile.storeysAlike)
+
+            // Declared as not alike, then answered yes about another reading: the declaration stays.
+            interpreter.discardPlan("a")
+            stored = current.copy(profile = current.profile.copy(storeysAlike = Answer.NO))
+            assertTrue(interpreter.confirm("a", proposal, PlanProposer.AI_INFERENCE, yes))
+            assertEquals(Answer.NO, current.profile.storeysAlike)
+            assertEquals(
+                listOf(PlanQuestionSubject.STOREYS_ALIKE),
+                current.profile.planAnswerConflicts(current.confirmedPlan?.interview).map { it.subject },
+            )
+        }
+
+    @Test
+    fun stampsThePlanDoesNotShowArePointedOutAndAddedOnlyWhenAsked() {
+        // The owner stamped stairs in the lower left room and a column in the upper left one.
+        val stairsStamp = PlanSymbol(PlanSymbolKind.STAIRS, p(200.0, 400.0))
+        val columnStamp = PlanSymbol(PlanSymbolKind.COLUMN, p(205.0, 195.0))
+        val doorStamp = PlanSymbol(PlanSymbolKind.DOOR, p(200.0, 500.0))
+        val stamped = drawing.copy(symbols = listOf(stairsStamp, columnStamp, doorStamp))
+
+        // The proposal has a column at (0.25, 0.25), right where the column stamp is, and no stairs.
+        val missing = proposal.stampsNotShown(stamped)
+        assertEquals(
+            listOf(PlanSymbolKind.STAIRS),
+            missing.map {
+                it.kind
+            },
+            "Doors and windows are openings, not stamps to copy",
+        )
+        assertEquals(0.25, missing.single().at.x, 1e-9)
+        assertEquals(0.75, missing.single().at.y, 1e-9)
+
+        // Nothing is copied by looking: the proposal is as it was until the owner asks.
+        assertTrue(proposal.stairs.isEmpty())
+        val added = assertNotNull(proposal.withStamps(missing))
+        assertEquals(listOf(missing.single().at), added.stairs)
+        assertTrue(added.stampsNotShown(stamped).isEmpty())
+        assertEquals(proposal.columns, added.columns, "Only what was asked for is added")
+
+        // A stamp outside the building cannot become part of the plan.
+        val outside = drawing.copy(symbols = listOf(PlanSymbol(PlanSymbolKind.STAIRS, p(420.0, 420.0))))
+        assertNull(proposal.withStamps(proposal.stampsNotShown(outside)))
+        // Without ink there is nothing to compare against.
+        assertTrue(proposal.stampsNotShown(PlanDrawing(symbols = listOf(stairsStamp))).isEmpty())
+    }
 }
