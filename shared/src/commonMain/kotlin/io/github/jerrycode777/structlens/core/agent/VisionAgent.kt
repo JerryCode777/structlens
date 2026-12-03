@@ -19,7 +19,22 @@ interface VisionAgent {
 
     /** Explains one finding of the rule engine in plain words. No tools are offered in this turn. */
     suspend fun explainFinding(request: FindingExplanationRequest): AgentReply
+
+    /**
+     * Proposes the next step in looking at one sheet of the building's drawings. An agent that does
+     * not read drawings answers with a failure, which is what this default does.
+     */
+    suspend fun readDrawing(request: DrawingReadingRequest): AgentReply =
+        AgentReply.Failure(AgentFailure.REQUEST_REJECTED, "This agent does not read drawings.")
 }
+
+/** Everything a model needs for one step of looking at a sheet of drawings. [sheet] is the stored image. */
+data class DrawingReadingRequest(
+    val sheet: AgentPhoto,
+    val tools: List<ToolDefinition>,
+    /** Earlier steps of this same turn. */
+    val steps: List<AgentStep> = emptyList(),
+)
 
 /**
  * A stored evidence photo, already stripped of metadata, ready to be shown to a model.

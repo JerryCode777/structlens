@@ -2,6 +2,9 @@ package io.github.jerrycode777.structlens.core.agent
 
 import io.github.jerrycode777.structlens.core.assessment.inspectionPlanFor
 import io.github.jerrycode777.structlens.core.domain.BuildingAssessment
+import io.github.jerrycode777.structlens.core.domain.DrawingContent
+import io.github.jerrycode777.structlens.core.domain.DrawingKind
+import io.github.jerrycode777.structlens.core.domain.DrawingReading
 import io.github.jerrycode777.structlens.core.domain.ElementType
 import io.github.jerrycode777.structlens.core.domain.Evidence
 import io.github.jerrycode777.structlens.core.domain.EvidenceConfidence
@@ -38,6 +41,8 @@ class InspectionToolbox(
 ) : AgentToolbox {
     override val definitions: List<ToolDefinition> = ToolSchemas.ALL
 
+    override val drawingDefinitions: List<ToolDefinition> = ToolSchemas.DRAWINGS
+
     override fun execute(
         call: ToolCall,
         assessment: BuildingAssessment,
@@ -45,11 +50,17 @@ class InspectionToolbox(
     ): ToolExecution =
         try {
             val schema =
-                ToolSchemas.ALL.firstOrNull { it.name == call.name }
+                (ToolSchemas.ALL + ToolSchemas.DRAWINGS).firstOrNull { it.name == call.name }
                     ?: reject(ToolRejection.UNKNOWN_TOOL, "No tool named '${call.name.take(MAX_ECHO)}'.")
+            // A sheet of drawings is a document: while looking at one nothing about the building is
+            // recorded, and the tool that describes a sheet is of no use anywhere else.
+            if ((scope is TurnScope.DrawingReading) != (call.name == DESCRIBE_DRAWING_SHEET)) {
+                reject(ToolRejection.NOT_ALLOWED_IN_THIS_TURN, "This tool is not available in this kind of turn.")
+            }
             checkArgumentNames(call, schema)
             val arguments = Arguments(call.arguments)
             when (call.name) {
+                DESCRIBE_DRAWING_SHEET -> describeDrawingSheet(call, arguments, assessment, scope)
                 REGISTER_OBSERVATION -> registerObservation(call, arguments, assessment, scope)
                 SET_EVIDENCE_QUALITY -> setEvidenceQuality(call, arguments, assessment, scope)
                 UPDATE_PROFILE_ANSWER -> updateProfileAnswer(call, arguments, assessment, scope)
@@ -94,6 +105,10 @@ class InspectionToolbox(
                     listOfNotNull(pointedAt).map {
                         ObservationLocation(scope.evidenceId, it.toUpright(scope.frameOrientation))
                     }
+            }
+
+            is TurnScope.DrawingReading -> {
+                reject(ToolRejection.NOT_ALLOWED_IN_THIS_TURN, "Nothing is observed on a sheet of drawings.")
             }
 
             is TurnScope.Interview -> {
@@ -263,6 +278,40 @@ class InspectionToolbox(
         return ToolExecution(assessment, accepted(call), AdditionalPhotoRequest(subject, reason))
     }
 
+    /**
+     * Records what a sheet of drawings appears to be. Everything it can store is a value from a
+     * closed list: there is no field for a number, a name or a remark read off the sheet, and none
+     * for an opinion on the design.
+     */
+    private fun describeDrawingSheet(
+        call: ToolCall,
+        arguments: Arguments,
+        assessment: BuildingAssessment,
+        scope: TurnScope,
+    ): ToolExecution {
+        val sheetId = arguments.string("sheet_id")
+        val kind = arguments.enum<DrawingKind>("apparent_kind")
+        val legible = arguments.boolean("legible")
+        val shows =
+            (arguments.stringList("shows") ?: reject(ToolRejection.MISSING_ARGUMENT, "Missing argument 'shows'."))
+                .mapTo(mutableSetOf()) { enumValue<DrawingContent>("shows", it) }
+        if (assessment.drawings.none { it.id == sheetId }) {
+            reject(
+                ToolRejection.UNKNOWN_EVIDENCE,
+                "No sheet with that id.",
+            )
+        }
+        if ((scope as? TurnScope.DrawingReading)?.sheetId != sheetId) {
+            reject(ToolRejection.NOT_ALLOWED_IN_THIS_TURN, "Only the sheet being looked at can be described.")
+        }
+        if (!legible && shows.isNotEmpty()) {
+            reject(ToolRejection.INVALID_VALUE, "A sheet that cannot be read is not said to show anything.")
+        }
+        val reading = DrawingReading(kind, legible, shows)
+        val drawings = assessment.drawings.map { if (it.id == sheetId) it.copy(reading = reading) else it }
+        return ToolExecution(assessment.copy(drawings = drawings), accepted(call))
+    }
+
     private fun checkArgumentNames(
         call: ToolCall,
         schema: ToolDefinition,
@@ -309,6 +358,7 @@ class InspectionToolbox(
         const val REQUEST_ADDITIONAL_PHOTO = "request_additional_photo"
         const val GET_INSPECTION_STATUS = "get_inspection_status"
         const val REPORT_PHOTO_OUT_OF_SCOPE = "report_photo_out_of_scope"
+        const val DESCRIBE_DRAWING_SHEET = "describe_drawing_sheet"
 
         const val MAX_DESCRIPTION = 400
         const val MAX_REASON = 300

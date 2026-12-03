@@ -2,12 +2,14 @@ package io.github.jerrycode777.structlens.core.agent
 
 import io.github.jerrycode777.structlens.core.domain.AssessmentFinding
 import io.github.jerrycode777.structlens.core.domain.BuildingAssessment
+import io.github.jerrycode777.structlens.core.domain.DrawingSheet
 import io.github.jerrycode777.structlens.core.domain.Evidence
 import io.github.jerrycode777.structlens.core.domain.InformationSource
 import io.github.jerrycode777.structlens.core.domain.InterviewEntry
 import io.github.jerrycode777.structlens.core.domain.Interviewer
 import io.github.jerrycode777.structlens.core.domain.PhotoScopeIssue
 import io.github.jerrycode777.structlens.core.domain.ProfileField
+import io.github.jerrycode777.structlens.core.evidence.storedImage
 import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
 
@@ -125,6 +127,32 @@ class InspectionAssistant(
                 .firstOrNull { it.id == evidenceId }
                 ?.scopeIssue ?: return turn
         return turn.copy(message = OUT_OF_SCOPE_MESSAGE, messageWithheld = false, photoOutOfScope = issue)
+    }
+
+    /**
+     * Has the model look at one sheet of the building's drawings. With a live agent this sends the
+     * image of the sheet to the provider, so [consent] for exactly this sheet is required.
+     *
+     * The only thing this turn can change is the sheet's [DrawingSheet.reading]: the model is offered
+     * one tool whose every field is a value from a closed list, every other tool is refused, and
+     * whatever the model writes as a message is dropped, so nothing read off the sheet is shown or kept.
+     */
+    suspend fun readDrawing(
+        assessment: BuildingAssessment,
+        sheetId: String,
+        consent: PhotoConsent? = null,
+    ): AgentTurn {
+        if (!agent.isSynthetic && consent?.evidenceId != sheetId) {
+            return notStarted(assessment, AgentFailure.CONSENT_REQUIRED)
+        }
+        val sheet = assessment.drawings.firstOrNull { it.id == sheetId && it.uri.startsWith("${assessment.id}/") }
+        val image =
+            sheet?.let { loadPhoto(it.storedImage()) } ?: return notStarted(assessment, AgentFailure.PHOTO_UNAVAILABLE)
+        val turn =
+            runTurn(assessment, TurnScope.DrawingReading(sheetId)) { steps ->
+                agent.readDrawing(DrawingReadingRequest(image, toolbox.drawingDefinitions, steps))
+            }.turn
+        return turn.copy(message = null, messageWithheld = false, photoRequests = emptyList())
     }
 
     /**

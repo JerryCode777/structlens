@@ -62,6 +62,17 @@ internal fun inspectionStatus(assessment: BuildingAssessment): JsonObject =
                 )
             }
         }
+        putJsonArray("drawings") {
+            assessment.drawings.forEach { sheet ->
+                add(
+                    buildJsonObject {
+                        put("kind", sheet.effectiveKind.name)
+                        sheet.kindSource?.let { put("kind_source", it.name) }
+                        put("readable", sheet.isReadable)
+                    },
+                )
+            }
+        }
         putJsonArray("observations") {
             assessment.observations.forEach { observation ->
                 add(

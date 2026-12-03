@@ -20,6 +20,7 @@ class NavigationTest {
             Screen.FindingQuestions("a-1", "unknown-foundation"),
             Screen.Report("a-1"),
             Screen.Plan("a-1"),
+            Screen.Drawings("a-1"),
         )
 
     @Test

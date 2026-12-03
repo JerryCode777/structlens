@@ -3,6 +3,8 @@ package io.github.jerrycode777.structlens.core.assessment
 import io.github.jerrycode777.structlens.core.domain.Answer
 import io.github.jerrycode777.structlens.core.domain.BuildingProfile
 import io.github.jerrycode777.structlens.core.domain.ConstructionMaterial
+import io.github.jerrycode777.structlens.core.domain.DrawingKind
+import io.github.jerrycode777.structlens.core.domain.DrawingSheet
 import io.github.jerrycode777.structlens.core.domain.ElementType
 import io.github.jerrycode777.structlens.core.domain.Evidence
 import io.github.jerrycode777.structlens.core.domain.EvidenceQuality
@@ -36,4 +38,17 @@ internal val KNOWN_BUILDING =
         storeys = 2,
         primaryMaterial = ConstructionMaterial.CONFINED_MASONRY,
         hasFoundationInformation = Answer.YES,
+    )
+
+/**
+ * One readable sheet of structural drawings. A case that declares structural drawings and is meant
+ * to be complete has to attach them, or the screening reports that it did not see them.
+ */
+internal fun attachedStructuralDrawings(): List<DrawingSheet> =
+    listOf(
+        DrawingSheet(
+            id = "sheet-structural",
+            uri = "a1/sheet-structural.jpg",
+            kind = DrawingKind.STRUCTURAL,
+        ),
     )

@@ -482,4 +482,55 @@
         <item quantity="one">Plan with %1$d inward corner</item>
         <item quantity="other">Plan with %1$d inward corners</item>
     </plurals>
+    <!-- Drawings of the building (features/drawings). -->
+    <string name="drawings_entry_title">Drawings of the building (optional)</string>
+    <string name="drawings_entry_body">If you have the drawings of the building, photograph each sheet. They are kept for the professional who reviews it.</string>
+    <string name="drawings_entry_open">Add drawings</string>
+    <string name="drawings_entry_edit">See the drawings</string>
+    <string name="drawings_overline">DRAWINGS</string>
+    <string name="drawings_intro">Drawings are documents about the building, not photos of it. StructLens keeps them for the professional who reviews it. It does not read what they say and does not compare the building with them.</string>
+    <string name="drawings_how">Photograph each sheet flat, whole and in good light, one photo per sheet. PDF files cannot be added yet.</string>
+    <string name="drawings_take">Photograph a sheet</string>
+    <string name="drawings_pick">Choose an image</string>
+    <string name="drawings_empty">No sheets yet.</string>
+    <string name="drawings_sheet_number">Sheet %1$d</string>
+    <string name="drawings_view">Open sheet %1$d</string>
+    <string name="drawings_kind_label">What kind of sheet is it?</string>
+    <string name="drawings_kind_architectural">Architectural</string>
+    <string name="drawings_kind_structural">Structural</string>
+    <string name="drawings_kind_other">Another kind</string>
+    <string name="drawings_kind_unknown">Not sure</string>
+    <string name="drawings_note_label">Note (optional)</string>
+    <string name="drawings_remove">Remove</string>
+    <string name="drawings_read">Have the AI look at this sheet</string>
+    <string name="drawings_read_send">Send this sheet to the AI</string>
+    <string name="drawings_read_consent">The image of this sheet will be sent to the AI provider you set up.</string>
+    <string name="drawings_reading">Looking at the sheet…</string>
+    <string name="drawings_reading_kind">Appears to be: %1$s</string>
+    <string name="drawings_reading_shows">Shows: %1$s</string>
+    <string name="drawings_reading_shows_nothing">None of the listed things was recognised on it.</string>
+    <string name="drawings_reading_illegible">The image could not be read. Photograph the sheet again, flat and in good light.</string>
+    <string name="drawings_reading_limits">Only the kind of sheet and what it shows. No sizes or values are read, and the design is not judged.</string>
+    <string name="drawings_content_grid">grid or axes</string>
+    <string name="drawings_content_columns">column layout</string>
+    <string name="drawings_content_walls">wall layout</string>
+    <string name="drawings_content_foundation">foundation plan</string>
+    <string name="drawings_content_reinforcement">reinforcement details</string>
+    <string name="drawings_content_dimensions">dimensions</string>
+    <string name="drawings_content_title">title block with the name or stamp of a professional</string>
+    <string name="drawings_notice_unsupported">That file is not a JPEG, PNG or WebP image. Photograph the sheet instead; PDF files cannot be added yet.</string>
+    <string name="drawings_notice_too_large">That image is too large to add.</string>
+    <string name="drawings_notice_too_many">No more sheets can be added to this assessment.</string>
+    <string name="drawings_notice_gone">This assessment no longer exists, so the sheet was not kept.</string>
+    <string name="drawings_notice_no_reading">The AI did not describe the sheet. You can ask again.</string>
+    <string name="drawings_notice_failed">The AI could not be asked. Nothing was changed.</string>
+    <string name="drawings_notice_picker">The image could not be opened.</string>
+    <string name="report_drawings">Drawings</string>
+    <string name="report_drawing_no_kind">kind not stated</string>
+    <string name="report_drawing_illegible">could not be read</string>
+    <string name="report_drawing_shows">shows %1$s</string>
+    <plurals name="drawings_entry_count">
+        <item quantity="one">%1$d sheet is attached.</item>
+        <item quantity="other">%1$d sheets are attached.</item>
+    </plurals>
 </resources>

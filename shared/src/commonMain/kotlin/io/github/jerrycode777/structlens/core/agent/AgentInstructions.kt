@@ -53,6 +53,20 @@ object AgentInstructions {
             - Finish with one or two neutral sentences for the owner about what the photo shows.
             """.trimIndent()
 
+    /** System message for looking at one sheet of the building's drawings. */
+    val DRAWING_READING: String =
+        RULES + "\n\n" +
+            """
+            Task: look at the one attached image. The owner says it is a sheet of the building's drawings.
+            - Call describe_drawing_sheet once: what kind of sheet it appears to be, whether it can be read, and
+              which of the listed things it shows. If it is not a drawing at all, use OTHER and an empty list.
+            - Report nothing that is written on the sheet: no bar sizes, dimensions, levels, quantities,
+              material grades, names, addresses or notes. Only that such things are shown.
+            - Do not say whether the design is adequate, complete, correct or up to any code, and do not compare
+              it with the building. You have not seen the building in this turn.
+            - Write no message for the owner. The app shows what you recorded.
+            """.trimIndent()
+
     /** System message for an interview turn. */
     val INTERVIEW: String =
         RULES + "\n\n" +

@@ -97,6 +97,14 @@ sealed interface TurnScope {
         val frameOrientation: Int = 1,
     ) : TurnScope
 
+    /**
+     * The model is looking at one sheet of the building's drawings. It may only say what kind of
+     * sheet it is, whether it can be read and which listed things it shows; every other tool is refused.
+     */
+    data class DrawingReading(
+        val sheetId: String,
+    ) : TurnScope
+
     /** The model is talking with the owner. Profile answers are accepted only after the owner spoke. */
     data class Interview(
         val hasOwnerAnswer: Boolean,
@@ -123,8 +131,11 @@ data class ToolExecution(
 
 /** The only way a model can act on an assessment. Implementations validate every call. */
 interface AgentToolbox {
-    /** The tools a model is told about. */
+    /** The tools a model is told about in a photo or an interview turn. */
     val definitions: List<ToolDefinition>
+
+    /** The tools a model is told about while it looks at a sheet of drawings. None unless a toolbox offers them. */
+    val drawingDefinitions: List<ToolDefinition> get() = emptyList()
 
     /** Validates [call] and, if it is acceptable in [scope], applies it to [assessment]. Never throws. */
     fun execute(

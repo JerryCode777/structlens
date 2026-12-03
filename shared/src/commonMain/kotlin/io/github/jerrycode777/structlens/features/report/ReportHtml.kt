@@ -34,6 +34,10 @@ data class ReportHtmlLabels(
     val findingCode: (Int) -> String,
     val priority: (InspectionPriority) -> String,
     val source: (InformationSource) -> String,
+    /** Heading of the list of attached drawings. */
+    val drawings: String = "",
+    /** One line per attached sheet, already worded: its kind, who said so and what an AI reading added. */
+    val drawingLines: List<String> = emptyList(),
 )
 
 /**
@@ -97,6 +101,9 @@ fun renderReportHtml(
             }
         }
 
+        if (labels.drawingLines.isNotEmpty()) {
+            appendList(labels.drawings, labels.drawingLines + listOfNotNull(report.drawingsNote), boxed = true)
+        }
         appendList(labels.stillUnknown, report.unknowns, boxed = true)
         appendList(labels.limitsOfReport, report.limitations, boxed = true)
         append("<footer>\n<p>${escapeHtml(labels.disclaimer)}</p>\n")

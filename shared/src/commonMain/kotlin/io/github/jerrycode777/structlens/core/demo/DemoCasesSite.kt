@@ -144,6 +144,7 @@ internal fun wellDocumentedIn(language: Language) =
                 spanish = "Casa de dos pisos con sus papeles en regla",
             ),
         isDemo = true,
+        drawings = demoStructuralDrawings(),
         profile =
             BuildingProfile(
                 country = language.text(english = "Peru", spanish = "Perú"),

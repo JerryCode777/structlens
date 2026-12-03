@@ -482,4 +482,55 @@
         <item quantity="one">Planta con %1$d esquina entrante</item>
         <item quantity="other">Planta con %1$d esquinas entrantes</item>
     </plurals>
+    <!-- Drawings of the building (features/drawings). -->
+    <string name="drawings_entry_title">Planos del edificio (opcional)</string>
+    <string name="drawings_entry_body">Si tienes los planos del edificio, fotografía cada lámina. Se guardan para el profesional que lo revise.</string>
+    <string name="drawings_entry_open">Agregar planos</string>
+    <string name="drawings_entry_edit">Ver los planos</string>
+    <string name="drawings_overline">PLANOS</string>
+    <string name="drawings_intro">Los planos son documentos sobre el edificio, no fotos de él. StructLens los guarda para el profesional que lo revise. No lee lo que dicen ni compara el edificio con ellos.</string>
+    <string name="drawings_how">Fotografía cada lámina extendida, completa y con buena luz, una foto por lámina. Todavía no se pueden agregar archivos PDF.</string>
+    <string name="drawings_take">Fotografiar una lámina</string>
+    <string name="drawings_pick">Elegir una imagen</string>
+    <string name="drawings_empty">Todavía no hay láminas.</string>
+    <string name="drawings_sheet_number">Lámina %1$d</string>
+    <string name="drawings_view">Abrir la lámina %1$d</string>
+    <string name="drawings_kind_label">¿Qué tipo de lámina es?</string>
+    <string name="drawings_kind_architectural">Arquitectura</string>
+    <string name="drawings_kind_structural">Estructuras</string>
+    <string name="drawings_kind_other">Otro tipo</string>
+    <string name="drawings_kind_unknown">No lo sé</string>
+    <string name="drawings_note_label">Nota (opcional)</string>
+    <string name="drawings_remove">Quitar</string>
+    <string name="drawings_read">Pedir a la IA que mire esta lámina</string>
+    <string name="drawings_read_send">Enviar esta lámina a la IA</string>
+    <string name="drawings_read_consent">La imagen de esta lámina se enviará al proveedor de IA que configuraste.</string>
+    <string name="drawings_reading">Mirando la lámina…</string>
+    <string name="drawings_reading_kind">Parece ser: %1$s</string>
+    <string name="drawings_reading_shows">Muestra: %1$s</string>
+    <string name="drawings_reading_shows_nothing">No se reconoció en ella ninguna de las cosas de la lista.</string>
+    <string name="drawings_reading_illegible">La imagen no se pudo leer. Fotografía la lámina otra vez, extendida y con buena luz.</string>
+    <string name="drawings_reading_limits">Solo el tipo de lámina y lo que muestra. No se leen medidas ni valores, y no se juzga el diseño.</string>
+    <string name="drawings_content_grid">ejes o cuadrícula</string>
+    <string name="drawings_content_columns">distribución de columnas</string>
+    <string name="drawings_content_walls">distribución de muros</string>
+    <string name="drawings_content_foundation">plano de cimentación</string>
+    <string name="drawings_content_reinforcement">detalles del acero de refuerzo</string>
+    <string name="drawings_content_dimensions">cotas</string>
+    <string name="drawings_content_title">membrete con el nombre o el sello de un profesional</string>
+    <string name="drawings_notice_unsupported">Ese archivo no es una imagen JPEG, PNG o WebP. Fotografía la lámina; todavía no se pueden agregar archivos PDF.</string>
+    <string name="drawings_notice_too_large">Esa imagen es demasiado grande para agregarla.</string>
+    <string name="drawings_notice_too_many">No se pueden agregar más láminas a esta evaluación.</string>
+    <string name="drawings_notice_gone">Esta evaluación ya no existe, así que la lámina no se guardó.</string>
+    <string name="drawings_notice_no_reading">La IA no describió la lámina. Puedes pedirlo otra vez.</string>
+    <string name="drawings_notice_failed">No se pudo consultar a la IA. No se cambió nada.</string>
+    <string name="drawings_notice_picker">No se pudo abrir la imagen.</string>
+    <string name="report_drawings">Planos</string>
+    <string name="report_drawing_no_kind">tipo no indicado</string>
+    <string name="report_drawing_illegible">no se pudo leer</string>
+    <string name="report_drawing_shows">muestra %1$s</string>
+    <plurals name="drawings_entry_count">
+        <item quantity="one">Hay %1$d lámina adjunta.</item>
+        <item quantity="other">Hay %1$d láminas adjuntas.</item>
+    </plurals>
 </resources>

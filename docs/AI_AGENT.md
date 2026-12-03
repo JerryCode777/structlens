@@ -37,6 +37,7 @@ Each guarantee is enforced in shared Kotlin and proved by tests in
 | A failing or runaway model leaves a valid assessment and the turn is cut off | `InspectionAssistantTest` |
 | History answers (new damage, removed supports, the site, added loads) are recorded only from what the owner just said; a follow-up or a note needs a "yes" to its main question; a note cannot carry a verdict or something that looks like a key | `HistoryAnswersTest` |
 | A place in a photo is stored only when it is a valid point or box inside the image, only for the photo being analysed, and always in the frame the owner sees; pointing creates no observation and no finding by itself | `PhotoLocationTest`, `PhotoFrameTest`, `FramedPhotoTest` (JVM) |
+| A sheet of drawings can only be described with values from closed lists: no value read off the sheet, no remark and no opinion on the design can be stored, and the model's own words are dropped | `DrawingReadingTest` |
 | A photo that does not show a home is not described: it gets a reason from a closed list, no observations, and does not count as a photograph of its subject | `OutOfScopePhotoTest` |
 
 ## The port
@@ -104,6 +105,7 @@ generated from the domain enums (`ToolSchemas`), so they cannot drift from what 
 | `register_observation` | Adds a `StructuralObservation`, optionally with where in the photo it is (see "Where in the photo"). Source is `AI_VISUAL_ANALYSIS` in a photo turn and `AI_INFERENCE` in an interview turn; the model cannot choose it |
 | `set_evidence_quality` | Sets the quality of the photo being analysed to `SUFFICIENT`, `UNCLEAR` or `INSUFFICIENT` |
 | `report_photo_out_of_scope` | Closes the photo being analysed because it does not show a home; see "Photos that are not of a home" |
+| `describe_drawing_sheet` | Offered only while the model looks at a sheet of the building's drawings: records what kind of sheet it appears to be, whether it can be read and which listed things it shows; see "Drawings" |
 | `update_profile_answer` | Records one answer the owner has just given: a profile answer or one of the history answers (see "What only the owner knows"); `UNKNOWN` clears it |
 | `request_additional_photo` | Returns an `AdditionalPhotoRequest` to the caller; stores nothing |
 | `get_inspection_status` | Returns recorded profile answers, photos, observations, contradictions with a suggested question, and the photos still needed |
@@ -224,6 +226,38 @@ recognises was considered and left out: a pin on a column with nothing attached 
 was checked and is fine", which the app must never suggest.
 
 The demo case carries places that match its drawn illustrations, so pins can be shown without a key.
+
+### Drawings
+
+The owner can attach the building's drawings as images, one per sheet (`BuildingAssessment.drawings`).
+A sheet is a document about the building, not a photograph of it: it is never evidence, nothing is
+observed on it, and it does not count as a photograph of any part of the building.
+
+When the owner asks for it, a model looks at one sheet in a turn of its own
+(`InspectionAssistant.readDrawing`). In that turn:
+
+- the only tool offered is `describe_drawing_sheet`, and every other tool is refused with
+  `NOT_ALLOWED_IN_THIS_TURN`; the tool is refused in photo and interview turns;
+- its fields are `sheet_id` (the sheet being looked at; another sheet is refused, an unknown id is
+  `UNKNOWN_EVIDENCE`), `apparent_kind` (`ARCHITECTURAL`, `STRUCTURAL`, `OTHER`, `UNKNOWN`),
+  `legible` (a JSON true or false) and `shows` (a list from `DrawingContent`: grid or axes, column
+  layout, wall layout, foundation plan, reinforcement details, dimensions, title block of a
+  professional);
+- there is no field for a bar size, a dimension, a name or a note, and any extra field is refused,
+  so nothing written on the sheet can be stored;
+- a sheet reported as not legible cannot be said to show anything;
+- whatever the model writes as a message is dropped: the turn returns no message;
+- consent works as for a photo: a live agent is not called, and the image is not read, without the
+  owner's agreement for that very sheet.
+
+The result is a `DrawingReading` kept beside the kind the owner chose. The owner's word wins
+(`DrawingSheet.effectiveKind`), and each is attributed (`kindSource`). The rule engine decides what
+follows: `DrawingsNotSeenRule` reports structural drawings that are declared but not attached, or
+attached but unreadable; readable sheets produce no finding and are listed in the report. Nothing
+compares the building with its drawings.
+
+The interview status lists the sheets by kind, source and whether they are readable, never their
+contents.
 
 ### What only the owner knows
 
@@ -426,6 +460,8 @@ keeps a finding's uncertainty beyond that one confirmed run.
   the photo again. `NOT_A_RESIDENTIAL_BUILDING` is meant for buildings that are plainly not homes;
   the profile still allows mixed and commercial use. The out-of-scope path has automated tests
   with a scripted agent and an opt-in live case, but no live run of it is on record yet.
+- **Reading a sheet of drawings has never been run live.** Whether a real model classifies sheets well, and
+  whether it keeps to the tool when a sheet is full of numbers, is untested; the validation holds either way.
 - **Location accuracy is unverified.** Whether a real model points at the right place has not been
   measured: no live run with locations is on record. Validation only guarantees a well-formed
   place inside the image, not a correct one. Treat pins as "about here".

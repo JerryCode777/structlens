@@ -4,6 +4,8 @@ import io.github.jerrycode777.structlens.core.domain.BuildingHistory
 import io.github.jerrycode777.structlens.core.domain.BuildingProfile
 import io.github.jerrycode777.structlens.core.domain.BuildingUse
 import io.github.jerrycode777.structlens.core.domain.ConstructionMaterial
+import io.github.jerrycode777.structlens.core.domain.DrawingContent
+import io.github.jerrycode777.structlens.core.domain.DrawingKind
 import io.github.jerrycode777.structlens.core.domain.ElementType
 import io.github.jerrycode777.structlens.core.domain.EvidenceConfidence
 import io.github.jerrycode777.structlens.core.domain.EvidenceQuality
@@ -114,6 +116,43 @@ internal object ToolSchemas {
                 name = InspectionToolbox.GET_INSPECTION_STATUS,
                 description = "Read what is recorded: profile, photos, observations, open questions, photos needed.",
                 parameters = objectSchema(required = emptyList()),
+            ),
+        )
+
+    /** The only tool offered while a model looks at a sheet of the building's drawings. */
+    val DRAWINGS: List<ToolDefinition> =
+        listOf(
+            ToolDefinition(
+                name = InspectionToolbox.DESCRIBE_DRAWING_SHEET,
+                description =
+                    "Say what the sheet being looked at appears to be. Report only its kind, whether it can be " +
+                        "read, and which of the listed things it shows. Do not report any value written on the " +
+                        "sheet (no sizes, dimensions, quantities, names or notes) and do not judge the design.",
+                parameters =
+                    objectSchema(
+                        required = listOf("sheet_id", "apparent_kind", "legible", "shows"),
+                        "sheet_id" to stringSchema("Id of the sheet being looked at."),
+                        "apparent_kind" to enumSchema<DrawingKind>(),
+                        "legible" to
+                            buildJsonObject {
+                                put("type", "boolean")
+                                put(
+                                    "description",
+                                    "False when the image is too blurred, dark, small or cut off to read.",
+                                )
+                            },
+                        "shows" to
+                            buildJsonObject {
+                                put("type", "array")
+                                put("items", enumSchema<DrawingContent>())
+                                put(
+                                    "description",
+                                    "What the sheet shows, from the list only. Empty when nothing listed is there or " +
+                                        "the sheet cannot be read. PROFESSIONAL_TITLE_BLOCK: a title block that " +
+                                        "names or carries the stamp of a professional; do not report the name.",
+                                )
+                            },
+                    ),
             ),
         )
 

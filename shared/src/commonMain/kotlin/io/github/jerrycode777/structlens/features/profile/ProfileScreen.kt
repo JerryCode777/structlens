@@ -42,6 +42,7 @@ import io.github.jerrycode777.structlens.designsystem.SegmentedAnswer
 import io.github.jerrycode777.structlens.designsystem.Spacing
 import io.github.jerrycode777.structlens.designsystem.StepProgress
 import io.github.jerrycode777.structlens.designsystem.StructLensShapes
+import io.github.jerrycode777.structlens.features.drawings.DrawingsEntryCard
 import io.github.jerrycode777.structlens.features.findings.label
 import io.github.jerrycode777.structlens.features.shell.FlowStep
 import io.github.jerrycode777.structlens.resources.Res
@@ -95,6 +96,7 @@ private val MATERIAL_CHOICES =
  *
  * @param readOnly true while an analysis of this assessment is running; nothing can be changed or saved.
  * @param onOpenPlan opens the floor plan sketch; null while the assessment does not exist yet.
+ * @param onOpenDrawings opens the building's drawings; null while the assessment does not exist yet.
  * @param onDelete asks to delete this assessment; null while it does not exist yet.
  */
 @Composable
@@ -109,6 +111,8 @@ fun ProfileScreen(
     onToggleSection: (ProfileSection) -> Unit = {},
     onOpenPlan: (() -> Unit)? = null,
     hasPlan: Boolean = false,
+    onOpenDrawings: (() -> Unit)? = null,
+    drawingSheets: Int = 0,
     onDelete: (() -> Unit)? = null,
 ) {
     val profile = draft.profile
@@ -221,6 +225,7 @@ fun ProfileScreen(
 
                 // Offered only for an assessment that is already stored: the drawing is saved on its own.
                 if (onOpenPlan != null) PlanEntryCard(hasSketch = hasPlan, onOpen = onOpenPlan)
+                if (onOpenDrawings != null) DrawingsEntryCard(sheetCount = drawingSheets, onOpen = onOpenDrawings)
                 OptionalSection(
                     title = stringResource(Res.string.history_title),
                     answered = profile.history.answeredQuestions(),

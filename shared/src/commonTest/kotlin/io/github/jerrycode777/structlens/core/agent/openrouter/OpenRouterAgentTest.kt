@@ -1,9 +1,11 @@
 package io.github.jerrycode777.structlens.core.agent.openrouter
 
 import io.github.jerrycode777.structlens.core.agent.AgentFailure
+import io.github.jerrycode777.structlens.core.agent.AgentInstructions
 import io.github.jerrycode777.structlens.core.agent.AgentPhoto
 import io.github.jerrycode777.structlens.core.agent.AgentReply
 import io.github.jerrycode777.structlens.core.agent.AgentStep
+import io.github.jerrycode777.structlens.core.agent.DrawingReadingRequest
 import io.github.jerrycode777.structlens.core.agent.FindingExplanationRequest
 import io.github.jerrycode777.structlens.core.agent.InspectionAssistant
 import io.github.jerrycode777.structlens.core.agent.InspectionToolbox
@@ -115,6 +117,49 @@ class OpenRouterAgentTest {
                     """"description":"A diagonal crack starts at the window corner."}""",
             ),
         )
+
+    @Test
+    fun aDrawingRequestSendsTheSheetWithOnlyTheDrawingToolAndItsOwnInstructions() =
+        runTest {
+            val sheet = AgentPhoto("sheet-1", ElementType.WHOLE_BUILDING, "image/jpeg", byteArrayOf(4, 5, 6))
+            val describe =
+                toolCallJson(
+                    "call_1",
+                    "describe_drawing_sheet",
+                    """{"sheet_id":"sheet-1","apparent_kind":"STRUCTURAL","legible":true,"shows":["COLUMN_LAYOUT"]}""",
+                )
+
+            val reply =
+                agent(ok(callsMessage(describe)))
+                    .readDrawing(DrawingReadingRequest(sheet, InspectionToolbox().drawingDefinitions))
+
+            val body = bodyOf(requests.single())
+            val offered =
+                body
+                    .getValue(
+                        "tools",
+                    ).jsonArray
+                    .map {
+                        it.jsonObject
+                            .getValue("function")
+                            .jsonObject
+                            .text("name")
+                    }
+            assertEquals(listOf("describe_drawing_sheet"), offered)
+            val messages = body.getValue("messages").jsonArray.map { it.jsonObject }
+            assertEquals(AgentInstructions.DRAWING_READING, messages[0].text("content"))
+            val content = messages[1].getValue("content").jsonArray.map { it.jsonObject }
+            assertTrue("Sheet id: sheet-1" in content[0].text("text"))
+            assertTrue(
+                content[1]
+                    .getValue("image_url")
+                    .jsonObject
+                    .text("url")
+                    .startsWith("data:image/jpeg;base64,"),
+            )
+            assertFalse(key in body.toString())
+            assertEquals("describe_drawing_sheet", assertIs<AgentReply.Proposal>(reply).toolCalls.single().name)
+        }
 
     @Test
     fun photoRequestFollowsTheChatCompletionsFormat() =

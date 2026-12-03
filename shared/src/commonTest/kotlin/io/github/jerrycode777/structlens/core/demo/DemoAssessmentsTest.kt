@@ -78,6 +78,8 @@ class DemoAssessmentsTest {
                         "non-structural-hazard",
                         "pounding-gap",
                         "plan-sketch",
+                        // The owner declares structural drawings and has not attached any.
+                        "drawings-not-seen",
                         "evidence-quality",
                     ) to InspectionPriority.HIGH_INSPECTION_PRIORITY
                 ),

@@ -160,6 +160,7 @@ internal fun multiFamilyIn(language: Language) =
                 spanish = "Edificio de cinco pisos sobre tiendas",
             ),
         isDemo = true,
+        drawings = demoStructuralDrawings(),
         profile =
             BuildingProfile(
                 country = language.text(english = "Peru", spanish = "Perú"),

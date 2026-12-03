@@ -97,6 +97,7 @@ class AssessmentReportTest {
                     id = "a1",
                     title = "Test",
                     profile = fullyAnsweredProfile,
+                    drawings = attachedStructuralDrawings(),
                     evidence = fullCoverageEvidence(),
                     observations = listOf(crack("o1"), crack("o2")),
                 ),
@@ -133,6 +134,7 @@ class AssessmentReportTest {
                     id = "a1",
                     title = "Test",
                     profile = fullyAnsweredProfile,
+                    drawings = attachedStructuralDrawings(),
                     evidence = fullCoverageEvidence(),
                 ),
             )
@@ -156,6 +158,7 @@ class AssessmentReportTest {
                     id = "a1",
                     title = "Test",
                     profile = fullyAnsweredProfile,
+                    drawings = attachedStructuralDrawings(),
                     evidence = fullCoverageEvidence(),
                 ),
             )
@@ -188,6 +191,7 @@ class AssessmentReportTest {
                     id = "a1",
                     title = "Test",
                     profile = fullyAnsweredProfile.copy(country = "", region = "  "),
+                    drawings = attachedStructuralDrawings(),
                     evidence = fullCoverageEvidence(),
                 ),
             )
@@ -203,6 +207,7 @@ class AssessmentReportTest {
                     id = "a1",
                     title = "Test",
                     profile = fullyAnsweredProfile.copy(region = "The building is structurally safe"),
+                    drawings = attachedStructuralDrawings(),
                     evidence = fullCoverageEvidence(),
                 ),
             )

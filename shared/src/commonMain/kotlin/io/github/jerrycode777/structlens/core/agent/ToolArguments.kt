@@ -5,6 +5,7 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.intOrNull
 
 /** Thrown inside the toolbox to stop a call; never leaves it. */
@@ -68,6 +69,14 @@ internal class Arguments(
             )
         }
         return text
+    }
+
+    /** A JSON true or false. A string such as "true" is not accepted. */
+    fun boolean(name: String): Boolean {
+        val element = values[name]
+        if (element == null || element is JsonNull) reject(ToolRejection.MISSING_ARGUMENT, "Missing argument '$name'.")
+        return (element as? JsonPrimitive)?.takeIf { !it.isString }?.booleanOrNull
+            ?: reject(ToolRejection.INVALID_VALUE, "'$name' must be true or false.")
     }
 
     /** A nested object, or null when it is absent. */

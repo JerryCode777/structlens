@@ -44,6 +44,10 @@ data class AssessmentReport(
      * blank value or a sentence stored in those fields is never printed in a report.
      */
     val location: String? = null,
+    /** The attached sheets of drawings, in the order they were added. Empty when none is attached. */
+    val drawings: List<ReportDrawing> = emptyList(),
+    /** What is available to a professional among [drawings], and that nothing was checked against it. */
+    val drawingsNote: String? = null,
 )
 
 /**
@@ -95,6 +99,8 @@ fun buildAssessmentReport(
                     findings.flatMap { it.limitations }
             ).distinct(),
         location = assessment.profile.location,
+        drawings = assessment.reportDrawings(),
+        drawingsNote = assessment.drawingsNote(language),
     )
 }
 

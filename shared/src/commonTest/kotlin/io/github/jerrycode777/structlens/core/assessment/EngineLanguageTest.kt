@@ -47,6 +47,7 @@ class EngineLanguageTest {
             AddedLoadRule.id,
             OpenGroundFloorRule.id,
             PlanSketchRule.id,
+            DrawingsNotSeenRule.id,
             UnknownFoundationRule.id,
             IncompleteProfileRule.id,
             MissingEvidenceRule.id,
@@ -121,10 +122,14 @@ class EngineLanguageTest {
             profile = BuildingProfile(hasOpenGroundFloor = Answer.YES),
         )
 
-    /** An L-shaped plan with walls on the back only, so every finding of the plan sketch is written. */
+    /**
+     * An L-shaped plan with walls on the back only, so every finding of the plan sketch is written,
+     * and structural drawings declared but not attached.
+     */
     private val withPlanSketch =
         withoutPhotographs.copy(
             id = "sketch",
+            profile = BuildingProfile(hasStructuralDrawings = Answer.YES),
             planSketch =
                 PlanSketch(
                     cells =
