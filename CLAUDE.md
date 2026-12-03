@@ -14,6 +14,7 @@ Entry for the Kotlin Student Coding Competition (deadline: 7 Dec 2026, 23:59 CET
 - No retrofit dimensions, steel quantities or executable construction advice.
 - Never commit secrets. Provider keys are supplied by the user at runtime, never bundled.
 - Do not invent citations, formulas or code requirements. Do not copy copyrighted standards into the repo.
+  The Peru seismic zone table stays empty until the owner supplies and sources it.
 
 ## Contest scoring drives priorities
 
@@ -40,12 +41,16 @@ Entry for the Kotlin Student Coding Competition (deadline: 7 Dec 2026, 23:59 CET
     key settings. See `docs/AI_AGENT.md`.
   - `core/bundle` — portable assessment file with photos; imports always get fresh ids.
   - `core/voice` — dictation and read-aloud ports.
-  - `core/demo` — labelled synthetic cases.
+  - `core/demo` — labelled synthetic cases, one per kind of building and story.
+  - `core/location` — divisions of Peru and the map outline (Natural Earth, public domain), map
+    viewport and hit-testing. No addresses or coordinates are ever stored. See `docs/LOCATION.md`.
   - `designsystem`, `features/*` — shared Compose UI. `Navigation.kt` owns the back stack,
-    `AppServices.kt` builds the dependencies, `App.kt` hosts them.
+    `AppServices.kt` builds the dependencies, `App.kt` hosts them. Every assessment is walked
+    through `features/path` (summary, step bar: photos, details, floor plan and drawings, findings,
+    report); a new screen belongs to one of those steps, not beside them.
 - `androidApp/`, `desktopApp/`, `iosApp/` (Xcode) — thin launchers that call `App()`.
 - `docs/` — `ARCHITECTURE.md` (decisions, phases), `METHODOLOGY_AND_SAFETY.md`, `AI_AGENT.md`,
-  `DEMO_SCRIPT.md`.
+  `LOCATION.md`, `DEMO_SCRIPT.md`.
 
 ## Commands
 
