@@ -583,6 +583,12 @@
     <string name="path_reason_plan_optional">Aún sin boceto de planta</string>
     <string name="path_reason_report">La lista para leer con un profesional, o para exportar</string>
     <string name="profile_save_continue">Guardar y continuar</string>
+    <string name="profile_where">¿Dónde está?</string>
+    <string name="quick_place">¿Dónde está? Con el país y el departamento basta por ahora; lo demás puede esperar.</string>
+    <string name="quick_place_choose">Elegir el lugar</string>
+    <string name="quick_place_hide">Cerrar el lugar</string>
+    <string name="report_location">Ubicación y contexto</string>
+    <string name="example_timber_one">Un piso, madera sobre postes</string>
     <string name="path_reason_no_sheets">sin láminas de planos</string>
     <string name="path_reason_drawings_declared">Dijiste que hay planos: adjúntalos aquí</string>
     <string name="path_documents_intro">Dos cosas que solo tú puedes agregar, ambas opcionales: cómo se ve el edificio desde arriba, y sus planos si los tienes.</string>

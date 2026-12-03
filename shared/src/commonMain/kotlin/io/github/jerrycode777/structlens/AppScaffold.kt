@@ -45,6 +45,7 @@ import io.github.jerrycode777.structlens.features.inspection.rememberCanTakePhot
 import io.github.jerrycode777.structlens.features.path.NextStepFooter
 import io.github.jerrycode777.structlens.features.path.PathStepId
 import io.github.jerrycode777.structlens.features.path.StepBar
+import io.github.jerrycode777.structlens.features.path.StepState
 import io.github.jerrycode777.structlens.features.path.assessmentPath
 import io.github.jerrycode777.structlens.features.settings.AppLanguage
 import io.github.jerrycode777.structlens.features.shell.NavigationRail
@@ -52,6 +53,7 @@ import io.github.jerrycode777.structlens.features.shell.SystemBarAppearance
 import io.github.jerrycode777.structlens.features.transfer.rememberAssessmentFileTransfer
 import io.github.jerrycode777.structlens.features.welcome.WelcomeScreen
 import io.github.jerrycode777.structlens.resources.Res
+import io.github.jerrycode777.structlens.resources.assessment_untitled
 import io.github.jerrycode777.structlens.resources.demo_read_only_note
 import io.github.jerrycode777.structlens.resources.dismiss
 import io.github.jerrycode777.structlens.resources.inspection_choose_photo
@@ -230,6 +232,7 @@ private fun ColumnScope.AssessmentFrame(shown: Shown) {
     // The details of one's own assessment end with their own button, which saves and goes on.
     val ownDetails = shown.current is Screen.Profile && !assessment.isDemo
     StepBar(
+        title = assessment.title.ifBlank { stringResource(Res.string.assessment_untitled) },
         path = path,
         current = step,
         wide = shown.wide,
@@ -241,7 +244,12 @@ private fun ColumnScope.AssessmentFrame(shown: Shown) {
     ExampleNote(shown)
     Box(Modifier.weight(1f)) { Destination(shown) }
     if (!nextInBar && !ownDetails) {
-        NextStepFooter(current = step, onStep = shown::goToStep, onOverview = shown::goToOverview)
+        NextStepFooter(
+            current = step,
+            onStep = shown::goToStep,
+            onOverview = shown::goToOverview,
+            currentDone = path.first { it.id == step }.state == StepState.DONE,
+        )
     }
 }
 

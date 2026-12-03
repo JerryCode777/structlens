@@ -4,8 +4,10 @@ import io.github.jerrycode777.structlens.core.assessment.StructuralRuleEngine
 import io.github.jerrycode777.structlens.core.demo.DemoAssessments
 import io.github.jerrycode777.structlens.core.domain.Answer
 import io.github.jerrycode777.structlens.core.domain.BuildingAssessment
+import io.github.jerrycode777.structlens.core.domain.BuildingLocation
 import io.github.jerrycode777.structlens.core.domain.BuildingProfile
 import io.github.jerrycode777.structlens.core.domain.ConstructionMaterial
+import io.github.jerrycode777.structlens.core.domain.Countries
 import io.github.jerrycode777.structlens.core.domain.DrawingSheet
 import io.github.jerrycode777.structlens.core.domain.ElementType
 import io.github.jerrycode777.structlens.core.domain.Evidence
@@ -51,7 +53,8 @@ class AssessmentPathTest {
             path.states(),
         )
         assertEquals(PathStepId.PHOTOS, path.stepToContinue.id)
-        assertEquals(StepReason.Answers(missing = 5), path[1].reason)
+        // Material, storeys, the place and three yes-or-no questions.
+        assertEquals(StepReason.Answers(missing = 6), path[1].reason)
     }
 
     @Test
@@ -85,7 +88,18 @@ class AssessmentPathTest {
         assertEquals(StepReason.ThingsToReview(engine.evaluate(assessment).findings.size), path[3].reason)
         // The other basic questions are still open, and the reason says so without holding the path.
         assertEquals(StepState.DONE, path[1].state)
-        assertEquals(StepReason.Answers(missing = 3), path[1].reason)
+        assertEquals(StepReason.Answers(missing = 4), path[1].reason)
+    }
+
+    @Test
+    fun thePlaceIsOneOfTheAnswersTheDetailsCount() {
+        val assessment = empty.copy(evidence = listOf(facade), profile = knownProfile)
+        val placed = knownProfile.withPlace(BuildingLocation(countryCode = Countries.PERU_CODE, countryName = "Peru"))
+
+        val without = pathOf(assessment)[1].reason as StepReason.Answers
+        val with = pathOf(assessment.copy(profile = placed))[1].reason as StepReason.Answers
+
+        assertEquals(without.missing - 1, with.missing)
     }
 
     @Test

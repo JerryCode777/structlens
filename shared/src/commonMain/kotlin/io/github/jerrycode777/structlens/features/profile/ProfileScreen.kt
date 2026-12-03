@@ -27,6 +27,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import io.github.jerrycode777.structlens.core.assessment.answerTo
+import io.github.jerrycode777.structlens.core.assessment.contextQuestionsFor
+import io.github.jerrycode777.structlens.core.assessment.withAnswer
 import io.github.jerrycode777.structlens.core.domain.Answer
 import io.github.jerrycode777.structlens.core.domain.BuildingAssessment
 import io.github.jerrycode777.structlens.core.domain.BuildingProfile
@@ -40,11 +43,11 @@ import io.github.jerrycode777.structlens.designsystem.ScreenHeader
 import io.github.jerrycode777.structlens.designsystem.SecondaryButton
 import io.github.jerrycode777.structlens.designsystem.SegmentedAnswer
 import io.github.jerrycode777.structlens.designsystem.Spacing
-import io.github.jerrycode777.structlens.designsystem.StepProgress
 import io.github.jerrycode777.structlens.designsystem.StructLensShapes
 import io.github.jerrycode777.structlens.features.drawings.DrawingsEntryCard
 import io.github.jerrycode777.structlens.features.findings.label
-import io.github.jerrycode777.structlens.features.shell.FlowStep
+import io.github.jerrycode777.structlens.features.location.LocationPicker
+import io.github.jerrycode777.structlens.features.settings.LocalAppLanguage
 import io.github.jerrycode777.structlens.resources.Res
 import io.github.jerrycode777.structlens.resources.answer_unknown
 import io.github.jerrycode777.structlens.resources.assessment_delete
@@ -67,12 +70,15 @@ import io.github.jerrycode777.structlens.resources.profile_storey_less
 import io.github.jerrycode777.structlens.resources.profile_storey_more
 import io.github.jerrycode777.structlens.resources.profile_subtitle
 import io.github.jerrycode777.structlens.resources.profile_title
-import io.github.jerrycode777.structlens.resources.step_label
+import io.github.jerrycode777.structlens.resources.profile_where
 import io.github.jerrycode777.structlens.resources.step_profile
 import org.jetbrains.compose.resources.stringResource
 
 /** Longest name kept for a building; it is shown on one or two lines everywhere. */
 private const val MAX_TITLE_LENGTH = 80
+
+/** Wide enough for the place picker to put its map and its list side by side on a tablet. */
+private val FormMaxWidth = 680.dp
 
 /** Below this window height the save button scrolls with the form instead of staying fixed. */
 private val MinHeightForPinnedSave = 480.dp
@@ -83,6 +89,8 @@ private val MATERIAL_CHOICES =
         ConstructionMaterial.CONFINED_MASONRY,
         ConstructionMaterial.REINFORCED_CONCRETE,
         ConstructionMaterial.ADOBE,
+        ConstructionMaterial.TIMBER,
+        ConstructionMaterial.STEEL,
         ConstructionMaterial.UNKNOWN,
     )
 
@@ -101,6 +109,7 @@ private val MATERIAL_CHOICES =
  * @param onDelete asks to delete this assessment; null while it does not exist yet.
  * @param saveLabel what the button that saves says: where saving leads next.
  * @param isExample true for a built-in example: its answers are shown, and nothing can be saved.
+ * @param framed true when the step bar of the path stands above the form and is its header.
  */
 @Composable
 fun ProfileScreen(
@@ -119,6 +128,7 @@ fun ProfileScreen(
     onDelete: (() -> Unit)? = null,
     saveLabel: String = stringResource(Res.string.profile_continue),
     isExample: Boolean = false,
+    framed: Boolean = false,
 ) {
     val profile = draft.profile
     // While an analysis of this assessment runs, nothing here changes: its result is about to be saved.
@@ -147,23 +157,18 @@ fun ProfileScreen(
                 verticalArrangement = Arrangement.spacedBy(22.dp),
                 modifier =
                     Modifier
-                        .widthIn(max = 560.dp)
+                        .widthIn(max = FormMaxWidth)
                         .fillMaxWidth()
                         .padding(if (wide) Spacing.Section else Spacing.Xl),
             ) {
-                Column(verticalArrangement = Arrangement.spacedBy(Spacing.Md)) {
+                // Inside the path the step bar is the header. A form that creates a new assessment has
+                // no path around it yet, so it keeps a header and a way back of its own.
+                if (!framed) {
                     ScreenHeader(
-                        overline =
-                            stringResource(
-                                Res.string.step_label,
-                                FlowStep.PROFILE.number,
-                                FlowStep.COUNT,
-                                stringResource(Res.string.step_profile),
-                            ),
+                        overline = stringResource(Res.string.step_profile),
                         backDescription = stringResource(Res.string.back),
                         onBack = onBack.takeUnless { wide },
                     )
-                    StepProgress(current = FlowStep.PROFILE.number, total = FlowStep.COUNT)
                 }
                 Column(verticalArrangement = Arrangement.spacedBy(Spacing.Xs)) {
                     Text(
@@ -186,6 +191,15 @@ fun ProfileScreen(
                     shape = StructLensShapes.Control,
                     modifier = Modifier.fillMaxWidth(),
                 )
+
+                // Where it is comes first: it decides which of the later questions are worth asking.
+                Question(stringResource(Res.string.profile_where)) {
+                    LocationPicker(
+                        location = profile.declaredPlace,
+                        onLocationChange = { place -> update { withPlace(place) } },
+                        enabled = !readOnly,
+                    )
+                }
 
                 // A faster way to the facts everything else depends on. Open while they are missing,
                 // and one tap away afterwards; "none of these" closes it, and the questions are next.
@@ -212,6 +226,14 @@ fun ProfileScreen(
                 }
                 Question(stringResource(Res.string.profile_q_material)) {
                     MaterialChoices(profile.primaryMaterial) { update { copy(primaryMaterial = it) } }
+                }
+                // What the declared kind of land and material call for; none is asked otherwise.
+                contextQuestionsFor(profile).forEach { question ->
+                    Question(question.textIn(LocalAppLanguage.current.content)) {
+                        AnswerSelector(profile.siteContext.answerTo(question)) { answer ->
+                            update { copy(siteContext = siteContext.withAnswer(question, answer)) }
+                        }
+                    }
                 }
                 Question(stringResource(Res.string.profile_q_expansion)) {
                     AnswerSelector(profile.hasVerticalExpansion) { update { copy(hasVerticalExpansion = it) } }
@@ -320,7 +342,7 @@ private fun SaveBar(
         verticalArrangement = Arrangement.spacedBy(Spacing.Sm),
         modifier =
             Modifier
-                .widthIn(max = 560.dp)
+                .widthIn(max = FormMaxWidth)
                 .fillMaxWidth()
                 .padding(start = side, end = side, top = if (inScroll) 0.dp else Spacing.Md, bottom = Spacing.Md),
     ) {

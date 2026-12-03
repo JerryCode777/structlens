@@ -38,6 +38,9 @@ data class ReportHtmlLabels(
     val drawings: String = "",
     /** One line per attached sheet, already worded: its kind, who said so and what an AI reading added. */
     val drawingLines: List<String> = emptyList(),
+    /** Heading and lines of the location block; no lines, no block. */
+    val location: String = "",
+    val locationLines: List<String> = emptyList(),
 )
 
 /**
@@ -101,6 +104,7 @@ fun renderReportHtml(
             }
         }
 
+        appendList(labels.location, labels.locationLines, boxed = true)
         if (labels.drawingLines.isNotEmpty()) {
             appendList(labels.drawings, labels.drawingLines + listOfNotNull(report.drawingsNote), boxed = true)
         }

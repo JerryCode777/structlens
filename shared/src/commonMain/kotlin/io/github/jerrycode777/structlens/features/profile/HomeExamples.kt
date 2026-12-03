@@ -52,6 +52,7 @@ import io.github.jerrycode777.structlens.resources.example_concrete_five
 import io.github.jerrycode777.structlens.resources.example_concrete_three
 import io.github.jerrycode777.structlens.resources.example_none
 import io.github.jerrycode777.structlens.resources.example_open_ground
+import io.github.jerrycode777.structlens.resources.example_timber_one
 import io.github.jerrycode777.structlens.resources.examples_caption
 import io.github.jerrycode777.structlens.resources.examples_record
 import io.github.jerrycode777.structlens.resources.examples_record_note
@@ -101,6 +102,7 @@ enum class HomeExample(
     val declaration: HomeDeclaration,
 ) {
     ADOBE_ONE(Res.string.example_adobe_one, HomeDeclaration(ConstructionMaterial.ADOBE, 1)),
+    TIMBER_ONE(Res.string.example_timber_one, HomeDeclaration(ConstructionMaterial.TIMBER, 1)),
     BRICK_COLUMNS_ONE(
         Res.string.example_brick_columns_one,
         HomeDeclaration(ConstructionMaterial.CONFINED_MASONRY, 1),

@@ -583,6 +583,12 @@
     <string name="path_reason_plan_optional">No floor plan sketch yet</string>
     <string name="path_reason_report">The list to read with a professional, or to export</string>
     <string name="profile_save_continue">Save and continue</string>
+    <string name="profile_where">Where is it?</string>
+    <string name="quick_place">Where is it? Country and department are enough for now; the rest can wait.</string>
+    <string name="quick_place_choose">Choose the place</string>
+    <string name="quick_place_hide">Close the place</string>
+    <string name="report_location">Location and context</string>
+    <string name="example_timber_one">One storey, timber on posts</string>
     <string name="path_reason_no_sheets">no sheets of drawings</string>
     <string name="path_reason_drawings_declared">You said there are drawings: attach them here</string>
     <string name="path_documents_intro">Two things only you can add, both optional: what the building looks like from above, and its drawings if you have them.</string>

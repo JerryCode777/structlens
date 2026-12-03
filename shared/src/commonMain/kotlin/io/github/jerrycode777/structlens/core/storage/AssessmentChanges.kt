@@ -83,6 +83,11 @@ private val HISTORY = ProfileFieldAccess({ it.history }) { profile, value -> pro
 private val OPEN_GROUND_FLOOR =
     ProfileFieldAccess({ it.hasOpenGroundFloor }) { profile, value -> profile.copy(hasOpenGroundFloor = value) }
 
+// The place is one answer: the structured location together with the typed names it mirrors.
+private val PLACE = ProfileFieldAccess({ it.declaredPlace }) { profile, value -> profile.withPlace(value) }
+private val SITE_CONTEXT =
+    ProfileFieldAccess({ it.siteContext }) { profile, value -> profile.copy(siteContext = value) }
+
 private val PROFILE_FIELDS: List<ProfileFieldAccess<*>> =
     listOf(
         ProfileFieldAccess({ it.country }) { profile, value -> profile.copy(country = value) },
@@ -106,7 +111,7 @@ private val PROFILE_FIELDS: List<ProfileFieldAccess<*>> =
 
 /** The questions of the profile form. The form can change these and the title, and nothing else. */
 private val FORM_FIELDS: List<ProfileFieldAccess<*>> =
-    listOf(STOREYS, MATERIAL, EXPANSION, ENGINEER, FOUNDATION, HISTORY, OPEN_GROUND_FLOOR)
+    listOf(PLACE, STOREYS, MATERIAL, SITE_CONTEXT, EXPANSION, ENGINEER, FOUNDATION, HISTORY, OPEN_GROUND_FLOOR)
 
 /**
  * [latest] with what the owner changed in the profile form: the title and those of the form's

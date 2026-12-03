@@ -168,6 +168,26 @@ class ReportHtmlTest {
         assertFalse(without.contains("Based on an unclear photo"))
     }
 
+    @Test
+    fun theLocationBlockIsRenderedEscapedAndLeftOutWhenThereIsNothingToSay() {
+        val result = engine.evaluate(hostile)
+        val report = buildAssessmentReport(hostile, result)
+        val withLocation =
+            labels.copy(
+                location = "Location and context",
+                locationLines = listOf("Country: Peru", "Kind of land: <coast>", "BASED ON · Declared by the owner"),
+            )
+
+        val html = renderReportHtml(report, result.findings, "", withLocation)
+        val without = renderReportHtml(report, result.findings, "", labels)
+
+        assertTrue(html.contains("<h4>Location and context</h4>"))
+        assertTrue(html.contains("<li>Country: Peru</li>"))
+        assertTrue(html.contains("<li>Kind of land: &lt;coast&gt;</li>"))
+        assertTrue(html.contains("Declared by the owner"))
+        assertFalse(without.contains("Location and context"))
+    }
+
     private companion object {
         const val DISCLAIMER =
             "StructLens provides preliminary structural screening and educational guidance. It does not certify " +

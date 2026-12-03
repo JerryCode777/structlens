@@ -32,18 +32,24 @@ import io.github.jerrycode777.structlens.core.agent.InterviewRequest
 import io.github.jerrycode777.structlens.core.agent.PhotoAnalysisRequest
 import io.github.jerrycode777.structlens.core.agent.ScriptedVisionAgent
 import io.github.jerrycode777.structlens.core.agent.VisionAgent
+import io.github.jerrycode777.structlens.core.assessment.ContextQuestion
+import io.github.jerrycode777.structlens.core.assessment.locationContextFor
 import io.github.jerrycode777.structlens.core.demo.DemoAssessments
 import io.github.jerrycode777.structlens.core.domain.Answer
 import io.github.jerrycode777.structlens.core.domain.BuildingAssessment
+import io.github.jerrycode777.structlens.core.domain.BuildingLocation
 import io.github.jerrycode777.structlens.core.domain.BuildingProfile
 import io.github.jerrycode777.structlens.core.domain.ConstructionMaterial
+import io.github.jerrycode777.structlens.core.domain.Countries
 import io.github.jerrycode777.structlens.core.domain.DrawingKind
 import io.github.jerrycode777.structlens.core.domain.DrawingSheet
 import io.github.jerrycode777.structlens.core.domain.ElementType
 import io.github.jerrycode777.structlens.core.domain.Evidence
 import io.github.jerrycode777.structlens.core.domain.EvidenceConfidence
 import io.github.jerrycode777.structlens.core.domain.EvidenceQuality
+import io.github.jerrycode777.structlens.core.domain.GeographicSetting
 import io.github.jerrycode777.structlens.core.domain.InformationSource
+import io.github.jerrycode777.structlens.core.domain.Language
 import io.github.jerrycode777.structlens.core.domain.PhotoScopeIssue
 import io.github.jerrycode777.structlens.core.domain.StructuralIndicator
 import io.github.jerrycode777.structlens.core.domain.StructuralObservation
@@ -234,6 +240,109 @@ class AppFlowUiTest {
             click(DEMO_TITLE)
             click("Findings")
             awaitText("OVERALL REVIEW PRIORITY")
+        }
+
+    private val onThePeruvianCoast =
+        BuildingProfile(primaryMaterial = ConstructionMaterial.CONFINED_MASONRY, storeys = 2)
+            .withPlace(
+                BuildingLocation(
+                    countryCode = Countries.PERU_CODE,
+                    countryName = "Peru",
+                    division = "Arequipa",
+                    setting = GeographicSetting.COAST,
+                ),
+            )
+
+    @Test
+    fun theDetailsStartWithThePlaceAndAskWhatThePlaceCallsFor() =
+        runComposeUiTest {
+            saveBeforeLaunch(
+                BuildingAssessment(id = "coast-house", title = "Coast house", profile = onThePeruvianCoast),
+            )
+            launchApp()
+            awaitText(WELCOME_TITLE)
+            click("My assessments")
+            click("Coast house")
+            click("Details")
+
+            awaitText("Where is it?")
+            awaitText("No address needed. Only the area is saved: never a street, never a GPS position.")
+            // Timber and steel are among the materials, and the coast brings its own question.
+            scrollToText("Timber")
+            scrollToText("Steel")
+            val rust = ContextQuestion.RUST_NEAR_THE_SEA.textIn(Language.ENGLISH)
+            scrollToText(rust)
+            // Answers repeat per question; the one right under the rust question is the fourth "Yes"
+            // only if the questions above it are the three of the form, so it is found by its question.
+            val yesUnderRust = onAllNodes(hasText("Yes") and hasClickAction())
+            val index =
+                (0 until count(hasText("Yes") and hasClickAction())).first { candidate ->
+                    yesUnderRust[candidate].fetchSemanticsNode().positionInRoot.y >
+                        onNode(hasText(rust)).fetchSemanticsNode().positionInRoot.y
+                }
+            yesUnderRust[index].performScrollTo().performClick()
+
+            // No photo yet, so saving the details goes on to the photos.
+            click("Continue to photos")
+            waitUntil("the answer to be saved", TIMEOUT_MILLIS) {
+                runSavedAssessments()
+                    .single()
+                    .profile.siteContext.rustNearTheSea == Answer.YES
+            }
+            // Saving the form keeps the place it was opened with.
+            assertEquals(onThePeruvianCoast.declaredPlace, runSavedAssessments().single().profile.declaredPlace)
+        }
+
+    @Test
+    fun theReportHasALocationBlockThatNamesTheOwnerAsItsSource() =
+        runComposeUiTest {
+            saveBeforeLaunch(
+                BuildingAssessment(id = "coast-house", title = "Coast house", profile = onThePeruvianCoast),
+            )
+            launchApp()
+            awaitText(WELCOME_TITLE)
+            click("My assessments")
+            click("Coast house")
+            click("Report")
+
+            scrollToText("Location and context")
+            val context = locationContextFor(onThePeruvianCoast)
+            scrollToText("${context.declared.first().label}: ${context.declared.first().value}")
+            // No seismic zone is stated: the report says a professional has to confirm it.
+            scrollToText(context.seismicZoneNote)
+            scrollToText("BASED ON · Declared by the owner")
+        }
+
+    @Test
+    fun thePlaceIsAThirdQuickThingAfterTheFirstPhoto() =
+        runComposeUiTest {
+            saveBeforeLaunch(crackedWallHouse("quick-place", "Quick place house", EvidenceQuality.SUFFICIENT))
+            launchApp()
+            awaitText(WELCOME_TITLE)
+            click("My assessments")
+            click("Quick place house")
+            click("Photos")
+
+            scrollToText("Where is it? Country and department are enough for now; the rest can wait.")
+            assertEquals(0, count(hasText("No address needed", substring = true)))
+            click("Choose the place")
+            awaitText("No address needed. Only the area is saved: never a street, never a GPS position.")
+        }
+
+    @Test
+    fun onANarrowWindowTheStepBarNamesTheAssessmentAndLeadsBackToItsSummary() =
+        runComposeUiTest {
+            saveBeforeLaunch(BuildingAssessment(id = "named-house", title = "Named house"))
+            launchApp(NARROW_WIDTH)
+            awaitText(WELCOME_TITLE)
+            click("My assessments")
+            click("Named house")
+            click("Photos")
+
+            awaitText("Step 1 of 5 · Photos")
+            assertTrue(count(hasText("Named house")) > 0)
+            onNode(hasContentDescription("Back to the summary")).performClick()
+            awaitText("Continue: Photos")
         }
 
     @Test

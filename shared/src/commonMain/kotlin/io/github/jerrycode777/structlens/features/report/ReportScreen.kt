@@ -23,6 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import io.github.jerrycode777.structlens.core.assessment.AssessmentReport
 import io.github.jerrycode777.structlens.core.assessment.AssessmentResult
+import io.github.jerrycode777.structlens.core.assessment.LocationContext
 import io.github.jerrycode777.structlens.core.assessment.ReportAction
 import io.github.jerrycode777.structlens.core.assessment.buildAssessmentReport
 import io.github.jerrycode777.structlens.core.domain.AssessmentFinding
@@ -77,6 +78,7 @@ import io.github.jerrycode777.structlens.resources.report_export_note
 import io.github.jerrycode777.structlens.resources.report_findings_heading
 import io.github.jerrycode777.structlens.resources.report_generated_by
 import io.github.jerrycode777.structlens.resources.report_limits
+import io.github.jerrycode777.structlens.resources.report_location
 import io.github.jerrycode777.structlens.resources.report_next_steps
 import io.github.jerrycode777.structlens.resources.report_overall
 import io.github.jerrycode777.structlens.resources.report_overline
@@ -244,6 +246,9 @@ private fun ReportBody(
         }
     }
 
+    report.locationContext?.let { context ->
+        DashedPanel(stringResource(Res.string.report_location), locationLines(context), marker = null)
+    }
     if (report.drawings.isNotEmpty()) {
         val lines = report.drawings.map { reportLine(it) } + listOfNotNull(report.drawingsNote)
         DashedPanel(stringResource(Res.string.report_drawings), lines, marker = null)
@@ -369,6 +374,8 @@ private fun ExportSection(
         reportHtmlLabels().copy(
             drawings = stringResource(Res.string.report_drawings),
             drawingLines = report.drawings.map { reportLine(it) },
+            location = stringResource(Res.string.report_location),
+            locationLines = report.locationContext?.let { locationLines(it) }.orEmpty(),
         )
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.Sm), modifier = Modifier.widthIn(max = 480.dp)) {
         PrimaryButton(
@@ -445,4 +452,21 @@ private fun ReportSketch(
     modifier: Modifier = Modifier,
 ) {
     BuildingSketch(assessment = assessment, result = result, animated = false, modifier = modifier.fillMaxWidth())
+}
+
+/**
+ * The location block of a report as lines: the place, what was declared about it, the answers to
+ * the context questions, what is said about the seismic zone, and who all of it comes from. A
+ * professional reads this, so the owner is named as the source.
+ */
+@Composable
+internal fun locationLines(context: LocationContext): List<String> {
+    val basedOn = stringResource(Res.string.finding_based_on)
+    val sources = context.sources.map { it.reportLabel() }.joinToString(" · ")
+    val zone =
+        context.seismicZone?.let { zone ->
+            listOfNotNull(zone, context.seismicZoneSource?.let { "${it.title} · ${it.publisher}" }).joinToString(" · ")
+        }
+    return (context.declared + context.answers).map { "${it.label}: ${it.value}" } +
+        listOfNotNull(zone, context.seismicZoneNote, "$basedOn · $sources")
 }
