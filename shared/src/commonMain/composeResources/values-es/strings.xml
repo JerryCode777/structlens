@@ -794,4 +794,8 @@
     <!-- The shape of the roof, recorded for the model of the home -->
     <string name="field_roof_shape">si el techo es plano o inclinado</string>
     <string name="model3d_sloped_roof_not_drawn">Techo: inclinado, como se declaró · sus aguas no se dibujan para esta forma</string>
+
+    <!-- Whether the other storeys repeat the drawn one, recorded for the model of the home -->
+    <string name="field_storeys_alike">si los otros pisos tienen los mismos muros que el dibujado</string>
+    <string name="model3d_other_storeys_repeat">Otros pisos: se repite el dibujado, porque dijiste que tienen los mismos muros</string>
 </resources>

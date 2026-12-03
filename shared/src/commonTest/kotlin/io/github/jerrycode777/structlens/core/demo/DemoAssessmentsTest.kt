@@ -306,7 +306,7 @@ class DemoAssessmentsTest {
         // Its outline and walls are exactly the app's geometric pre-reading of the ink; the openings follow the stamps.
         assertEquals(
             tidy(assertNotNull(slope.planDrawing)),
-            slope.confirmedPlan?.proposal?.copy(openings = emptyList()),
+            slope.confirmedPlan?.proposal?.copy(openings = emptyList(), stairs = emptyList()),
         )
         assertEquals(
             listOf(OpeningKind.DOOR, OpeningKind.WINDOW),
@@ -602,6 +602,21 @@ class DemoAssessmentsTest {
                     "${demo.id} windows",
                 )
                 assertEquals(plan.proposal.columns.size, stamps[PlanSymbolKind.COLUMN] ?: 0, "${demo.id} columns")
+                // Stairs inside the home are part of the plan; the timber home's steps are outside its walls.
+                val flights = if (demo.id == "demo-timber-on-posts") 0 else stamps[PlanSymbolKind.STAIRS] ?: 0
+                assertEquals(flights, plan.proposal.stairs.size, "${demo.id} stairs")
+                // The drawing shows the ground floor, except where its owner did not say which floor it is.
+                assertEquals(
+                    if (demo.id ==
+                        "demo-slope-and-tank"
+                    ) {
+                        null
+                    } else {
+                        1
+                    },
+                    plan.proposal.storey,
+                    "${demo.id} storey",
+                )
             }
             // Nine different homes: no two share an outline.
             assertEquals(9, drawn.mapTo(mutableSetOf()) { it.confirmedPlan?.proposal?.outline }.size)

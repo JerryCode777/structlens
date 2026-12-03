@@ -794,4 +794,8 @@
     <!-- The shape of the roof, recorded for the model of the home -->
     <string name="field_roof_shape">whether the roof is flat or sloped</string>
     <string name="model3d_sloped_roof_not_drawn">Roof: sloped, as declared · its slopes are not drawn for this shape</string>
+
+    <!-- Whether the other storeys repeat the drawn one, recorded for the model of the home -->
+    <string name="field_storeys_alike">whether the other storeys have the same walls as the one drawn</string>
+    <string name="model3d_other_storeys_repeat">Other storeys: the drawn one repeated, because you said they have the same walls</string>
 </resources>

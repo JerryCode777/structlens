@@ -304,10 +304,25 @@ The shape of the roof is kept the same way (`BuildingProfile.roofShape`: flat, s
 the owner's word sets it; it is unknown until they say, and the model then shows a translucent lid
 instead of a roof. It is not derived from the material, from a photograph or from the answer about a
 heavy roof on earthen walls, which is about weight and is the one a rule reads. A sloped roof is drawn
-with two slopes over an outline with four corners; over any other outline its slopes are not drawn and
-the model says so, and it is never drawn flat. A roof nobody gave a colour to is drawn in a neutral
-colour. No rule, finding, inspection plan or report reads the shape, and a test holds every demo case to
-the same output for each shape.
+with two slopes over an outline with four corners and with one slope over any other outline; which of
+the two is the model's choice, since the owner says only that the roof slopes, and it is never drawn
+flat. A roof nobody gave a colour to is drawn in a neutral colour. No rule, finding, inspection plan or
+report reads the shape, and a test holds every demo case to the same output for each shape.
+
+Two more things the model draws come from the owner alone. A confirmed plan may say where stairs are
+(`PlanProposal.stairs`, points inside the outline): the model draws a short flight there, laid along the
+nearest wall because nothing says which way it climbs. And the owner may say that the other storeys
+have the same walls as the one drawn (`BuildingProfile.storeysAlike`): only a yes makes the model
+repeat the drawn storey on the others, with each outside door or wide opening left as an opening that
+is not identified; a no or an unknown leaves them as translucent shells. That answer is a statement
+about a look and is read by the model alone. It is not evidence that the storeys are alike, and no rule
+reads it; the rule about storeys that do not line up works only from what was observed.
+
+A question about the drawing can settle three facts of the profile when the model marks it as doing so:
+the number of storeys, the shape of the roof and whether the storeys are alike
+(`PlanQuestionSubject`). The reply is typed, never read out of free words, and it fills only what the
+profile does not know yet. A reply that says something else than what was already declared is not
+written: the earlier declaration stays, and the difference is raised as a contradiction to ask about.
 
 ## Safety behaviour
 

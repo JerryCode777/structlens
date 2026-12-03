@@ -169,6 +169,7 @@ internal fun wellDocumentedIn(language: Language) =
                 approximateAgeYears = 8,
                 primaryMaterial = ConstructionMaterial.REINFORCED_CONCRETE,
                 roofShape = RoofShape.FLAT,
+                storeysAlike = Answer.YES,
                 siteContext = SiteContext(floodsOrIsNearWater = Answer.NO),
                 use = BuildingUse.RESIDENTIAL,
                 hasVerticalExpansion = Answer.NO,

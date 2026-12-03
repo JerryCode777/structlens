@@ -56,6 +56,9 @@ enum class ProfileField {
 
     // [BuildingProfile.roofShape], a choice from a short list. Only the model of the home uses it.
     ROOF_SHAPE,
+
+    // [BuildingProfile.storeysAlike]: yes, no or unknown. Only the model of the home uses it.
+    STOREYS_ALIKE,
 }
 
 /**

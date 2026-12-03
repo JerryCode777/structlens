@@ -60,6 +60,7 @@ internal fun inspectionStatus(assessment: BuildingAssessment): JsonObject =
             put("GEOGRAPHIC_SETTING", place.setting.name)
             put("SETTLEMENT_KIND", place.settlement.name)
             put("ROOF_SHAPE", profile.roofShape.name)
+            put("STOREYS_ALIKE", profile.storeysAlike.name)
         }
         put("place", placeStatus(assessment.profile))
         putJsonArray("evidence") {

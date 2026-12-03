@@ -82,6 +82,10 @@ internal fun BuildingProfile.withAnswer(
             copy(roofShape = enumValue<RoofShape>("value", value))
         }
 
+        ProfileField.STOREYS_ALIKE -> {
+            copy(storeysAlike = enumValue<Answer>("value", value))
+        }
+
         in CONTEXT_FIELDS -> {
             withContextAnswer(field, value)
         }

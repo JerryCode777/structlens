@@ -7,6 +7,7 @@ import io.github.jerrycode777.structlens.core.domain.PlanAnswer
 import io.github.jerrycode777.structlens.core.domain.PlanDimension
 import io.github.jerrycode777.structlens.core.domain.PlanDrawing
 import io.github.jerrycode777.structlens.core.domain.PlanQuestionKind
+import io.github.jerrycode777.structlens.core.domain.PlanQuestionSubject
 import io.github.jerrycode777.structlens.core.domain.text
 
 /*
@@ -152,8 +153,9 @@ private val timberHome =
                 opening(4, 0.0, 5.0, 3.2, 4.1, OpeningKind.DOOR),
             ),
         columns = listOf(0.0, 3.5, 7.0).flatMap { x -> listOf(0.0, 2.5, 5.0).map { y -> x to y } },
-        // The steps up to the raised floor, outside the walls.
+        // The steps up to the raised floor, outside the walls: on the drawing, not in the plan.
         stairs = 5.05 to 5.45,
+        stairsOutside = true,
         withRectangleTool = true,
     )
 
@@ -279,7 +281,7 @@ internal fun narrowPlanDrawing(language: Language): PlanDrawing = narrowHome.dra
 
 /** The story: the gap in the side is a light well, and nobody knows whether the floors above repeat this plan. */
 internal fun narrowConfirmedPlan(language: Language): ConfirmedPlan =
-    narrowHome.confirmed(language, storey = 1) { proposal ->
+    narrowHome.confirmed(language) { proposal ->
         val lightWell = language.text(english = "A light well", spanish = "Un pozo de luz")
         listOf(
             demoQuestion(
@@ -300,6 +302,7 @@ internal fun narrowConfirmedPlan(language: Language): ConfirmedPlan =
                 kind = PlanQuestionKind.YES_NO,
                 english = "Do the floors above have the same walls in the same places?",
                 spanish = "¿Los pisos de arriba tienen los mismos muros en los mismos lugares?",
+                answers = PlanQuestionSubject.STOREYS_ALIKE,
             ) to null,
             demoQuestion(
                 language,
@@ -350,7 +353,7 @@ internal fun shopsPlanDrawing(language: Language): PlanDrawing = shopsHome.drawi
 
 /** The story: both shop fronts are open between columns, there are sixteen columns, and the lot is 16 m deep. */
 internal fun shopsConfirmedPlan(language: Language): ConfirmedPlan =
-    shopsHome.confirmed(language, shopsLabels(language), storey = 1) { proposal ->
+    shopsHome.confirmed(language, shopsLabels(language)) { proposal ->
         listOf(
             demoQuestion(
                 language,
@@ -432,7 +435,7 @@ internal fun tidyPlanDrawing(language: Language): PlanDrawing = tidyHome.drawing
 
 /** The story: the drawing is the ground floor, copied from the home's own drawings; nothing is left unanswered. */
 internal fun tidyConfirmedPlan(language: Language): ConfirmedPlan =
-    tidyHome.confirmed(language, tidyLabels(language), storey = 1) {
+    tidyHome.confirmed(language, tidyLabels(language)) {
         val ground = language.text(english = "The ground floor", spanish = "El primer piso")
         listOf(
             demoQuestion(

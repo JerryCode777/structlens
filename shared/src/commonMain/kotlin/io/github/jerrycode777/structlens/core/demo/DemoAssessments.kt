@@ -91,6 +91,7 @@ object DemoAssessments {
                     approximateAgeYears = 15,
                     primaryMaterial = ConstructionMaterial.CONFINED_MASONRY,
                     roofShape = RoofShape.FLAT,
+                    storeysAlike = Answer.YES,
                     use = BuildingUse.RESIDENTIAL,
                     hasVerticalExpansion = Answer.YES,
                     expansionAssessedByEngineer = Answer.NO,

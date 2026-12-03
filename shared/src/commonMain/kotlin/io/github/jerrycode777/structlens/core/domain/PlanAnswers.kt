@@ -7,7 +7,7 @@ package io.github.jerrycode777.structlens.core.domain
 data class PlanAnswerConflict(
     val subject: PlanQuestionSubject,
     val questionId: String,
-    /** What the profile says, as a count or the name of a [RoofShape]. */
+    /** What the profile says: a count, the name of a [RoofShape], or the name of an [Answer]. */
     val declared: String,
     /** What the owner answered about the drawing, in the same form. */
     val answered: String,
@@ -72,6 +72,7 @@ private fun PlanExchange.settled(): String? =
     when (question.answers) {
         PlanQuestionSubject.STOREYS -> count?.takeIf(BuildingProfile::isValidStoreys)?.toString()
         PlanQuestionSubject.ROOF_SHAPE -> answer?.value?.takeIf { it in PlanQuestionSubject.ROOF_SHAPE_CHOICES }
+        PlanQuestionSubject.STOREYS_ALIKE -> yesNo?.let { if (it) Answer.YES.name else Answer.NO.name }
         null -> null
     }?.takeIf { question.isAskable }
 
@@ -80,6 +81,7 @@ private fun BuildingProfile.declared(subject: PlanQuestionSubject): String? =
     when (subject) {
         PlanQuestionSubject.STOREYS -> storeys?.toString()
         PlanQuestionSubject.ROOF_SHAPE -> roofShape.takeIf { it != RoofShape.UNKNOWN }?.name
+        PlanQuestionSubject.STOREYS_ALIKE -> storeysAlike.takeIf { it != Answer.UNKNOWN }?.name
     }
 
 private fun BuildingProfile.with(
@@ -89,4 +91,5 @@ private fun BuildingProfile.with(
     when (subject) {
         PlanQuestionSubject.STOREYS -> copy(storeys = value.toInt())
         PlanQuestionSubject.ROOF_SHAPE -> copy(roofShape = RoofShape.valueOf(value))
+        PlanQuestionSubject.STOREYS_ALIKE -> copy(storeysAlike = Answer.valueOf(value))
     }

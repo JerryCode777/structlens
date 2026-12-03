@@ -66,6 +66,13 @@ data class BuildingProfile(
      * none of it.
      */
     val roofShape: RoofShape = RoofShape.UNKNOWN,
+    /**
+     * Whether the other storeys have the same walls as the storey the owner drew. A yes lets the
+     * model of the home repeat the drawn storey instead of showing the others as unknown; a no or
+     * an unknown changes nothing. It is the owner's word about a look, read by the model alone: no
+     * rule reads it, and it is not evidence that the storeys are in fact alike.
+     */
+    val storeysAlike: Answer = Answer.UNKNOWN,
 ) {
     /**
      * Where the building is, from whatever was declared. The structured [place] is used while it
