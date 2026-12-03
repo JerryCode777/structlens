@@ -11,12 +11,19 @@ import io.github.jerrycode777.structlens.core.domain.Evidence
 import io.github.jerrycode777.structlens.core.domain.EvidenceConfidence
 import io.github.jerrycode777.structlens.core.domain.EvidenceQuality
 import io.github.jerrycode777.structlens.core.domain.InformationSource
+import io.github.jerrycode777.structlens.core.domain.PlanDimension
 import io.github.jerrycode777.structlens.core.domain.PlanDrawing
+import io.github.jerrycode777.structlens.core.domain.PlanExchange
+import io.github.jerrycode777.structlens.core.domain.PlanInterview
 import io.github.jerrycode777.structlens.core.domain.PlanLabel
 import io.github.jerrycode777.structlens.core.domain.PlanPoint
 import io.github.jerrycode777.structlens.core.domain.PlanProposal
 import io.github.jerrycode777.structlens.core.domain.PlanProposer
+import io.github.jerrycode777.structlens.core.domain.PlanQuestion
+import io.github.jerrycode777.structlens.core.domain.PlanQuestionKind
 import io.github.jerrycode777.structlens.core.domain.PlanStroke
+import io.github.jerrycode777.structlens.core.domain.PlanSymbol
+import io.github.jerrycode777.structlens.core.domain.PlanSymbolKind
 import io.github.jerrycode777.structlens.core.domain.StructuralIndicator
 import io.github.jerrycode777.structlens.core.domain.StructuralObservation
 import io.github.jerrycode777.structlens.core.domain.WallFinish
@@ -170,6 +177,83 @@ class AssessmentTransferTest {
                 ).assessment
             assertEquals(drawing, cleaned.planDrawing)
             assertNull(cleaned.confirmedPlan)
+        }
+
+    @Test
+    fun stampsMeasureLinesAndThePlanInterviewTravelAndAreHeldToTheirLimitsOnTheWayIn() =
+        runTest {
+            val ink =
+                PlanStroke(
+                    listOf(PlanPoint(0.0, 0.0), PlanPoint(40.0, 0.0), PlanPoint(40.0, 20.0), PlanPoint(0.0, 20.0)),
+                )
+            val drawing =
+                PlanDrawing(
+                    strokes = listOf(ink),
+                    symbols = listOf(PlanSymbol(PlanSymbolKind.COLUMN, PlanPoint(0.0, 20.0))),
+                    dimensions = listOf(PlanDimension(PlanPoint(0.0, 24.0), PlanPoint(40.0, 24.0), metres = 8.0)),
+                )
+            val outline = listOf(PlanPoint(0.0, 0.0), PlanPoint(1.0, 0.0), PlanPoint(1.0, 0.5), PlanPoint(0.0, 0.5))
+            val columns = PlanQuestion("columns", "How many columns are there?", PlanQuestionKind.COUNT)
+            val answered = assertNotNull(PlanInterview().asking(columns)?.answering("columns", null))
+            val plan =
+                assertNotNull(
+                    confirmedPlanOf(drawing, PlanProposal(outline = outline), PlanProposer.AI_INFERENCE, answered),
+                )
+            val waiting = assertNotNull(PlanInterview().asking(columns.copy(id = "more")))
+            val original =
+                assessmentOnPhone().copy(
+                    planDrawing = drawing,
+                    confirmedPlan = plan,
+                    planInterview = waiting,
+                )
+
+            val imported =
+                assertIs<BundleImportResult.Imported>(
+                    AssessmentTransfer(desktop, newId).import(exported(original).text),
+                ).assessment
+
+            assertEquals(drawing, imported.planDrawing)
+            assertEquals(plan, imported.confirmedPlan)
+            assertEquals(
+                8.0,
+                imported.confirmedPlan
+                    ?.declaredLengths
+                    ?.single()
+                    ?.metres,
+            )
+            assertEquals(
+                true,
+                imported.confirmedPlan
+                    ?.interview
+                    ?.exchanges
+                    ?.single()
+                    ?.answer
+                    ?.isUnknown,
+            )
+            assertEquals(waiting, imported.planInterview)
+
+            // A file made elsewhere: a length that is not one, a question that cannot be asked.
+            val broken =
+                original.copy(
+                    evidence = emptyList(),
+                    planDrawing = drawing.copy(dimensions = drawing.dimensions.map { it.copy(metres = -8.0) }),
+                    confirmedPlan =
+                        plan.copy(
+                            declaredLengths = plan.declaredLengths.map { it.copy(metres = 1e9) },
+                            interview = PlanInterview(listOf(PlanExchange(columns.copy(text = "a\nb")))),
+                        ),
+                    planInterview = PlanInterview(listOf(PlanExchange(columns.copy(id = "")))),
+                )
+            val cleaned =
+                assertIs<BundleImportResult.Imported>(
+                    AssessmentTransfer(desktop, newId).import(AssessmentCodec.encode(broken)),
+                ).assessment
+            // The line stays drawn, without its number.
+            assertEquals(listOf(null), cleaned.planDrawing?.dimensions?.map { it.metres })
+            assertEquals(emptyList(), cleaned.confirmedPlan?.declaredLengths.orEmpty())
+            assertNotNull(cleaned.confirmedPlan)
+            assertNull(cleaned.confirmedPlan?.interview)
+            assertNull(cleaned.planInterview)
         }
 
     @Test

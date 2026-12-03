@@ -97,8 +97,10 @@ In the app:
 - The place is picked offline: a country, and for Peru a department on a tappable map or from a list, and
   a province. No address and no coordinates are stored.
 - A floor plan drawn by hand on a whiteboard (pen, line, rectangle, eraser, words, a street mark, zoom and
-  pan). What the drawing shows is proposed by an AI model through a closed tool, or by the app's own
-  geometry without AI, drawn over the ink, corrected by the owner and used only once confirmed. One rule
+  pan), with stamps for doors, windows, columns and stairs and measure lines the owner can type a
+  length on. What the drawing shows is proposed by an AI model through a closed tool, after it asks the
+  owner what it cannot see; the proposal is drawn over the ink, corrected by the owner and used only
+  once confirmed. Declared lengths are shown as declared and never used in a calculation. One rule
   reads the confirmed plan: outline, inward corners, wall length in each direction, where the walls sit and
   how much of each side has no wall, with four screening findings whose thresholds are StructLens's own
   and unvalidated.

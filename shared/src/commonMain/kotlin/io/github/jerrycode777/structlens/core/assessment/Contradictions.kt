@@ -7,6 +7,7 @@ import io.github.jerrycode777.structlens.core.domain.DrawingKind
 import io.github.jerrycode777.structlens.core.domain.ElementType
 import io.github.jerrycode777.structlens.core.domain.InformationSource
 import io.github.jerrycode777.structlens.core.domain.Language
+import io.github.jerrycode777.structlens.core.domain.PlanScale
 import io.github.jerrycode777.structlens.core.domain.ProfileField
 import io.github.jerrycode777.structlens.core.domain.StructuralIndicator
 import io.github.jerrycode777.structlens.core.domain.StructuralObservation
@@ -209,8 +210,27 @@ fun detectContradictions(
                     profileFields = setOf(ProfileField.HAS_STRUCTURAL_DRAWINGS),
                 )
             },
+        (assessment.confirmedPlan?.takeIf { it.isUsable }?.scale() as? PlanScale.Disagreeing)?.let { scale ->
+            Contradiction(
+                id = DECLARED_LENGTHS_DISAGREE_ID,
+                kind = ContradictionKind.OWNER_STATEMENTS_DISAGREE,
+                description = lengthsDisagree(scale, language),
+                suggestedQuestion =
+                    language.text(
+                        english =
+                            "Could you check those two lengths? If both are right, the drawing is out of " +
+                                "proportion there, and that is fine to say.",
+                        spanish =
+                            "¿Puedes revisar esas dos longitudes? Si las dos están bien, el dibujo está fuera " +
+                                "de proporción ahí, y está bien decirlo.",
+                    ),
+            )
+        },
     )
 }
+
+/** The id of the contradiction between two declared lengths of the confirmed plan. */
+const val DECLARED_LENGTHS_DISAGREE_ID = "plan-declared-lengths-disagree"
 
 private val CONCRETE_INDICATORS =
     setOf(StructuralIndicator.CONCRETE_DETERIORATION, StructuralIndicator.EXPOSED_REINFORCEMENT)

@@ -53,6 +53,11 @@ data class AssessmentReport(
      * about the conditions there. Null only in reports built before the block existed.
      */
     val locationContext: LocationContext? = null,
+    /**
+     * What a model asked about the owner's drawing, what the owner replied and the lengths they
+     * declared. Null when the confirmed plan came with neither, or there is no confirmed plan.
+     */
+    val planDeclarations: PlanDeclarations? = null,
 )
 
 /**
@@ -110,6 +115,7 @@ fun buildAssessmentReport(
         drawings = assessment.reportDrawings(),
         drawingsNote = assessment.drawingsNote(language),
         locationContext = locationContextFor(assessment.profile, language, regionalStrategies),
+        planDeclarations = planDeclarationsFor(assessment, language),
     )
 }
 

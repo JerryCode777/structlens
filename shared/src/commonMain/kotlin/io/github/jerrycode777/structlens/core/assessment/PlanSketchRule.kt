@@ -75,7 +75,7 @@ object PlanSketchRule : AssessmentRule {
         val part = measures.missingParts[index]
         val widthShare = percent(part.widthShare)
         val depthShare = percent(part.depthShare)
-        // A grid sketch also knows the size of the part, in squares or metres; a freehand plan has no scale.
+        // A grid sketch also knows the size of the part, in squares or metres; a freehand plan is not to scale.
         val size =
             plan.grid?.let { reading ->
                 val notch = reading.notches[index]
@@ -483,10 +483,11 @@ private fun drawnPlanLimitation(
     return language.text(
         english =
             "The plan was drawn freehand by the owner, from memory. $reader, and the owner confirmed that " +
-                "reading. It is not a survey: it has no scale, and walls have no thickness or material.",
+                "reading. It is not a survey: it is not drawn to scale, and walls have no thickness or material.",
         spanish =
             "La planta la dibujó el propietario a mano alzada, de memoria. $reader, y el propietario confirmó " +
-                "esa lectura. No es un levantamiento: no tiene escala, y los muros no tienen espesor ni material.",
+                "esa lectura. No es un levantamiento: no está dibujada a escala, y los muros no tienen espesor ni " +
+                "material.",
     )
 }
 

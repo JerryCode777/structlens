@@ -119,7 +119,8 @@ Targets of `shared`: android, jvm, iosArm64, iosSimulatorArm64. The iOS targets 
 Core, with no user interface:
 
 - `core/domain` — `BuildingAssessment` aggregate: profile, evidence, observations, interview log,
-  findings. Immutable and serializable. It also owns the shared input rules, such as the storey and
+  findings, the freehand plan (drawing, plan interview, confirmed plan with its declared lengths) and
+  the building's appearance, which only colours the 3D sketch. Immutable and serializable. It also owns the shared input rules, such as the storey and
   age ranges and what reads as a place name, and `Language`, the languages the engine writes in.
 - `core/assessment` — `AssessmentRule`, `StructuralRuleEngine` and the preliminary rules, plus pure
   functions built on them: `inspectionPlanFor` (which photos are still needed),

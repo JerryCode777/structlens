@@ -36,6 +36,7 @@ internal fun timberOnPostsIn(language: Language) =
                 spanish = "Casa de madera sobre postes junto a un río",
             ),
         isDemo = true,
+        appearance = timberAppearance,
         profile =
             BuildingProfile(
                 storeys = 1,
