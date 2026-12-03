@@ -17,4 +17,11 @@ data class BuildingAssessment(
     val planSketch: PlanSketch? = null,
     /** Sheets of the building's drawings, as images. Documents, not evidence: see [DrawingSheet]. */
     val drawings: List<DrawingSheet> = emptyList(),
+    /** The plan the owner drew freehand, or null when they drew none. Ink only: see [PlanDrawing]. */
+    val planDrawing: PlanDrawing? = null,
+    /**
+     * The plan the owner confirmed from [planDrawing], or null until they confirm one. This, not the
+     * ink, is what the rule engine reads. See [isConfirmedPlanStale] for a drawing changed afterwards.
+     */
+    val confirmedPlan: ConfirmedPlan? = null,
 )

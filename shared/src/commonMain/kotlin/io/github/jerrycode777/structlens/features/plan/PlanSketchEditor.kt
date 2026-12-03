@@ -87,7 +87,7 @@ internal const val PLAN_SUMMARY_TAG = "plan-summary"
  * Lets the owner draw the plan of their home on a grid and shows, as they draw, what was understood
  * from it. Drawing is by touch: drag over the squares the building covers, switch to walls and drag
  * roughly along a grid line to draw one. A stroke that starts on something already drawn erases
- * instead. See [PlanStroke] for how a stroke is read.
+ * instead. See [GridStroke] for how a stroke is read.
  *
  * The tools sit right above the grid and the one-line read-out right below it, so on a phone
  * nothing needed while drawing is a scroll away. Zooming in shows half of the grid each way, with
@@ -367,7 +367,7 @@ private fun PlanGrid(
                     val down = awaitFirstDown()
                     val start = current
                     // The stroke keeps its own copy of the sketch: recomposition may lag behind the finger.
-                    val stroke = PlanStroke(PlanGridGeometry(size.width.toFloat(), window), tool, start)
+                    val stroke = GridStroke(PlanGridGeometry(size.width.toFloat(), window), tool, start)
                     var reported = start
 
                     fun reportIfChanged() {

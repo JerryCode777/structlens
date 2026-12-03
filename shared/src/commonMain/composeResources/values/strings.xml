@@ -626,4 +626,22 @@
         <item quantity="one">%1$d thing to review</item>
         <item quantity="other">%1$d things to review</item>
     </plurals>
+    <!-- Freehand floor plan whiteboard (features/plan/freehand). -->
+    <string name="board_description">Whiteboard for the floor plan. %1$d strokes and %2$d words drawn.</string>
+    <string name="board_hint">Draw the outline of your home with a finger, then its walls. Two fingers move and zoom the page.</string>
+    <string name="board_tool_pen">Pen: draw freehand. Hold still at the end to straighten a stroke.</string>
+    <string name="board_tool_line">Straight line, for a wall</string>
+    <string name="board_tool_rect">Rectangle, for a room</string>
+    <string name="board_tool_eraser">Eraser: removes the strokes it touches</string>
+    <string name="board_tool_label">Write a word on the drawing</string>
+    <string name="board_tool_front">Mark the side that faces the street</string>
+    <string name="board_street">street</string>
+    <string name="board_undo">Undo</string>
+    <string name="board_redo">Redo</string>
+    <string name="board_clear">Clear</string>
+    <string name="board_fit">Fit</string>
+    <string name="board_full">The page is full: that last stroke was not added. Erase something or clear the page to keep drawing.</string>
+    <string name="board_label_field">Word, such as kitchen</string>
+    <string name="board_label_add">Add</string>
+    <string name="board_label_cancel">Cancel</string>
 </resources>

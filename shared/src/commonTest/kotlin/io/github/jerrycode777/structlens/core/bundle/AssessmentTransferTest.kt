@@ -8,8 +8,15 @@ import io.github.jerrycode777.structlens.core.domain.Evidence
 import io.github.jerrycode777.structlens.core.domain.EvidenceConfidence
 import io.github.jerrycode777.structlens.core.domain.EvidenceQuality
 import io.github.jerrycode777.structlens.core.domain.InformationSource
+import io.github.jerrycode777.structlens.core.domain.PlanDrawing
+import io.github.jerrycode777.structlens.core.domain.PlanLabel
+import io.github.jerrycode777.structlens.core.domain.PlanPoint
+import io.github.jerrycode777.structlens.core.domain.PlanProposal
+import io.github.jerrycode777.structlens.core.domain.PlanProposer
+import io.github.jerrycode777.structlens.core.domain.PlanStroke
 import io.github.jerrycode777.structlens.core.domain.StructuralIndicator
 import io.github.jerrycode777.structlens.core.domain.StructuralObservation
+import io.github.jerrycode777.structlens.core.domain.confirmedPlanOf
 import io.github.jerrycode777.structlens.core.evidence.EvidencePhotoStore
 import io.github.jerrycode777.structlens.core.evidence.PhotoImportResult
 import io.github.jerrycode777.structlens.core.evidence.PickedPhoto
@@ -118,6 +125,47 @@ class AssessmentTransferTest {
             }
             // The observation still points to the wall photo, under its new id.
             assertEquals(listOf(imported.evidence.first().id), imported.observations.single().evidenceIds)
+        }
+
+    @Test
+    fun theDrawnPlanAndItsConfirmedPlanTravelAndAreHeldToTheirLimitsOnTheWayIn() =
+        runTest {
+            val ink =
+                PlanStroke(
+                    listOf(PlanPoint(0.0, 0.0), PlanPoint(40.0, 0.0), PlanPoint(40.0, 20.0), PlanPoint(0.0, 20.0)),
+                )
+            val drawing =
+                PlanDrawing(strokes = listOf(ink), labels = listOf(PlanLabel("street", PlanPoint(20.0, 30.0))))
+            val outline = listOf(PlanPoint(0.0, 0.0), PlanPoint(1.0, 0.0), PlanPoint(1.0, 0.5), PlanPoint(0.0, 0.5))
+            val plan = assertNotNull(confirmedPlanOf(drawing, PlanProposal(outline = outline), PlanProposer.LOCAL_TIDY))
+            val original = assessmentOnPhone().copy(planDrawing = drawing, confirmedPlan = plan)
+
+            val imported =
+                assertIs<BundleImportResult.Imported>(
+                    AssessmentTransfer(desktop, newId).import(exported(original).text),
+                ).assessment
+
+            assertEquals(drawing, imported.planDrawing)
+            assertEquals(plan, imported.confirmedPlan)
+
+            // A file made elsewhere: ink that cannot be drawn and a plan that is not one are not taken in.
+            val broken =
+                original.copy(
+                    planDrawing =
+                        drawing.copy(
+                            strokes = listOf(ink, PlanStroke(listOf(PlanPoint(Double.MAX_VALUE, 0.0)))),
+                        ),
+                    confirmedPlan = plan.copy(proposal = PlanProposal(outline = outline.take(2))),
+                )
+            val cleaned =
+                assertIs<BundleImportResult.Imported>(
+                    AssessmentTransfer(
+                        desktop,
+                        newId,
+                    ).import(AssessmentCodec.encode(broken.copy(evidence = emptyList()))),
+                ).assessment
+            assertEquals(drawing, cleaned.planDrawing)
+            assertNull(cleaned.confirmedPlan)
         }
 
     @Test

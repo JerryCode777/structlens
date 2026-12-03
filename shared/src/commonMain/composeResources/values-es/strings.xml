@@ -626,4 +626,22 @@
         <item quantity="one">%1$d cosa por revisar</item>
         <item quantity="other">%1$d cosas por revisar</item>
     </plurals>
+    <!-- Freehand floor plan whiteboard (features/plan/freehand). -->
+    <string name="board_description">Pizarra para el plano de planta. %1$d trazos y %2$d palabras dibujados.</string>
+    <string name="board_hint">Dibuja con un dedo el contorno de tu vivienda y luego sus muros. Con dos dedos mueves y acercas la hoja.</string>
+    <string name="board_tool_pen">Lápiz: dibuja a mano alzada. Mantén quieto al final para enderezar un trazo.</string>
+    <string name="board_tool_line">Línea recta, para un muro</string>
+    <string name="board_tool_rect">Rectángulo, para un ambiente</string>
+    <string name="board_tool_eraser">Borrador: quita los trazos que toca</string>
+    <string name="board_tool_label">Escribir una palabra en el dibujo</string>
+    <string name="board_tool_front">Marcar el lado que da a la calle</string>
+    <string name="board_street">calle</string>
+    <string name="board_undo">Deshacer</string>
+    <string name="board_redo">Rehacer</string>
+    <string name="board_clear">Borrar todo</string>
+    <string name="board_fit">Ajustar</string>
+    <string name="board_full">La hoja está llena: ese último trazo no se agregó. Borra algo o borra todo para seguir dibujando.</string>
+    <string name="board_label_field">Palabra, por ejemplo cocina</string>
+    <string name="board_label_add">Agregar</string>
+    <string name="board_label_cancel">Cancelar</string>
 </resources>

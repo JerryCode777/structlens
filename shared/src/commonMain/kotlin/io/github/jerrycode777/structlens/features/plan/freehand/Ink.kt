@@ -1,0 +1,106 @@
+package io.github.jerrycode777.structlens.features.plan.freehand
+
+import kotlin.math.hypot
+
+/** A point of the whiteboard, in canvas units: device-independent pixels at zoom 1, y downwards. */
+data class InkPoint(
+    val x: Float,
+    val y: Float,
+) {
+    fun distanceTo(other: InkPoint): Float = hypot(x - other.x, y - other.y)
+
+    operator fun plus(other: InkPoint) = InkPoint(x + other.x, y + other.y)
+
+    operator fun minus(other: InkPoint) = InkPoint(x - other.x, y - other.y)
+
+    operator fun times(factor: Float) = InkPoint(x * factor, y * factor)
+}
+
+/** How a stroke was made. A pen stroke is the path of the hand; a line and a rectangle are exact. */
+enum class InkTool { PEN, LINE, RECT }
+
+/**
+ * One stroke. A pen stroke is the smoothed path of the hand; a line is its two ends; a rectangle is
+ * its four corners in order. A pen stroke whose last point equals its first is a closed shape.
+ */
+data class InkStroke(
+    val points: List<InkPoint>,
+    val tool: InkTool = InkTool.PEN,
+) {
+    /** True when the stroke comes back to where it started. A rectangle always does. */
+    val isClosed: Boolean
+        get() = tool == InkTool.RECT || (points.size > 2 && points.first() == points.last())
+
+    /** The points to draw through, with a rectangle's first corner repeated at the end. */
+    val outline: List<InkPoint>
+        get() = if (tool == InkTool.RECT && points.isNotEmpty()) points + points.first() else points
+}
+
+/** A short word written on the drawing, such as "kitchen". */
+data class InkLabel(
+    val text: String,
+    val at: InkPoint,
+) {
+    companion object {
+        const val MAX_LENGTH = 40
+
+        /** [text] as a label: one line, trimmed and capped, or null when nothing is left. */
+        fun textOf(text: String): String? =
+            text
+                .replace(Regex("[\\s\\p{Cntrl}]+"), " ")
+                .trim()
+                .take(MAX_LENGTH)
+                .ifEmpty { null }
+    }
+}
+
+/** Everything drawn on the whiteboard: the strokes, the words, and where the street is. */
+data class InkDrawing(
+    val strokes: List<InkStroke> = emptyList(),
+    val labels: List<InkLabel> = emptyList(),
+    /** The side of the drawing that faces the street, marked by the owner, or null. */
+    val front: InkPoint? = null,
+) {
+    val isEmpty: Boolean get() = strokes.isEmpty() && labels.isEmpty() && front == null
+
+    /** The box around everything drawn, or null when nothing is. */
+    fun bounds(): InkBounds? {
+        val points = strokes.flatMap { it.points } + labels.map { it.at } + listOfNotNull(front)
+        if (points.isEmpty()) return null
+        return InkBounds(points.minOf { it.x }, points.minOf { it.y }, points.maxOf { it.x }, points.maxOf { it.y })
+    }
+}
+
+data class InkBounds(
+    val left: Float,
+    val top: Float,
+    val right: Float,
+    val bottom: Float,
+) {
+    val width: Float get() = right - left
+    val height: Float get() = bottom - top
+    val centre: InkPoint get() = InkPoint((left + right) / 2, (top + bottom) / 2)
+}
+
+/** Total length of the path through [points]. */
+internal fun pathLength(points: List<InkPoint>): Float = points.zipWithNext { a, b -> a.distanceTo(b) }.sum()
+
+/** Distance from [point] to the segment from [start] to [end]. */
+internal fun distanceToSegment(
+    point: InkPoint,
+    start: InkPoint,
+    end: InkPoint,
+): Float {
+    val dx = end.x - start.x
+    val dy = end.y - start.y
+    val lengthSquared = dx * dx + dy * dy
+    val along =
+        if (lengthSquared ==
+            0f
+        ) {
+            0f
+        } else {
+            (((point.x - start.x) * dx + (point.y - start.y) * dy) / lengthSquared).coerceIn(0f, 1f)
+        }
+    return hypot(point.x - (start.x + along * dx), point.y - (start.y + along * dy))
+}

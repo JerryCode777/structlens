@@ -22,7 +22,7 @@ import kotlin.math.roundToInt
  * and dragging back shortens the wall. A tap without a drag sets one square of wall on the nearest
  * edge. A wall belongs to the building: edges away from it are skipped.
  */
-internal class PlanStroke(
+internal class GridStroke(
     private val geometry: PlanGridGeometry,
     private val tool: PlanTool,
     private val start: PlanSketch,
