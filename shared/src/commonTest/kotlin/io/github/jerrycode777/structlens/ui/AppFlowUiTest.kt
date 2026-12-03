@@ -56,6 +56,8 @@ import io.github.jerrycode777.structlens.core.domain.PlanCell
 import io.github.jerrycode777.structlens.core.domain.PlanDrawing
 import io.github.jerrycode777.structlens.core.domain.PlanPoint
 import io.github.jerrycode777.structlens.core.domain.PlanProposer
+import io.github.jerrycode777.structlens.core.domain.PlanQuestionKind
+import io.github.jerrycode777.structlens.core.domain.PlanSegment
 import io.github.jerrycode777.structlens.core.domain.PlanSketch
 import io.github.jerrycode777.structlens.core.domain.PlanStroke
 import io.github.jerrycode777.structlens.core.domain.StructuralIndicator
@@ -79,6 +81,7 @@ import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /**
@@ -635,6 +638,64 @@ class AppFlowUiTest {
 
             click("Continue")
             awaitText("Plan confirmed. The findings use it now.")
+        }
+
+    @Test
+    fun theAiAsksAboutTheDrawingTheOwnerAnswersAndThePlanKeepsWhatWasDeclared() =
+        runComposeUiTest {
+            val leftSide = PlanSegment(PlanPoint(0.0, 0.0), PlanPoint(0.0, 1.0))
+            val agent =
+                ScriptedVisionAgent.interviewingAboutPlan(
+                    rounds =
+                        listOf(
+                            listOf(
+                                ScriptedVisionAgent.planQuestion("How many columns are there?", PlanQuestionKind.COUNT),
+                                ScriptedVisionAgent.planQuestion(
+                                    "How long is this wall?",
+                                    PlanQuestionKind.LENGTH_METRES,
+                                    wall = leftSide,
+                                ),
+                            ),
+                        ),
+                    proposal = PlanFixtures.proposal,
+                )
+            saveBeforeLaunch(BuildingAssessment(id = "asked", title = "Asked", planDrawing = PlanFixtures.drawing))
+            launchApp(agent = agent)
+            awaitText(WELCOME_TITLE)
+            click("My assessments")
+            click("Asked")
+            click("Floor plan and drawings")
+            click("Edit the plan")
+
+            click("Interpret my drawing")
+            awaitText("Question 1 of 2")
+            awaitText("How many columns are there?")
+            // The questions are stored: leaving the screen would not lose them.
+            waitUntil("the questions to be saved", TIMEOUT_MILLIS) {
+                runSavedAssessments()
+                    .single()
+                    .planInterview
+                    ?.pending
+                    ?.size == 2
+            }
+            click("I don't know")
+            awaitText("Question 2 of 2")
+            onNode(hasSetTextAction()).performTextInput("7.5")
+            click("Confirm")
+
+            awaitText("Proposed by the AI from your drawing. Check it before it counts.")
+            click("This is my plan")
+            awaitText("Your home now has the shape you drew")
+
+            val stored = runSavedAssessments().single()
+            val plan = assertNotNull(stored.confirmedPlan)
+            assertEquals(null, stored.planInterview, "The interview is over")
+            assertEquals(listOf(null, "7.5"), plan.interview?.exchanges?.map { it.answer?.value })
+            assertEquals(7.5, plan.declaredLengths.single().metres)
+            assertEquals(
+                setOf(leftSide.a, leftSide.b),
+                setOf(plan.declaredLengths.single().a, plan.declaredLengths.single().b),
+            )
         }
 
     @Test

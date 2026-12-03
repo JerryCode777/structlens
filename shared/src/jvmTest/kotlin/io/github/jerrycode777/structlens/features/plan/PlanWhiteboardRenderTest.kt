@@ -12,9 +12,13 @@ import io.github.jerrycode777.structlens.core.domain.BuildingAssessment
 import io.github.jerrycode777.structlens.core.domain.ConfirmedPlan
 import io.github.jerrycode777.structlens.core.domain.OpeningKind
 import io.github.jerrycode777.structlens.core.domain.PlanDrawing
+import io.github.jerrycode777.structlens.core.domain.PlanInterview
 import io.github.jerrycode777.structlens.core.domain.PlanPoint
 import io.github.jerrycode777.structlens.core.domain.PlanProposal
 import io.github.jerrycode777.structlens.core.domain.PlanProposer
+import io.github.jerrycode777.structlens.core.domain.PlanQuestion
+import io.github.jerrycode777.structlens.core.domain.PlanQuestionKind
+import io.github.jerrycode777.structlens.core.domain.PlanSegment
 import io.github.jerrycode777.structlens.core.domain.ProposedOpening
 import io.github.jerrycode777.structlens.core.domain.ProposedWall
 import io.github.jerrycode777.structlens.core.domain.WallKind
@@ -65,6 +69,32 @@ class PlanWhiteboardRenderTest {
                     ) { Plan(stored, null, PlanReadOutcome.Proposed(proposal, PlanProposer.AI_INFERENCE)) },
                 )
                 write(folder, "$name-confirmed.png", width, height, dark) { Plan(stored, confirmed, null) }
+                val interview =
+                    checkNotNull(
+                        PlanInterview()
+                            .asking(
+                                PlanQuestion("r1-q1", "How many columns does the house have?", PlanQuestionKind.COUNT),
+                            )?.asking(
+                                PlanQuestion(
+                                    "r1-q2",
+                                    "How long is this wall, from corner to corner?",
+                                    PlanQuestionKind.LENGTH_METRES,
+                                    wall = PlanSegment(proposal.walls[0].a, proposal.walls[0].b),
+                                ),
+                            )?.asking(
+                                PlanQuestion(
+                                    "r1-q3",
+                                    "What covers the house?",
+                                    PlanQuestionKind.CHOICE,
+                                    listOf("Slab", "Sheets"),
+                                ),
+                            ),
+                    )
+                write(folder, "$name-question-count.png", width, height, dark) { Asking(stored, interview) }
+                val second = checkNotNull(interview.answering("r1-q1", "4"))
+                write(folder, "$name-question-length.png", width, height, dark) { Asking(stored, second) }
+                val third = checkNotNull(second.answering("r1-q2", null))
+                write(folder, "$name-question-choice.png", width, height, dark) { Asking(stored, third) }
                 val asked = PlanReadOutcome.Proposed(proposal, PlanProposer.AI_INFERENCE)
                 write(folder, "$name-review-wall.png", width, height, dark) {
                     Plan(stored, null, asked, PlanElement.Wall(SELECTED_WALL))
@@ -106,6 +136,24 @@ class PlanWhiteboardRenderTest {
             animated = false,
             startWith = proposed,
             startSelected = selected,
+        )
+    }
+
+    @Composable
+    private fun Asking(
+        drawing: PlanDrawing,
+        interview: PlanInterview,
+    ) {
+        FreehandPlan(
+            drawing = drawing,
+            confirmed = null,
+            stale = false,
+            onDrawingChange = {},
+            interpret = suspend { PlanReadOutcome.Unreadable },
+            onConfirm = { _, _, _ -> },
+            animated = false,
+            interview = interview,
+            startAsking = true,
         )
     }
 

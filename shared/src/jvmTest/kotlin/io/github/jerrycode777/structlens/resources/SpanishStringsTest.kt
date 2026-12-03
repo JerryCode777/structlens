@@ -82,6 +82,8 @@ class SpanishStringsTest {
                 // The product name.
                 "app_name",
                 "inspection_asked_by_app",
+                // "No" is the same word in both languages.
+                "ask_no",
                 // Codes and counters made only of arguments and symbols.
                 "assessment_code",
                 "step_label",
