@@ -14,13 +14,16 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import io.github.jerrycode777.structlens.core.agent.VisionAgent
 import io.github.jerrycode777.structlens.core.domain.BuildingAssessment
+import io.github.jerrycode777.structlens.core.domain.Country
 import io.github.jerrycode777.structlens.core.storage.AssessmentCodec
 import io.github.jerrycode777.structlens.core.storage.AssessmentStore
 import io.github.jerrycode777.structlens.features.inspection.CaptureMode
 import io.github.jerrycode777.structlens.features.inspection.InspectionMemories
 import io.github.jerrycode777.structlens.features.path.PathStepId
+import io.github.jerrycode777.structlens.features.path.VisitedStepsStorage
 import io.github.jerrycode777.structlens.features.profile.ProfileSection
 import io.github.jerrycode777.structlens.features.settings.AppSettings
+import io.github.jerrycode777.structlens.features.settings.systemLanguageTag
 import io.github.jerrycode777.structlens.features.transfer.AssessmentFileTransfer
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -79,9 +82,16 @@ internal class AppState(
     fun takePendingCapture(assessmentId: String): CaptureMode? =
         pendingCapture?.takeIf { it.first == assessmentId }?.second?.also { pendingCapture = null }
 
+    /**
+     * The country of the device's region, read when the app starts: later the app language replaces
+     * the process locale and the region is gone. Only ever offered as a suggestion.
+     */
+    val deviceCountry: Country? = countryOfLanguageTag(systemLanguageTag())
+
     /** True when the list is opened to look at the examples: it then brings their row into view, once. */
     var showExamplesOnList by mutableStateOf(false)
 
+    private val visitedStorage = VisitedStepsStorage.besideAssessments(services.dataDirectory)
     private val visited = mutableStateMapOf<String, Set<PathStepId>>()
 
     /**
@@ -94,7 +104,22 @@ internal class AppState(
         assessmentId: String,
         step: PathStepId,
     ) {
-        if (step !in visitedSteps(assessmentId)) visited[assessmentId] = visitedSteps(assessmentId) + step
+        if (step in visitedSteps(assessmentId)) return
+        visited[assessmentId] = visitedSteps(assessmentId) + step
+        saveVisited()
+    }
+
+    /** Reads what was opened in earlier runs, keeping only assessments that still exist. */
+    suspend fun loadVisited() {
+        storage.guarded {
+            val known = store.assessments.value.mapTo(mutableSetOf()) { it.id }
+            visited.putAll(visitedStorage.load().filterKeys { it in known })
+        }
+    }
+
+    private fun saveVisited() {
+        val snapshot = visited.toMap()
+        scope.launch { storage.guarded { visitedStorage.save(snapshot) } }
     }
 
     /** Opens the profile form on [assessment]; [isNew] when the form is creating it. */
@@ -128,6 +153,7 @@ internal fun rememberAppState(
     LaunchedEffect(state) {
         storage.guarded { services.store.load() }
         state.storeLoaded = true
+        state.loadVisited()
         storage.guarded { services.agentSettings.load() }
     }
     return state

@@ -126,9 +126,18 @@ fun WelcomeScreen(
                     }
                     Box(Modifier)
                 } else {
-                    DemoSketch(demo, demoResult, Modifier.widthIn(max = 320.dp).padding(vertical = Spacing.Sm))
-                    Pitch(large = false, modifier = Modifier.fillMaxWidth().padding(bottom = Spacing.Xxl))
-                    Actions(photoStart, onOpenAssessments, onOpenExamples, Modifier.widthIn(max = 480.dp))
+                    // One group, balanced between the top bar and the bottom: the sketch as large as the
+                    // window allows, and the words and the actions right under it.
+                    Column(
+                        verticalArrangement = Arrangement.spacedBy(Spacing.Xl),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        modifier = Modifier.widthIn(max = 560.dp).padding(vertical = Spacing.Xl),
+                    ) {
+                        DemoSketch(demo, demoResult, Modifier.fillMaxWidth())
+                        Pitch(large = false, modifier = Modifier.fillMaxWidth())
+                        Actions(photoStart, onOpenAssessments, onOpenExamples, Modifier.fillMaxWidth())
+                    }
+                    Box(Modifier)
                 }
             }
         }

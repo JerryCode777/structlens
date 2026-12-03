@@ -25,7 +25,7 @@ import kotlinx.io.files.Path
  *   drive screens that need a turn in progress; the app itself never sets it.
  */
 internal class AppServices(
-    dataDirectory: String,
+    val dataDirectory: String,
     private val agentOverride: VisionAgent? = null,
 ) {
     private val assessmentsDirectory = Path(dataDirectory)

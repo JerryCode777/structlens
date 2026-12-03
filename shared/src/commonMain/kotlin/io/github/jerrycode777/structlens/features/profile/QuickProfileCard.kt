@@ -18,6 +18,7 @@ import androidx.compose.ui.Modifier
 import io.github.jerrycode777.structlens.core.domain.BuildingLocation
 import io.github.jerrycode777.structlens.core.domain.BuildingProfile
 import io.github.jerrycode777.structlens.core.domain.ConstructionMaterial
+import io.github.jerrycode777.structlens.designsystem.PrimaryButton
 import io.github.jerrycode777.structlens.designsystem.SecondaryButton
 import io.github.jerrycode777.structlens.designsystem.Spacing
 import io.github.jerrycode777.structlens.designsystem.StructLensCard
@@ -30,6 +31,7 @@ import io.github.jerrycode777.structlens.resources.profile_q_material
 import io.github.jerrycode777.structlens.resources.profile_q_storeys
 import io.github.jerrycode777.structlens.resources.quick_add_details
 import io.github.jerrycode777.structlens.resources.quick_body
+import io.github.jerrycode777.structlens.resources.quick_complete_details
 import io.github.jerrycode777.structlens.resources.quick_place
 import io.github.jerrycode777.structlens.resources.quick_place_choose
 import io.github.jerrycode777.structlens.resources.quick_place_hide
@@ -52,8 +54,11 @@ class QuickProfile(
     val onOpenPlan: (() -> Unit)? = null,
     /** Saves where the building is; null where the place cannot be changed here. */
     val onPlace: ((BuildingLocation) -> Unit)? = null,
-    /** False where the card shares a narrow column: the examples are then one tap away, not open. */
-    val examplesOpenAtFirst: Boolean = true,
+    /**
+     * True where the card shares a narrow column with something that matters more: it then only says
+     * what is missing and leads to the details, instead of asking everything in place.
+     */
+    val compact: Boolean = false,
 )
 
 /** True while the material or the number of storeys is unknown: what the incomplete-profile rule looks at. */
@@ -81,7 +86,7 @@ internal fun QuickProfileCard(
     if (!profile.lacksDecisiveFacts) return
     val nothingKnown = profile.primaryMaterial == ConstructionMaterial.UNKNOWN && profile.storeys == null
     // The examples lead while nothing is known; afterwards they stay one tap away.
-    var showExamples by rememberSaveable { mutableStateOf(nothingKnown && examplesFirst && quick.examplesOpenAtFirst) }
+    var showExamples by rememberSaveable { mutableStateOf(nothingKnown && examplesFirst) }
     var showPlace by rememberSaveable { mutableStateOf(false) }
     StructLensCard(modifier = modifier.fillMaxWidth(), highlighted = true) {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.Lg), modifier = Modifier.padding(Spacing.Lg)) {
@@ -96,6 +101,15 @@ internal fun QuickProfileCard(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+            }
+            if (quick.compact) {
+                // One way on, to the step where all of it is asked.
+                PrimaryButton(
+                    text = stringResource(Res.string.quick_complete_details),
+                    onClick = quick.onAddDetails,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                return@Column
             }
             if (showExamples) {
                 HomeExampleGallery(onDeclare = quick.onDeclare, onNone = { showExamples = false })

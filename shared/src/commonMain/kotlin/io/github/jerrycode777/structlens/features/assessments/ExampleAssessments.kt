@@ -127,13 +127,19 @@ private fun ExampleAssessmentCard(
                     text = assessment.title,
                     style = MaterialTheme.typography.titleSmall,
                     color = scheme.onSurface,
+                    // Always two lines tall, so every card in the row has the same height.
+                    minLines = 2,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
-                val facts = declaredFactsOf(assessment)
-                if (facts.isNotEmpty()) {
-                    Text(text = facts, style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
-                }
+                Text(
+                    text = declaredFactsOf(assessment),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = scheme.onSurfaceVariant,
+                    minLines = 2,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
                 PriorityChip(result.overallPriority, result.overallPriority.label())
             }
         }
