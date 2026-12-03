@@ -30,4 +30,9 @@ data class BuildingAssessment(
      * [ConfirmedPlan.interview] and this is cleared.
      */
     val planInterview: PlanInterview? = null,
+    /**
+     * What the building looks like, for colouring the 3D sketch, or null when nothing is known.
+     * Cosmetic only: see [BuildingAppearance].
+     */
+    val appearance: BuildingAppearance? = null,
 )

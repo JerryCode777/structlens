@@ -1,6 +1,9 @@
 package io.github.jerrycode777.structlens.core.bundle
 
 import io.github.jerrycode777.structlens.core.demo.DemoAssessments
+import io.github.jerrycode777.structlens.core.domain.AppearanceColour
+import io.github.jerrycode777.structlens.core.domain.AppearanceFinish
+import io.github.jerrycode777.structlens.core.domain.BuildingAppearance
 import io.github.jerrycode777.structlens.core.domain.BuildingAssessment
 import io.github.jerrycode777.structlens.core.domain.BuildingProfile
 import io.github.jerrycode777.structlens.core.domain.ElementType
@@ -8,14 +11,22 @@ import io.github.jerrycode777.structlens.core.domain.Evidence
 import io.github.jerrycode777.structlens.core.domain.EvidenceConfidence
 import io.github.jerrycode777.structlens.core.domain.EvidenceQuality
 import io.github.jerrycode777.structlens.core.domain.InformationSource
+import io.github.jerrycode777.structlens.core.domain.PlanDimension
 import io.github.jerrycode777.structlens.core.domain.PlanDrawing
+import io.github.jerrycode777.structlens.core.domain.PlanExchange
+import io.github.jerrycode777.structlens.core.domain.PlanInterview
 import io.github.jerrycode777.structlens.core.domain.PlanLabel
 import io.github.jerrycode777.structlens.core.domain.PlanPoint
 import io.github.jerrycode777.structlens.core.domain.PlanProposal
 import io.github.jerrycode777.structlens.core.domain.PlanProposer
+import io.github.jerrycode777.structlens.core.domain.PlanQuestion
+import io.github.jerrycode777.structlens.core.domain.PlanQuestionKind
 import io.github.jerrycode777.structlens.core.domain.PlanStroke
+import io.github.jerrycode777.structlens.core.domain.PlanSymbol
+import io.github.jerrycode777.structlens.core.domain.PlanSymbolKind
 import io.github.jerrycode777.structlens.core.domain.StructuralIndicator
 import io.github.jerrycode777.structlens.core.domain.StructuralObservation
+import io.github.jerrycode777.structlens.core.domain.WallFinish
 import io.github.jerrycode777.structlens.core.domain.confirmedPlanOf
 import io.github.jerrycode777.structlens.core.evidence.EvidencePhotoStore
 import io.github.jerrycode777.structlens.core.evidence.PhotoImportResult
@@ -166,6 +177,116 @@ class AssessmentTransferTest {
                 ).assessment
             assertEquals(drawing, cleaned.planDrawing)
             assertNull(cleaned.confirmedPlan)
+        }
+
+    @Test
+    fun stampsMeasureLinesAndThePlanInterviewTravelAndAreHeldToTheirLimitsOnTheWayIn() =
+        runTest {
+            val ink =
+                PlanStroke(
+                    listOf(PlanPoint(0.0, 0.0), PlanPoint(40.0, 0.0), PlanPoint(40.0, 20.0), PlanPoint(0.0, 20.0)),
+                )
+            val drawing =
+                PlanDrawing(
+                    strokes = listOf(ink),
+                    symbols = listOf(PlanSymbol(PlanSymbolKind.COLUMN, PlanPoint(0.0, 20.0))),
+                    dimensions = listOf(PlanDimension(PlanPoint(0.0, 24.0), PlanPoint(40.0, 24.0), metres = 8.0)),
+                )
+            val outline = listOf(PlanPoint(0.0, 0.0), PlanPoint(1.0, 0.0), PlanPoint(1.0, 0.5), PlanPoint(0.0, 0.5))
+            val columns = PlanQuestion("columns", "How many columns are there?", PlanQuestionKind.COUNT)
+            val answered = assertNotNull(PlanInterview().asking(columns)?.answering("columns", null))
+            val plan =
+                assertNotNull(
+                    confirmedPlanOf(drawing, PlanProposal(outline = outline), PlanProposer.AI_INFERENCE, answered),
+                )
+            val waiting = assertNotNull(PlanInterview().asking(columns.copy(id = "more")))
+            val original =
+                assessmentOnPhone().copy(
+                    planDrawing = drawing,
+                    confirmedPlan = plan,
+                    planInterview = waiting,
+                )
+
+            val imported =
+                assertIs<BundleImportResult.Imported>(
+                    AssessmentTransfer(desktop, newId).import(exported(original).text),
+                ).assessment
+
+            assertEquals(drawing, imported.planDrawing)
+            assertEquals(plan, imported.confirmedPlan)
+            assertEquals(
+                8.0,
+                imported.confirmedPlan
+                    ?.declaredLengths
+                    ?.single()
+                    ?.metres,
+            )
+            assertEquals(
+                true,
+                imported.confirmedPlan
+                    ?.interview
+                    ?.exchanges
+                    ?.single()
+                    ?.answer
+                    ?.isUnknown,
+            )
+            assertEquals(waiting, imported.planInterview)
+
+            // A file made elsewhere: a length that is not one, a question that cannot be asked.
+            val broken =
+                original.copy(
+                    evidence = emptyList(),
+                    planDrawing = drawing.copy(dimensions = drawing.dimensions.map { it.copy(metres = -8.0) }),
+                    confirmedPlan =
+                        plan.copy(
+                            declaredLengths = plan.declaredLengths.map { it.copy(metres = 1e9) },
+                            interview = PlanInterview(listOf(PlanExchange(columns.copy(text = "a\nb")))),
+                        ),
+                    planInterview = PlanInterview(listOf(PlanExchange(columns.copy(id = "")))),
+                )
+            val cleaned =
+                assertIs<BundleImportResult.Imported>(
+                    AssessmentTransfer(desktop, newId).import(AssessmentCodec.encode(broken)),
+                ).assessment
+            // The line stays drawn, without its number.
+            assertEquals(listOf(null), cleaned.planDrawing?.dimensions?.map { it.metres })
+            assertEquals(emptyList(), cleaned.confirmedPlan?.declaredLengths.orEmpty())
+            assertNotNull(cleaned.confirmedPlan)
+            assertNull(cleaned.confirmedPlan?.interview)
+            assertNull(cleaned.planInterview)
+        }
+
+    @Test
+    fun theAppearanceTravelsAndItsColoursFollowTheirPhotosToTheNewIds() =
+        runTest {
+            val phoneCopy = assessmentOnPhone()
+            val wall = phoneCopy.evidence.first()
+            val original =
+                phoneCopy.copy(
+                    appearance =
+                        BuildingAppearance(
+                            wallColour = AppearanceColour.seenInPhoto(0xB5533C, wall.id),
+                            roofColour = AppearanceColour.chosenByOwner(0x8A8F94),
+                            // Not a photo of this assessment, and not a colour.
+                            doorColour = AppearanceColour.seenInPhoto(0x5B3A1E, "someone-else"),
+                            windowFrameColour = AppearanceColour.chosenByOwner(-5),
+                            wallFinish = AppearanceFinish.seenInPhoto(WallFinish.PLASTERED, wall.id),
+                        ),
+                )
+
+            val imported =
+                assertIs<BundleImportResult.Imported>(
+                    AssessmentTransfer(desktop, newId).import(exported(original).text),
+                ).assessment
+
+            val appearance = assertNotNull(imported.appearance)
+            val newWallId = imported.evidence.first().id
+            assertTrue(newWallId != wall.id)
+            assertEquals(AppearanceColour.seenInPhoto(0xB5533C, newWallId), appearance.wallColour)
+            assertEquals(AppearanceFinish.seenInPhoto(WallFinish.PLASTERED, newWallId), appearance.wallFinish)
+            assertEquals(AppearanceColour.chosenByOwner(0x8A8F94), appearance.roofColour)
+            assertNull(appearance.doorColour)
+            assertNull(appearance.windowFrameColour)
         }
 
     @Test

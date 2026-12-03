@@ -139,6 +139,7 @@ internal fun slopeAndTankIn(language: Language) =
         planSketch = demoPlan("##..", "##..", "####", "####"),
         planDrawing = slopePlanDrawing(language),
         confirmedPlan = slopeConfirmedPlan(language),
+        appearance = slopeAppearance,
     )
 
 /**

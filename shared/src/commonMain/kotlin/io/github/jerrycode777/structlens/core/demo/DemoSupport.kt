@@ -17,13 +17,17 @@ import io.github.jerrycode777.structlens.core.domain.ObservationLocation
 import io.github.jerrycode777.structlens.core.domain.PhotoRegion
 import io.github.jerrycode777.structlens.core.domain.PlanCell
 import io.github.jerrycode777.structlens.core.domain.PlanDrawing
+import io.github.jerrycode777.structlens.core.domain.PlanInterview
 import io.github.jerrycode777.structlens.core.domain.PlanPoint
 import io.github.jerrycode777.structlens.core.domain.PlanProposal
 import io.github.jerrycode777.structlens.core.domain.PlanProposer
+import io.github.jerrycode777.structlens.core.domain.PlanQuestion
+import io.github.jerrycode777.structlens.core.domain.PlanSegment
 import io.github.jerrycode777.structlens.core.domain.PlanSketch
 import io.github.jerrycode777.structlens.core.domain.PlanStroke
 import io.github.jerrycode777.structlens.core.domain.PlanWall
 import io.github.jerrycode777.structlens.core.domain.ProfileField
+import io.github.jerrycode777.structlens.core.domain.ProposedWall
 import io.github.jerrycode777.structlens.core.domain.SettlementKind
 import io.github.jerrycode777.structlens.core.domain.StructuralIndicator
 import io.github.jerrycode777.structlens.core.domain.StructuralObservation
@@ -193,15 +197,36 @@ private const val WOBBLE_FAST = 0.9
 private const val WOBBLE_SLOW = 0.37
 
 /**
- * A demo drawing together with the plan its imagined owner confirmed from it: what the app's own
- * tidy reads in the ink, after [correction] when the story is that the owner corrected it by hand.
- * The tidy really runs, so an example shows what an owner without a key would get.
+ * A demo drawing together with the plan its imagined owner confirmed from it. In the app a model
+ * reads the drawing after asking the owner what it needs; no model runs for a demo case. The
+ * geometry here is what the app's own geometric pre-reading finds in the ink, after [completion]
+ * for what the story says came out of the questions, and [interview] builds the synthetic questions
+ * and answers of that story from the geometry, so a question about a wall points at a real one.
+ * The plan is marked as a model's proposal because that is what the flow shows; like every model
+ * output in a demo case it is canned, and the case is labelled synthetic.
  */
 internal fun demoConfirmedPlan(
     drawing: PlanDrawing,
-    proposedBy: PlanProposer = PlanProposer.LOCAL_TIDY,
-    correction: (PlanProposal) -> PlanProposal = { it },
-): ConfirmedPlan =
-    checkNotNull(confirmedPlanOf(drawing, correction(tidy(drawing)), proposedBy)) {
-        "A demo drawing must tidy to a plan that can be confirmed"
+    completion: (PlanProposal) -> PlanProposal = { it },
+    interview: (PlanProposal) -> PlanInterview? = { null },
+): ConfirmedPlan {
+    val proposal = completion(tidy(drawing))
+    return checkNotNull(confirmedPlanOf(drawing, proposal, PlanProposer.AI_INFERENCE, interview(proposal))) {
+        "A demo drawing must read as a plan that can be confirmed"
     }
+}
+
+/** A demo interview: every question asked and answered in order. A null answer is "I don't know". */
+internal fun demoPlanInterview(vararg exchanges: Pair<PlanQuestion, String?>): PlanInterview =
+    exchanges.fold(PlanInterview()) { interview, (question, answer) ->
+        checkNotNull(interview.asking(question)?.answering(question.id, answer)) {
+            "A demo question must be one the app could ask, with an answer it takes: ${question.id}"
+        }
+    }
+
+/** The index of the wall of [proposal] on the given side of its outline, with the stretch it covers. */
+internal fun PlanProposal.wallAlong(side: (ProposedWall) -> Boolean): Pair<Int, PlanSegment> {
+    val index = walls.indexOfFirst(side)
+    check(index >= 0) { "A demo plan must have the wall its question is about" }
+    return index to PlanSegment(walls[index].a, walls[index].b)
+}
