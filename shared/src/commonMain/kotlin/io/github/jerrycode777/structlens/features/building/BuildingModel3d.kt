@@ -210,6 +210,7 @@ fun BuildingModel3d(
     var barHeight by remember { mutableIntStateOf(0) }
     var legendHeight by remember { mutableIntStateOf(0) }
     var sideLegendWidth by remember { mutableIntStateOf(0) }
+    var toolsHeight by remember { mutableIntStateOf(0) }
     var wide by remember { mutableStateOf(false) }
     var tall by remember { mutableStateOf(true) }
     val selectedNumber = pins.pins.firstOrNull { it.findingId == state.selectedFindingId }?.number ?: -1
@@ -283,7 +284,8 @@ fun BuildingModel3d(
             moment.pinScale = if (roomy) ROOMY_PIN_SCALE else 1f
             // On a narrow screen the legend spans the width, and the model sits above it.
             moment.insetTop = barHeight.toFloat()
-            moment.insetBottom = if (wide) 0f else legendHeight.toFloat()
+            // Beside a legend the row of findings still lies along the bottom.
+            moment.insetBottom = if (wide) toolsHeight.toFloat() else legendHeight.toFloat()
             // Beside the model the open legend takes width, not height.
             moment.insetSide = if (wide) sideLegendWidth.toFloat() else 0f
             renderer.draw(this, moment, colors, scenery, labels)
@@ -358,7 +360,12 @@ fun BuildingModel3d(
             // With room to spare the legend goes to the far corner, clear of the front of the building.
             Column(
                 verticalArrangement = Arrangement.spacedBy(Spacing.Xs),
-                modifier = Modifier.align(Alignment.BottomStart).fillMaxWidth(TOOLS_SHARE).padding(Spacing.Sm),
+                modifier =
+                    Modifier
+                        .align(Alignment.BottomStart)
+                        .fillMaxWidth(TOOLS_SHARE)
+                        .onSizeChanged { toolsHeight = it.height }
+                        .padding(Spacing.Sm),
             ) { tools() }
             Box(
                 Modifier

@@ -853,7 +853,7 @@ internal class ModelRenderer(
         const val FIT_APRON = 0.3f
 
         /** The share of the free area the cylinder around the building fills at zoom 1. */
-        const val FRAME_FILL = 0.92f
+        const val FRAME_FILL = 0.84f
 
         /** How much of the cylinder's depth counts upright when the building is framed. */
         const val DEPTH_COUNTED = 0.75f
