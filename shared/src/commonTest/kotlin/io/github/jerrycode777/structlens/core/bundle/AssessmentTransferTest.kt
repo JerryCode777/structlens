@@ -1,6 +1,9 @@
 package io.github.jerrycode777.structlens.core.bundle
 
 import io.github.jerrycode777.structlens.core.demo.DemoAssessments
+import io.github.jerrycode777.structlens.core.domain.AppearanceColour
+import io.github.jerrycode777.structlens.core.domain.AppearanceFinish
+import io.github.jerrycode777.structlens.core.domain.BuildingAppearance
 import io.github.jerrycode777.structlens.core.domain.BuildingAssessment
 import io.github.jerrycode777.structlens.core.domain.BuildingProfile
 import io.github.jerrycode777.structlens.core.domain.ElementType
@@ -16,6 +19,7 @@ import io.github.jerrycode777.structlens.core.domain.PlanProposer
 import io.github.jerrycode777.structlens.core.domain.PlanStroke
 import io.github.jerrycode777.structlens.core.domain.StructuralIndicator
 import io.github.jerrycode777.structlens.core.domain.StructuralObservation
+import io.github.jerrycode777.structlens.core.domain.WallFinish
 import io.github.jerrycode777.structlens.core.domain.confirmedPlanOf
 import io.github.jerrycode777.structlens.core.evidence.EvidencePhotoStore
 import io.github.jerrycode777.structlens.core.evidence.PhotoImportResult
@@ -166,6 +170,39 @@ class AssessmentTransferTest {
                 ).assessment
             assertEquals(drawing, cleaned.planDrawing)
             assertNull(cleaned.confirmedPlan)
+        }
+
+    @Test
+    fun theAppearanceTravelsAndItsColoursFollowTheirPhotosToTheNewIds() =
+        runTest {
+            val phoneCopy = assessmentOnPhone()
+            val wall = phoneCopy.evidence.first()
+            val original =
+                phoneCopy.copy(
+                    appearance =
+                        BuildingAppearance(
+                            wallColour = AppearanceColour.seenInPhoto(0xB5533C, wall.id),
+                            roofColour = AppearanceColour.chosenByOwner(0x8A8F94),
+                            // Not a photo of this assessment, and not a colour.
+                            doorColour = AppearanceColour.seenInPhoto(0x5B3A1E, "someone-else"),
+                            windowFrameColour = AppearanceColour.chosenByOwner(-5),
+                            wallFinish = AppearanceFinish.seenInPhoto(WallFinish.PLASTERED, wall.id),
+                        ),
+                )
+
+            val imported =
+                assertIs<BundleImportResult.Imported>(
+                    AssessmentTransfer(desktop, newId).import(exported(original).text),
+                ).assessment
+
+            val appearance = assertNotNull(imported.appearance)
+            val newWallId = imported.evidence.first().id
+            assertTrue(newWallId != wall.id)
+            assertEquals(AppearanceColour.seenInPhoto(0xB5533C, newWallId), appearance.wallColour)
+            assertEquals(AppearanceFinish.seenInPhoto(WallFinish.PLASTERED, newWallId), appearance.wallFinish)
+            assertEquals(AppearanceColour.chosenByOwner(0x8A8F94), appearance.roofColour)
+            assertNull(appearance.doorColour)
+            assertNull(appearance.windowFrameColour)
         }
 
     @Test
