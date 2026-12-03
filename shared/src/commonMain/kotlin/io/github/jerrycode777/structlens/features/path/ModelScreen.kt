@@ -2,6 +2,7 @@ package io.github.jerrycode777.structlens.features.path
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -18,6 +19,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.jerrycode777.structlens.core.assessment.AssessmentResult
 import io.github.jerrycode777.structlens.core.domain.BuildingAppearance
@@ -82,19 +84,66 @@ fun ModelScreen(
         onRoofShape != null && !roofAsked && !fullScreen &&
             assessment.profile.roofShape == RoofShape.UNKNOWN && assessment.hasPlanForTheModel
     val edge = if (wide) Spacing.Section else Spacing.Lg
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        // On a tablet the words above the model are read from farther away.
+        val roomy = maxWidth >= ROOMY_HEADER
+        ModelStep(
+            assessment,
+            result,
+            wide,
+            roomy,
+            edge,
+            fullScreen,
+            onFullScreenChange,
+            onFindingClick,
+            onAppearanceChange,
+            start,
+            viewState,
+            onOpenFindings,
+            onRoofShape,
+            askRoof,
+            { roofAsked = true },
+        )
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ModelStep(
+    assessment: BuildingAssessment,
+    result: AssessmentResult,
+    wide: Boolean,
+    roomy: Boolean,
+    edge: Dp,
+    fullScreen: Boolean,
+    onFullScreenChange: ((Boolean) -> Unit)?,
+    onFindingClick: ((String) -> Unit)?,
+    onAppearanceChange: ((BuildingAppearance) -> Unit)?,
+    start: ModelStart?,
+    viewState: ModelViewState,
+    onOpenFindings: (() -> Unit)?,
+    onRoofShape: ((RoofShape) -> Unit)?,
+    askRoof: Boolean,
+    onRoofNotSure: () -> Unit,
+) {
     Column(Modifier.fillMaxSize()) {
         if (!fullScreen) {
             Column(Modifier.padding(horizontal = edge).padding(top = Spacing.Md, bottom = Spacing.Sm)) {
                 Text(
                     text = stringResource(Res.string.model_title),
-                    style = if (wide) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.titleLarge,
+                    style =
+                        when {
+                            roomy -> MaterialTheme.typography.headlineMedium
+                            wide -> MaterialTheme.typography.headlineSmall
+                            else -> MaterialTheme.typography.titleLarge
+                        },
                     color = MaterialTheme.colorScheme.onSurface,
                 )
                 // On a phone the model needs the height, and its own caption says what it is.
-                if (wide) {
+                if (wide || roomy) {
                     Text(
                         text = stringResource(Res.string.model_body),
-                        style = MaterialTheme.typography.bodySmall,
+                        style = if (roomy) MaterialTheme.typography.bodyLarge else MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
@@ -117,7 +166,7 @@ fun ModelScreen(
                             false,
                             { onRoofShape?.invoke(RoofShape.SLOPED) },
                         )
-                        ChoicePill(stringResource(Res.string.roof_unknown), false, { roofAsked = true })
+                        ChoicePill(stringResource(Res.string.roof_unknown), false, onRoofNotSure)
                     }
                 }
             }
@@ -163,3 +212,6 @@ fun ModelScreen(
 /** True when the model has a real ground plan to stand on: a confirmed plan, or the older grid sketch. */
 val BuildingAssessment.hasPlanForTheModel: Boolean
     get() = confirmedPlan != null || planSketch?.isEmpty == false
+
+/** From this width on the header of the model step is written for a tablet. */
+private val ROOMY_HEADER = 700.dp

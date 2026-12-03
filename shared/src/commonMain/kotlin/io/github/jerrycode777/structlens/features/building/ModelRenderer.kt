@@ -51,6 +51,9 @@ internal class ModelMoment {
     /** Pixels per dp. */
     var density = 1f
 
+    /** How much larger than usual the pins are drawn: more than 1 on a tablet, where they are seen from farther. */
+    var pinScale = 1f
+
     /** How much of the top and of the bottom of the picture is covered by buttons and the legend, in pixels. */
     var insetTop = 0f
     var insetBottom = 0f
@@ -196,7 +199,7 @@ internal class ModelRenderer(
         }
         polygons(scope, moment, colors, dp)
         storeyNames(scope, moment, labels, dp)
-        pins(scope, moment, labels, dp)
+        pins(scope, moment, labels, dp * moment.pinScale)
     }
 
     /** The name of each storey beside it, once the storeys are far enough apart to tell which is which. */

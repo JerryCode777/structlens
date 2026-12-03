@@ -413,6 +413,9 @@ internal fun PlanBoardDestination(
             },
             onFindingClick = { shown.openFinding(assessment.id, it) },
             onAppearanceChange = shown.appearanceSaver(assessment),
+            // The same model the next step shows: it is built up here, once, and stays as it was turned.
+            viewState = state.modelViewOf(assessment.id),
+            onOpenFindings = { shown.goToStep(PathStepId.FINDINGS) },
         )
         return
     }
@@ -460,6 +463,8 @@ internal fun PlanBoardDestination(
                 state.scope.launch {
                     state.storage.guarded {
                         if (interpreter.confirm(assessment.id, proposal, proposedBy, interview, readFrom)) {
+                            // A new plan is a new model: it is built up in front of the owner again.
+                            state.forgetModelView(assessment.id)
                             justConfirmed = true
                         }
                     }

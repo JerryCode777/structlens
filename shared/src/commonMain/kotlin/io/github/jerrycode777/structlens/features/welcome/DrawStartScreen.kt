@@ -140,7 +140,7 @@ private fun DrawStartContent(
                 frameColor = scheme.primary,
                 modifier = Modifier.weight(1f),
             )
-            LanguageToggle(language = language, onLanguageChange = onLanguageChange)
+            LanguageToggle(language = language, onLanguageChange = onLanguageChange, onInk = false)
             SettingsButton(stringResource(Res.string.nav_settings), onOpenSettings)
         }
         val edge = if (wide) Spacing.Section else Spacing.Lg

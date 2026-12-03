@@ -36,6 +36,7 @@ import io.github.jerrycode777.structlens.designsystem.Dimens
 import io.github.jerrycode777.structlens.designsystem.Spacing
 import io.github.jerrycode777.structlens.designsystem.StructLensColors
 import io.github.jerrycode777.structlens.designsystem.StructLensShapes
+import io.github.jerrycode777.structlens.designsystem.StructLensTheme
 import io.github.jerrycode777.structlens.features.settings.AppLanguage
 import io.github.jerrycode777.structlens.resources.Res
 import io.github.jerrycode777.structlens.resources.app_name
@@ -156,18 +157,29 @@ private fun RailRow(
     }
 }
 
-/** Compact EN / ES switch for ink surfaces. Language codes are not translated. */
+/**
+ * Compact EN / ES switch. Language codes are not translated.
+ *
+ * @param onInk true on the dark ink surfaces (the rail), whatever the theme; false on a page, where
+ *   it takes the colours of the theme so that both codes can be read in the light theme too.
+ */
 @Composable
 fun LanguageToggle(
     language: AppLanguage,
     onLanguageChange: (AppLanguage) -> Unit,
     modifier: Modifier = Modifier,
+    onInk: Boolean = true,
 ) {
     val groupLabel = stringResource(Res.string.language_group)
+    val scheme = MaterialTheme.colorScheme
+    val border = if (onInk) StructLensColors.InkBorder else StructLensTheme.palette.controlBorder
+    val chosen = if (onInk) StructLensColors.OnInk else scheme.primary
+    val onChosen = if (onInk) StructLensColors.Ink else scheme.onPrimary
+    val other = if (onInk) StructLensColors.OnInkMuted else scheme.onSurfaceVariant
     Row(
         modifier =
             modifier
-                .border(Dimens.Hairline, StructLensColors.InkBorder, StructLensShapes.Control)
+                .border(Dimens.Hairline, border, StructLensShapes.Control)
                 .padding(3.dp)
                 .selectableGroup()
                 .semantics { contentDescription = groupLabel },
@@ -180,7 +192,7 @@ fun LanguageToggle(
                     Modifier
                         .size(width = Dimens.TouchTarget, height = Dimens.TouchTarget)
                         .clip(ToggleKeyShape)
-                        .background(if (selected) StructLensColors.OnInk else Color.Transparent)
+                        .background(if (selected) chosen else Color.Transparent)
                         .selectable(
                             selected = selected,
                             role = Role.RadioButton,
@@ -190,7 +202,7 @@ fun LanguageToggle(
                 Text(
                     text = option.tag.uppercase(),
                     style = MaterialTheme.typography.labelSmall,
-                    color = if (selected) StructLensColors.Ink else StructLensColors.OnInkMuted,
+                    color = if (selected) onChosen else other,
                 )
             }
         }

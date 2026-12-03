@@ -343,7 +343,7 @@ class BuildingModelUiTest {
             await(hasText("Tap the walls, the roof, a door or a window to choose its colour."))
 
             // High in the picture there is only sky over a house of one storey.
-            onNode(model).performTouchInput { click(Offset(center.x, height * 0.3f)) }
+            onNode(model).performTouchInput { click(Offset(center.x, height * 0.36f)) }
             waitForIdle()
             assertEquals(0, count(hasText("Original")))
 
@@ -352,7 +352,7 @@ class BuildingModelUiTest {
             home = ModelFixtures.overAShop
             waitForIdle()
             mainClock.advanceTimeBy(1_000)
-            onNode(model).performTouchInput { click(Offset(center.x, height * 0.3f)) }
+            onNode(model).performTouchInput { click(Offset(center.x, height * 0.36f)) }
             await(hasText("Original"))
         }
 

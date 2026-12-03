@@ -164,7 +164,11 @@ fun BuildingModel3d(
             color = Color(scenery.marker).copy(alpha = 0.8f),
             fontWeight = FontWeight.SemiBold,
         )
-    val numberStyle = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold)
+    // A tablet: the buttons and the pins are larger there, like the tools of the whiteboard.
+    var roomy by remember { mutableStateOf(false) }
+    val numberStyle =
+        (if (roomy) MaterialTheme.typography.titleSmall else MaterialTheme.typography.labelMedium)
+            .copy(fontWeight = FontWeight.Bold)
     val storeyNames = (1..spec.storeys).map { stringResource(Res.string.model3d_storey, it) }
     val labels =
         remember(pins, frontWords, storeyNames, markerStyle, numberStyle, palette) {
@@ -217,6 +221,7 @@ fun BuildingModel3d(
             .background(Color(scenery.skyBottom))
             .onSizeChanged {
                 wide = it.width >= COMPACT_WIDTH_DP * density
+                roomy = it.width >= ROOMY_WIDTH_DP * density
                 tall = it.height >= NOTES_HEIGHT_DP * density
             },
     ) {
@@ -236,7 +241,8 @@ fun BuildingModel3d(
                             worldPerPixel = { shown.distance / shown.view.focal },
                             onTouch = { building.let { if (it.value < 1f) scope.launch { it.snapTo(1f) } } },
                             onTap = { at ->
-                                val pin = shown.pinAt(at.x, at.y, PIN_REACH_DP * density)
+                                val reach = PIN_REACH_DP * density * if (roomy) ROOMY_PIN_SCALE else 1f
+                                val pin = shown.pinAt(at.x, at.y, reach)
                                 when {
                                     pin >= 0 -> {
                                         val id = pinned.pins[pin].findingId
@@ -270,6 +276,7 @@ fun BuildingModel3d(
             moment.structure = structure.value
             moment.selectedNumber = selectedNumber
             moment.density = density
+            moment.pinScale = if (roomy) ROOMY_PIN_SCALE else 1f
             // On a narrow screen the legend spans the width, and the model sits above it.
             moment.insetTop = barHeight.toFloat()
             moment.insetBottom = if (wide) 0f else legendHeight.toFloat()
@@ -285,6 +292,7 @@ fun BuildingModel3d(
                 onFullScreenChange = onFullScreenChange,
                 onReset = { scope.launch { state.reset(moves) } },
                 isDemo = assessment.isDemo,
+                roomy = roomy,
                 modifier =
                     Modifier
                         .align(Alignment.TopStart)
@@ -399,5 +407,7 @@ private const val PIN_REACH_DP = 26f
 private const val PIN_OFF_CENTRE = 0.3f
 private const val PIN_VIEW_OFFSET = 0.45f
 private const val COMPACT_WIDTH_DP = 600f
+private const val ROOMY_WIDTH_DP = 700f
+private const val ROOMY_PIN_SCALE = 1.3f
 private const val TOOLS_SHARE = 0.55f
 private const val NOTES_HEIGHT_DP = 420f

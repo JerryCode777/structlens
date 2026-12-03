@@ -144,6 +144,11 @@ internal class AppState(
      */
     fun modelViewOf(assessmentId: String): ModelViewState = modelViews.getOrPut(assessmentId) { ModelViewState() }
 
+    /** Starts the view of the model of [assessmentId] afresh, for a model that has just changed shape. */
+    fun forgetModelView(assessmentId: String) {
+        modelViews.remove(assessmentId)
+    }
+
     /** True while the model step shows its model over the whole screen, without the path around it. */
     var modelFullScreen by mutableStateOf(false)
 
