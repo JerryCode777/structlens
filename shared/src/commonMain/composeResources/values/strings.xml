@@ -430,13 +430,12 @@
     <string name="plan_entry_open">Draw the floor plan</string>
     <string name="plan_entry_edit">Edit the plan</string>
     <string name="plan_entry_see">See the floor plan</string>
-    <string name="plan_entry_grid">Adjust on a grid</string>
     <string name="plan_board_title">Floor plan</string>
     <string name="plan_board_saved">Saved as you draw.</string>
+    <string name="plan_old_grid">This plan was drawn on the old grid of squares. It is kept and still used, but it cannot be changed here any more.</string>
+    <string name="plan_old_grid_again">Draw it again by hand</string>
     <string name="path_reason_plan_started">Drawing started · not interpreted yet</string>
     <string name="plan_entry_drawn">A plan is drawn.</string>
-    <string name="plan_screen_overline">FLOOR PLAN SKETCH</string>
-    <string name="plan_screen_saved">What you draw is saved as you go.</string>
     <string name="plan_screen_busy">An analysis of this assessment is in progress. You can draw when it finishes.</string>
     <plurals name="result_adds_count">
         <item quantity="one">%1$d point for a professional to check:</item>
@@ -454,50 +453,6 @@
     <plurals name="photo_marks_count">
         <item quantity="one">%1$d place is marked in this photo</item>
         <item quantity="other">%1$d places are marked in this photo</item>
-    </plurals>
-    <!-- Plan sketch on a grid (features/plan). -->
-    <string name="plan_understood">WHAT WAS UNDERSTOOD FROM THE DRAWING</string>
-    <string name="plan_summary_empty">Nothing drawn yet. Tap or drag on the grid to mark the squares your home covers.</string>
-    <string name="plan_shape_rectangle">Rectangular plan</string>
-    <string name="plan_shape_l">L-shaped plan</string>
-    <string name="plan_shape_u">U-shaped plan</string>
-    <string name="plan_shape_courtyard">Plan around a courtyard</string>
-    <string name="plan_shape_pieces">Plan drawn in %1$d separate pieces</string>
-    <string name="plan_walls">%1$s of wall along the front, %2$s across</string>
-    <string name="plan_walls_none">no walls drawn yet</string>
-    <string name="plan_size">%1$s along the front by %2$s from front to back</string>
-    <string name="plan_gap_no_walls">No walls are drawn yet.</string>
-    <string name="plan_gap_pieces">The squares are in separate pieces, so the outline cannot be read as one building.</string>
-    <string name="plan_gap_open_outline">Some sides have no wall drawn: they count as open.</string>
-    <string name="plan_gap_size">The size of a square is not set, so lengths are in squares.</string>
-    <string name="plan_not_a_survey">A drawing from memory on a grid, one storey only. It is not a survey and it measures nothing.</string>
-    <string name="plan_tool_rooms">Building</string>
-    <string name="plan_tool_walls">Walls</string>
-    <string name="plan_hint_rooms">Drag over the squares your home covers. Start on a filled square to erase.</string>
-    <string name="plan_hint_walls">Drag roughly along a grid line to draw a wall; it snaps to the nearest line. Tap for a single square of wall. Start on a wall to erase.</string>
-    <string name="plan_undo">Undo</string>
-    <string name="plan_clear">Clear</string>
-    <string name="plan_zoom_in">Zoom in</string>
-    <string name="plan_zoom_out">Whole grid</string>
-    <string name="plan_pan_left">Move the view left</string>
-    <string name="plan_pan_up">Move the view up</string>
-    <string name="plan_pan_down">Move the view down</string>
-    <string name="plan_pan_right">Move the view right</string>
-    <string name="plan_size_label">Size of one square</string>
-    <string name="plan_size_unknown">Not sure</string>
-    <string name="plan_front_label">Side of the drawing that faces the street</string>
-    <string name="plan_front_top">Top</string>
-    <string name="plan_front_right">Right</string>
-    <string name="plan_front_bottom">Bottom</string>
-    <string name="plan_front_left">Left</string>
-    <string name="plan_grid_description">Plan grid. %1$s</string>
-    <plurals name="plan_squares">
-        <item quantity="one">%1$d square</item>
-        <item quantity="other">%1$d squares</item>
-    </plurals>
-    <plurals name="plan_shape_inward">
-        <item quantity="one">Plan with %1$d inward corner</item>
-        <item quantity="other">Plan with %1$d inward corners</item>
     </plurals>
     <!-- Drawings of the building (features/drawings). -->
     <string name="drawings_entry_title">Drawings of the building (optional)</string>

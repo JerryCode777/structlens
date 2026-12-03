@@ -52,9 +52,11 @@ import io.github.jerrycode777.structlens.core.domain.GeographicSetting
 import io.github.jerrycode777.structlens.core.domain.InformationSource
 import io.github.jerrycode777.structlens.core.domain.Language
 import io.github.jerrycode777.structlens.core.domain.PhotoScopeIssue
+import io.github.jerrycode777.structlens.core.domain.PlanCell
 import io.github.jerrycode777.structlens.core.domain.PlanDrawing
 import io.github.jerrycode777.structlens.core.domain.PlanPoint
 import io.github.jerrycode777.structlens.core.domain.PlanProposer
+import io.github.jerrycode777.structlens.core.domain.PlanSketch
 import io.github.jerrycode777.structlens.core.domain.PlanStroke
 import io.github.jerrycode777.structlens.core.domain.StructuralIndicator
 import io.github.jerrycode777.structlens.core.domain.StructuralObservation
@@ -562,10 +564,10 @@ class AppFlowUiTest {
             // The rail goes straight to it.
             click("Floor plan and drawings")
             awaitText("Two things only you can add")
-            // The older grid stays reachable while the rules still read it.
-            click("Adjust on a grid")
-            awaitText("FLOOR PLAN SKETCH")
-            awaitText("Nothing drawn yet")
+            // There is one way to the plan, the whiteboard; the grid of squares is gone.
+            assertEquals(0, count(hasText("Adjust on a grid")))
+            click("Draw the floor plan")
+            awaitText("Draw the outline of your home with a finger")
         }
 
     @Test
@@ -693,6 +695,27 @@ class AppFlowUiTest {
         }
 
     @Test
+    fun aPlanFromTheOldGridIsShownAsItIsWithTheWayToDrawItAgain() =
+        runComposeUiTest {
+            val grid = PlanSketch(cells = setOf(PlanCell(0, 0), PlanCell(1, 0), PlanCell(0, 1)))
+            saveBeforeLaunch(BuildingAssessment(id = "grid-house", title = "Grid house", planSketch = grid))
+            launchApp()
+            awaitText(WELCOME_TITLE)
+            click("My assessments")
+            click("Grid house")
+            click("Floor plan and drawings")
+            click("Edit the plan")
+
+            awaitText("This plan was drawn on the old grid of squares.")
+            assertEquals(0, count(hasText("Tidy my drawing")))
+
+            click("Draw it again by hand")
+            awaitText("Draw the outline of your home with a finger")
+            // Nothing was thrown away: the old plan is still stored, and still read until a new one is confirmed.
+            assertEquals(grid, runSavedAssessments().single().planSketch)
+        }
+
+    @Test
     fun theFloorPlanIsNamedInSpanishToo() =
         runComposeUiTest {
             saveBeforeLaunch(BuildingAssessment(id = "casa", title = "Casa"))
@@ -702,7 +725,6 @@ class AppFlowUiTest {
             click("Mis evaluaciones")
             click("Casa")
             click("Planta y planos")
-            awaitText("Ajustar en cuadrícula")
             click("Dibujar la planta")
             awaitText("Se guarda mientras dibujas.")
             awaitText("Planta")
