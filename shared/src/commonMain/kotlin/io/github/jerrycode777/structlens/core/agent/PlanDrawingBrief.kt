@@ -10,6 +10,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
+import kotlinx.serialization.json.putJsonObject
 import kotlin.math.hypot
 import kotlin.math.round
 
@@ -20,10 +21,12 @@ import kotlin.math.round
  *
  * Strokes are thinned to the points that carry their shape, a rectangle is given as its four
  * corners, and the whole brief is capped, so a long drawing session does not become a long request.
- * The owner's words are included as data with their place; the instructions say they are not
+ * The owner's stamps (door, window, column, stairs) and measure lines are included as data, a measure
+ * line with the metres the owner typed on it, if any. [outlineGuess], when given, is the app's own
+ * geometric guess of the outline, marked as fallible. The owner's words are included as data with their place; the instructions say they are not
  * instructions, and the only thing a model can do with them is answer through the closed tool.
  */
-fun PlanDrawing.briefForModel(): JsonObject? {
+fun PlanDrawing.briefForModel(outlineGuess: List<PlanPoint>? = null): JsonObject? {
     val box = normalisedBox() ?: return null
 
     fun number(value: Double) = JsonPrimitive(round(value * BRIEF_PRECISION) / BRIEF_PRECISION)
@@ -61,7 +64,38 @@ fun PlanDrawing.briefForModel(): JsonObject? {
                 )
             }
         }
+        putJsonArray("stamps") {
+            symbols.forEach { symbol ->
+                add(
+                    buildJsonObject {
+                        put("kind", symbol.kind.name)
+                        put("at", pair(box.toNormalised(symbol.at)))
+                    },
+                )
+            }
+        }
+        putJsonArray("measure_lines") {
+            dimensions.forEach { line ->
+                add(
+                    buildJsonObject {
+                        put("from", pair(box.toNormalised(line.a)))
+                        put("to", pair(box.toNormalised(line.b)))
+                        // The owner's own number for that distance; a line drawn without one says nothing.
+                        line.metres?.let { put("metres_typed_by_owner", JsonPrimitive(it)) }
+                    },
+                )
+            }
+        }
         frontMarker?.let { put("street_side_mark", pair(box.toNormalised(it))) }
+        if (!outlineGuess.isNullOrEmpty()) {
+            putJsonObject("outline_guess") {
+                put(
+                    "note",
+                    "A rough guess of the outline made by simple geometry. It may be wrong: the drawing decides.",
+                )
+                put("points", JsonArray(outlineGuess.map(::pair)))
+            }
+        }
     }
 }
 

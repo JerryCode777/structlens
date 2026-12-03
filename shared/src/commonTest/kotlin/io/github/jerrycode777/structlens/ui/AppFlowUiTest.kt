@@ -56,6 +56,8 @@ import io.github.jerrycode777.structlens.core.domain.PlanCell
 import io.github.jerrycode777.structlens.core.domain.PlanDrawing
 import io.github.jerrycode777.structlens.core.domain.PlanPoint
 import io.github.jerrycode777.structlens.core.domain.PlanProposer
+import io.github.jerrycode777.structlens.core.domain.PlanQuestionKind
+import io.github.jerrycode777.structlens.core.domain.PlanSegment
 import io.github.jerrycode777.structlens.core.domain.PlanSketch
 import io.github.jerrycode777.structlens.core.domain.PlanStroke
 import io.github.jerrycode777.structlens.core.domain.StructuralIndicator
@@ -65,6 +67,7 @@ import io.github.jerrycode777.structlens.core.evidence.PhotoImportResult
 import io.github.jerrycode777.structlens.core.evidence.PickedPhoto
 import io.github.jerrycode777.structlens.core.evidence.TestImages
 import io.github.jerrycode777.structlens.core.storage.FileAssessmentRepository
+import io.github.jerrycode777.structlens.features.plan.freehand.PlanFixtures
 import io.github.jerrycode777.structlens.features.settings.AppLanguage
 import io.github.jerrycode777.structlens.features.settings.AppSettings
 import kotlinx.coroutines.CompletableDeferred
@@ -78,6 +81,7 @@ import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /**
@@ -579,7 +583,7 @@ class AppFlowUiTest {
         }
 
     @Test
-    fun aHandDrawnPlanIsTidiedConfirmedAndShownAsTheShapeOfTheHouse() =
+    fun aHandDrawnPlanIsReadByTheAiConfirmedAndShownAsTheShapeOfTheHouse() =
         runComposeUiTest {
             // An L drawn as one closed stroke, already saved; no key is set, so the app tidies it itself.
             val corners =
@@ -606,23 +610,23 @@ class AppFlowUiTest {
             saveBeforeLaunch(
                 crackedWallHouse("drawn-plan", "Drawn plan", EvidenceQuality.SUFFICIENT).copy(planDrawing = drawing),
             )
-            launchApp()
+            launchApp(agent = ScriptedVisionAgent.proposingPlan(PlanFixtures.proposal))
             awaitText(WELCOME_TITLE)
             click("My assessments")
             click("Drawn plan")
             click("Floor plan and drawings")
             click("Edit the plan")
             awaitText("Saved as you draw.")
-            assertEquals(0, count(hasText("Interpret my drawing")), "Without a key the AI is not offered")
+            assertEquals(0, count(hasText("Tidy my drawing")), "Only the AI reads a drawing")
 
-            click("Tidy my drawing")
-            awaitText("Tidied by the app from your drawing, without AI.")
+            click("Interpret my drawing")
+            awaitText("Proposed by the AI from your drawing. Check it before it counts.")
             assertEquals(null, runSavedAssessments().single().confirmedPlan, "Looking at a proposal stores nothing")
 
             click("This is my plan")
             awaitText("Your home now has the shape you drew")
             val stored = runSavedAssessments().single()
-            assertEquals(PlanProposer.LOCAL_TIDY, stored.confirmedPlan?.proposedBy)
+            assertEquals(PlanProposer.AI_INFERENCE, stored.confirmedPlan?.proposedBy)
             assertEquals(
                 6,
                 stored.confirmedPlan
@@ -634,6 +638,117 @@ class AppFlowUiTest {
 
             click("Continue")
             awaitText("Plan confirmed. The findings use it now.")
+        }
+
+    @Test
+    fun theAiAsksAboutTheDrawingTheOwnerAnswersAndThePlanKeepsWhatWasDeclared() =
+        runComposeUiTest {
+            val leftSide = PlanSegment(PlanPoint(0.0, 0.0), PlanPoint(0.0, 1.0))
+            val agent =
+                ScriptedVisionAgent.interviewingAboutPlan(
+                    rounds =
+                        listOf(
+                            listOf(
+                                ScriptedVisionAgent.planQuestion("How many columns are there?", PlanQuestionKind.COUNT),
+                                ScriptedVisionAgent.planQuestion(
+                                    "How long is this wall?",
+                                    PlanQuestionKind.LENGTH_METRES,
+                                    wall = leftSide,
+                                ),
+                            ),
+                        ),
+                    proposal = PlanFixtures.proposal,
+                )
+            saveBeforeLaunch(BuildingAssessment(id = "asked", title = "Asked", planDrawing = PlanFixtures.drawing))
+            launchApp(agent = agent)
+            awaitText(WELCOME_TITLE)
+            click("My assessments")
+            click("Asked")
+            click("Floor plan and drawings")
+            click("Edit the plan")
+
+            click("Interpret my drawing")
+            awaitText("Question 1 of 2")
+            awaitText("How many columns are there?")
+            // The questions are stored: leaving the screen would not lose them.
+            waitUntil("the questions to be saved", TIMEOUT_MILLIS) {
+                runSavedAssessments()
+                    .single()
+                    .planInterview
+                    ?.pending
+                    ?.size == 2
+            }
+            click("I don't know")
+            awaitText("Question 2 of 2")
+            onNode(hasSetTextAction()).performTextInput("7.5")
+            click("Confirm")
+
+            awaitText("Proposed by the AI from your drawing. Check it before it counts.")
+            click("This is my plan")
+            awaitText("Your home now has the shape you drew")
+
+            val stored = runSavedAssessments().single()
+            val plan = assertNotNull(stored.confirmedPlan)
+            assertEquals(null, stored.planInterview, "The interview is over")
+            assertEquals(listOf(null, "7.5"), plan.interview?.exchanges?.map { it.answer?.value })
+            assertEquals(7.5, plan.declaredLengths.single().metres)
+            assertEquals(
+                setOf(leftSide.a, leftSide.b),
+                setOf(plan.declaredLengths.single().a, plan.declaredLengths.single().b),
+            )
+        }
+
+    @Test
+    fun anExampleReplaysTheQuestionsBehindItsPlanStepByStepLabelledAsSynthetic() =
+        runComposeUiTest {
+            // No key and no agent: this is what someone who only opens the app can walk through.
+            launchApp()
+            awaitText(WELCOME_TITLE)
+            click("See examples")
+            scrollToText("Two-storey home over a shop (synthetic demo)")
+            click("Two-storey home over a shop (synthetic demo)")
+            click("Floor plan and drawings")
+            click("See the floor plan")
+            awaitText("The demo case is read-only: its photos and answers are synthetic.")
+
+            click("See how this plan was read")
+
+            awaitText("EXAMPLE · synthetic questions and answers, not a live AI analysis")
+            awaitText("In this example the AI asked:")
+            awaitText("Question 1 of 3")
+            awaitText("Is the front of the shop open from side to side, with no wall?")
+            awaitText("The answer given: Yes")
+            assertEquals(0, count(hasText("I don't know")), "An example is only looked at")
+            click("Next")
+            awaitText("How many columns stand along that open front?")
+            awaitText("The answer given: 4")
+            click("Next")
+            awaitText("Question 3 of 3")
+            click("Next")
+
+            // Back on the drawing, with the plan those answers led to.
+            awaitText("See how this plan was read")
+            assertEquals(0, count(hasText("Interpret my drawing")))
+        }
+
+    @Test
+    fun withoutAKeyTheBoardKeepsTheDrawingAndPointsToSettings() =
+        runComposeUiTest {
+            val drawing = PlanFixtures.drawing
+            saveBeforeLaunch(BuildingAssessment(id = "no-key", title = "No key", planDrawing = drawing))
+            launchApp()
+            awaitText(WELCOME_TITLE)
+            click("My assessments")
+            click("No key")
+            click("Floor plan and drawings")
+            click("Edit the plan")
+
+            awaitText("Reading your drawing needs the AI, which is not set up. Your drawing is kept.")
+            assertEquals(0, count(hasText("Tidy my drawing")))
+            assertEquals(0, count(hasText("Interpret my drawing")))
+            click("Open Settings")
+            awaitText("Your AI provider key")
+            assertEquals(drawing, runSavedAssessments().single().planDrawing)
         }
 
     @Test

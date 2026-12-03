@@ -1,6 +1,7 @@
 package io.github.jerrycode777.structlens.core.agent
 
 import io.github.jerrycode777.structlens.core.domain.ElementType
+import io.github.jerrycode777.structlens.core.domain.PlanInterview
 import kotlinx.serialization.json.JsonObject
 
 /**
@@ -47,6 +48,10 @@ data class PlanInterpretationRequest(
     val tools: List<ToolDefinition>,
     /** Earlier steps of this same turn. */
     val steps: List<AgentStep> = emptyList(),
+    /** What was already asked about this drawing and what the owner answered. Empty on the first round. */
+    val interview: PlanInterview = PlanInterview(),
+    /** How many more questions may be asked now; 0 when the plan has to be proposed with what is known. */
+    val questionsLeft: Int = 0,
 )
 
 /** Everything a model needs for one step of looking at a sheet of drawings. [sheet] is the stored image. */

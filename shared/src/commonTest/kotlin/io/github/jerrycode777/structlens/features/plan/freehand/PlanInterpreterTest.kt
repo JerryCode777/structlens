@@ -12,8 +12,11 @@ import io.github.jerrycode777.structlens.core.assessment.PlanSketchRule
 import io.github.jerrycode777.structlens.core.assessment.StructuralRuleEngine
 import io.github.jerrycode777.structlens.core.domain.BuildingAssessment
 import io.github.jerrycode777.structlens.core.domain.PlanDrawing
+import io.github.jerrycode777.structlens.core.domain.PlanLabel
 import io.github.jerrycode777.structlens.core.domain.PlanProposal
 import io.github.jerrycode777.structlens.core.domain.PlanProposer
+import io.github.jerrycode777.structlens.core.domain.PlanQuestionKind
+import io.github.jerrycode777.structlens.core.domain.PlanSegment
 import io.github.jerrycode777.structlens.core.domain.PlanStroke
 import io.github.jerrycode777.structlens.core.domain.isConfirmedPlanStale
 import io.github.jerrycode777.structlens.core.storage.AssessmentCodec
@@ -124,42 +127,32 @@ class PlanInterpreterTest {
         }
 
     @Test
-    fun withoutAKeyTheAppTidiesTheDrawingItselfAndTheSameConfirmationFollows() =
+    fun withoutAKeyNothingIsProposedAndTheDrawingIsKept() =
         runTest {
             val interpreter = interpreter(agent = null)
             assertFalse(interpreter.hasAssistant)
             interpreter.saveDrawing("a", drawing)
 
             assertEquals(PlanReadOutcome.Failed(AgentFailure.NOT_CONFIGURED), interpreter.interpret(current, true))
-            val tidied = assertIs<PlanReadOutcome.Proposed>(interpreter.tidyLocally(current.planDrawing))
 
-            assertEquals(PlanProposer.LOCAL_TIDY, tidied.by)
-            assertEquals(6, tidied.proposal.outline.size, "The L keeps its six corners: ${tidied.proposal.outline}")
-            assertTrue(tidied.proposal.walls.isNotEmpty())
             assertEquals(0, pictures, "Nothing is drawn for a model that is not there")
-
-            assertTrue(interpreter.confirm("a", tidied.proposal, tidied.by))
-            assertEquals(PlanProposer.LOCAL_TIDY, current.confirmedPlan?.proposedBy)
-            assertTrue(planFindings().any { it.id == PlanSketchRule.INWARD_CORNERS_ID })
+            assertEquals(drawing, current.planDrawing)
+            assertNull(current.confirmedPlan)
         }
 
     @Test
-    fun scribblesAndAnEmptyPageAreSaidToBeSoByBothReaders() =
+    fun scribblesAndAnEmptyPageAreSaidToBeSo() =
         runTest {
             val scribble =
                 PlanDrawing(listOf(PlanStroke(listOf(p(0.0, 0.0), p(80.0, 30.0), p(20.0, 90.0), p(140.0, 10.0)))))
             val interpreter = interpreter(ScriptedVisionAgent.proposingPlan(PlanProposal(unreadable = true)))
-
-            assertEquals(PlanReadOutcome.Unreadable, interpreter.tidyLocally(scribble))
-            assertEquals(PlanReadOutcome.NothingDrawn, interpreter.tidyLocally(null))
-            assertEquals(PlanReadOutcome.NothingDrawn, interpreter.tidyLocally(PlanDrawing()))
 
             interpreter.saveDrawing("a", scribble)
             assertEquals(PlanReadOutcome.Unreadable, interpreter.interpret(current, false))
             interpreter.saveDrawing("a", null)
             assertEquals(PlanReadOutcome.NothingDrawn, interpreter.interpret(current, false))
             // Neither can be confirmed into a plan.
-            assertFalse(interpreter.confirm("a", proposal, PlanProposer.LOCAL_TIDY), "No drawing, no plan")
+            assertFalse(interpreter.confirm("a", proposal, PlanProposer.AI_INFERENCE), "No drawing, no plan")
             assertNull(current.confirmedPlan)
         }
 
@@ -225,5 +218,90 @@ class PlanInterpreterTest {
             assertFalse(interpreter.confirm("a", PlanProposal(unreadable = true), PlanProposer.AI_INFERENCE))
 
             assertNull(current.confirmedPlan)
+        }
+
+    @Test
+    fun theQuestionsAreKeptWithTheAssessmentAnsweredThereAndEndInTheConfirmedPlan() =
+        runTest {
+            val leftSide = PlanSegment(p(0.0, 0.0), p(0.0, 1.0))
+            val agent =
+                ScriptedVisionAgent.interviewingAboutPlan(
+                    rounds =
+                        listOf(
+                            listOf(
+                                ScriptedVisionAgent.planQuestion("How many columns?", PlanQuestionKind.COUNT),
+                                ScriptedVisionAgent.planQuestion(
+                                    "How long is it?",
+                                    PlanQuestionKind.LENGTH_METRES,
+                                    wall = leftSide,
+                                ),
+                            ),
+                        ),
+                    proposal = proposal,
+                )
+            val interpreter = interpreter(agent)
+            interpreter.saveDrawing("a", drawing)
+
+            val asking = assertIs<PlanReadOutcome.Asking>(interpreter.interpretStored("a", true))
+            assertEquals(asking.interview, current.planInterview, "The questions wait with the assessment")
+            val sent = agent.planRequests.size
+            // Asked again before the owner replied: the same questions, and nothing is sent.
+            assertEquals(asking, interpreter.interpretStored("a", true))
+            assertEquals(sent, agent.planRequests.size)
+
+            // A reply the question does not take is not stored; "I don't know" is.
+            assertNull(interpreter.answer("a", "r1-q2", "very long"))
+            assertNull(interpreter.answer("a", "no-such-question", "1"))
+            assertNotNull(interpreter.answer("a", "r1-q1", null))
+            assertNotNull(interpreter.answer("a", "r1-q2", "7.2"))
+            assertTrue(current.planInterview?.isComplete == true)
+            assertNull(current.confirmedPlan)
+
+            val proposed = assertIs<PlanReadOutcome.Proposed>(interpreter.interpretStored("a", true))
+            assertEquals(PlanProposer.AI_INFERENCE, proposed.by)
+            assertTrue(interpreter.confirm("a", proposed.proposal, proposed.by, proposed.interview))
+
+            val plan = assertNotNull(current.confirmedPlan)
+            assertNull(current.planInterview, "Nothing is in progress any more")
+            assertEquals(2, plan.interview?.exchanges?.size)
+            assertTrue(
+                plan.interview
+                    ?.exchanges
+                    ?.first()
+                    ?.answer
+                    ?.isUnknown == true,
+            )
+            assertEquals(7.2, plan.declaredLengths.single().metres)
+            assertEquals(
+                setOf(leftSide.a, leftSide.b),
+                setOf(plan.declaredLengths.single().a, plan.declaredLengths.single().b),
+            )
+        }
+
+    @Test
+    fun questionsAboutADrawingThatChangedAreDroppedAndWordsAloneDoNotCount() =
+        runTest {
+            val agent =
+                ScriptedVisionAgent.interviewingAboutPlan(
+                    listOf(listOf(ScriptedVisionAgent.planQuestion("How many columns?", PlanQuestionKind.COUNT))),
+                    proposal,
+                )
+            val interpreter = interpreter(agent)
+            interpreter.saveDrawing("a", drawing)
+            assertIs<PlanReadOutcome.Asking>(interpreter.interpretStored("a", true))
+
+            // A word written on the drawing is not a change of the drawing.
+            interpreter.saveDrawing("a", drawing.copy(labels = listOf(PlanLabel("kitchen", p(200.0, 200.0)))))
+            assertNotNull(current.planInterview)
+
+            // More ink is: the questions were about another drawing.
+            val more = drawing.copy(strokes = drawing.strokes + PlanStroke(listOf(p(120.0, 120.0), p(180.0, 180.0))))
+            interpreter.saveDrawing("a", more)
+            assertNull(current.planInterview)
+
+            // And the owner can drop them on purpose.
+            assertIs<PlanReadOutcome.Asking>(interpreter.interpretStored("a", true))
+            interpreter.startOver("a")
+            assertNull(current.planInterview)
         }
 }

@@ -20,6 +20,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import io.github.jerrycode777.structlens.core.domain.ConfirmedPlan
 import io.github.jerrycode777.structlens.core.domain.PlanDrawing
+import io.github.jerrycode777.structlens.core.domain.PlanInterview
 import io.github.jerrycode777.structlens.core.domain.PlanProposal
 import io.github.jerrycode777.structlens.core.domain.PlanProposer
 import io.github.jerrycode777.structlens.core.domain.PlanSketch
@@ -54,8 +55,11 @@ import org.jetbrains.compose.resources.stringResource
  * @param confirmed the plan the owner confirmed, shown over the drawing while the drawing is unchanged.
  * @param stale true when the drawing changed after [confirmed] was made from it.
  * @param interpret asks the AI what the drawing shows; null when none is set up.
- * @param tidy reads the drawing with the app's own geometry, without AI.
- * @param onConfirm stores the plan the owner confirmed, with who proposed it.
+ * @param onOpenSettings opens the settings, where the AI that reads the drawing is set up.
+ * @param interview the questions the AI asked about this drawing and the replies so far.
+ * @param onAnswer stores one reply; null as the reply is "I don't know".
+ * @param onStartOver forgets the questions asked so far.
+ * @param onConfirm stores the plan the owner confirmed, with who proposed it and what was asked on the way.
  * @param sendsToProvider true when asking the AI sends the drawing to a live provider.
  * @param enabled false while an analysis of this assessment is running, and for an example.
  * @param isExample true for a built-in example, which is shown and never changed.
@@ -71,8 +75,11 @@ fun PlanBoardScreen(
     confirmed: ConfirmedPlan? = null,
     stale: Boolean = false,
     interpret: (suspend () -> PlanReadOutcome)? = null,
-    tidy: (PlanDrawing?) -> PlanReadOutcome = { PlanReadOutcome.NothingDrawn },
-    onConfirm: (PlanProposal, PlanProposer) -> Unit = { _, _ -> },
+    onOpenSettings: (() -> Unit)? = null,
+    interview: PlanInterview? = null,
+    onAnswer: suspend (questionId: String, raw: String?) -> PlanInterview? = { _, _ -> null },
+    onStartOver: (() -> Unit)? = null,
+    onConfirm: (PlanProposal, PlanProposer, PlanInterview?) -> Unit = { _, _, _ -> },
     sendsToProvider: Boolean = false,
     oldGrid: PlanSketch? = null,
 ) {
@@ -120,7 +127,11 @@ fun PlanBoardScreen(
             stale = stale,
             onDrawingChange = onDrawingChange,
             interpret = interpret,
-            tidy = tidy,
+            onOpenSettings = onOpenSettings,
+            interview = interview,
+            onAnswer = onAnswer,
+            onStartOver = onStartOver,
+            isExample = isExample,
             onConfirm = onConfirm,
             sendsToProvider = sendsToProvider,
             enabled = enabled,

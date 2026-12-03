@@ -1,5 +1,6 @@
 package io.github.jerrycode777.structlens.core.agent
 
+import io.github.jerrycode777.structlens.core.assessment.tidy
 import io.github.jerrycode777.structlens.core.domain.AssessmentFinding
 import io.github.jerrycode777.structlens.core.domain.BuildingAssessment
 import io.github.jerrycode777.structlens.core.domain.DrawingSheet
@@ -8,6 +9,7 @@ import io.github.jerrycode777.structlens.core.domain.InformationSource
 import io.github.jerrycode777.structlens.core.domain.InterviewEntry
 import io.github.jerrycode777.structlens.core.domain.Interviewer
 import io.github.jerrycode777.structlens.core.domain.PhotoScopeIssue
+import io.github.jerrycode777.structlens.core.domain.PlanInterview
 import io.github.jerrycode777.structlens.core.domain.PlanProposal
 import io.github.jerrycode777.structlens.core.domain.ProfileField
 import io.github.jerrycode777.structlens.core.evidence.storedImage
@@ -45,6 +47,12 @@ data class AgentTurn(
      * owner to confirm or correct; the turn stores nothing.
      */
     val planProposal: PlanProposal? = null,
+    /**
+     * Set by a plan turn: the questions and answers about the drawing so far. While a question waits
+     * for the owner there is no [planProposal]; with a proposal, every question is tied to the wall
+     * of the proposal it was about (see [matchedTo]). The turn stores nothing: the caller keeps it.
+     */
+    val planInterview: PlanInterview? = null,
     /**
      * Set by a photo turn when the photo does not show a home. The photo was not described;
      * [message] is then [InspectionAssistant.OUT_OF_SCOPE_MESSAGE], whatever the model wrote.
@@ -150,19 +158,38 @@ class InspectionAssistant(
         ownerAgreedToShare: Boolean = false,
     ): AgentTurn {
         if (!agent.isSynthetic && !ownerAgreedToShare) return notStarted(assessment, AgentFailure.CONSENT_REQUIRED)
-        val brief =
-            assessment.planDrawing?.briefForModel() ?: return notStarted(assessment, AgentFailure.PHOTO_UNAVAILABLE)
+        val drawing = assessment.planDrawing ?: return notStarted(assessment, AgentFailure.PHOTO_UNAVAILABLE)
+        val interview = assessment.planInterview ?: PlanInterview()
+        // Questions the owner has not answered are not asked again, and nothing is sent for them.
+        if (!interview.isComplete) return waitingForTheOwner(assessment, interview)
+        // The app's own geometry gives the model a first guess of the outline. It is a hint that may
+        // be wrong, left out when the geometry cannot tell; it never becomes a plan by itself.
+        val guess = tidy(drawing).takeUnless { it.unreadable }?.outline
+        val brief = drawing.briefForModel(guess) ?: return notStarted(assessment, AgentFailure.PHOTO_UNAVAILABLE)
+        val questionsLeft =
+            if (interview.canAskMore) {
+                minOf(PlanQuestionLimits.MAX_PER_ROUND, PlanInterview.MAX_EXCHANGES - interview.exchanges.size)
+            } else {
+                0
+            }
+        // Once no more may be asked, the question tool is not even offered.
+        val tools =
+            toolbox.planDefinitions.filter { questionsLeft > 0 || it.name != InspectionToolbox.ASK_ABOUT_PLAN }
         val result =
             runTurn(assessment, TurnScope.PlanInterpretation) { steps ->
-                agent.interpretPlan(PlanInterpretationRequest(brief, picture, toolbox.planDefinitions, steps))
+                agent.interpretPlan(PlanInterpretationRequest(brief, picture, tools, steps, interview, questionsLeft))
             }
-        // Whatever happened, the assessment is the one that came in.
+        val asked = result.turn.assessment.planInterview ?: interview
+        // A question put in this turn waits for the owner; a plan proposed beside it is not looked at.
+        val proposal = result.planProposal.takeIf { asked.isComplete }
+        // Whatever happened, the assessment is the one that came in: the caller stores the interview.
         return result.turn.copy(
             assessment = assessment,
             message = null,
             messageWithheld = false,
             photoRequests = emptyList(),
-            planProposal = result.planProposal,
+            planProposal = proposal,
+            planInterview = if (proposal != null && !proposal.unreadable) asked.matchedTo(proposal) else asked,
         )
     }
 
@@ -299,6 +326,20 @@ class InspectionAssistant(
      * of the most common kinds (bold, code, headings) when one does it anyway.
      */
     private fun plainText(text: String): String = text.replace(MARKDOWN_MARKS, "").replace(MARKDOWN_HEADING, "").trim()
+
+    private fun waitingForTheOwner(
+        assessment: BuildingAssessment,
+        interview: PlanInterview,
+    ) = AgentTurn(
+        assessment = assessment,
+        message = null,
+        messageWithheld = false,
+        photoRequests = emptyList(),
+        outcomes = emptyList(),
+        end = TurnEnd.Completed,
+        isSynthetic = agent.isSynthetic,
+        planInterview = interview,
+    )
 
     private fun notStarted(
         assessment: BuildingAssessment,

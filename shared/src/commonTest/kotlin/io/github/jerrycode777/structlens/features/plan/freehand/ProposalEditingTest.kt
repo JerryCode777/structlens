@@ -1,14 +1,20 @@
 package io.github.jerrycode777.structlens.features.plan.freehand
 
 import io.github.jerrycode777.structlens.core.domain.OpeningKind
+import io.github.jerrycode777.structlens.core.domain.PlanInterview
+import io.github.jerrycode777.structlens.core.domain.PlanQuestion
+import io.github.jerrycode777.structlens.core.domain.PlanQuestionKind
 import io.github.jerrycode777.structlens.core.domain.PlanValidation
 import io.github.jerrycode777.structlens.core.domain.ProposedOpening
 import io.github.jerrycode777.structlens.core.domain.WallKind
+import io.github.jerrycode777.structlens.core.domain.declaredLengthsOf
 import io.github.jerrycode777.structlens.features.plan.freehand.PlanFixtures.INSIDE_WALL
+import io.github.jerrycode777.structlens.features.plan.freehand.PlanFixtures.drawing
 import io.github.jerrycode777.structlens.features.plan.freehand.PlanFixtures.p
 import io.github.jerrycode777.structlens.features.plan.freehand.PlanFixtures.proposal
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
@@ -176,5 +182,40 @@ class ProposalEditingTest {
         // Near the inside wall: on it.
         assertEquals(p(0.5, 0.3), proposal.snappedTo(p(0.47, 0.3), reach = 0.05))
         assertEquals(p(0.25, 0.3), proposal.snappedTo(p(0.25, 0.3), reach = 0.05), "In the open, a point stays put")
+    }
+
+    @Test
+    fun removingAWallNeverLeavesAnAnsweredLengthOnAnotherWall() {
+        fun about(
+            id: String,
+            wall: Int,
+        ) = PlanQuestion(id, "How long is this wall?", PlanQuestionKind.LENGTH_METRES, wallIndex = wall)
+        val interview =
+            assertNotNull(
+                PlanInterview()
+                    .asking(about("first", 0))
+                    ?.asking(about("removed", 2))
+                    ?.asking(about("inside", INSIDE_WALL))
+                    ?.asking(PlanQuestion("columns", "How many columns?", PlanQuestionKind.COUNT))
+                    ?.answering("first", "8")
+                    ?.answering("removed", "4")
+                    ?.answering("inside", "3"),
+            )
+        val before = proposal
+        val after = assertNotNull(before.withoutWall(2))
+
+        val kept = interview.afterEdit(before, after)
+
+        assertEquals(listOf(0, null, INSIDE_WALL - 1, null), kept.exchanges.map { it.question.wallIndex })
+        // Each length is still declared for the very wall it was given for; the removed wall's is for none.
+        val was = declaredLengthsOf(drawing, before, interview).associate { it.questionId to setOf(it.a, it.b) }
+        val now = declaredLengthsOf(drawing, after, kept).associate { it.questionId to setOf(it.a, it.b) }
+        assertEquals(was.getValue("first"), now.getValue("first"))
+        assertEquals(was.getValue("inside"), now.getValue("inside"))
+        assertFalse("removed" in now)
+        // Edits that keep every wall in its place change nothing: a new wall, a kind, a moved end.
+        val added = assertNotNull(before.withWall(p(0.0, 0.25), p(0.5, 0.25)))
+        assertEquals(interview, interview.afterEdit(before, added))
+        assertEquals(interview, interview.afterEdit(before, assertNotNull(before.withWallKind(0, WallKind.INTERIOR))))
     }
 }

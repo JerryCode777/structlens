@@ -1,6 +1,7 @@
 package io.github.jerrycode777.structlens.features.plan.freehand
 
 import io.github.jerrycode777.structlens.core.domain.OpeningKind
+import io.github.jerrycode777.structlens.core.domain.PlanInterview
 import io.github.jerrycode777.structlens.core.domain.PlanPoint
 import io.github.jerrycode777.structlens.core.domain.PlanProposal
 import io.github.jerrycode777.structlens.core.domain.PlanValidation
@@ -334,3 +335,32 @@ private const val OPENING_EDGE = 0.02
 private const val MIN_OPENING_SHARE = 0.06
 private const val MIDDLE = 0.5
 private const val NO_WALL = -1
+
+/**
+ * This interview after the owner's edit turned the proposal [before] into [after]. Every edit but
+ * one leaves the walls where they were in the list (a new wall goes to the end, a moved or changed
+ * wall keeps its place); removing a wall moves the ones after it down. A question about the removed
+ * wall is then about no wall, and the rest follow their walls, so a length the owner gave is never
+ * declared for a wall it was not about.
+ */
+fun PlanInterview.afterEdit(
+    before: PlanProposal,
+    after: PlanProposal,
+): PlanInterview {
+    if (after.walls.size >= before.walls.size) return this
+    val removed =
+        before.walls.indices.firstOrNull { after.walls.getOrNull(it) != before.walls[it] } ?: before.walls.lastIndex
+    return copy(
+        exchanges =
+            exchanges.map { exchange ->
+                val index = exchange.question.wallIndex ?: return@map exchange
+                val moved =
+                    when {
+                        index < removed -> index
+                        index == removed -> null
+                        else -> index - 1
+                    }
+                exchange.copy(question = exchange.question.copy(wallIndex = moved))
+            },
+    )
+}

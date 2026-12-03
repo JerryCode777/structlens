@@ -48,6 +48,7 @@ class FreehandPlanTest {
     private var ink by mutableStateOf<PlanDrawing?>(drawing)
     private var plan by mutableStateOf<ConfirmedPlan?>(null)
     private val confirmations = mutableListOf<Pair<PlanProposal, PlanProposer>>()
+    private var settingsOpened = 0
     private var modelAnswers =
         mutableListOf<PlanReadOutcome>(PlanReadOutcome.Proposed(proposal, PlanProposer.AI_INFERENCE))
     private var modelCalls = 0
@@ -72,13 +73,13 @@ class FreehandPlanTest {
                             } else {
                                 null
                             },
-                        tidy = { PlanInterpreter(null, update = { _, _ -> null }).tidyLocally(it) },
-                        onConfirm = { proposal, by ->
+                        onConfirm = { proposal, by, interview ->
                             confirmations += proposal to by
-                            plan = ink?.let { confirmedPlanOf(it, proposal, by) }
+                            plan = ink?.let { confirmedPlanOf(it, proposal, by, interview) }
                         },
                         sendsToProvider = sendsToProvider,
                         animated = false,
+                        onOpenSettings = { settingsOpened++ },
                     )
                 }
             }
@@ -222,8 +223,7 @@ class FreehandPlanTest {
                             stale = false,
                             onDrawingChange = { ink = it },
                             interpret = suspend { PlanReadOutcome.Unreadable },
-                            tidy = { PlanReadOutcome.Unreadable },
-                            onConfirm = { _, _ -> },
+                            onConfirm = { _, _, _ -> },
                             enabled = false,
                         )
                     }
@@ -232,7 +232,7 @@ class FreehandPlanTest {
 
             assertTrue(shown("Plan confirmed."))
             assertEquals(0, onAllNodes(hasText("Interpret my drawing")).fetchSemanticsNodes().size)
-            assertEquals(0, onAllNodes(hasText("Tidy my drawing")).fetchSemanticsNodes().size)
+            assertEquals(0, onAllNodes(hasText("Open Settings")).fetchSemanticsNodes().size)
         }
 
     @Test
@@ -387,28 +387,37 @@ class FreehandPlanTest {
         }
 
     @Test
-    fun withoutAModelTheAppTidiesTheDrawingAndTheSameReviewFollows() =
+    fun withoutAModelTheBoardSaysThatReadingNeedsTheAiAndKeepsTheDrawing() =
         runComposeUiTest {
             show(withModel = false)
 
             assertEquals(0, onAllNodes(hasText("Interpret my drawing")).fetchSemanticsNodes().size)
-            press("Tidy my drawing")
+            assertEquals(0, onAllNodes(hasText("Tidy my drawing")).fetchSemanticsNodes().size)
+            assertTrue(shown("Reading your drawing needs the AI, which is not set up. Your drawing is kept."))
+            press("Open Settings")
 
-            assertTrue(shown("Tidied by the app from your drawing, without AI. Check it before it counts."))
-            assertTrue(shown("6 corners"))
-            press("This is my plan")
-
-            assertEquals(PlanProposer.LOCAL_TIDY, confirmations.single().second)
-            assertEquals(
-                6,
-                confirmations
-                    .single()
-                    .first.outline.size,
-            )
+            assertEquals(1, settingsOpened)
+            assertEquals(drawing, ink, "The drawing is untouched")
+            assertTrue(confirmations.isEmpty())
+            onNode(hasTestTag(BOARD_TAG)).assertExists()
         }
 
     @Test
-    fun aModelThatCannotReadTheDrawingOrCannotBeReachedSaysSoAndTidyingStaysOffered() =
+    fun aConfirmedPlanIsStillCorrectedWithoutAModel() =
+        runComposeUiTest {
+            plan = confirmedPlanOf(drawing, proposal, PlanProposer.LOCAL_TIDY)
+            show(withModel = false)
+
+            press("Edit the confirmed plan")
+            tapPlan(p(0.25, 0.25))
+            press("Remove it")
+            press("This is my plan")
+
+            assertEquals(PlanProposer.OWNER_EDIT, confirmations.single().second)
+        }
+
+    @Test
+    fun aModelThatCannotReadTheDrawingOrCannotBeReachedSaysSoAndTheDrawingStays() =
         runComposeUiTest {
             modelAnswers = mutableListOf(PlanReadOutcome.Unreadable, PlanReadOutcome.Failed(AgentFailure.NETWORK))
             show(sendsToProvider = true)
@@ -418,11 +427,10 @@ class FreehandPlanTest {
             assertTrue(shown("The drawing could not be read as a floor plan."))
 
             press("Interpret my drawing")
-            assertTrue(shown("The AI could not be asked."))
+            assertTrue(shown("The AI could not be asked. Your drawing is kept; try again."))
             onNode(hasTestTag(BOARD_TAG)).assertExists()
-
-            press("Tidy my drawing")
-            assertTrue(shown("Tidied by the app"))
+            assertEquals(drawing, ink)
+            assertEquals(0, onAllNodes(hasText("Tidy my drawing")).fetchSemanticsNodes().size)
         }
 
     @Test
@@ -431,7 +439,6 @@ class FreehandPlanTest {
             ink = null
             show()
             onNode(hasText("Interpret my drawing")).assertIsNotEnabled()
-            onNode(hasText("Tidy my drawing")).assertIsNotEnabled()
         }
 
     @Test

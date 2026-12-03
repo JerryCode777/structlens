@@ -12,6 +12,7 @@ import io.github.jerrycode777.structlens.core.domain.EvidenceQuality
 import io.github.jerrycode777.structlens.core.domain.InformationSource
 import io.github.jerrycode777.structlens.core.domain.ObservationLocation
 import io.github.jerrycode777.structlens.core.domain.PhotoScopeIssue
+import io.github.jerrycode777.structlens.core.domain.PlanInterview
 import io.github.jerrycode777.structlens.core.domain.ProfileField
 import io.github.jerrycode777.structlens.core.domain.StructuralIndicator
 import io.github.jerrycode777.structlens.core.domain.StructuralObservation
@@ -56,15 +57,16 @@ class InspectionToolbox(
                     ?: reject(ToolRejection.UNKNOWN_TOOL, "No tool named '${call.name.take(MAX_ECHO)}'.")
             // A sheet of drawings is a document: while looking at one nothing about the building is
             // recorded, and the tool that describes a sheet is of no use anywhere else.
-            // The owner's freehand plan is read in a turn of its own too: one tool, and nothing stored.
+            // The owner's freehand plan is read in a turn of its own too: the model may ask the owner
+            // about the drawing or propose what it shows, and nothing else.
             val only =
                 when (scope) {
-                    is TurnScope.DrawingReading -> DESCRIBE_DRAWING_SHEET
-                    TurnScope.PlanInterpretation -> PROPOSE_PLAN_FROM_DRAWING
+                    is TurnScope.DrawingReading -> setOf(DESCRIBE_DRAWING_SHEET)
+                    TurnScope.PlanInterpretation -> PLAN_TOOLS
                     else -> null
                 }
-            val special = call.name == DESCRIBE_DRAWING_SHEET || call.name == PROPOSE_PLAN_FROM_DRAWING
-            if (if (only != null) call.name != only else special) {
+            val special = call.name == DESCRIBE_DRAWING_SHEET || call.name in PLAN_TOOLS
+            if (if (only != null) call.name !in only else special) {
                 reject(ToolRejection.NOT_ALLOWED_IN_THIS_TURN, "This tool is not available in this kind of turn.")
             }
             checkArgumentNames(call, schema)
@@ -77,7 +79,17 @@ class InspectionToolbox(
                 // The proposal goes back to whoever asked. The assessment is not touched: only the
                 // owner's confirmation makes a plan.
                 PROPOSE_PLAN_FROM_DRAWING -> {
+                    if (assessment.planInterview?.isComplete == false) {
+                        reject(
+                            ToolRejection.NOT_ALLOWED_IN_THIS_TURN,
+                            "Questions are waiting for the owner. Propose the plan after the answers.",
+                        )
+                    }
                     ToolExecution(assessment, accepted(call), planProposal = planProposalFrom(call.arguments))
+                }
+
+                ASK_ABOUT_PLAN -> {
+                    askAboutPlan(call, assessment)
                 }
 
                 REGISTER_OBSERVATION -> {
@@ -110,6 +122,30 @@ class InspectionToolbox(
                 ToolOutcome.Rejected(call.id, call.name.take(MAX_ECHO), rejection.reason, rejection.detail),
             )
         }
+
+    /**
+     * Puts a round of questions to the owner. The questions wait in the assessment's plan interview;
+     * nothing about the building is recorded, and the only thing that can follow is the owner's answers.
+     */
+    private fun askAboutPlan(
+        call: ToolCall,
+        assessment: BuildingAssessment,
+    ): ToolExecution {
+        val interview = assessment.planInterview ?: PlanInterview()
+        if (!interview.isComplete) {
+            reject(ToolRejection.NOT_ALLOWED_IN_THIS_TURN, "Questions are already waiting for the owner. Stop here.")
+        }
+        if (!interview.canAskMore) {
+            reject(ToolRejection.LIMIT_REACHED, "No more questions may be asked. Propose the plan with what you have.")
+        }
+        val asked = interview.asking(call.arguments)
+        val result =
+            buildJsonObject {
+                put("questions_waiting", asked.pending.size)
+                put("next", "Stop now. The owner answers, and you are asked again with the answers.")
+            }
+        return ToolExecution(assessment.copy(planInterview = asked), accepted(call, result))
+    }
 
     private fun registerObservation(
         call: ToolCall,
@@ -396,6 +432,8 @@ class InspectionToolbox(
         const val REPORT_PHOTO_OUT_OF_SCOPE = "report_photo_out_of_scope"
         const val DESCRIBE_DRAWING_SHEET = "describe_drawing_sheet"
         const val PROPOSE_PLAN_FROM_DRAWING = "propose_plan_from_drawing"
+        const val ASK_ABOUT_PLAN = "ask_about_plan"
+        private val PLAN_TOOLS = setOf(ASK_ABOUT_PLAN, PROPOSE_PLAN_FROM_DRAWING)
 
         const val MAX_DESCRIPTION = 400
         const val MAX_REASON = 300
