@@ -162,9 +162,13 @@ In the app:
   sloped (a sloped roof is drawn with two slopes over a rectangle and one slope over any other outline),
   where the stairs are, and whether the other storeys have the same walls as the one drawn. Only a "yes"
   to the last one makes the model repeat the drawn storey; otherwise the other storeys stay translucent.
-  The roof is asked on the model step and in the details. Whether the storeys are alike can be settled
-  by a question about the drawing or in the AI interview; no screen asks it yet, and the model's legend
-  does not yet say that the storeys were repeated because the owner said so.
+  The roof and whether the storeys are alike are asked on the model step, and both can also be settled
+  by a question about the drawing or in the AI interview. The model's legend says when storeys are
+  repeated because the owner said so.
+- Detail in the model that follows from what was drawn and declared, and adds no fact: a frame in every
+  window and door, a sill under an outside window, a lintel over a wide opening, a step at a street
+  door, a parapet round a roof declared flat, and floor slabs that show as bands. The band the building
+  stands on is drawn as unknown until the owner says they know how the foundation was built.
 - A question about the drawing can settle three facts of the profile when the model marks it as doing
   so: the number of storeys, the shape of the roof and whether the storeys are alike. The reply is
   typed, it fills only what the profile does not know, and a reply that differs from what was already

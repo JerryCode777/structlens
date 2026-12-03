@@ -30,6 +30,9 @@ internal enum class Surface {
     GLASS,
     DOOR,
 
+    /** The frame of a window or a door: the bars round the opening and between the panes. */
+    FRAME,
+
     /** An opening the plan shows without saying what it is. */
     UNKNOWN_OPENING,
 
