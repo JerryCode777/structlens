@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
@@ -20,6 +21,7 @@ import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
@@ -1164,6 +1166,54 @@ class AppFlowUiTest {
             click("See how this plan was read")
             awaitText("EXAMPLE · synthetic questions and answers, not a live AI analysis")
             awaitText("Is the front of the shop open from side to side, with no wall?")
+        }
+
+    /** The magnification the board shows between its two zoom buttons. */
+    private fun ComposeUiTest.boardZoom(): String =
+        onNodeWithTag("plan-whiteboard-zoom-level")
+            .fetchSemanticsNode()
+            .config[SemanticsProperties.Text]
+            .single()
+            .text
+
+    @Test
+    fun theBoardOfTheStartZoomsWithItsButtonsAndWithTheWheel() =
+        runComposeUiTest {
+            launchApp()
+            awaitText(WELCOME_TITLE)
+            assertEquals("100%", boardZoom())
+
+            // Nothing around the board takes the wheel away from it.
+            onNodeWithTag("plan-whiteboard").performMouseInput {
+                moveTo(center)
+                scroll(-1f)
+            }
+            assertEquals("112%", boardZoom())
+            onNodeWithTag("plan-whiteboard").performMouseInput { scroll(1f) }
+            assertEquals("100%", boardZoom())
+
+            onNode(hasContentDescription("Zoom in")).performClick()
+            assertEquals("126%", boardZoom())
+            onNode(hasContentDescription("Zoom out")).performClick()
+            assertEquals("100%", boardZoom())
+        }
+
+    @Test
+    fun theBoardOfTheDrawingStepZoomsOnAPhoneToo() =
+        runComposeUiTest {
+            saveBeforeLaunch(BuildingAssessment(id = "drawn", title = "Drawn", planDrawing = PlanFixtures.drawing))
+            launchApp(width = NARROW_WIDTH)
+            awaitText(WELCOME_TITLE)
+            click("My assessments")
+            click("Drawn")
+            click("Your drawing")
+            waitUntil("the zoom buttons to appear", TIMEOUT_MILLIS) { count(hasContentDescription("Zoom in")) > 0 }
+
+            // The group under the tools slides on a phone: the button is brought into view and pressed.
+            onNode(hasContentDescription("Zoom in")).performScrollTo().performClick()
+            assertEquals("126%", boardZoom())
+            onNode(hasContentDescription("Zoom out")).performScrollTo().performClick()
+            assertEquals("100%", boardZoom())
         }
 
     private fun ComposeUiTest.drawAHouseOnTheBoard() {

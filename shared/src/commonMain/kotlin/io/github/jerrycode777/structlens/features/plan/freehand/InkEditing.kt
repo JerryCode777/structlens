@@ -1,5 +1,8 @@
 package io.github.jerrycode777.structlens.features.plan.freehand
 
+import kotlin.math.pow
+import kotlin.math.roundToInt
+
 /**
  * [drawing] without what the eraser touches at [point]: every stroke and measure line that passes
  * within [radius], every word and stamp placed there, and the street marker if it is there. The eraser removes whole strokes,
@@ -252,6 +255,9 @@ data class CanvasView(
         return CanvasView(next, focusX - (focusX - offsetX) * applied, focusY - (focusY - offsetY) * applied)
     }
 
+    /** How much the drawing is magnified, in percent of its natural size at the scale [unit]. */
+    fun zoomPercent(unit: Float = 1f): Int = (scale / unit * PERCENT).roundToInt()
+
     fun pannedBy(
         dx: Float,
         dy: Float,
@@ -282,8 +288,27 @@ data class CanvasView(
 
         /** Fitting a tiny drawing does not blow it up beyond this. */
         private const val FIT_MAX_ZOOM = 2f
+        private const val PERCENT = 100
     }
 }
+
+/**
+ * What a turn of the wheel by [deltaY] does to the magnification, or null when it does nothing.
+ * Away from the hand zooms in, as on a map. The step follows the size of the turn: a mouse sends
+ * whole notches and a trackpad a stream of small slides, and one fixed step for each of those made
+ * two fingers on a trackpad jump from one end of the zoom to the other. A slide that is only
+ * sideways has no vertical part and is not a zoom.
+ */
+fun wheelZoomFactor(deltaY: Float): Float? {
+    if (deltaY == 0f || deltaY.isNaN()) return null
+    return WHEEL_ZOOM.pow(-deltaY.coerceIn(-WHEEL_MOST, WHEEL_MOST))
+}
+
+/** One notch of a mouse wheel. */
+private const val WHEEL_ZOOM = 1.12f
+
+/** The most one event of the wheel counts for, in notches, however fast it was spun. */
+private const val WHEEL_MOST = 3f
 
 /** A length as it is written on its measure line: "4", "4.5" or "4.25", never more than two decimals. */
 fun metresText(metres: Double): String {
