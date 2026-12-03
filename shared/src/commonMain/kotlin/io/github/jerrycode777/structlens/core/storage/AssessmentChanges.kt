@@ -6,6 +6,8 @@ import io.github.jerrycode777.structlens.core.domain.BuildingAppearance
 import io.github.jerrycode777.structlens.core.domain.BuildingAssessment
 import io.github.jerrycode777.structlens.core.domain.BuildingProfile
 import io.github.jerrycode777.structlens.core.domain.InformationSource
+import io.github.jerrycode777.structlens.core.domain.PlanDrawing
+import io.github.jerrycode777.structlens.core.domain.PlanInterview
 
 /**
  * Companion of [AssessmentStore.update]: what a late writer may carry onto the latest stored state.
@@ -18,16 +20,20 @@ import io.github.jerrycode777.structlens.core.domain.InformationSource
  * evidence records. Evidence that no longer exists in [latest] is not brought back.
  *
  * The freehand drawing, the plan interview and the confirmed plan are each one thing: whichever of
- * them the writer changed replaces the stored one whole. The appearance is carried slot by slot, so
- * a colour proposed from a photo does not undo one the owner picked meanwhile, and nothing taken
- * from a photo that is gone from [latest] is brought back.
+ * them the writer changed replaces the stored one whole. Questions are about one drawing, so the
+ * plan interview is kept only when the drawing it was asked about is the one that ends up stored
+ * (see [carriedPlanInterview]); a confirmed plan carried onto a drawing that changed meanwhile
+ * stays, and shows as stale. The appearance is carried slot by slot, so a colour proposed from a
+ * photo does not undo one the owner picked meanwhile, and nothing taken from a photo that is gone
+ * from [latest] is brought back.
  */
 internal fun applyChanges(
     before: BuildingAssessment,
     after: BuildingAssessment,
     latest: BuildingAssessment,
-): BuildingAssessment =
-    latest.copy(
+): BuildingAssessment {
+    val planDrawing = if (after.planDrawing != before.planDrawing) after.planDrawing else latest.planDrawing
+    return latest.copy(
         title = if (after.title != before.title) after.title else latest.title,
         profile =
             PROFILE_FIELDS.fold(
@@ -46,19 +52,39 @@ internal fun applyChanges(
             },
         observations = merged(before.observations, after.observations, latest.observations) { it.id },
         interview = merged(before.interview, after.interview, latest.interview) { it.id },
-        planDrawing = if (after.planDrawing != before.planDrawing) after.planDrawing else latest.planDrawing,
-        planInterview = if (after.planInterview != before.planInterview) after.planInterview else latest.planInterview,
+        planDrawing = planDrawing,
+        planInterview = carriedPlanInterview(before, after, latest, planDrawing),
         confirmedPlan = if (after.confirmedPlan != before.confirmedPlan) after.confirmedPlan else latest.confirmedPlan,
         appearance =
             carriedAppearance(before.appearance, after.appearance, latest.appearance)
                 .normalized(latest.evidence.mapTo(mutableSetOf()) { it.id })
                 .takeUnless { it.isEmpty },
     )
+}
+
+/**
+ * The plan interview to store beside [stored], the drawing that ends up stored: the writer's when
+ * it changed the interview, else the latest one, and in either case only if it was asked about that
+ * same drawing. A model that asked about ink the owner has since redrawn does not leave its
+ * questions on the new ink, and a writer that replaces the drawing does not keep questions stored
+ * for the old one. Words written on a drawing are not a change of it (see [PlanDrawing.fingerprint]).
+ */
+private fun carriedPlanInterview(
+    before: BuildingAssessment,
+    after: BuildingAssessment,
+    latest: BuildingAssessment,
+    stored: PlanDrawing?,
+): PlanInterview? {
+    val from = if (after.planInterview != before.planInterview) after else latest
+    return from.planInterview?.takeIf { from.planDrawing?.fingerprint() == stored?.fingerprint() }
+}
 
 /**
  * [latest] with the slots of the appearance that differ between [before] and [after]. One thing is
  * never carried: a value that is not the owner's over a slot the owner picked in the meantime. A
- * model that was looking at a photo while the owner chose a colour does not undo that choice.
+ * model that was looking at a photo while the owner chose a colour does not undo that choice. And a
+ * writer that empties a slot empties only the value it saw there: if another value was stored in the
+ * meantime, that one stays.
  */
 private fun carriedAppearance(
     before: BuildingAppearance?,
@@ -76,6 +102,8 @@ private fun carriedAppearance(
         stored: T?,
     ): T? {
         if (now == was) return stored
+        // Taking a value back removes that value, not whatever replaced it since.
+        if (now == null && stored != was) return stored
         val byOwner = now.isOwners() || (now == null && was.isOwners())
         return if (stored.isOwners() && !byOwner) stored else now
     }
