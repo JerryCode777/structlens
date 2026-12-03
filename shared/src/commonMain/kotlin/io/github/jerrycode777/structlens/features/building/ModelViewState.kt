@@ -76,6 +76,12 @@ class ModelViewState(
     /** True once a finger or a mouse has handled the model: it then stops turning by itself. */
     internal var touched by mutableStateOf(false)
 
+    /**
+     * True once the model has been built up in front of the owner: a state that is kept by the host
+     * then shows the model whole on every later visit, without building it or turning it again.
+     */
+    internal var built = false
+
     /** How far the camera's target may be moved from the middle of the building, in world units. */
     internal var panLimit = DEFAULT_PAN_LIMIT
 

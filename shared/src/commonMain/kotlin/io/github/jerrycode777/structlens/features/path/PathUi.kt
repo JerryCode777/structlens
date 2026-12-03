@@ -60,6 +60,7 @@ import io.github.jerrycode777.structlens.resources.path_reason_drawings_declared
 import io.github.jerrycode777.structlens.resources.path_reason_findings
 import io.github.jerrycode777.structlens.resources.path_reason_model
 import io.github.jerrycode777.structlens.resources.path_reason_model_coloured
+import io.github.jerrycode777.structlens.resources.path_reason_model_example
 import io.github.jerrycode777.structlens.resources.path_reason_no_photos
 import io.github.jerrycode777.structlens.resources.path_reason_no_sheets
 import io.github.jerrycode777.structlens.resources.path_reason_optional_missing
@@ -144,7 +145,16 @@ internal fun StepReason.text(): String =
         }
 
         is StepReason.Model -> {
-            stringResource(if (coloured) Res.string.path_reason_model_coloured else Res.string.path_reason_model)
+            stringResource(
+                when {
+                    // An example's colours come from no photograph of anyone's: it says so.
+                    coloured && example -> Res.string.path_reason_model_example
+
+                    coloured -> Res.string.path_reason_model_coloured
+
+                    else -> Res.string.path_reason_model
+                },
+            )
         }
 
         is StepReason.ThingsToReview -> {

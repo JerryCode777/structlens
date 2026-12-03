@@ -18,6 +18,7 @@ import io.github.jerrycode777.structlens.core.domain.Country
 import io.github.jerrycode777.structlens.core.domain.PlanDrawing
 import io.github.jerrycode777.structlens.core.storage.AssessmentCodec
 import io.github.jerrycode777.structlens.core.storage.AssessmentStore
+import io.github.jerrycode777.structlens.features.building.ModelViewState
 import io.github.jerrycode777.structlens.features.inspection.CaptureMode
 import io.github.jerrycode777.structlens.features.inspection.InspectionMemories
 import io.github.jerrycode777.structlens.features.path.PathStepId
@@ -133,6 +134,15 @@ internal class AppState(
         readOnArrival = assessmentId
         navigator.openStep(assessmentId, PathStepId.FLOOR_PLAN)
     }
+
+    private val modelViews = mutableMapOf<String, ModelViewState>()
+
+    /**
+     * How the model of [assessmentId] is being looked at, kept for this run of the app: the camera
+     * and the views survive the whole-screen switch and a visit to another step, and the model is
+     * built up in front of the owner only the first time.
+     */
+    fun modelViewOf(assessmentId: String): ModelViewState = modelViews.getOrPut(assessmentId) { ModelViewState() }
 
     /** True while the model step shows its model over the whole screen, without the path around it. */
     var modelFullScreen by mutableStateOf(false)

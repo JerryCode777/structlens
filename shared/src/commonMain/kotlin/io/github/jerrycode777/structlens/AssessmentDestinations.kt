@@ -17,6 +17,7 @@ import io.github.jerrycode777.structlens.core.domain.DrawingSheet
 import io.github.jerrycode777.structlens.core.domain.ElementType
 import io.github.jerrycode777.structlens.core.domain.Language
 import io.github.jerrycode777.structlens.core.domain.PlanInterview
+import io.github.jerrycode777.structlens.core.domain.RoofShape
 import io.github.jerrycode777.structlens.core.domain.isConfirmedPlanStale
 import io.github.jerrycode777.structlens.core.evidence.rememberPhotoPicker
 import io.github.jerrycode777.structlens.features.drawings.DrawingsActions
@@ -482,6 +483,18 @@ internal fun ModelDestination(
         wide = shown.wide,
         fullScreen = state.modelFullScreen,
         onFullScreenChange = { state.modelFullScreen = it },
+        viewState = state.modelViewOf(assessment.id),
+        onOpenFindings = { shown.goToStep(PathStepId.FINDINGS) },
+        // Cosmetic: it shapes the model and nothing else, so it is written at once, as that one answer.
+        onRoofShape =
+            { shape: RoofShape ->
+                state.scope.launch {
+                    state.storage.guarded {
+                        state.store.update(assessment.id) { it.copy(profile = it.profile.copy(roofShape = shape)) }
+                    }
+                }
+                Unit
+            }.takeUnless { assessment.isDemo },
         onFindingClick = { shown.openFinding(assessment.id, it) },
         onAppearanceChange = shown.appearanceSaver(assessment),
         // With a drawing, the one thing missing is to have it read; without one, to draw.

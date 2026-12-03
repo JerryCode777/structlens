@@ -25,6 +25,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -57,6 +58,8 @@ import io.github.jerrycode777.structlens.resources.model3d_caption_scaled
 import io.github.jerrycode777.structlens.resources.model3d_caption_schematic
 import io.github.jerrycode777.structlens.resources.model3d_front
 import io.github.jerrycode777.structlens.resources.model3d_front_assumed
+import io.github.jerrycode777.structlens.resources.model3d_short_placeholder
+import io.github.jerrycode777.structlens.resources.model3d_short_schematic
 import io.github.jerrycode777.structlens.resources.model3d_storey
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
@@ -89,6 +92,7 @@ enum class ModelPart { WALLS, ROOF, DOORS, WINDOW_FRAMES }
  * @param fullScreen whether the host shows the model over the whole screen right now.
  * @param onFullScreenChange asks the host to show the model over the whole screen, or to stop; null hides the button.
  * @param onFindingClick opens a finding whose pin was selected; null hides that button.
+ * @param onOpenFindings opens the list of all findings, from the line that counts those with no place here.
  * @param onAppearanceChange receives the appearance with a colour the owner just chose; null hides painting.
  * The model stores nothing: the host saves it, and the model shows it when it comes back in [assessment].
  */
@@ -105,6 +109,7 @@ fun BuildingModel3d(
     onFullScreenChange: ((Boolean) -> Unit)? = null,
     onFindingClick: ((String) -> Unit)? = null,
     onAppearanceChange: ((BuildingAppearance) -> Unit)? = null,
+    onOpenFindings: (() -> Unit)? = null,
 ) {
     val spec = remember(assessment.profile, assessment.confirmedPlan, assessment.planSketch) { modelSpecOf(assessment) }
     val mesh = remember(spec) { buildModelMesh(spec) }
@@ -118,18 +123,21 @@ fun BuildingModel3d(
     val density = LocalDensity.current.density
     SideEffect { state.panLimit = mesh.horizontalRadius }
 
-    // Built up once when the model opens; a touch shows it whole at once.
-    val build = remember(mesh) { Animatable(if (moves) 0f else 1f) }
-    LaunchedEffect(mesh, moves) {
-        if (moves) {
+    // Built up once when the model opens; a touch shows it whole at once. A view state the host
+    // keeps remembers that it was built, so coming back to the model does not play it again.
+    val entrance = moves && remember(state) { !state.built }
+    val build = remember(mesh) { Animatable(if (entrance) 0f else 1f) }
+    LaunchedEffect(mesh, entrance) {
+        if (entrance) {
             val millis = minOf(BUILD_BASE_MILLIS + BUILD_LEVEL_MILLIS * mesh.levels, BUILD_MAX_MILLIS)
             build.animateTo(1f, tween(millis, easing = LinearEasing))
         } else {
             build.snapTo(1f)
         }
+        state.built = true
     }
-    LaunchedEffect(moves, state.touched) {
-        if (moves && !state.touched) state.turnSlowly(SLOW_TURN_SWEEP, SLOW_TURN_MILLIS)
+    LaunchedEffect(entrance, state.touched) {
+        if (entrance && !state.touched) state.turnSlowly(SLOW_TURN_SWEEP, SLOW_TURN_MILLIS)
     }
     // Selecting a finding brings the part it is about round to the viewer, a little to one side.
     LaunchedEffect(state.selectedFindingId, pins) {
@@ -181,6 +189,17 @@ fun BuildingModel3d(
             },
         )
     val description = stringResource(Res.string.model3d_a11y, caption)
+    // The one line that is on screen whatever else is folded away.
+    val shortCaption =
+        stringResource(
+            if (spec.outlineSource == OutlineSource.PLACEHOLDER) {
+                Res.string.model3d_short_placeholder
+            } else {
+                Res.string.model3d_short_schematic
+            },
+        )
+    // Open beside the model where there is room, folded into one line on a phone, until the owner chooses.
+    var legendChosen by rememberSaveable { mutableStateOf<Boolean?>(null) }
     val moment = remember { ModelMoment() }
     var painted by remember { mutableStateOf<ModelPart?>(null) }
     var barHeight by remember { mutableIntStateOf(0) }
@@ -271,7 +290,6 @@ fun BuildingModel3d(
                 modifier =
                     Modifier
                         .align(Alignment.TopStart)
-                        .fillMaxWidth()
                         .onSizeChanged { barHeight = it.height }
                         .padding(Spacing.Sm),
             )
@@ -289,19 +307,35 @@ fun BuildingModel3d(
                     selectedFindingId = state.selectedFindingId,
                     onSelect = { id -> state.selectedFindingId = id.takeIf { it != state.selectedFindingId } },
                     onOpen = onFindingClick,
+                    onOpenAll = onOpenFindings,
                 )
             }
         }
+        val legendOpen = legendChosen ?: wide
         val legend: @Composable () -> Unit = {
-            ModelLegend(
-                spec = spec,
-                structureOnly = state.structureOnly,
-                // In a small picture the notes would leave no room for the model: the legend and the caption stay.
-                showNotes = showControls && tall,
-                scenery = scenery,
-                caption = caption,
-                wallRgb = colors.walls,
-            )
+            when {
+                // A picture inside a list: only the line that says what it is.
+                !interactive || !showControls -> {
+                    ModelShortCaption(shortCaption, onShowLegend = null)
+                }
+
+                legendOpen -> {
+                    ModelLegend(
+                        spec = spec,
+                        structureOnly = state.structureOnly,
+                        // Where the model is short the notes would leave it no room: the legend and the caption stay.
+                        showNotes = tall,
+                        scenery = scenery,
+                        caption = caption,
+                        wallRgb = colors.walls,
+                        onHide = { legendChosen = false },
+                    )
+                }
+
+                else -> {
+                    ModelShortCaption(shortCaption, onShowLegend = { legendChosen = true })
+                }
+            }
         }
         if (wide) {
             // With room to spare the legend goes to the far corner, clear of the front of the building.

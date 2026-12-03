@@ -75,9 +75,13 @@ sealed interface StepReason {
         val startedOnly: Boolean = false,
     ) : StepReason
 
-    /** The model shows what is known; [coloured] once photos have given it its colours. */
+    /**
+     * The model shows what is known; [coloured] once photos have given it its colours. [example] is
+     * true for a built-in example, whose colours are made up like the rest of it.
+     */
     data class Model(
         val coloured: Boolean = false,
+        val example: Boolean = false,
     ) : StepReason
 
     /** The rule engine lists [count] things to review. */
@@ -158,7 +162,11 @@ fun assessmentPath(
                     drawingsDeclared = profile.hasStructuralDrawings == Answer.YES,
                     startedOnly = drawingStarted && !planRead,
                 ),
-            PathStepId.MODEL to StepReason.Model(coloured = assessment.appearance?.hasPhotoColours == true),
+            PathStepId.MODEL to
+                StepReason.Model(
+                    coloured = assessment.appearance?.hasPhotoColours == true,
+                    example = assessment.isDemo,
+                ),
             PathStepId.FINDINGS to StepReason.ThingsToReview(result.findings.size),
             PathStepId.REPORT to StepReason.ReportToRead,
         )
