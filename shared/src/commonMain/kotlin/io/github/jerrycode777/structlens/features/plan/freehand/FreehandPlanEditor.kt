@@ -20,6 +20,8 @@ fun FreehandPlanEditor(
     onDrawingChange: (PlanDrawing?) -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    hint: String? = null,
+    ghost: Boolean = false,
     overlay: (DrawScope.(CanvasView) -> Unit)? = null,
 ) {
     val ink = remember(drawing) { drawing?.toInkDrawing() ?: InkDrawing() }
@@ -28,6 +30,8 @@ fun FreehandPlanEditor(
         onDrawingChange = { next -> onDrawingChange(next.takeUnless { it.isEmpty }?.toPlanDrawing()) },
         modifier = modifier,
         enabled = enabled,
+        hint = hint,
+        ghost = ghost,
         overlay = overlay,
     )
 }

@@ -605,6 +605,27 @@
     <string name="board_label_field">Palabra, por ejemplo cocina</string>
     <string name="board_label_add">Agregar</string>
     <string name="board_label_cancel">Cancelar</string>
+    <string name="board_tool_select">Seleccionar: toca un trazo o una palabra para moverlo, copiarlo o borrarlo</string>
+    <string name="board_short_pen">Lápiz</string>
+    <string name="board_short_line">Línea</string>
+    <string name="board_short_rect">Caja</string>
+    <string name="board_short_select">Mover</string>
+    <string name="board_short_eraser">Borrar</string>
+    <string name="board_short_label">Texto</string>
+    <string name="board_short_front">Calle</string>
+    <string name="board_selected_duplicate">Duplicar</string>
+    <string name="board_selected_delete">Eliminar</string>
+    <string name="board_clear_question">¿Borrar todo el dibujo?</string>
+    <string name="board_clear_confirm">Sí, borrar todo</string>
+    <string name="board_clear_keep">Conservarlo</string>
+    <string name="board_room_kitchen">Cocina</string>
+    <string name="board_room_living">Sala</string>
+    <string name="board_room_bedroom">Dormitorio</string>
+    <string name="board_room_bathroom">Baño</string>
+    <string name="board_room_patio">Patio</string>
+    <string name="board_room_stairs">Escalera</string>
+    <string name="board_room_shop">Tienda</string>
+    <string name="board_room_garage">Cochera</string>
     <!-- Freehand floor plan: interpretation and confirmation (features/plan/freehand). -->
     <string name="free_interpret">Interpretar mi dibujo</string>
     <string name="free_tidy">Ordenar mi dibujo</string>

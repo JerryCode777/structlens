@@ -240,7 +240,13 @@ class PlanWhiteboardTest {
             assertEquals(2, drawing.strokes.size)
             onNode(hasText("Redo")).assertIsNotEnabled()
 
+            // Clearing asks once more, and keeping the drawing changes nothing.
             press("Clear")
+            assertEquals(2, drawing.strokes.size)
+            press("Keep it")
+            assertEquals(2, drawing.strokes.size)
+            press("Clear")
+            press("Erase everything")
             assertTrue(drawing.isEmpty)
             press("Undo")
             assertEquals(2, drawing.strokes.size)
@@ -281,6 +287,120 @@ class PlanWhiteboardTest {
             waitForIdle()
             press("Cancel")
             assertEquals(1, drawing.labels.size)
+        }
+
+    @Test
+    fun aRoomNameIsWrittenWithOneTapAndNoTyping() =
+        runComposeUiTest {
+            showBoard()
+
+            pick("Write a word")
+            onNode(hasTestTag(BOARD_TAG)).performTouchInput { click(at(300, 300)) }
+            waitForIdle()
+            press("Kitchen")
+
+            assertEquals("Kitchen", drawing.labels.single().text)
+            onNode(hasTestTag(BOARD_LABEL_FIELD_TAG)).assertDoesNotExist()
+        }
+
+    @Test
+    fun theMoveToolPicksUpAStrokeToMoveCopyOrDeleteIt() =
+        runComposeUiTest {
+            showBoard()
+            pick("Straight line")
+            stroke(run(at(100, 200), at(300, 200)))
+            stroke(run(at(100, 400), at(300, 400)))
+            val untouched = drawing.strokes[1]
+            changes = 0
+
+            pick("Select")
+            // Nothing is held yet, so there is nothing to copy or delete.
+            onNode(hasText("Duplicate")).assertDoesNotExist()
+            stroke(run(at(200, 200), at(260, 290)))
+
+            // The whole stroke moved by as much as the finger did, as one step, and kept its shape.
+            assertEquals(1, changes)
+            assertEquals(
+                listOf(InkPoint(160f, 290f), InkPoint(360f, 290f)),
+                drawing.strokes[0].points.map { it.rounded() },
+            )
+            assertEquals(untouched, drawing.strokes[1])
+
+            press("Duplicate")
+            assertEquals(3, drawing.strokes.size)
+            assertEquals(
+                listOf(InkPoint(184f, 314f), InkPoint(384f, 314f)),
+                drawing.strokes[2].points.map { it.rounded() },
+            )
+
+            // The copy is what is held now: deleting removes it and leaves the original.
+            press("Delete")
+            assertEquals(2, drawing.strokes.size)
+            assertEquals(
+                InkPoint(160f, 290f),
+                drawing.strokes[0]
+                    .points
+                    .first()
+                    .rounded(),
+            )
+            onNode(hasText("Delete")).assertDoesNotExist()
+
+            // A tap on empty paper holds nothing; undo walks the three steps back.
+            onNode(hasTestTag(BOARD_TAG)).performTouchInput { click(at(600, 600)) }
+            waitForIdle()
+            onNode(hasText("Duplicate")).assertDoesNotExist()
+            press("Undo")
+            press("Undo")
+            press("Undo")
+            assertEquals(
+                InkPoint(100f, 200f),
+                drawing.strokes[0]
+                    .points
+                    .first()
+                    .rounded(),
+            )
+        }
+
+    @Test
+    fun theMoveToolAlsoMovesAWord() =
+        runComposeUiTest {
+            drawing = InkDrawing(labels = listOf(InkLabel("kitchen", InkPoint(300f, 300f))))
+            showBoard()
+
+            pick("Select")
+            stroke(run(at(300, 300), at(400, 350)))
+
+            assertEquals(
+                InkPoint(400f, 350f),
+                drawing.labels
+                    .single()
+                    .at
+                    .rounded(),
+            )
+        }
+
+    @Test
+    fun theEmptyBoardCanDrawAnExampleThatIsNeverInkAndSaysItsOwnInvitation() =
+        runComposeUiTest {
+            setContentIn(AppLanguage.ENGLISH) {
+                StructLensTheme {
+                    Box(Modifier.requiredSize(700.dp, 700.dp)) {
+                        PlanWhiteboard(
+                            drawing = drawing,
+                            onDrawingChange = { drawing = it },
+                            hint = "Draw your house",
+                            ghost = true,
+                        )
+                    }
+                }
+            }
+            waitForIdle()
+
+            onNode(hasText("Draw your house")).assertExists()
+            assertTrue(drawing.isEmpty, "The example is a picture on the page, never part of the drawing")
+            stroke(run(at(100, 300), at(300, 320)))
+            assertEquals(1, drawing.strokes.size)
+            onNode(hasText("Draw your house")).assertDoesNotExist()
         }
 
     @Test
@@ -348,6 +468,7 @@ class PlanWhiteboardTest {
 
             // Erasing is still possible, and makes room again.
             press("Clear")
+            press("Erase everything")
             assertTrue(drawing.isEmpty)
             onNode(hasText("The page is full", substring = true)).assertDoesNotExist()
         }

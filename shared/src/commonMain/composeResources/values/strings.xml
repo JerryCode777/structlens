@@ -605,6 +605,27 @@
     <string name="board_label_field">Word, such as kitchen</string>
     <string name="board_label_add">Add</string>
     <string name="board_label_cancel">Cancel</string>
+    <string name="board_tool_select">Select: tap a stroke or a word to move, copy or delete it</string>
+    <string name="board_short_pen">Pen</string>
+    <string name="board_short_line">Line</string>
+    <string name="board_short_rect">Box</string>
+    <string name="board_short_select">Move</string>
+    <string name="board_short_eraser">Erase</string>
+    <string name="board_short_label">Word</string>
+    <string name="board_short_front">Street</string>
+    <string name="board_selected_duplicate">Duplicate</string>
+    <string name="board_selected_delete">Delete</string>
+    <string name="board_clear_question">Erase the whole drawing?</string>
+    <string name="board_clear_confirm">Erase everything</string>
+    <string name="board_clear_keep">Keep it</string>
+    <string name="board_room_kitchen">Kitchen</string>
+    <string name="board_room_living">Living room</string>
+    <string name="board_room_bedroom">Bedroom</string>
+    <string name="board_room_bathroom">Bathroom</string>
+    <string name="board_room_patio">Patio</string>
+    <string name="board_room_stairs">Stairs</string>
+    <string name="board_room_shop">Shop</string>
+    <string name="board_room_garage">Garage</string>
     <!-- Freehand floor plan: interpretation and confirmation (features/plan/freehand). -->
     <string name="free_interpret">Interpret my drawing</string>
     <string name="free_tidy">Tidy my drawing</string>
