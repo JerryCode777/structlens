@@ -9,6 +9,7 @@ import io.github.jerrycode777.structlens.core.domain.ElementType
 import io.github.jerrycode777.structlens.core.domain.Evidence
 import io.github.jerrycode777.structlens.core.domain.EvidenceConfidence
 import io.github.jerrycode777.structlens.core.domain.EvidenceQuality
+import io.github.jerrycode777.structlens.core.domain.GeographicSetting
 import io.github.jerrycode777.structlens.core.domain.InformationSource
 import io.github.jerrycode777.structlens.core.domain.InterviewEntry
 import io.github.jerrycode777.structlens.core.domain.Interviewer
@@ -16,6 +17,7 @@ import io.github.jerrycode777.structlens.core.domain.Language
 import io.github.jerrycode777.structlens.core.domain.ObservationLocation
 import io.github.jerrycode777.structlens.core.domain.PhotoRegion
 import io.github.jerrycode777.structlens.core.domain.ProfileField
+import io.github.jerrycode777.structlens.core.domain.SettlementKind
 import io.github.jerrycode777.structlens.core.domain.StructuralIndicator
 import io.github.jerrycode777.structlens.core.domain.StructuralObservation
 import io.github.jerrycode777.structlens.core.domain.text
@@ -37,6 +39,7 @@ object DemoAssessments {
             listOf(
                 unverifiedExpansionIn(language),
                 adobeHeavyRoofIn(language),
+                timberOnPostsIn(language),
                 openGroundFloorIn(language),
                 removedWallIn(language),
                 slopeAndTankIn(language),
@@ -80,8 +83,6 @@ object DemoAssessments {
             isDemo = true,
             profile =
                 BuildingProfile(
-                    country = language.text(english = "Peru", spanish = "Perú"),
-                    region = "Arequipa",
                     storeys = 2,
                     approximateAgeYears = 15,
                     primaryMaterial = ConstructionMaterial.CONFINED_MASONRY,
@@ -90,6 +91,14 @@ object DemoAssessments {
                     expansionAssessedByEngineer = Answer.NO,
                     hasStructuralDrawings = Answer.NO,
                     builtWithProfessionalSupervision = Answer.NO,
+                ).withPlace(
+                    demoPlace(
+                        language,
+                        department = "Arequipa",
+                        province = "Arequipa",
+                        setting = GeographicSetting.HIGHLANDS,
+                        settlement = SettlementKind.URBAN,
+                    ),
                 ),
             evidence =
                 listOf(

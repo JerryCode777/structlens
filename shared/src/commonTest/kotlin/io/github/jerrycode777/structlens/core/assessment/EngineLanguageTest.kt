@@ -376,8 +376,8 @@ class EngineLanguageTest {
         assertTrue("sintética" in spanish.title)
         assertEquals(english.evidence, spanish.evidence)
         assertEquals(
-            english.profile.copy(country = null, region = null),
-            spanish.profile.copy(country = null, region = null),
+            english.profile.copy(country = null, region = null, place = null),
+            spanish.profile.copy(country = null, region = null, place = null),
         )
         assertEquals("Arequipa, Perú", spanish.profile.location)
         assertEquals(

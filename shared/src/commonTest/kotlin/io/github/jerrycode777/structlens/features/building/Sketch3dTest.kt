@@ -368,6 +368,20 @@ class Sketch3dTest {
     // Detail that must not turn to noise, and the outline of the shadow
 
     @Test
+    fun timberBoardsFollowTheSizeOnScreenToo() {
+        assertEquals(0, boardsFor(storeyDp = 20f))
+        assertEquals(12, boardsFor(storeyDp = 400f))
+        var previous = 0
+        for (size in 10..400 step 10) {
+            val boards = boardsFor(size.toFloat())
+            assertTrue(boards >= previous)
+            // A wall face is SceneMesh.CELL storeys wide; a board is never narrower than about ten dp.
+            if (boards > 0) assertTrue(size * SceneMesh.CELL / boards >= 10f)
+            previous = boards
+        }
+    }
+
+    @Test
     fun textureDensityFollowsTheSizeOnScreen() {
         assertEquals(0, coursesFor(storeyDp = 20f, coarse = false))
         assertEquals(4, coursesFor(storeyDp = 40f, coarse = false))

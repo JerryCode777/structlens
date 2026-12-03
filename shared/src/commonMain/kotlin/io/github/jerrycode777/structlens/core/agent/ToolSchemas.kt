@@ -9,8 +9,10 @@ import io.github.jerrycode777.structlens.core.domain.DrawingKind
 import io.github.jerrycode777.structlens.core.domain.ElementType
 import io.github.jerrycode777.structlens.core.domain.EvidenceConfidence
 import io.github.jerrycode777.structlens.core.domain.EvidenceQuality
+import io.github.jerrycode777.structlens.core.domain.GeographicSetting
 import io.github.jerrycode777.structlens.core.domain.PhotoScopeIssue
 import io.github.jerrycode777.structlens.core.domain.ProfileField
+import io.github.jerrycode777.structlens.core.domain.SettlementKind
 import io.github.jerrycode777.structlens.core.domain.StructuralIndicator
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -85,7 +87,10 @@ internal object ToolSchemas {
                         "does not know or is not sure, use UNKNOWN. DAMAGE_FOLLOWED_AN_EVENT and DAMAGE_NOTE " +
                         "are accepted only after DAMAGE_NEW_OR_GROWING is YES; SOMETHING_ABOVE_THE_REMOVAL and " +
                         "REMOVAL_NOTE only after SUPPORT_REMOVED_OR_OPENED is YES; ADDED_LOAD_IS_ON_AN_UPPER_FLOOR " +
-                        "only after HEAVY_LOAD_ADDED is YES.",
+                        "only after HEAVY_LOAD_ADDED is YES. A context answer (FLOODS_OR_IS_NEAR_WATER, " +
+                        "TIMBER_TOUCHES_GROUND_OR_DECAYS, EARTHEN_WALL_BASE_GETS_WET, HEAVY_ROOF_ON_EARTHEN_WALLS, " +
+                        "RUST_NEAR_THE_SEA) is accepted only while the inspection status lists its question. " +
+                        "The department and the province cannot be recorded here: the owner picks them in the app.",
                 parameters =
                     objectSchema(
                         required = listOf("field", "value"),
@@ -95,6 +100,9 @@ internal object ToolSchemas {
                                 "COUNTRY, REGION: the name. STOREYS: $STOREYS. APPROXIMATE_AGE_YEARS: $AGE_YEARS. " +
                                     "PRIMARY_MATERIAL: ${names<ConstructionMaterial>()}. " +
                                     "USE: ${names<BuildingUse>()}. " +
+                                    "GEOGRAPHIC_SETTING: ${names<GeographicSetting>()}, as the owner describes " +
+                                    "the land, never inferred from the name of a place. " +
+                                    "SETTLEMENT_KIND: ${names<SettlementKind>()}. " +
                                     "DAMAGE_NOTE, REMOVAL_NOTE: the owner's own words about what happened, at most " +
                                     "$MAX_NOTE characters. Every other field: YES or NO. Any field: UNKNOWN.",
                             ),

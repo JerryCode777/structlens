@@ -48,6 +48,9 @@ internal enum class DemoIllustration {
     SKETCH_JOINT,
     SKETCH_EXPANSION,
     SKETCH_NEIGHBOUR,
+    SKETCH_TIMBER_HOUSE,
+    SKETCH_TIMBER_POST,
+    SKETCH_TIMBER_WALL,
     ;
 
     companion object {
@@ -70,6 +73,9 @@ internal enum class DemoIllustration {
                 "sketch/joint" -> SKETCH_JOINT
                 "sketch/expansion" -> SKETCH_EXPANSION
                 "sketch/neighbour" -> SKETCH_NEIGHBOUR
+                "sketch/timber-house" -> SKETCH_TIMBER_HOUSE
+                "sketch/timber-post" -> SKETCH_TIMBER_POST
+                "sketch/timber-wall" -> SKETCH_TIMBER_WALL
                 else -> null
             }
     }
@@ -132,6 +138,9 @@ internal fun DemoIllustrationImage(
             DemoIllustration.SKETCH_JOINT -> pen.plainJoint()
             DemoIllustration.SKETCH_EXPANSION -> pen.plainExpansion()
             DemoIllustration.SKETCH_NEIGHBOUR -> pen.plainNeighbour()
+            DemoIllustration.SKETCH_TIMBER_HOUSE -> pen.timberHouse()
+            DemoIllustration.SKETCH_TIMBER_POST -> pen.timberPost()
+            DemoIllustration.SKETCH_TIMBER_WALL -> pen.timberWall()
         }
     }
 }

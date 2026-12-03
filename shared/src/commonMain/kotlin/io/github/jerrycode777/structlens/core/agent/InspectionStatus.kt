@@ -1,8 +1,16 @@
 package io.github.jerrycode777.structlens.core.agent
 
+import io.github.jerrycode777.structlens.core.assessment.answerTo
+import io.github.jerrycode777.structlens.core.assessment.contextQuestionsFor
 import io.github.jerrycode777.structlens.core.assessment.detectContradictions
 import io.github.jerrycode777.structlens.core.assessment.inspectionPlanFor
+import io.github.jerrycode777.structlens.core.domain.Answer
 import io.github.jerrycode777.structlens.core.domain.BuildingAssessment
+import io.github.jerrycode777.structlens.core.domain.BuildingProfile
+import io.github.jerrycode777.structlens.core.domain.GeographicSetting
+import io.github.jerrycode777.structlens.core.domain.Language
+import io.github.jerrycode777.structlens.core.domain.ProfileField
+import io.github.jerrycode777.structlens.core.domain.SettlementKind
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonArray
@@ -48,7 +56,11 @@ internal fun inspectionStatus(assessment: BuildingAssessment): JsonObject =
             put("EXCAVATION_OR_LOST_GROUND_BESIDE", history.excavationOrLostGroundBeside.name)
             put("HEAVY_LOAD_ADDED", history.heavyLoadAdded.name)
             put("ADDED_LOAD_IS_ON_AN_UPPER_FLOOR", history.addedLoadIsOnAnUpperFloor.name)
+            val place = profile.declaredPlace
+            put("GEOGRAPHIC_SETTING", place.setting.name)
+            put("SETTLEMENT_KIND", place.settlement.name)
         }
+        put("place", placeStatus(assessment.profile))
         putJsonArray("evidence") {
             assessment.evidence.forEach { evidence ->
                 add(
@@ -116,3 +128,48 @@ internal fun inspectionStatus(assessment: BuildingAssessment): JsonObject =
             }
         }
     }
+
+/**
+ * What is declared about where the building is, what is still unknown about it, and the context
+ * questions that the declared kind of land and material call for, each with its answer.
+ *
+ * The parts of the place that are picked in the app are shown only as chosen or unknown: a model
+ * cannot set them, and which questions exist depends on the kind of land the owner describes and on
+ * the material, never on the name of a place.
+ */
+private fun placeStatus(profile: BuildingProfile): JsonObject =
+    buildJsonObject {
+        val place = profile.declaredPlace
+        val questions = contextQuestionsFor(profile)
+        put(
+            "note",
+            "The country, department and province are chosen by the owner in the app and cannot be set " +
+                "with a tool. Ask the owner to choose them there if they matter; never guess them.",
+        )
+        put("country", if (place.countryNameIn(Language.ENGLISH) != null) CHOSEN else InspectionToolbox.UNKNOWN)
+        put("department_or_state", if (place.division != null) CHOSEN else InspectionToolbox.UNKNOWN)
+        put("province", if (place.subdivision != null) CHOSEN else InspectionToolbox.UNKNOWN)
+        putJsonArray("still_unknown") {
+            if (place.countryNameIn(Language.ENGLISH) == null) add(JsonPrimitive("COUNTRY"))
+            if (place.division == null) add(JsonPrimitive("DEPARTMENT_OR_STATE"))
+            if (place.subdivision == null && place.isInPeru) add(JsonPrimitive("PROVINCE"))
+            if (place.setting == GeographicSetting.UNKNOWN) add(JsonPrimitive(ProfileField.GEOGRAPHIC_SETTING.name))
+            if (place.settlement == SettlementKind.UNKNOWN) add(JsonPrimitive(ProfileField.SETTLEMENT_KIND.name))
+            questions
+                .filter { profile.siteContext.answerTo(it) == Answer.UNKNOWN }
+                .forEach { add(JsonPrimitive(fieldOf(it).name)) }
+        }
+        putJsonArray("context_questions") {
+            questions.forEach { question ->
+                add(
+                    buildJsonObject {
+                        put("field", fieldOf(question).name)
+                        put("question", question.textIn(Language.ENGLISH))
+                        put("answer", profile.siteContext.answerTo(question).name)
+                    },
+                )
+            }
+        }
+    }
+
+private const val CHOSEN = "CHOSEN"

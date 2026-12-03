@@ -1,19 +1,27 @@
 package io.github.jerrycode777.structlens.core.demo
 
 import io.github.jerrycode777.structlens.core.agent.VerdictLanguage
+import io.github.jerrycode777.structlens.core.assessment.ContextQuestion
 import io.github.jerrycode777.structlens.core.assessment.StructuralRuleEngine
+import io.github.jerrycode777.structlens.core.assessment.answerTo
+import io.github.jerrycode777.structlens.core.assessment.contextQuestionsFor
 import io.github.jerrycode777.structlens.core.assessment.detectContradictions
 import io.github.jerrycode777.structlens.core.assessment.inspectionPlanFor
 import io.github.jerrycode777.structlens.core.bundle.AssessmentTransfer
 import io.github.jerrycode777.structlens.core.bundle.BundleExportResult
 import io.github.jerrycode777.structlens.core.bundle.BundleFailure
 import io.github.jerrycode777.structlens.core.bundle.BundleImportResult
+import io.github.jerrycode777.structlens.core.domain.Answer
 import io.github.jerrycode777.structlens.core.domain.BuildingAssessment
 import io.github.jerrycode777.structlens.core.domain.ConstructionMaterial
 import io.github.jerrycode777.structlens.core.domain.ElementType
+import io.github.jerrycode777.structlens.core.domain.GeographicSetting
 import io.github.jerrycode777.structlens.core.domain.InspectionPriority
 import io.github.jerrycode777.structlens.core.domain.Language
+import io.github.jerrycode777.structlens.core.domain.SettlementKind
+import io.github.jerrycode777.structlens.core.domain.text
 import io.github.jerrycode777.structlens.core.evidence.EvidencePhotoStore
+import io.github.jerrycode777.structlens.core.location.PeruDivisions
 import io.github.jerrycode777.structlens.core.storage.AssessmentCodec
 import kotlinx.coroutines.test.runTest
 import kotlinx.io.files.Path
@@ -23,6 +31,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
@@ -50,7 +59,22 @@ class DemoAssessmentsTest {
                     ) to InspectionPriority.HIGH_INSPECTION_PRIORITY
                 ),
             "demo-adobe-heavy-roof" to
-                (setOf("added-load", "cracking", "unknown-foundation") to InspectionPriority.HIGH_INSPECTION_PRIORITY),
+                (
+                    setOf(
+                        "added-load",
+                        "cracking",
+                        // Asked because the walls are adobe, and answered with a yes.
+                        "earthen-wall-base-wet",
+                        "heavy-roof-on-earthen-walls",
+                        "unknown-foundation",
+                    ) to InspectionPriority.HIGH_INSPECTION_PRIORITY
+                ),
+            "demo-timber-on-posts" to
+                (
+                    // Asked because the land is rainforest and the material timber, and answered with a yes.
+                    setOf("flooding-or-water-nearby", "timber-ground-contact-or-decay", "unknown-foundation") to
+                        InspectionPriority.FURTHER_INVESTIGATION_REQUIRED
+                ),
             "demo-open-ground-floor" to
                 (
                     setOf(
@@ -89,6 +113,8 @@ class DemoAssessmentsTest {
                         "unverified-vertical-expansion",
                         "vertical-discontinuity",
                         "visible-deterioration",
+                        // Asked because the land is coast, and answered with a yes.
+                        "rust-near-the-sea",
                         "unknown-foundation",
                     ) to InspectionPriority.HIGH_INSPECTION_PRIORITY
                 ),
@@ -153,20 +179,12 @@ class DemoAssessmentsTest {
         val priorities = DemoAssessments.all.mapTo(mutableSetOf()) { engine.evaluate(it).overallPriority }
 
         // Everything but the emergency, which a demo must not stage, and three signs no case tells.
-        val notShown =
-            setOf("immediate-danger", "missing-evidence", "plan-irregularity", "differential-settlement") +
-                // Questions about the kind of land, which no demo case answers yet.
-                setOf(
-                    "flooding-or-water-nearby",
-                    "timber-ground-contact-or-decay",
-                    "earthen-wall-base-wet",
-                    "heavy-roof-on-earthen-walls",
-                    "rust-near-the-sea",
-                )
+        val notShown = setOf("immediate-danger", "missing-evidence", "plan-irregularity", "differential-settlement")
         assertEquals(engine.ruleIds() - notShown, shown)
         assertEquals(
             setOf(
                 InspectionPriority.HIGH_INSPECTION_PRIORITY,
+                InspectionPriority.FURTHER_INVESTIGATION_REQUIRED,
                 InspectionPriority.INSUFFICIENT_INFORMATION,
                 InspectionPriority.NO_CONCERNING_INDICATORS,
             ),
@@ -178,12 +196,61 @@ class DemoAssessmentsTest {
                 ConstructionMaterial.ADOBE,
                 ConstructionMaterial.UNREINFORCED_MASONRY,
                 ConstructionMaterial.REINFORCED_CONCRETE,
+                ConstructionMaterial.TIMBER,
                 ConstructionMaterial.UNKNOWN,
             ),
             DemoAssessments.all.mapTo(mutableSetOf()) { it.profile.primaryMaterial },
         )
         assertEquals(setOf(null, 1, 2, 3, 4, 5), DemoAssessments.all.mapTo(mutableSetOf()) { it.profile.storeys })
         assertTrue(DemoAssessments.all.count { it.planSketch != null } >= 2)
+    }
+
+    @Test
+    fun everyCaseThatKnowsItsBuildingAlsoSaysWhereItIs() {
+        for (language in Language.entries) {
+            for (demo in DemoAssessments.all(language)) {
+                val place = demo.profile.declaredPlace
+                if (demo.id == "demo-almost-empty") {
+                    // Its story is that nothing was declared, and that includes the place.
+                    assertTrue(place.isEmpty, demo.id)
+                    continue
+                }
+                // The structured place is the one in use: it agrees with the typed country and region.
+                assertEquals(demo.profile.place, place, demo.id)
+                assertTrue(place.isInPeru, demo.id)
+                assertEquals(language.text(english = "Peru", spanish = "Perú"), place.countryNameIn(language))
+                val department = PeruDivisions.byName(place.division)
+                assertNotNull(department, "${demo.id}: ${place.division}")
+                assertTrue(place.subdivision in department.provinces, "${demo.id}: ${place.subdivision}")
+                assertNotEquals(GeographicSetting.UNKNOWN, place.setting, demo.id)
+                assertNotEquals(SettlementKind.UNKNOWN, place.settlement, demo.id)
+            }
+        }
+        assertEquals(
+            setOf(
+                GeographicSetting.COAST,
+                GeographicSetting.HIGHLANDS,
+                GeographicSetting.RAINFOREST,
+                GeographicSetting.UNKNOWN,
+            ),
+            DemoAssessments.all.mapTo(mutableSetOf()) { it.profile.declaredPlace.setting },
+        )
+    }
+
+    @Test
+    fun aContextAnswerIsOnlyGivenToAQuestionThatIsAskedOfThatCase() {
+        for (demo in DemoAssessments.all) {
+            val asked = contextQuestionsFor(demo.profile)
+            for (question in ContextQuestion.entries - asked.toSet()) {
+                assertEquals(Answer.UNKNOWN, demo.profile.siteContext.answerTo(question), "${demo.id} $question")
+            }
+        }
+        // And between them the cases answer every one of the questions with a yes somewhere.
+        val answeredYes =
+            DemoAssessments.all.flatMapTo(mutableSetOf()) { demo ->
+                contextQuestionsFor(demo.profile).filter { demo.profile.siteContext.answerTo(it) == Answer.YES }
+            }
+        assertEquals(ContextQuestion.entries.toSet(), answeredYes)
     }
 
     private fun StructuralRuleEngine.ruleIds(): Set<String> =
@@ -207,12 +274,15 @@ class DemoAssessmentsTest {
             assertEquals(en.evidence, es.evidence, en.id)
             assertEquals(en.planSketch, es.planSketch, en.id)
             assertEquals(
+                // Only the country's name and the owner's own remarks are written in the language.
                 en.profile.copy(
                     country = null,
+                    place = en.profile.place?.copy(countryName = null),
                     history = en.profile.history.copy(damageNote = null, removalNote = null),
                 ),
                 es.profile.copy(
                     country = null,
+                    place = es.profile.place?.copy(countryName = null),
                     history = es.profile.history.copy(damageNote = null, removalNote = null),
                 ),
                 en.id,

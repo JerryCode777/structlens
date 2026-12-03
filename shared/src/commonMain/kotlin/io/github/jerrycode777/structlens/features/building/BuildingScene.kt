@@ -168,7 +168,14 @@ enum class SketchStyle {
     ILLUSTRATION,
 }
 
-private val FRAME_MATERIALS = setOf(ConstructionMaterial.REINFORCED_CONCRETE, ConstructionMaterial.CONFINED_MASONRY)
+/** The materials the inspection plan asks columns (or posts), beams and joints of. */
+private val FRAME_MATERIALS =
+    setOf(
+        ConstructionMaterial.REINFORCED_CONCRETE,
+        ConstructionMaterial.CONFINED_MASONRY,
+        ConstructionMaterial.TIMBER,
+        ConstructionMaterial.STEEL,
+    )
 
 /**
  * Describes what to draw for [assessment] and the [result] the rule engine gave for it. Pure and

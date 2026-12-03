@@ -107,6 +107,9 @@ private val PROFILE_FIELDS: List<ProfileFieldAccess<*>> =
         FOUNDATION,
         HISTORY,
         OPEN_GROUND_FLOOR,
+        // The structured place travels with the typed country and region above, which it must agree with.
+        ProfileFieldAccess({ it.place }) { profile, value -> profile.copy(place = value) },
+        ProfileFieldAccess({ it.siteContext }) { profile, value -> profile.copy(siteContext = value) },
     )
 
 /** The questions of the profile form. The form can change these and the title, and nothing else. */

@@ -211,6 +211,13 @@
     <string name="field_load">carga pesada agregada</string>
     <string name="field_load_upper">si la carga agregada está en un piso alto o en el techo</string>
     <string name="field_open_ground">si el primer piso es mayormente abierto</string>
+    <string name="field_setting">el tipo de zona donde está el edificio</string>
+    <string name="field_settlement">si está en una ciudad o en el campo</string>
+    <string name="field_context_flooding">si el lugar se inunda o está cerca de un río</string>
+    <string name="field_context_timber">si la madera toca el suelo o muestra deterioro</string>
+    <string name="field_context_earth_base">si la base de los muros de tierra se moja</string>
+    <string name="field_context_heavy_roof">si el techo sobre los muros de tierra es pesado</string>
+    <string name="field_context_rust">si se ve óxido en un edificio cerca del mar</string>
     <string name="safety_overline">INSPECCIÓN EN PAUSA · ATENCIÓN INMEDIATA</string>
     <string name="safety_title">Por favor, pon tu seguridad primero</string>
     <string name="safety_body">Se reportó una señal compatible con una estructura inestable. Eso no se puede descartar con fotos ni respuestas.</string>

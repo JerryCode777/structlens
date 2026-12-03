@@ -54,6 +54,10 @@ internal data class SketchPaint(
                 lerp(base, ADOBE, ADOBE_TINT)
             }
 
+            ConstructionMaterial.TIMBER -> {
+                lerp(base, TIMBER, TIMBER_TINT)
+            }
+
             else -> {
                 base
             }
@@ -63,8 +67,10 @@ internal data class SketchPaint(
     private companion object {
         val BRICK = Color(0xFFC0623E)
         val ADOBE = Color(0xFFC79A5B)
+        val TIMBER = Color(0xFF8A5A2B)
         const val BRICK_TINT = 0.16f
         const val ADOBE_TINT = 0.24f
+        const val TIMBER_TINT = 0.22f
     }
 }
 

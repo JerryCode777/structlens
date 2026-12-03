@@ -71,6 +71,15 @@ test. The list of countries in `core/domain/Countries.kt` is likewise only names
 - **Report.** The report carries a "Location and context" block (`LocationContext`): the place, the
   kind of land, the answers to the context questions, all labelled as declared by the owner.
 
+## The interview
+
+The assistant can record two things about the place, each a choice from a short list and only from
+what the owner has just said: the kind of land and town or countryside. It can also record the
+answer to a context question, but only while that question is asked for the building; an answer to
+any other is refused. It cannot record a country's division or a province: those are picked in the
+app. The inspection status it reads has a `place` section that lists what is still unknown about
+the place and the context questions that apply, with their answers.
+
 ## Seismic zone: a mechanism without data
 
 StructLens does **not** assign seismic zones. What exists is the mechanism:

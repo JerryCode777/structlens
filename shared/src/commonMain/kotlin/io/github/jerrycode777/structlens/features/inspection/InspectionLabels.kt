@@ -25,6 +25,11 @@ import io.github.jerrycode777.structlens.resources.element_slab
 import io.github.jerrycode777.structlens.resources.element_wall
 import io.github.jerrycode777.structlens.resources.element_whole_building
 import io.github.jerrycode777.structlens.resources.field_age
+import io.github.jerrycode777.structlens.resources.field_context_earth_base
+import io.github.jerrycode777.structlens.resources.field_context_flooding
+import io.github.jerrycode777.structlens.resources.field_context_heavy_roof
+import io.github.jerrycode777.structlens.resources.field_context_rust
+import io.github.jerrycode777.structlens.resources.field_context_timber
 import io.github.jerrycode777.structlens.resources.field_country
 import io.github.jerrycode777.structlens.resources.field_damage_event
 import io.github.jerrycode777.structlens.resources.field_damage_new
@@ -42,6 +47,8 @@ import io.github.jerrycode777.structlens.resources.field_region
 import io.github.jerrycode777.structlens.resources.field_removed
 import io.github.jerrycode777.structlens.resources.field_removed_above
 import io.github.jerrycode777.structlens.resources.field_removed_note
+import io.github.jerrycode777.structlens.resources.field_setting
+import io.github.jerrycode777.structlens.resources.field_settlement
 import io.github.jerrycode777.structlens.resources.field_site
 import io.github.jerrycode777.structlens.resources.field_storeys
 import io.github.jerrycode777.structlens.resources.field_supervision
@@ -146,6 +153,13 @@ internal fun ProfileField.label(): String =
             ProfileField.HEAVY_LOAD_ADDED -> Res.string.field_load
             ProfileField.ADDED_LOAD_IS_ON_AN_UPPER_FLOOR -> Res.string.field_load_upper
             ProfileField.HAS_OPEN_GROUND_FLOOR -> Res.string.field_open_ground
+            ProfileField.GEOGRAPHIC_SETTING -> Res.string.field_setting
+            ProfileField.SETTLEMENT_KIND -> Res.string.field_settlement
+            ProfileField.FLOODS_OR_IS_NEAR_WATER -> Res.string.field_context_flooding
+            ProfileField.TIMBER_TOUCHES_GROUND_OR_DECAYS -> Res.string.field_context_timber
+            ProfileField.EARTHEN_WALL_BASE_GETS_WET -> Res.string.field_context_earth_base
+            ProfileField.HEAVY_ROOF_ON_EARTHEN_WALLS -> Res.string.field_context_heavy_roof
+            ProfileField.RUST_NEAR_THE_SEA -> Res.string.field_context_rust
         },
     )
 

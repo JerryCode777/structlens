@@ -211,6 +211,13 @@
     <string name="field_load">heavy load added</string>
     <string name="field_load_upper">whether the added load is on an upper floor or the roof</string>
     <string name="field_open_ground">whether the ground floor is mostly open</string>
+    <string name="field_setting">the kind of land the building is on</string>
+    <string name="field_settlement">whether it is in a town or in the countryside</string>
+    <string name="field_context_flooding">whether the site floods or is close to a river</string>
+    <string name="field_context_timber">whether timber touches the ground or shows decay</string>
+    <string name="field_context_earth_base">whether the base of the earthen walls gets wet</string>
+    <string name="field_context_heavy_roof">whether the roof over the earthen walls is heavy</string>
+    <string name="field_context_rust">whether rust shows in a building near the sea</string>
     <string name="safety_overline">INSPECTION PAUSED · IMMEDIATE ATTENTION</string>
     <string name="safety_title">Please put your safety first</string>
     <string name="safety_body">A sign was reported that can go with an unstable structure. That cannot be ruled out from photos or answers.</string>

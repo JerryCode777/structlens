@@ -1,9 +1,12 @@
 package io.github.jerrycode777.structlens.core.demo
 
+import io.github.jerrycode777.structlens.core.domain.BuildingLocation
+import io.github.jerrycode777.structlens.core.domain.Countries
 import io.github.jerrycode777.structlens.core.domain.ElementType
 import io.github.jerrycode777.structlens.core.domain.Evidence
 import io.github.jerrycode777.structlens.core.domain.EvidenceConfidence
 import io.github.jerrycode777.structlens.core.domain.EvidenceQuality
+import io.github.jerrycode777.structlens.core.domain.GeographicSetting
 import io.github.jerrycode777.structlens.core.domain.InformationSource
 import io.github.jerrycode777.structlens.core.domain.InterviewEntry
 import io.github.jerrycode777.structlens.core.domain.Interviewer
@@ -14,6 +17,7 @@ import io.github.jerrycode777.structlens.core.domain.PlanCell
 import io.github.jerrycode777.structlens.core.domain.PlanSketch
 import io.github.jerrycode777.structlens.core.domain.PlanWall
 import io.github.jerrycode777.structlens.core.domain.ProfileField
+import io.github.jerrycode777.structlens.core.domain.SettlementKind
 import io.github.jerrycode777.structlens.core.domain.StructuralIndicator
 import io.github.jerrycode777.structlens.core.domain.StructuralObservation
 import io.github.jerrycode777.structlens.core.domain.WallDirection
@@ -33,6 +37,26 @@ internal fun demoTitle(
     english: String,
     spanish: String,
 ): String = language.text(english = "$english (synthetic demo)", spanish = "$spanish (demo sintética)")
+
+/**
+ * A place in Peru for a demo case: a department and one of its provinces, with the kind of land and
+ * of settlement its imagined owner would pick. Like the rest of a demo case it describes no real
+ * building, and nothing is derived from it: the kind of land is stated, not looked up.
+ */
+internal fun demoPlace(
+    language: Language,
+    department: String,
+    province: String,
+    setting: GeographicSetting,
+    settlement: SettlementKind,
+) = BuildingLocation(
+    countryCode = Countries.PERU_CODE,
+    countryName = language.text(english = "Peru", spanish = "Perú"),
+    division = department,
+    subdivision = province,
+    setting = setting,
+    settlement = settlement,
+)
 
 /** A piece of demo evidence. [drawing] names the schematic drawing shown in its place, such as "sketch/wall". */
 internal fun demoPhoto(
