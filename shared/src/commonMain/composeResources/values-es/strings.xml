@@ -370,6 +370,17 @@
     <string name="inspection_open_settings">Abrir ajustes</string>
     <string name="examples_title">¿Cuál se parece a tu casa o edificio?</string>
     <string name="examples_caption">Bocetos genéricos para ayudarte a elegir. No son ejemplos de edificios seguros o inseguros.</string>
+    <string name="inspection_overview">Vista general</string>
+    <string name="photo_add_another_title">AGREGAR OTRA FOTO</string>
+    <string name="photo_add_another_body">Cada parte solicitada ya tiene una foto. Igual puedes agregar más, de cualquier parte.</string>
+    <string name="photo_manage_title">TUS FOTOS</string>
+    <string name="photo_retake">Volver a tomarla</string>
+    <string name="photo_choose_other">Elegir otra</string>
+    <string name="photo_remove">Quitar esta foto</string>
+    <string name="photo_remove_confirm">¿Quitar esta foto? Lo que se observó solo en ella también se quitará. Esto no se puede deshacer.</string>
+    <string name="photo_remove_yes">Sí, quitarla</string>
+    <string name="photo_replace_note">Cuando la vuelves a tomar o eliges otra, la foto actual se queda hasta que la nueva se guarde.</string>
+    <string name="ai_needs_key">Esto necesita una clave de proveedor de IA. Agrega una en Ajustes para usarlo.</string>
     <string name="example_adobe_one">Un piso, muros de adobe</string>
     <string name="example_brick_columns_one">Un piso, ladrillo con columnas de concreto</string>
     <string name="example_brick_columns_two">Dos pisos, ladrillo con columnas de concreto</string>

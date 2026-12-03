@@ -13,12 +13,15 @@ import io.github.jerrycode777.structlens.core.agent.VisionAgent
 import io.github.jerrycode777.structlens.core.domain.AssessmentFinding
 import io.github.jerrycode777.structlens.core.domain.BuildingAssessment
 import io.github.jerrycode777.structlens.core.domain.ElementType
+import io.github.jerrycode777.structlens.core.domain.EvidenceConfidence
 import io.github.jerrycode777.structlens.core.domain.EvidenceQuality
 import io.github.jerrycode777.structlens.core.domain.InformationSource
 import io.github.jerrycode777.structlens.core.domain.InspectionPriority
 import io.github.jerrycode777.structlens.core.domain.Interviewer
 import io.github.jerrycode777.structlens.core.domain.PhotoScopeIssue
 import io.github.jerrycode777.structlens.core.domain.ProfileField
+import io.github.jerrycode777.structlens.core.domain.StructuralIndicator
+import io.github.jerrycode777.structlens.core.domain.StructuralObservation
 import io.github.jerrycode777.structlens.core.evidence.EvidencePhotoStore
 import io.github.jerrycode777.structlens.core.evidence.PickedPhoto
 import io.github.jerrycode777.structlens.core.evidence.TestImages
@@ -365,4 +368,74 @@ class InspectionControllerTest {
             assertEquals(InspectionNotice.ReplyWithheld, outcome.notice)
             assertTrue(outcome.assessment.interview.isEmpty())
         }
+
+    // region removing and replacing a photo
+
+    @Test
+    fun removingAPhotoRemovesItsRecordWhatWasSeenOnlyInItAndItsFile() =
+        runTest {
+            val controller = controller(agent = null)
+            val added = controller.addPhoto(assessment, ElementType.WALL, validPhoto).assessment
+            val photo = added.evidence.single()
+            stored =
+                added.copy(
+                    observations =
+                        listOf(
+                            StructuralObservation(
+                                id = "o-crack",
+                                indicator = StructuralIndicator.DIAGONAL_CRACK,
+                                element = ElementType.WALL,
+                                description = "A crack.",
+                                source = InformationSource.AI_VISUAL_ANALYSIS,
+                                confidence = EvidenceConfidence.MEDIUM,
+                                evidenceIds = listOf(photo.id),
+                            ),
+                        ),
+                )
+
+            val outcome = controller.removePhoto(stored, photo.id)
+
+            assertTrue(outcome.assessment.evidence.isEmpty())
+            assertTrue(outcome.assessment.observations.isEmpty())
+            assertEquals(outcome.assessment, stored)
+            assertNull(outcome.notice)
+        }
+
+    @Test
+    fun replacingAPhotoKeepsTheOldOneWhenTheNewOneCannotBeStored() =
+        runTest {
+            val controller = controller(agent = null)
+            val before = controller.addPhoto(assessment, ElementType.WALL, validPhoto).assessment
+            val old = before.evidence.single()
+
+            val refused = controller.replacePhoto(before, old.id, PickedPhoto(byteArrayOf(1, 2, 3)))
+
+            assertEquals(InspectionNotice.UnsupportedImage, refused.notice)
+            assertEquals(listOf(old), stored.evidence)
+
+            val replaced = controller.replacePhoto(stored, old.id, validPhoto)
+
+            val now = replaced.assessment.evidence.single()
+            assertTrue(now.id != old.id)
+            assertEquals(ElementType.WALL, now.subject)
+            assertEquals(replaced.assessment, stored)
+        }
+
+    @Test
+    fun removingAPhotoOfAnAssessmentThatWasDeletedSaysSoAndWritesNothing() =
+        runTest {
+            val gone =
+                InspectionController(
+                    agent = null,
+                    photoStore =
+                        EvidencePhotoStore(
+                            Path(SystemTemporaryDirectory, "structlens-inspection-${Random.nextLong().toString(16)}"),
+                        ),
+                    update = { _, _ -> null },
+                )
+
+            assertEquals(InspectionNotice.AssessmentGone, gone.removePhoto(assessment, "p1").notice)
+        }
+
+    // endregion
 }

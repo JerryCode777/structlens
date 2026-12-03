@@ -54,6 +54,7 @@ import io.github.jerrycode777.structlens.features.building.BuildingSketch
 import io.github.jerrycode777.structlens.features.inspection.EvidenceImageLoader
 import io.github.jerrycode777.structlens.features.inspection.EvidencePhoto
 import io.github.jerrycode777.structlens.features.inspection.StagePanels
+import io.github.jerrycode777.structlens.features.inspection.WithReadAloud
 import io.github.jerrycode777.structlens.features.inspection.photosOfTheBuilding
 import io.github.jerrycode777.structlens.features.profile.QuickProfile
 import io.github.jerrycode777.structlens.features.profile.QuickProfileCard
@@ -90,7 +91,9 @@ private val ThreePaneMinWidth = 1080.dp
  *
  * @param showBack false when a navigation rail is on screen and already offers the way back.
  * @param initialFindingId the finding to show first, when arriving from a photo.
- * @param onAskAboutFinding opens the assistant's explanation of a finding; null hides that action.
+ * @param onAskAboutFinding opens the assistant's explanation of a finding. When it is null on a real
+ *   assessment the action is shown switched off with the reason (no provider key); the demo case has none.
+ * @param onOpenSettings the way to Settings offered next to an action that is off for lack of a key.
  */
 @Composable
 fun FindingsScreen(
@@ -103,11 +106,49 @@ fun FindingsScreen(
     onAskAboutFinding: ((AssessmentFinding) -> Unit)? = null,
     quickProfile: QuickProfile? = null,
     imageLoader: EvidenceImageLoader? = null,
+    onOpenSettings: (() -> Unit)? = null,
 ) {
+    // The demo case has nothing to ask about. Anywhere else, a missing ask action means a missing key:
+    // the button is then shown switched off with the reason, not hidden.
+    val ask =
+        when {
+            onAskAboutFinding != null -> AskAboutFinding.Available(onAskAboutFinding)
+            assessment.isDemo -> AskAboutFinding.Hidden
+            else -> AskAboutFinding.NeedsKey(onOpenSettings)
+        }
     var selectedId by rememberSaveable(assessment.id, initialFindingId) {
         mutableStateOf(initialFindingId ?: result.findings.firstOrNull()?.id)
     }
 
+    WithReadAloud {
+        FindingsLayout(
+            assessment,
+            result,
+            selectedId,
+            { selectedId = it },
+            showBack,
+            onBack,
+            onOpenReport,
+            ask,
+            quickProfile,
+            imageLoader,
+        )
+    }
+}
+
+@Composable
+private fun FindingsLayout(
+    assessment: BuildingAssessment,
+    result: AssessmentResult,
+    selectedId: String?,
+    onSelected: (String?) -> Unit,
+    showBack: Boolean,
+    onBack: () -> Unit,
+    onOpenReport: () -> Unit,
+    ask: AskAboutFinding,
+    quickProfile: QuickProfile?,
+    imageLoader: EvidenceImageLoader?,
+) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
         if (maxWidth >= TwoPaneMinWidth) {
             WideFindings(
@@ -117,9 +158,9 @@ fun FindingsScreen(
                 showDetailPane = maxWidth >= ThreePaneMinWidth,
                 // A window can be wide enough for two panes and still have no rail to go back with.
                 onBack = onBack.takeIf { showBack },
-                onSelect = { selectedId = it },
+                onSelect = { onSelected(it) },
                 onOpenReport = onOpenReport,
-                onAsk = onAskAboutFinding,
+                ask = ask,
                 quickProfile = quickProfile,
                 imageLoader = imageLoader,
             )
@@ -128,10 +169,10 @@ fun FindingsScreen(
                 assessment = assessment,
                 result = result,
                 selectedId = selectedId,
-                onSelect = { selectedId = if (selectedId == it) null else it },
+                onSelect = { onSelected(if (selectedId == it) null else it) },
                 onBack = onBack.takeIf { showBack },
                 onOpenReport = onOpenReport,
-                onAsk = onAskAboutFinding,
+                ask = ask,
                 quickProfile = quickProfile,
                 imageLoader = imageLoader,
             )
@@ -147,7 +188,7 @@ private fun CompactFindings(
     onSelect: (String) -> Unit,
     onBack: (() -> Unit)?,
     onOpenReport: () -> Unit,
-    onAsk: ((AssessmentFinding) -> Unit)?,
+    ask: AskAboutFinding,
     quickProfile: QuickProfile?,
     imageLoader: EvidenceImageLoader?,
 ) {
@@ -205,7 +246,7 @@ private fun CompactFindings(
             item { QuickProfileCard(assessment.profile, quickProfile, hasPlan = assessment.planSketch != null) }
         }
         if (assessment.isDemo) item { DemoNotice() }
-        findingCards(assessment, result.findings, selectedId, expandSelected = true, onSelect = onSelect, onAsk = onAsk)
+        findingCards(assessment, result.findings, selectedId, expandSelected = true, onSelect = onSelect, ask = ask)
         item { Disclaimer() }
     }
 }
@@ -219,7 +260,7 @@ private fun WideFindings(
     onBack: (() -> Unit)?,
     onSelect: (String) -> Unit,
     onOpenReport: () -> Unit,
-    onAsk: ((AssessmentFinding) -> Unit)?,
+    ask: AskAboutFinding,
     quickProfile: QuickProfile?,
     imageLoader: EvidenceImageLoader?,
 ) {
@@ -239,6 +280,8 @@ private fun WideFindings(
                     title = assessment.title.ifBlank { stringResource(Res.string.assessment_untitled) },
                     backDescription = stringResource(Res.string.back),
                     onBack = onBack,
+                    // On top as well as at the end of the list: the end is a long scroll away.
+                    trailing = { ReportButton(onOpenReport) },
                 )
             }
             item { OverallPriorityCard(assessment, result) }
@@ -253,7 +296,7 @@ private fun WideFindings(
                 selectedId,
                 expandSelected = false,
                 onSelect = onSelect,
-                onAsk = onAsk,
+                ask = ask,
             )
             item { PrimaryButton(stringResource(Res.string.nav_report), onOpenReport, Modifier.fillMaxWidth()) }
             item { Disclaimer() }
@@ -279,7 +322,7 @@ private fun WideFindings(
                         finding = selected,
                         number = selectedIndex + 1,
                         sideBySide = !showDetailPane,
-                        onAsk = onAsk?.let { ask -> { ask(selected) } },
+                        ask = ask,
                     )
                 }
             }
@@ -338,7 +381,7 @@ private fun LazyListScope.findingCards(
     selectedId: String?,
     expandSelected: Boolean,
     onSelect: (String) -> Unit,
-    onAsk: ((AssessmentFinding) -> Unit)?,
+    ask: AskAboutFinding,
 ) {
     if (findings.isEmpty()) {
         item {
@@ -366,7 +409,7 @@ private fun LazyListScope.findingCards(
                         finding = finding,
                         number = index + 1,
                         sideBySide = false,
-                        onAsk = onAsk?.let { ask -> { ask(finding) } },
+                        ask = ask,
                     )
                 }
             } else {

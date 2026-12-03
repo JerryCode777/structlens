@@ -11,6 +11,7 @@ import androidx.compose.runtime.setValue
 import io.github.jerrycode777.structlens.core.domain.AssessmentFinding
 import io.github.jerrycode777.structlens.core.domain.BuildingAssessment
 import io.github.jerrycode777.structlens.core.domain.ElementType
+import io.github.jerrycode777.structlens.core.domain.Evidence
 import io.github.jerrycode777.structlens.core.evidence.PhotoPicker
 import io.github.jerrycode777.structlens.core.evidence.PickedPhoto
 import io.github.jerrycode777.structlens.core.evidence.rememberPhotoPicker
@@ -33,6 +34,8 @@ class InspectionMemory internal constructor(
     /** The subject of the photo the picker or camera is currently open for. */
     internal var pendingSubject: ElementType? = null,
     drafts: Map<String, String> = emptyMap(),
+    /** The photo that the one being picked right now is meant to replace, if it is a retake. */
+    internal var pendingReplacementId: String? = null,
 ) {
     /** True once the owner agreed to send interview answers to the live provider. */
     var hasAgreedToShareAnswers by mutableStateOf(agreedToShareAnswers)
@@ -100,7 +103,13 @@ class InspectionMemories internal constructor(
     internal fun snapshot(): String =
         JSON.encodeToString(
             byAssessment.map { (id, memory) ->
-                SavedMemory(id, memory.hasAgreedToShareAnswers, memory.pendingSubject?.name, memory.drafts.toMap())
+                SavedMemory(
+                    id,
+                    memory.hasAgreedToShareAnswers,
+                    memory.pendingSubject?.name,
+                    memory.drafts.toMap(),
+                    memory.pendingReplacementId,
+                )
             },
         )
 
@@ -110,6 +119,7 @@ class InspectionMemories internal constructor(
         val agreedToShareAnswers: Boolean = false,
         val pendingSubject: String? = null,
         val drafts: Map<String, String> = emptyMap(),
+        val pendingReplacementId: String? = null,
     )
 
     companion object {
@@ -130,6 +140,7 @@ class InspectionMemories internal constructor(
                             agreedToShareAnswers = memory.agreedToShareAnswers,
                             pendingSubject = ElementType.entries.firstOrNull { it.name == memory.pendingSubject },
                             drafts = memory.drafts,
+                            pendingReplacementId = memory.pendingReplacementId,
                         )
                 },
             )
@@ -210,13 +221,31 @@ class InspectionSession internal constructor(
 
     fun takePhoto(subject: ElementType) {
         memory.pendingSubject = subject
+        memory.pendingReplacementId = null
         picker.takePhoto()
     }
 
     fun choosePhoto(subject: ElementType) {
         memory.pendingSubject = subject
+        memory.pendingReplacementId = null
         picker.pickImage()
     }
+
+    /**
+     * Opens the camera, or the gallery when [fromCamera] is false, for a photo that will take the
+     * place of [evidence]. The old photo is removed only once the new one was stored.
+     */
+    fun replacePhoto(
+        evidence: Evidence,
+        fromCamera: Boolean,
+    ) {
+        memory.pendingSubject = evidence.subject
+        memory.pendingReplacementId = evidence.id
+        if (fromCamera) picker.takePhoto() else picker.pickImage()
+    }
+
+    /** Called only from the owner's confirmed "remove this photo". What rested on it alone goes with it. */
+    fun removePhoto(evidenceId: String) = run { controller.removePhoto(currentAssessment(), evidenceId) }
 
     /** Called only from the owner's "send this photo" button for [evidenceId]. */
     fun sendPhotoForAnalysis(evidenceId: String) =
@@ -271,9 +300,17 @@ class InspectionSession internal constructor(
 
     internal fun onPhotoPicked(photo: PickedPhoto) {
         val subject = memory.pendingSubject ?: return
+        val replacedId = memory.pendingReplacementId
         memory.pendingSubject = null
+        memory.pendingReplacementId = null
         // A photo is never dropped: if something else is running, it waits its turn.
-        run(queueIfBusy = true) { controller.addPhoto(currentAssessment(), subject, photo, ::onStage) }
+        run(queueIfBusy = true) {
+            if (replacedId != null) {
+                controller.replacePhoto(currentAssessment(), replacedId, photo, ::onStage)
+            } else {
+                controller.addPhoto(currentAssessment(), subject, photo, ::onStage)
+            }
+        }
     }
 
     private fun onStage(stage: InspectionStage) {
@@ -282,6 +319,7 @@ class InspectionSession internal constructor(
 
     internal fun onPickerFailed() {
         memory.pendingSubject = null
+        memory.pendingReplacementId = null
         memory.notice = InspectionNotice.PickerFailed
     }
 

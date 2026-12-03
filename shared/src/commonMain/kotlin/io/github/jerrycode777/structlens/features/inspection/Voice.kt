@@ -34,12 +34,15 @@ import io.github.jerrycode777.structlens.core.voice.rememberSpeechInput
 import io.github.jerrycode777.structlens.core.voice.rememberSpeechOutput
 import io.github.jerrycode777.structlens.designsystem.Dimens
 import io.github.jerrycode777.structlens.designsystem.PrimaryButton
+import io.github.jerrycode777.structlens.designsystem.SecondaryButton
 import io.github.jerrycode777.structlens.designsystem.Spacing
 import io.github.jerrycode777.structlens.designsystem.SquareIconButton
 import io.github.jerrycode777.structlens.designsystem.StructLensShapes
 import io.github.jerrycode777.structlens.features.settings.LocalAppLanguage
 import io.github.jerrycode777.structlens.resources.Res
+import io.github.jerrycode777.structlens.resources.ai_needs_key
 import io.github.jerrycode777.structlens.resources.inspection_answer_hint
+import io.github.jerrycode777.structlens.resources.inspection_open_settings
 import io.github.jerrycode777.structlens.resources.inspection_send_short
 import io.github.jerrycode777.structlens.resources.voice_dictate
 import io.github.jerrycode777.structlens.resources.voice_failed
@@ -199,4 +202,22 @@ internal fun ReadAloudButton(
                 .defaultMinSize(minHeight = Dimens.TouchTarget)
                 .wrapContentHeight(Alignment.CenterVertically),
     )
+}
+
+/**
+ * Said next to an AI action that is switched off because no provider key is saved, with the way
+ * to add one where the screen was given it. The action stays visible: a feature that silently
+ * disappears cannot be found.
+ */
+@Composable
+internal fun NeedsKeyNote(
+    onOpenSettings: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.Sm), modifier = modifier) {
+        Note(stringResource(Res.string.ai_needs_key))
+        if (onOpenSettings != null) {
+            SecondaryButton(text = stringResource(Res.string.inspection_open_settings), onClick = onOpenSettings)
+        }
+    }
 }

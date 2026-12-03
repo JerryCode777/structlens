@@ -33,6 +33,8 @@ import io.github.jerrycode777.structlens.designsystem.Spacing
 import io.github.jerrycode777.structlens.designsystem.StructLensShapes
 import io.github.jerrycode777.structlens.designsystem.StructLensTheme
 import io.github.jerrycode777.structlens.designsystem.StructLensType.sectionTitle
+import io.github.jerrycode777.structlens.features.inspection.NeedsKeyNote
+import io.github.jerrycode777.structlens.features.inspection.ReadAloudButton
 import io.github.jerrycode777.structlens.resources.Res
 import io.github.jerrycode777.structlens.resources.ask_about_finding
 import io.github.jerrycode777.structlens.resources.count_observations
@@ -63,6 +65,22 @@ internal fun Modifier.dashedBorder(
             style = Stroke(stroke, pathEffect = PathEffect.dashPathEffect(floatArrayOf(dash, dash))),
         )
     }
+
+/** Whether the assistant can be asked about a finding, and what to show when it cannot. */
+internal sealed interface AskAboutFinding {
+    /** There is nothing to ask here, as in the read-only demo case: no button. */
+    data object Hidden : AskAboutFinding
+
+    /** A key is saved: the button opens the conversation about the finding. */
+    class Available(
+        val onAsk: (AssessmentFinding) -> Unit,
+    ) : AskAboutFinding
+
+    /** No key is saved: the button is shown switched off, with the reason and the way to Settings if there is one. */
+    class NeedsKey(
+        val onOpenSettings: (() -> Unit)?,
+    ) : AskAboutFinding
+}
 
 /** Chip, code and title of a finding. [number] is its position in the engine's ordered list. */
 @Composable
@@ -98,7 +116,8 @@ internal fun FindingTitleBlock(
 /**
  * Everything the rule engine recorded for one finding, ending with the trace that shows which
  * inputs led to it. [sideBySide] puts explanations and unknowns in two columns on wide windows.
- * [onAsk] opens the assistant's explanation of this finding; null hides the button.
+ * [ask] says whether the assistant can be asked about this finding and, when it cannot for lack of
+ * a key, shows the button switched off with the reason instead of hiding it.
  */
 @Composable
 internal fun FindingDetail(
@@ -106,7 +125,7 @@ internal fun FindingDetail(
     number: Int,
     sideBySide: Boolean,
     modifier: Modifier = Modifier,
-    onAsk: (() -> Unit)? = null,
+    ask: AskAboutFinding = AskAboutFinding.Hidden,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.Xl), modifier = modifier) {
         TextSection(stringResource(Res.string.finding_why), listOf(finding.technicalBasis))
@@ -155,12 +174,30 @@ internal fun FindingDetail(
             finding.references.map { reference -> "${reference.title} · ${reference.publisher}" },
         )
         FindingTrace(finding, number)
-        if (onAsk != null) {
-            SecondaryButton(
-                text = stringResource(Res.string.ask_about_finding),
-                onClick = onAsk,
-                modifier = Modifier.fillMaxWidth(),
-            )
+        // The finding in the engine's own words, read aloud where the device can speak.
+        ReadAloudButton("${finding.title}. ${finding.description} ${finding.recommendedVerification}")
+        when (ask) {
+            AskAboutFinding.Hidden -> {
+                Unit
+            }
+
+            is AskAboutFinding.Available -> {
+                SecondaryButton(
+                    text = stringResource(Res.string.ask_about_finding),
+                    onClick = { ask.onAsk(finding) },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+
+            is AskAboutFinding.NeedsKey -> {
+                SecondaryButton(
+                    text = stringResource(Res.string.ask_about_finding),
+                    onClick = {},
+                    enabled = false,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                NeedsKeyNote(ask.onOpenSettings)
+            }
         }
     }
 }

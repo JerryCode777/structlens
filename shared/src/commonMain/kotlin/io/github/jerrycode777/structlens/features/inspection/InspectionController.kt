@@ -18,6 +18,7 @@ import io.github.jerrycode777.structlens.core.evidence.EvidencePhotoStore
 import io.github.jerrycode777.structlens.core.evidence.PhotoImportResult
 import io.github.jerrycode777.structlens.core.evidence.PickedPhoto
 import io.github.jerrycode777.structlens.core.storage.applyChanges
+import io.github.jerrycode777.structlens.core.storage.withoutEvidence
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
 
@@ -159,6 +160,44 @@ class InspectionController(
             requiresConsent -> InspectionOutcome(recorded)
             else -> analysePhoto(recorded, evidence.id, ownerAgreedToSend = false, onStage)
         }
+    }
+
+    /**
+     * Removes the photo [evidenceId] and the observations that rested on it alone, then its file.
+     * The record goes first: a file without a record is only wasted space, while a record without
+     * its file would show a photograph that cannot be opened.
+     */
+    suspend fun removePhoto(
+        assessment: BuildingAssessment,
+        evidenceId: String,
+    ): InspectionOutcome =
+        withContext(NonCancellable) {
+            var removed: Evidence? = null
+            val recorded =
+                update(assessment.id) { latest ->
+                    removed = latest.evidence.firstOrNull { it.id == evidenceId }
+                    latest.withoutEvidence(evidenceId)
+                } ?: return@withContext InspectionOutcome(assessment, InspectionNotice.AssessmentGone)
+            removed?.let { photoStore.delete(it, assessment.id) }
+            InspectionOutcome(recorded)
+        }
+
+    /**
+     * Stores [photo] as a new photograph of the subject of [replacedId] and, only when that worked,
+     * removes the photograph it replaces. A picture that could not be stored never costs the old one.
+     */
+    suspend fun replacePhoto(
+        assessment: BuildingAssessment,
+        replacedId: String,
+        photo: PickedPhoto,
+        onStage: (InspectionStage) -> Unit = {},
+    ): InspectionOutcome {
+        val replaced = assessment.evidence.firstOrNull { it.id == replacedId } ?: return InspectionOutcome(assessment)
+        val added = addPhoto(assessment, replaced.subject, photo, onStage)
+        val wasStored = added.assessment.evidence.any { new -> assessment.evidence.none { it.id == new.id } }
+        if (!wasStored) return added
+        val afterRemoval = removePhoto(added.assessment, replacedId)
+        return added.copy(assessment = afterRemoval.assessment, notice = added.notice ?: afterRemoval.notice)
     }
 
     /** Result of storing a photo: the notice when it was not stored, else the new state and the evidence. */
