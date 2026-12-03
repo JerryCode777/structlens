@@ -65,12 +65,15 @@ class InspectionWorkspaceUiTest {
         language: AppLanguage,
         title: String,
         agent: VisionAgent? = null,
+        hasPhotos: Boolean = true,
     ) {
         setContentIn(language) {
             App(dataDirectory = dataDirectory.toString(), settings = AppSettings(language), agentOverride = agent)
         }
         tap(if (language == AppLanguage.ENGLISH) "My assessments" else "Mis evaluaciones")
         tap(title)
+        // An assessment without photos opens on its inspection; one with photos opens on its findings.
+        if (!hasPhotos) return
         await(
             hasText(
                 if (language ==
@@ -141,7 +144,7 @@ class InspectionWorkspaceUiTest {
     fun thePlanCardNeedsNoPhotoAndTheInterviewSaysWhyItIsOff() =
         runDesktopComposeUiTest(width = WIDTH, height = HEIGHT) {
             save(BuildingAssessment(id = "empty", title = "Empty house"))
-            openInspection(AppLanguage.ENGLISH, "Empty house")
+            openInspection(AppLanguage.ENGLISH, "Empty house", hasPhotos = false)
 
             await(hasText("Overview"))
             await(hasText("Floor plan sketch (optional)"))

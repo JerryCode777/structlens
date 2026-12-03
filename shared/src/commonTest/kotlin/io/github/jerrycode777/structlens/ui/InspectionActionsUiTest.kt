@@ -184,11 +184,14 @@ class InspectionActionsUiTest {
     private fun ComposeUiTest.openInspectionOnAPhone(
         language: AppLanguage,
         title: String,
+        hasPhotos: Boolean = true,
     ) {
         val w = words.getValue(language)
         launch(NARROW_WIDTH, language)
         tap(w.myAssessments)
         tap(title)
+        // An assessment without photos opens on its inspection; one with photos opens on its findings.
+        if (!hasPhotos) return
         find(w.overallPriority)
         goBack(language)
     }
@@ -241,7 +244,7 @@ class InspectionActionsUiTest {
         runComposeUiTest {
             // What is left on screen when the camera was opened and cancelled: an assessment without photos.
             save(BuildingAssessment(id = "empty", title = "Empty house"))
-            openInspectionOnAPhone(AppLanguage.ENGLISH, "Empty house")
+            openInspectionOnAPhone(AppLanguage.ENGLISH, "Empty house", hasPhotos = false)
 
             find("NEXT PHOTO · FACADE")
             find("Tell us two things to complete this")
