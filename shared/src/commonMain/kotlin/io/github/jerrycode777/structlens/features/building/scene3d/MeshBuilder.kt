@@ -43,9 +43,20 @@ internal fun modelLayers(spec: BuildingModelSpec): List<LayerDraft> {
         val thickness = if (storey == 0) ModelMesh.BASE_HEIGHT else ModelMesh.SLAB_THICKNESS
         val slab = LayerDraft(LayerKind.FLOOR, storey, top - thickness, top)
         when {
-            !known -> slab.prism(floor, slab.yBase, top, Surface.GHOST_SLAB, Surface.GHOST_SLAB, storey)
-            storey == 0 -> slab.prism(grown(floor, BASE_APRON), slab.yBase, top, Surface.FLOOR, Surface.BASE, storey)
-            else -> slab.prism(floor, slab.yBase, top, Surface.FLOOR, Surface.SLAB, storey)
+            !known -> {
+                slab.prism(floor, slab.yBase, top, Surface.GHOST_SLAB, Surface.GHOST_SLAB, storey)
+            }
+
+            storey == 0 -> {
+                // What the building stands on is drawn as unknown until the owner says they know the foundation.
+                val sides = if (spec.foundationKnown) Surface.BASE else Surface.GHOST_SLAB
+                slab.prism(grown(floor, BASE_APRON), slab.yBase, top, Surface.FLOOR, sides, storey)
+                if (spec.planStorey == 0) slab.streetDoorSteps(spec)
+            }
+
+            else -> {
+                slab.prism(floor, slab.yBase, top, Surface.FLOOR, Surface.SLAB, storey)
+            }
         }
         layers += slab
         val walls = LayerDraft(LayerKind.WALLS, storey, top, top + ModelMesh.STOREY_HEIGHT - ModelMesh.SLAB_THICKNESS)
@@ -63,6 +74,7 @@ internal fun modelLayers(spec: BuildingModelSpec): List<LayerDraft> {
     val last = spec.storeys - 1
     val lidTop = ModelMesh.BASE_HEIGHT + spec.storeys * ModelMesh.STOREY_HEIGHT
     val lid = LayerDraft(LayerKind.FLOOR, last, lidTop - ModelMesh.SLAB_THICKNESS, lidTop)
+    var rim: LayerDraft? = null
     val sloped = spec.roof == RoofKind.GABLE && known && !spec.slopedRoofNotDrawn
     val gable = sloped && spec.outline.size == GABLE_CORNERS
     when {
@@ -76,10 +88,13 @@ internal fun modelLayers(spec: BuildingModelSpec): List<LayerDraft> {
         }
 
         else -> {
-            lid.prism(grown(floor, FLAT_ROOF_EAVE), lid.yBase, lidTop, Surface.ROOF, Surface.ROOF, last)
+            val edge = grown(floor, FLAT_ROOF_EAVE)
+            lid.prism(edge, lid.yBase, lidTop, Surface.ROOF, Surface.ROOF, last)
+            parapet(edge, lidTop, last)?.let { rim = it }
         }
     }
     layers += lid
+    rim?.let { layers += it }
     if (gable) {
         layers += gableRoof(grown(spec.outline, GABLE_EAVE), lidTop, last)
     } else if (sloped) {
@@ -158,7 +173,7 @@ private fun LayerDraft.planWalls(
     val pieces = wallPieces(lines, ModelMesh.EXTERIOR_HALF, ModelMesh.INTERIOR_HALF, snap)
     val bands = WallBands(yBase, yTop)
     val course = courseOf(spec.material)
-    for (piece in pieces) wall(piece, bands, storey, course)
+    for (piece in pieces) wall(piece, bands, storey, course, spec.outline)
     for (column in spec.columns) {
         val half = ModelMesh.COLUMN_HALF
         val square =
@@ -269,11 +284,26 @@ internal class WallBands(
     }
 }
 
+/** A step on the ground in front of every door of an outside wall of the plan, beyond the edge of the pad. */
+private fun LayerDraft.streetDoorSteps(spec: BuildingModelSpec) {
+    val reach = ModelMesh.EXTERIOR_HALF + FLOOR_OVERHANG + BASE_APRON
+    for (wall in spec.walls) {
+        if (!wall.exterior) continue
+        val outwards = outwardsOf(wall.a, wall.b, spec.outline) ?: continue
+        val along = (wall.b - wall.a).normalized()
+        for (gap in wall.openings) {
+            if (gap.style != OpeningStyle.DOOR) continue
+            doorStep(wall.a + along * gap.from, wall.a + along * gap.to, outwards, reach, storey)
+        }
+    }
+}
+
 private fun LayerDraft.wall(
     piece: WallPiece,
     bands: WallBands,
     storey: Int,
     course: Course,
+    outline: List<P2>,
 ) {
     val surface = if (piece.exterior) Surface.WALL else Surface.PARTITION
     val sections = piece.sections
@@ -298,6 +328,7 @@ private fun LayerDraft.wall(
                 polys += horizontal(section.footprint, bands.sill, up = true, ALL_EDGES, surface, storey)
             }
             infill(section, bands, storey)
+            detail(section, piece, bands, storey, outline)
         }
     }
     var bits = 0
@@ -404,6 +435,36 @@ private fun LayerDraft.jambs(
     }
 }
 
+/** What is built round an opening: a frame in a window or a door, a sill under an outside window, a lintel over a wide opening. */
+private fun LayerDraft.detail(
+    section: WallSection,
+    piece: WallPiece,
+    bands: WallBands,
+    storey: Int,
+    outline: List<P2>,
+) {
+    val a = section.from
+    val b = section.to
+    when (section.opening) {
+        OpeningStyle.WINDOW -> {
+            frame(a, b, bands.sill, bands.lintel, withBottom = true, storey)
+            if (piece.exterior) {
+                outwardsOf(a, b, outline)?.let { sill(a, b, it, piece.half, bands.sill, storey) }
+            }
+        }
+
+        OpeningStyle.DOOR -> {
+            frame(a, b, bands.y0, bands.lintel, withBottom = false, storey)
+        }
+
+        OpeningStyle.WIDE -> {
+            lintel(a, b, piece.half, bands.lintel, storey)
+        }
+
+        OpeningStyle.UNKNOWN, null -> {}
+    }
+}
+
 /** What stands in an opening: the glass of a window, the leaf of a door, or a mark for an opening nobody named. */
 private fun LayerDraft.infill(
     section: WallSection,
@@ -414,16 +475,28 @@ private fun LayerDraft.infill(
     val b = section.to
     when (section.opening) {
         OpeningStyle.WINDOW -> {
+            // The glass sits inside the frame, in panes with a bar between them.
+            val along = (b - a).normalized()
+            val from = a + along * FRAME_BAR
+            val to = b - along * FRAME_BAR
             val panes = maxOf(1, ((b - a).length / PANE_WIDTH + 0.5f).toInt())
+            val low = bands.sill + FRAME_BAR
+            val high = bands.lintel - FRAME_BAR
             for (pane in 0 until panes) {
-                val p = a + (b - a) * (pane / panes.toFloat())
-                val q = a + (b - a) * ((pane + 1) / panes.toFloat())
-                polys += vertical(p, q, bands.sill, bands.lintel, ALL_EDGES, Surface.GLASS, storey)
+                val p = from + (to - from) * (pane / panes.toFloat())
+                val q = from + (to - from) * ((pane + 1) / panes.toFloat())
+                polys += vertical(p, q, low, high, ALL_EDGES, Surface.GLASS, storey)
+                if (pane > 0) mullion(p, along, low, high, storey)
             }
         }
 
         OpeningStyle.DOOR -> {
-            polys += vertical(a, b, bands.y0, bands.lintel, ALL_EDGES and EDGE_BOTTOM.inv(), Surface.DOOR, storey)
+            // The leaf sits inside the frame.
+            val along = (b - a).normalized()
+            val from = a + along * FRAME_BAR
+            val to = b - along * FRAME_BAR
+            val high = bands.lintel - FRAME_BAR
+            polys += vertical(from, to, bands.y0, high, ALL_EDGES and EDGE_BOTTOM.inv(), Surface.DOOR, storey)
         }
 
         OpeningStyle.UNKNOWN -> {
@@ -621,7 +694,7 @@ internal const val SIDE_END = 8
 internal const val ALL_EDGES = -1
 
 /** How far a floor reaches beyond the outside face of the walls. */
-private const val FLOOR_OVERHANG = 0.05f
+private const val FLOOR_OVERHANG = 0.1f
 
 /** How far the pad under the building reaches beyond its floor. */
 private const val BASE_APRON = 0.3f

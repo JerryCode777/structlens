@@ -117,6 +117,9 @@ internal class ModelColors(
 
                 Surface.DOOR -> appearance?.doorColour?.rgb ?: DOOR
 
+                // The frame of a window or a door takes the colour chosen for window frames.
+                Surface.FRAME -> appearance?.windowFrameColour?.rgb ?: FRAME
+
                 Surface.GHOST_WALL -> appearance?.wallColourOf(layer.storey + 1)?.rgb ?: scenery.ghostFill
 
                 Surface.GHOST_ROOF -> appearance?.roofColour?.rgb ?: scenery.ghostFill

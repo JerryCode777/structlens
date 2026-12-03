@@ -67,6 +67,11 @@ internal data class BuildingModelSpec(
      * shows walls: every storey is then drawn with them. False keeps the others as unknown shells.
      */
     val otherStoreysRepeat: Boolean = false,
+    /**
+     * False when the owner did not say they know how the foundation was built: the band the building
+     * stands on is then drawn as unknown. It stands for the foundation, which no photograph shows.
+     */
+    val foundationKnown: Boolean = true,
     /** Storeys drawn: the declared number, or one when it is not declared. */
     val storeys: Int,
     val storeysDeclared: Boolean,
@@ -131,6 +136,7 @@ internal fun modelSpecOf(
             roof = roof,
             frontMarked = false,
             toScale = false,
+            foundationKnown = profile.hasFoundationInformation == Answer.YES,
         )
     if (plan != null) {
         // Only a yes repeats the drawn storey; a no and an unknown both leave the others unknown.
