@@ -660,4 +660,8 @@
     <string name="free_payoff_title">Your home now has the shape you drew</string>
     <string name="free_payoff_body">This sketch is built from the plan you confirmed. The findings use it too.</string>
     <string name="free_payoff_continue">Continue</string>
+
+    <!-- Report: what was asked about the drawn plan and the lengths the owner declared -->
+    <string name="report_plan_title">The drawn plan: questions and declared lengths</string>
+    <string name="report_plan_lengths">LENGTHS THE OWNER DECLARED</string>
 </resources>

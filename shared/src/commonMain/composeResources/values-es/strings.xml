@@ -660,4 +660,8 @@
     <string name="free_payoff_title">Tu vivienda ya tiene la forma que dibujaste</string>
     <string name="free_payoff_body">Este croquis se arma con el plano que confirmaste. Los hallazgos también lo usan.</string>
     <string name="free_payoff_continue">Continuar</string>
+
+    <!-- Report: what was asked about the drawn plan and the lengths the owner declared -->
+    <string name="report_plan_title">El plano dibujado: preguntas y longitudes declaradas</string>
+    <string name="report_plan_lengths">LONGITUDES QUE DECLARÓ EL PROPIETARIO</string>
 </resources>
