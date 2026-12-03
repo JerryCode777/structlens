@@ -18,6 +18,18 @@ class DemoIllustrationTest {
     }
 
     @Test
+    fun everyPhotographOfEveryDemoCaseHasADrawingToShowInItsPlace() {
+        for (demo in DemoAssessments.all) {
+            for (evidence in demo.evidence) {
+                assertNotNull(DemoIllustration.of(evidence), "${demo.id} ${evidence.id} ${evidence.uri}")
+            }
+            // Within one case, two photographs never share a drawing.
+            val drawings = demo.evidence.map { DemoIllustration.of(it) }
+            assertEquals(drawings.size, drawings.toSet().size, demo.id)
+        }
+    }
+
+    @Test
     fun aRealPhotoIsNeverReplacedByADrawing() {
         assertNull(DemoIllustration.of(Evidence("p1", ElementType.FACADE, "assessment-1/p1.jpg")))
         // A stored file that merely has a demo-like name is still a real photo.

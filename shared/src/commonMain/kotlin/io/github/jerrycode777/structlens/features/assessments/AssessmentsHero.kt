@@ -36,6 +36,7 @@ import io.github.jerrycode777.structlens.resources.Res
 import io.github.jerrycode777.structlens.resources.assessments_hero_body
 import io.github.jerrycode777.structlens.resources.assessments_hero_title
 import io.github.jerrycode777.structlens.resources.assessments_new
+import io.github.jerrycode777.structlens.resources.assessments_see_example
 import io.github.jerrycode777.structlens.resources.tagline
 import io.github.jerrycode777.structlens.resources.transfer_import
 import io.github.jerrycode777.structlens.resources.welcome_sketch_caption
@@ -60,6 +61,8 @@ internal fun AssessmentsHero(
     onImport: () -> Unit,
     importNotice: TransferNotice?,
     isTransferring: Boolean,
+    onSeeExample: (() -> Unit)? = null,
+    onOpenImported: (assessmentId: String) -> Unit = {},
 ) {
     // Read outside the ink wrapper below, where the theme is always dark.
     val panel = StructLensTheme.inkPanel
@@ -104,6 +107,15 @@ internal fun AssessmentsHero(
                             secondaryContent = StructLensColors.OnInk,
                             secondaryBorder = StructLensColors.InkBorder,
                         )
+                        // For someone who would rather look first than start with a photo.
+                        if (onSeeExample != null) {
+                            SecondaryButton(
+                                text = stringResource(Res.string.assessments_see_example),
+                                onClick = onSeeExample,
+                                contentColor = StructLensColors.OnInk,
+                                borderColor = StructLensColors.InkBorder,
+                            )
+                        }
                         SecondaryButton(
                             text = stringResource(Res.string.assessments_new),
                             onClick = onNew,
@@ -118,7 +130,7 @@ internal fun AssessmentsHero(
                             borderColor = StructLensColors.InkBorder,
                         )
                     }
-                    TransferStatus(importNotice, isTransferring)
+                    TransferStatus(importNotice, isTransferring, onOpenImported = onOpenImported)
                 }
                 if (demo != null && demoResult != null && roomForSketch) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(SketchWidth)) {

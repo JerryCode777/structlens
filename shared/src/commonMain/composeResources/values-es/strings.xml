@@ -21,7 +21,7 @@
     <string name="welcome_demo">Ver el caso de demostración</string>
     <string name="welcome_sketch_caption">BOCETO DEL CASO SINTÉTICO DE DEMOSTRACIÓN</string>
     <string name="assessments_title">Tus evaluaciones</string>
-    <string name="assessments_subtitle">Una primera mirada a tu casa, con fotos y una conversación breve.</string>
+    <string name="assessments_subtitle">Una primera mirada a tu casa o edificio pequeño, con fotos y una conversación breve.</string>
     <string name="assessments_new">Nueva evaluación</string>
     <string name="assessments_count">TUS EVALUACIONES · %1$d</string>
     <string name="assessments_hero_title">Toma una foto y recibe una lista de lo que un profesional debería revisar</string>
@@ -340,7 +340,7 @@
 
     <!-- Photo-first start, result summary and analysis progress (ui lane). -->
     <string name="photo_take">Tomar una foto</string>
-    <string name="welcome_step_1">Toma una foto de tu casa.</string>
+    <string name="welcome_step_1">Toma una foto de tu casa o edificio pequeño.</string>
     <string name="welcome_step_2">Responde unas preguntas.</string>
     <string name="welcome_step_3">Recibe una lista de lo que un profesional debería revisar, con las razones.</string>
     <string name="welcome_my_assessments">Mis evaluaciones</string>
@@ -368,8 +368,8 @@
     <string name="quick_body">De ellas depende qué fotos importan y qué reglas se aplican. Hasta entonces el resultado queda en «información insuficiente».</string>
     <string name="quick_add_details">Agregar detalles</string>
     <string name="inspection_open_settings">Abrir ajustes</string>
-    <string name="examples_title">¿Cuál se parece a tu casa?</string>
-    <string name="examples_caption">Bocetos genéricos para ayudarte a elegir. No son ejemplos de casas seguras o inseguras.</string>
+    <string name="examples_title">¿Cuál se parece a tu casa o edificio?</string>
+    <string name="examples_caption">Bocetos genéricos para ayudarte a elegir. No son ejemplos de edificios seguros o inseguros.</string>
     <string name="example_adobe_one">Un piso, muros de adobe</string>
     <string name="example_brick_columns_one">Un piso, ladrillo con columnas de concreto</string>
     <string name="example_brick_columns_two">Dos pisos, ladrillo con columnas de concreto</string>
@@ -383,10 +383,25 @@
     <string name="examples_summary_storeys">Pisos: %1$s</string>
     <string name="examples_summary_added">Piso agregado después: %1$s</string>
     <string name="examples_record">Registrar esto</string>
-    <string name="examples_show">Ver las casas de ejemplo</string>
+    <string name="examples_show">Ver los ejemplos</string>
+    <string name="nav_assessment_sections">Secciones de esta evaluación</string>
+    <string name="demo_read_only_note">Ejemplo: solo lectura. Empieza la tuya con una foto.</string>
+    <string name="assessment_delete">Borrar esta evaluación</string>
+    <string name="assessment_delete_title">¿Borrar esta evaluación?</string>
+    <string name="assessment_delete_body">Sus respuestas, hallazgos y fotos se eliminan de este dispositivo. No se puede deshacer.</string>
+    <string name="assessment_delete_confirm">Borrar</string>
+    <string name="assessment_delete_busy">Hay un análisis de esta evaluación en curso. Podrás borrarla cuando termine.</string>
+    <string name="transfer_open_imported">Abrirla</string>
+    <string name="demo_section">EVALUACIONES DE EJEMPLO · %1$d</string>
+    <string name="demo_section_note">Casos sintéticos para explorar. No son edificios reales.</string>
+    <string name="assessments_empty">Aún no tienes evaluaciones propias. Toma una foto de tu casa o edificio pequeño para empezar la primera.</string>
+    <string name="assessments_see_example">Ver un ejemplo</string>
     <string name="example_open_ground">Dos pisos, tienda o cochera en la planta baja</string>
+    <string name="example_brick_columns_four">Cuatro pisos de ladrillo con columnas, construidos piso por piso</string>
+    <string name="example_concrete_five">Cinco pisos, pórticos de concreto, varias familias, planta baja abierta</string>
     <string name="examples_summary_open">Planta baja abierta: %1$s</string>
     <string name="profile_q_open_ground">¿La planta baja es mayormente abierta, como una tienda, una cochera o columnas con pocos muros entre ellas?</string>
+    <string name="nav_floor_plan">Boceto de planta</string>
     <string name="plan_entry_title">Boceto de la planta (opcional)</string>
     <string name="plan_entry_body">Dibuja el contorno y los muros de tu casa sobre una cuadrícula. Agrega lo que una foto no puede mostrar.</string>
     <string name="plan_entry_open">Dibujar la planta</string>

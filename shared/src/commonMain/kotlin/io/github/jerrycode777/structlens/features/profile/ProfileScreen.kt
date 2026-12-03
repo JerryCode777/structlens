@@ -20,6 +20,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -33,6 +37,7 @@ import io.github.jerrycode777.structlens.designsystem.Dimens
 import io.github.jerrycode777.structlens.designsystem.NumberStepper
 import io.github.jerrycode777.structlens.designsystem.PrimaryButton
 import io.github.jerrycode777.structlens.designsystem.ScreenHeader
+import io.github.jerrycode777.structlens.designsystem.SecondaryButton
 import io.github.jerrycode777.structlens.designsystem.SegmentedAnswer
 import io.github.jerrycode777.structlens.designsystem.Spacing
 import io.github.jerrycode777.structlens.designsystem.StepProgress
@@ -42,7 +47,10 @@ import io.github.jerrycode777.structlens.features.findings.label
 import io.github.jerrycode777.structlens.features.shell.FlowStep
 import io.github.jerrycode777.structlens.resources.Res
 import io.github.jerrycode777.structlens.resources.answer_unknown
+import io.github.jerrycode777.structlens.resources.assessment_delete
+import io.github.jerrycode777.structlens.resources.assessment_delete_busy
 import io.github.jerrycode777.structlens.resources.back
+import io.github.jerrycode777.structlens.resources.examples_show
 import io.github.jerrycode777.structlens.resources.history_title
 import io.github.jerrycode777.structlens.resources.profile_busy
 import io.github.jerrycode777.structlens.resources.profile_continue
@@ -89,6 +97,7 @@ private val MATERIAL_CHOICES =
  * @param readOnly true while an analysis of this assessment is running; nothing can be changed or saved.
  * @param onOpenPlan opens the floor plan sketch; null while the assessment does not exist yet.
  * @param onOpenDrawings opens the building's drawings; null while the assessment does not exist yet.
+ * @param onDelete asks to delete this assessment; null while it does not exist yet.
  */
 @Composable
 fun ProfileScreen(
@@ -104,6 +113,7 @@ fun ProfileScreen(
     hasPlan: Boolean = false,
     onOpenDrawings: (() -> Unit)? = null,
     drawingSheets: Int = 0,
+    onDelete: (() -> Unit)? = null,
 ) {
     val profile = draft.profile
     // While an analysis of this assessment runs, nothing here changes: its result is about to be saved.
@@ -161,9 +171,24 @@ fun ProfileScreen(
                     modifier = Modifier.fillMaxWidth(),
                 )
 
-                // A faster way to the two facts everything else depends on; the questions stay below.
-                if (profile.lacksDecisiveFacts && !readOnly) {
-                    HomeExampleGallery(onDeclare = { declared -> update { declaring(declared) } }, onNone = {})
+                // A faster way to the facts everything else depends on. Open while they are missing,
+                // and one tap away afterwards; "none of these" closes it, and the questions are next.
+                var showExamples by rememberSaveable(draft.id) { mutableStateOf(profile.lacksDecisiveFacts) }
+                if (!readOnly) {
+                    if (showExamples) {
+                        HomeExampleGallery(
+                            onDeclare = { declared ->
+                                update { declaring(declared) }
+                                showExamples = false
+                            },
+                            onNone = { showExamples = false },
+                        )
+                    } else {
+                        SecondaryButton(
+                            text = stringResource(Res.string.examples_show),
+                            onClick = { showExamples = true },
+                        )
+                    }
                 }
 
                 Question(stringResource(Res.string.profile_q_storeys)) {
@@ -209,6 +234,22 @@ fun ProfileScreen(
                     onToggle = { onToggleSection(ProfileSection.HISTORY) },
                 ) {
                     HistorySection(profile.history, enabled = !readOnly) { update { copy(history = it) } }
+                }
+                // The one way to remove a single assessment. It asks before anything is removed.
+                if (onDelete != null) {
+                    if (readOnly) {
+                        Text(
+                            text = stringResource(Res.string.assessment_delete_busy),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    SecondaryButton(
+                        text = stringResource(Res.string.assessment_delete),
+                        onClick = onDelete,
+                        enabled = !readOnly,
+                        contentColor = MaterialTheme.colorScheme.error,
+                    )
                 }
             }
         }

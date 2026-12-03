@@ -154,7 +154,8 @@ data class BuildingScene(
         )
 
     companion object {
-        const val MAX_DRAWN_STOREYS = 4
+        /** The tallest building the sketch draws storey by storey; a taller one is drawn with this many. */
+        const val MAX_DRAWN_STOREYS = 5
     }
 }
 

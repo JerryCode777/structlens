@@ -250,8 +250,10 @@ of the building is unknown, no regional rule is applied.
 - **Low-quality evidence.** Unclear or insufficient photographs lead to a request to retake them, and
   they never count as covering their part of the building. A sign reported from such a photograph is
   kept as a finding, marked as resting on weak evidence; it is not treated as confirmed and not dropped.
-- **Synthetic demo data.** The built-in demo case is flagged as synthetic in its data and its title, and
-  its report says so. It does not describe a real building or a live AI analysis.
+- **Synthetic demo data.** The built-in demo cases are flagged as synthetic in their data and their
+  titles, in both languages, and their reports say so. None describes a real building or a live AI
+  analysis, their photographs are drawings, and none can be exported or imported. No demo case stages an
+  emergency.
 
 ## Limitations
 

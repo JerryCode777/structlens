@@ -47,6 +47,8 @@ sealed interface TransferNotice {
     data class Imported(
         val title: String,
         val photosNotRestored: Int,
+        /** Id the assessment got on this device, so the notice can lead to it. */
+        val assessmentId: String? = null,
     ) : TransferNotice
 
     /** The report page was written. */
@@ -144,7 +146,7 @@ internal suspend fun importBundle(
         is BundleImportResult.Imported -> {
             try {
                 save(result.assessment)
-                TransferNotice.Imported(result.assessment.title, result.photosNotRestored)
+                TransferNotice.Imported(result.assessment.title, result.photosNotRestored, result.assessment.id)
             } catch (cancellation: CancellationException) {
                 throw cancellation
             } catch (_: Exception) {

@@ -28,6 +28,7 @@ import io.github.jerrycode777.structlens.core.domain.BuildingAssessment
 import io.github.jerrycode777.structlens.designsystem.BrandLockup
 import io.github.jerrycode777.structlens.designsystem.MonoLabel
 import io.github.jerrycode777.structlens.designsystem.SecondaryButton
+import io.github.jerrycode777.structlens.designsystem.SettingsButton
 import io.github.jerrycode777.structlens.designsystem.Spacing
 import io.github.jerrycode777.structlens.designsystem.StructLensColors
 import io.github.jerrycode777.structlens.designsystem.StructLensTheme
@@ -40,6 +41,7 @@ import io.github.jerrycode777.structlens.features.shell.LanguageToggle
 import io.github.jerrycode777.structlens.resources.Res
 import io.github.jerrycode777.structlens.resources.app_name
 import io.github.jerrycode777.structlens.resources.disclaimer_short
+import io.github.jerrycode777.structlens.resources.nav_settings
 import io.github.jerrycode777.structlens.resources.tagline
 import io.github.jerrycode777.structlens.resources.welcome_demo
 import io.github.jerrycode777.structlens.resources.welcome_my_assessments
@@ -64,6 +66,7 @@ fun WelcomeScreen(
     photoStart: PhotoStart,
     onOpenAssessments: () -> Unit,
     onOpenDemo: () -> Unit,
+    onOpenSettings: (() -> Unit)? = null,
 ) {
     // The welcome screen is always ink, whatever the system theme.
     StructLensTheme(darkTheme = true) {
@@ -95,7 +98,16 @@ fun WelcomeScreen(
                         ringColor = StructLensColors.OnInk,
                         frameColor = StructLensColors.InkAccent,
                     )
-                    LanguageToggle(language = language, onLanguageChange = onLanguageChange)
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(Spacing.Sm),
+                    ) {
+                        LanguageToggle(language = language, onLanguageChange = onLanguageChange)
+                        // The provider key lives in the settings: reachable before anything else is done.
+                        if (onOpenSettings != null) {
+                            SettingsButton(stringResource(Res.string.nav_settings), onOpenSettings)
+                        }
+                    }
                 }
                 if (wide) {
                     Row(

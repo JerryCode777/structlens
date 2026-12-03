@@ -109,6 +109,7 @@ private fun quickProfile(
             }
         },
         onAddDetails = { state.openProfile(state.store.find(assessment.id) ?: assessment) },
+        onOpenPlan = { state.navigator.open(Screen.Plan(assessment.id)) },
     )
 }
 

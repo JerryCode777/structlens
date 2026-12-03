@@ -17,6 +17,10 @@ import io.github.jerrycode777.structlens.features.profile.saveProfileForm
 import io.github.jerrycode777.structlens.features.settings.SettingsScreen
 import io.github.jerrycode777.structlens.features.shell.SystemBackHandler
 import io.github.jerrycode777.structlens.resources.Res
+import io.github.jerrycode777.structlens.resources.assessment_delete_body
+import io.github.jerrycode777.structlens.resources.assessment_delete_confirm
+import io.github.jerrycode777.structlens.resources.assessment_delete_title
+import io.github.jerrycode777.structlens.resources.cancel
 import io.github.jerrycode777.structlens.resources.profile_leave_body
 import io.github.jerrycode777.structlens.resources.profile_leave_discard
 import io.github.jerrycode777.structlens.resources.profile_leave_keep
@@ -33,13 +37,22 @@ internal fun AssessmentsDestination(shown: Shown) {
         assessments = shown.assessments,
         resultOf = { state.store.evaluate(it, shown.language.content) },
         wide = shown.wide,
-        onOpen = { navigator.openFindings(it.id) },
+        // A case with nothing photographed yet has no findings worth opening on: it opens where the
+        // photos are taken. The examples and anything with a photo open on their findings.
+        onOpen = {
+            if (it.isDemo || it.evidence.isNotEmpty()) {
+                navigator.openFindings(it.id)
+            } else {
+                navigator.jumpTo(Screen.Assessments, Screen.Inspection(it.id))
+            }
+        },
         photoStart = shown.photoStart,
         onNew = { state.openProfile(state.store.newAssessment(), isNew = true) },
         onOpenSettings = { navigator.open(Screen.Settings) },
         onImport = shown.fileTransfer::importAssessment,
         importNotice = shown.fileTransfer.importNotice,
         isTransferring = shown.fileTransfer.isBusy,
+        onOpenImported = { id -> navigator.jumpTo(Screen.Assessments, Screen.Inspection(id)) },
         thumbnailLoaderOf = state.services::thumbnailImages,
     )
 }
@@ -97,6 +110,20 @@ internal fun ProfileDestination(
         if (wasBusy && !busy) state.store.find(draft.id)?.let(form::reload)
         wasBusy = busy
     }
+    var confirmingDelete by remember(draft.id) { mutableStateOf(false) }
+    if (confirmingDelete) {
+        DeleteAssessmentDialog(
+            onCancel = { confirmingDelete = false },
+            onDelete = {
+                confirmingDelete = false
+                state.scope.launch {
+                    // Whether or not the files could be removed, the form of that assessment is left.
+                    state.storage.guarded { state.store.delete(draft.id) }
+                    navigator.jumpTo(Screen.Assessments)
+                }
+            },
+        )
+    }
     // Declared after the app's own handler, so it is the one asked while there is something to lose.
     SystemBackHandler(enabled = form.hasUnsavedChanges) { form.leave(navigator::back) }
     if (form.pendingLeave != null) LeaveWithoutSavingDialog(onStay = form::stay, onDiscard = form::discardAndLeave)
@@ -117,6 +144,7 @@ internal fun ProfileDestination(
                 .find(draft.id)
                 ?.drawings
                 ?.size ?: 0,
+        onDelete = { confirmingDelete = true }.takeIf { form.opened != null },
         onBack = { form.leave(navigator::back) },
         onSave = { saved ->
             state.scope.launch {
@@ -157,5 +185,24 @@ private fun LeaveWithoutSavingDialog(
             }
         },
         dismissButton = { TextButton(onClick = onStay) { Text(stringResource(Res.string.profile_leave_keep)) } },
+    )
+}
+
+/** Asked before one assessment is removed from the device. */
+@Composable
+private fun DeleteAssessmentDialog(
+    onCancel: () -> Unit,
+    onDelete: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onCancel,
+        title = { Text(stringResource(Res.string.assessment_delete_title)) },
+        text = { Text(stringResource(Res.string.assessment_delete_body)) },
+        confirmButton = {
+            TextButton(onClick = onDelete) {
+                Text(stringResource(Res.string.assessment_delete_confirm), color = MaterialTheme.colorScheme.error)
+            }
+        },
+        dismissButton = { TextButton(onClick = onCancel) { Text(stringResource(Res.string.cancel)) } },
     )
 }

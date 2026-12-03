@@ -505,4 +505,64 @@ class Sketch3dTest {
         // What is left in the middle is always enough for the building.
         for (width in listOf(760f, 840f, 980f)) assertTrue(width - 2 * labelGutterDp(width) >= 440f)
     }
+
+    // Tall buildings
+
+    @Test
+    fun aFiveStoreyBuildingIsDrawnStoreyByStoreyAndStaysInThePictureLiftedApart() {
+        val scene = storeys(5)
+        val mesh = SceneMesh.of(scene)
+
+        assertEquals(5, scene.drawnStoreys)
+        assertEquals(5, BuildingScene.MAX_DRAWN_STOREYS)
+        assertEquals(
+            setOf(0, 1, 2, 3, 4),
+            mesh.faces.filter { it.surface == Surface.WALL }.mapTo(mutableSetOf()) { it.storey },
+        )
+        assertEquals(SceneMesh.MIN_ASPECT, mesh.aspect)
+        // A taller one is still drawn with five, and says its real number of storeys.
+        assertEquals(5, storeys(9).drawnStoreys)
+        assertEquals(9, storeys(9).storeys)
+
+        val width = 560f
+        for (explode in listOf(0f, 1f)) {
+            for (yaw in listOf(SketchCamera.DEFAULT_YAW, 0.9f, 2.4f, 4f)) {
+                for (pitch in listOf(SketchCamera.MIN_PITCH, SketchCamera.DEFAULT_PITCH, SketchCamera.MAX_PITCH)) {
+                    val frame =
+                        SceneFrame.of(
+                            mesh,
+                            FramePose(SketchCamera(yaw, pitch), 5f, explode),
+                            width,
+                            width / mesh.aspect,
+                            28f,
+                        )
+                    val points = frame.faces.flatMap { it.points }
+                    assertTrue(
+                        points.all { it.x in 0f..frame.width && it.y in 0f..frame.height },
+                        "explode $explode yaw $yaw pitch $pitch",
+                    )
+                }
+            }
+        }
+        val apart = SceneFrame.of(mesh, FramePose(height = 5f, explode = 1f), width, width / mesh.aspect, 28f)
+        // The top storey is lifted by four gaps, and each storey keeps a storey's height on screen.
+        near(5f + 4 * SceneMesh.EXPLODE_GAP, SceneFrame.placed(Vec3(0f, 5f, 0f), 4, apart.pose).y)
+        assertTrue(apart.scale > 20f, "a storey is still ${apart.scale} px high")
+    }
+
+    @Test
+    fun theFiveStoreyDemoCaseGetsAPinForEveryFindingAndRoomForItsLabels() {
+        val demo = DemoAssessments.all.single { it.id == "demo-multi-family" }
+        val result = engine.evaluate(demo)
+        val scene = buildingSceneOf(demo, result)
+        val mesh = SceneMesh.of(scene)
+        val frame = SceneFrame.of(mesh, FramePose(height = 5f), 900f, 480f, pinSpacing = 28f, fitWidth = 520f)
+
+        assertEquals(5, scene.drawnStoreys)
+        assertTrue(SceneFeature.OPEN_GROUND_FLOOR in scene.features && SceneFeature.ADDED_LOAD_ON_TOP in scene.features)
+        assertEquals(result.findings.size, frame.pins.size)
+        assertTrue(frame.pins.all { it.position.x in 0f..900f && it.position.y in 0f..480f })
+        val labels = assertNotNull(layoutPinLabels(frame.pins, List(frame.pins.size) { 44f }, 900f, 480f, gap = 6f))
+        assertEquals(frame.pins.size, labels.size)
+    }
 }
