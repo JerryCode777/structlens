@@ -290,12 +290,12 @@ private fun AnswerControls(
     }
 }
 
-private val QUESTION_MARGIN = 32.dp
+private val QUESTION_MARGIN = 56.dp
 private val MARK_GLOW = 18.dp
 private val MARK_LINE = 5.dp
 private val MARK_END = 7.dp
 private const val MARK_GLOW_ALPHA = 0.3f
-private const val QUESTION_SHARE = 0.5f
+private const val QUESTION_SHARE = 0.55f
 private const val QUESTION_INK_WIDTH = 2.4f
 private const val QUESTION_INK_ALPHA = 0.85f
 private const val MAX_TYPED = 12
