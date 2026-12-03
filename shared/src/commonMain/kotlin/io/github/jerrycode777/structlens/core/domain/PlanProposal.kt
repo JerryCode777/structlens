@@ -141,7 +141,11 @@ enum class PlanProposer {
     /** A model looked at the drawing. */
     AI_INFERENCE,
 
-    /** The app's own deterministic tidy, with no model involved. */
+    /**
+     * The app's own deterministic tidy, with no model involved. Nothing produces these any more:
+     * a plan is always read by a model that asks the owner what it needs. Kept so that files
+     * confirmed before that still load and still say where their plan came from.
+     */
     LOCAL_TIDY,
 
     /** The owner corrected a proposal by hand before confirming it. */
@@ -154,8 +158,10 @@ enum class PlanProposer {
  *
  * [front] is the owner's street-side mark in the proposal's coordinates, and [drawingFingerprint]
  * identifies the drawing the plan was made from, so a later change of the ink can be noticed
- * instead of silently changing or silently not changing the plan. Build one with [confirmedPlanOf],
- * which fills both in.
+ * instead of silently changing or silently not changing the plan. [interview] is what the model
+ * asked and the owner replied on the way to this plan, and [declaredLengths] are the real lengths
+ * the owner gave, on a measure line or in an answer; see [scale]. Build one with [confirmedPlanOf],
+ * which fills all of them in. Files confirmed before the interview existed load without either.
  */
 @Serializable
 data class ConfirmedPlan(
@@ -163,20 +169,46 @@ data class ConfirmedPlan(
     val proposedBy: PlanProposer,
     val front: PlanPoint? = null,
     val drawingFingerprint: Long? = null,
+    val interview: PlanInterview? = null,
+    val declaredLengths: List<DeclaredLength> = emptyList(),
 ) {
     /** True when the proposal is a readable, valid plan. Anything else is not a plan the engine may read. */
     val isUsable: Boolean
         get() = !proposal.unreadable && proposal.validated() is PlanValidation.Valid
+
+    /**
+     * What the declared lengths say about the real size of this plan: nothing, one size, or two
+     * lengths that disagree. Declared by the owner, never taken from the picture.
+     */
+    fun scale(): PlanScale = planScaleOf(declaredLengths)
+
+    /**
+     * This plan with nothing in its interview or its declared lengths that could not have been
+     * recorded here. The proposal is not touched: see [isUsable] for that.
+     */
+    fun normalized(): ConfirmedPlan =
+        copy(
+            interview = interview?.normalized()?.takeIf { it.exchanges.isNotEmpty() },
+            declaredLengths = declaredLengths.filter { it.isAcceptable }.take(MAX_DECLARED_LENGTHS),
+        )
+
+    companion object {
+        /** Most declared lengths a plan keeps: every measure line and every question. */
+        const val MAX_DECLARED_LENGTHS = PlanDrawing.MAX_DIMENSIONS + PlanInterview.MAX_EXCHANGES
+    }
 }
 
 /**
  * [proposal] as the confirmed plan of [drawing], or null when it cannot be one: the drawing is
- * empty, or the proposal is unreadable or not a valid plan. Call it when the owner confirms.
+ * empty, or the proposal is unreadable or not a valid plan. Call it when the owner confirms, with
+ * the [interview] that led to the proposal if there was one; the declared lengths are taken from
+ * the drawing's measure lines and from the interview's answers (see [declaredLengthsOf]).
  */
 fun confirmedPlanOf(
     drawing: PlanDrawing,
     proposal: PlanProposal,
     proposedBy: PlanProposer,
+    interview: PlanInterview? = null,
 ): ConfirmedPlan? {
     val box = drawing.normalisedBox() ?: return null
     if (proposal.unreadable || proposal.validated() !is PlanValidation.Valid) return null
@@ -185,12 +217,15 @@ fun confirmedPlanOf(
         proposedBy = proposedBy,
         front = drawing.frontMarker?.let(box::toNormalised),
         drawingFingerprint = drawing.fingerprint(),
-    )
+        interview = interview,
+        declaredLengths = declaredLengthsOf(drawing, proposal, interview),
+    ).normalized()
 }
 
 /**
  * True when [assessment] has a confirmed plan and its drawing is no longer the one that plan was
- * made from: the ink or the street-side mark changed, or the drawing was removed. The plan is kept
+ * made from: the ink, the street-side mark, a stamp or a measure line changed, or the drawing was
+ * removed. The plan is kept
  * as confirmed; the screen can say that the drawing changed since it was interpreted. A plan that
  * does not say which drawing it came from is never reported as stale.
  */

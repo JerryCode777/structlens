@@ -162,7 +162,8 @@ class AssessmentTransfer(
                     drawings = drawings,
                     // A file from elsewhere is not trusted to respect the limits of a drawing or of a plan.
                     planDrawing = source.planDrawing?.normalized()?.takeUnless { it.isEmpty },
-                    confirmedPlan = source.confirmedPlan?.takeIf { it.isUsable },
+                    confirmedPlan = source.confirmedPlan?.takeIf { it.isUsable }?.normalized(),
+                    planInterview = source.planInterview?.normalized()?.takeIf { it.exchanges.isNotEmpty() },
                 )
             BundleImportResult.Imported(imported, notRestored)
         } catch (cancellation: CancellationException) {
