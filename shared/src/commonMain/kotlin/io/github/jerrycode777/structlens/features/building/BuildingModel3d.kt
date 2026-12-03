@@ -56,6 +56,7 @@ import io.github.jerrycode777.structlens.resources.model3d_caption_scaled
 import io.github.jerrycode777.structlens.resources.model3d_caption_schematic
 import io.github.jerrycode777.structlens.resources.model3d_front
 import io.github.jerrycode777.structlens.resources.model3d_front_assumed
+import io.github.jerrycode777.structlens.resources.model3d_storey
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
@@ -147,8 +148,9 @@ fun BuildingModel3d(
             fontWeight = FontWeight.SemiBold,
         )
     val numberStyle = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold)
+    val storeyNames = (1..spec.storeys).map { stringResource(Res.string.model3d_storey, it) }
     val labels =
-        remember(pins, frontWords, markerStyle, numberStyle, palette) {
+        remember(pins, frontWords, storeyNames, markerStyle, numberStyle, palette) {
             val tones = pins.pins.map { palette.toneOf(it.priority) }
             ModelLabels(
                 front = frontWords?.let { textMeasurer.measure(it, markerStyle) },
@@ -157,6 +159,7 @@ fun BuildingModel3d(
                         textMeasurer.measure(pin.number.toString(), numberStyle.copy(color = tones[index].onAccent))
                     },
                 pinColors = tones.map { it.accent to it.onAccent },
+                storeys = storeyNames.map { textMeasurer.measure(it, markerStyle) },
             )
         }
     val caption =
@@ -277,6 +280,7 @@ fun BuildingModel3d(
                 showNotes = showControls,
                 scenery = scenery,
                 caption = caption,
+                wallRgb = colors.walls,
             )
         }
         if (wide) {

@@ -1,15 +1,21 @@
 package io.github.jerrycode777.structlens.features.building
 
+import io.github.jerrycode777.structlens.core.domain.AppearanceColour
+import io.github.jerrycode777.structlens.core.domain.AppearanceFinish
+import io.github.jerrycode777.structlens.core.domain.BuildingAppearance
 import io.github.jerrycode777.structlens.core.domain.BuildingAssessment
 import io.github.jerrycode777.structlens.core.domain.BuildingProfile
 import io.github.jerrycode777.structlens.core.domain.ConfirmedPlan
 import io.github.jerrycode777.structlens.core.domain.ConstructionMaterial
+import io.github.jerrycode777.structlens.core.domain.DeclaredLength
+import io.github.jerrycode777.structlens.core.domain.DeclaredLengthSource
 import io.github.jerrycode777.structlens.core.domain.OpeningKind
 import io.github.jerrycode777.structlens.core.domain.PlanPoint
 import io.github.jerrycode777.structlens.core.domain.PlanProposal
 import io.github.jerrycode777.structlens.core.domain.PlanProposer
 import io.github.jerrycode777.structlens.core.domain.ProposedOpening
 import io.github.jerrycode777.structlens.core.domain.ProposedWall
+import io.github.jerrycode777.structlens.core.domain.WallFinish
 import io.github.jerrycode777.structlens.core.domain.WallKind
 
 /**
@@ -154,6 +160,33 @@ internal object ModelFixtures {
     /** A home whose owner drew the plan and declared neither storeys nor material. */
     val undeclared: BuildingAssessment = familyHome.copy(id = "fixture-undeclared", profile = BuildingProfile())
 
+    /** The family home with the colours of the real house: plastered and painted walls, a blue door, dark frames. */
+    val paintedHome: BuildingAssessment =
+        familyHome.copy(
+            id = "fixture-painted",
+            appearance =
+                BuildingAppearance(
+                    wallColour = AppearanceColour.chosenByOwner(0xE9C46A),
+                    roofColour = AppearanceColour.chosenByOwner(0x8C3F2E),
+                    doorColour = AppearanceColour.chosenByOwner(0x2F4B6E),
+                    windowFrameColour = AppearanceColour.chosenByOwner(0x3B3B3B),
+                    wallFinish = AppearanceFinish.chosenByOwner(WallFinish.PAINTED),
+                ),
+        )
+
+    /** The adobe house with a wall its owner measured: 9 m along the front, so the plan has a real size. */
+    val measuredHouse: BuildingAssessment =
+        adobeHouse.copy(
+            id = "fixture-measured",
+            confirmedPlan =
+                adobeHouse.confirmedPlan?.copy(
+                    declaredLengths =
+                        listOf(
+                            DeclaredLength(p(0.0, 0.62), p(1.0, 0.62), 9.0, DeclaredLengthSource.MEASURE_LINE),
+                        ),
+                ),
+        )
+
     val all: List<Pair<String, BuildingAssessment>> =
         listOf(
             "family" to familyHome,
@@ -161,5 +194,7 @@ internal object ModelFixtures {
             "shop" to overAShop,
             "timber" to timberHome,
             "undeclared" to undeclared,
+            "painted" to paintedHome,
+            "measured" to measuredHouse,
         )
 }

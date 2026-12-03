@@ -149,6 +149,22 @@ class BuildingModelUiTest {
         }
 
     @Test
+    fun onlyAPlanWithDeclaredLengthsIsSaidToFollowThem() =
+        runComposeUiTest {
+            var home by mutableStateOf(ModelFixtures.adobeHouse)
+            setContentIn { Model(home) }
+
+            await(hasText(schematic))
+            assertEquals(0, count(hasText("the lengths you declared", substring = true)))
+
+            home = ModelFixtures.measuredHouse
+            await(hasText("The ground plan follows the lengths you declared", substring = true))
+            // Heights are a drawing convention either way, and the caption keeps saying so.
+            assertEquals(1, count(hasText("Heights are not to scale.", substring = true)))
+            assertEquals(0, count(hasText(schematic)))
+        }
+
+    @Test
     fun theModelSpeaksSpanish() =
         runComposeUiTest {
             setContentIn(AppLanguage.SPANISH) { Model(ModelFixtures.familyHome) }

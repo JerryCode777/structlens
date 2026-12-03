@@ -661,7 +661,7 @@
     <string name="free_payoff_body">Este croquis se arma con el plano que confirmaste. Los hallazgos también lo usan.</string>
     <string name="free_payoff_continue">Continuar</string>
     <string name="model3d_caption_schematic">Modelo esquemático armado con tu dibujo y tus respuestas. No es un levantamiento y no está a escala.</string>
-    <string name="model3d_caption_scaled">Modelo esquemático armado con tu dibujo y tus respuestas. No es un levantamiento. La planta sigue las medidas que declaraste; las alturas no están a escala.</string>
+    <string name="model3d_caption_scaled">Modelo esquemático armado con tu dibujo y tus respuestas. No es un levantamiento. La planta sigue las medidas que declaraste, y los cuadros del suelo miden 1 m. Las alturas no están a escala.</string>
     <string name="model3d_caption_placeholder">Aún no se dibujó ningún plano: esta forma es provisional, no es tu vivienda. No es un levantamiento y no está a escala.</string>
     <string name="model3d_a11y">Modelo 3D de la edificación. %1$s</string>
     <string name="model3d_view_exploded">Separado</string>

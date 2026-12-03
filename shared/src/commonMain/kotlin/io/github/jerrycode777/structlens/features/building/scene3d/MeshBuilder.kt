@@ -369,9 +369,8 @@ private fun LayerDraft.infill(
             polys += vertical(a, b, bands.y0, bands.lintel, ALL_EDGES, Surface.UNKNOWN_OPENING, storey)
         }
 
-        OpeningStyle.WIDE, null -> {
-            Unit
-        }
+        // A wide opening holds nothing, and solid wall has no opening.
+        OpeningStyle.WIDE, null -> {}
     }
 }
 

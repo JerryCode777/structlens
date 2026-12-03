@@ -373,6 +373,7 @@ internal fun ModelLegend(
     showNotes: Boolean,
     scenery: ModelScenery,
     caption: String,
+    wallRgb: Int,
     modifier: Modifier = Modifier,
 ) {
     val unknowns =
@@ -399,7 +400,7 @@ internal fun ModelLegend(
             if (spec.outlineKnown) {
                 LegendEntry(stringResource(Res.string.model3d_legend_declared)) {
                     drawRoundRect(
-                        Color(withAlpha(wallColour(spec.material, null), 1f)),
+                        Color(withAlpha(wallRgb, 1f)),
                         cornerRadius = CornerRadius(3.dp.toPx()),
                     )
                     drawRoundRect(

@@ -661,7 +661,7 @@
     <string name="free_payoff_body">This sketch is built from the plan you confirmed. The findings use it too.</string>
     <string name="free_payoff_continue">Continue</string>
     <string name="model3d_caption_schematic">Schematic model built from your drawing and your answers. Not a survey, and not to scale.</string>
-    <string name="model3d_caption_scaled">Schematic model built from your drawing and your answers. Not a survey. The ground plan follows the lengths you declared; heights are not to scale.</string>
+    <string name="model3d_caption_scaled">Schematic model built from your drawing and your answers. Not a survey. The ground plan follows the lengths you declared, and the squares on the ground are 1 m. Heights are not to scale.</string>
     <string name="model3d_caption_placeholder">No plan has been drawn yet: this shape is a placeholder, not your home. Not a survey, and not to scale.</string>
     <string name="model3d_a11y">3D model of the building. %1$s</string>
     <string name="model3d_view_exploded">Exploded</string>

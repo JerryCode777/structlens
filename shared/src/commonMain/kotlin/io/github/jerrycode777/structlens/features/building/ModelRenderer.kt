@@ -1,5 +1,6 @@
 package io.github.jerrycode777.structlens.features.building
 
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -62,6 +63,8 @@ internal class ModelLabels(
     val pinNumbers: List<TextLayoutResult>,
     /** The colours of each pin: its body and the number on it. */
     val pinColors: List<Pair<Color, Color>>,
+    /** The name of each storey, from the ground up, shown beside it while the storeys are lifted apart. */
+    val storeys: List<TextLayoutResult>,
 )
 
 /**
@@ -91,6 +94,7 @@ internal class ModelRenderer(
     private val scratch3 = FloatArray(3 * SCRATCH_POINTS)
     private val scratch2 = FloatArray(2 * (SCRATCH_POINTS + 1))
     private val scratchBelow = FloatArray(2 * (DISC_POINTS + 1))
+    private val sky = FloatArray(SKY_NUMBERS * STARS)
     private var skyBrush: Brush? = null
     private var skyKey = 0L
     private var seam = Stroke(1f)
@@ -111,6 +115,8 @@ internal class ModelRenderer(
         }
         val lines = ArrayList<Float>()
         val reach = groundRadius * GRID_REACH
+        // Squares of one metre when the owner declared lengths; otherwise a size that means nothing.
+        val step = if (mesh.spec.toScale) METRE else GRID_STEP
         var at = 0f
         while (at < reach) {
             val half = sqrt(reach * reach - at * at)
@@ -118,9 +124,15 @@ internal class ModelRenderer(
                 lines += listOf(at * sign, 0f, -half, at * sign, 0f, half)
                 lines += listOf(-half, 0f, at * sign, half, 0f, at * sign)
             }
-            at += GRID_STEP
+            at += step
         }
         grid = lines.toFloatArray()
+        // The same few clouds and stars every time: where they are is made up once, from a fixed seed.
+        var seed = SKY_SEED
+        for (index in sky.indices) {
+            seed = (seed * LCG_A + LCG_C) and LCG_MASK
+            sky[index] = (seed ushr LCG_SHIFT).toFloat() / LCG_RANGE
+        }
     }
 
     /** The pose of the camera for [moment] in a picture [width] by [height], and the layers placed for it. */
@@ -170,6 +182,7 @@ internal class ModelRenderer(
             edgeStroke = EDGE_DP * dp
         }
         sky(scope, size, scenery)
+        heavens(scope, size, scenery, moment, dp)
         // The ground appears first, before anything is built on it.
         val laid = (moment.build / GROUND_UNTIL).coerceIn(0f, 1f)
         ground(scope, scenery, dp, laid)
@@ -178,7 +191,36 @@ internal class ModelRenderer(
             frontMarker(scope, scenery, labels, laid)
         }
         polygons(scope, moment, colors, dp)
+        storeyNames(scope, moment, labels, dp)
         pins(scope, moment, labels, dp)
+    }
+
+    /** The name of each storey beside it, once the storeys are far enough apart to tell which is which. */
+    private fun storeyNames(
+        scope: DrawScope,
+        moment: ModelMoment,
+        labels: ModelLabels,
+        dp: Float,
+    ) {
+        val shown = ((moment.explode - NAMES_FROM) / (1f - NAMES_FROM)).coerceIn(0f, 1f)
+        if (shown <= 0f) return
+        labels.storeys.forEachIndexed { storey, name ->
+            val layer = 2 * storey + 1
+            val alpha = shown * frame.alpha[layer] * frame.rise[layer]
+            if (alpha <= 0f) return@forEachIndexed
+            val y = frame.placed(layer, mesh.floorHeight(storey) + ModelMesh.STOREY_HEIGHT / 2f)
+            val x = mesh.minX - NAME_GAP
+            if (view.depth(x, y, mesh.maxZ) < Viewpoint.NEAR) return@forEachIndexed
+            scope.drawText(
+                name,
+                alpha = alpha,
+                topLeft =
+                    Offset(
+                        view.screenX(x, y, mesh.maxZ) - name.size.width - NAME_PAD_DP * dp,
+                        view.screenY(x, y, mesh.maxZ) - name.size.height / 2f,
+                    ),
+            )
+        }
     }
 
     private fun sky(
@@ -198,6 +240,57 @@ internal class ModelRenderer(
                 )
         }
         scope.drawRect(checkNotNull(skyBrush))
+    }
+
+    /**
+     * A few clouds by day and stars by night, far behind the model. They drift a little as the
+     * camera turns, which is what makes the model feel like it stands somewhere.
+     */
+    private fun heavens(
+        scope: DrawScope,
+        size: Size,
+        scenery: ModelScenery,
+        moment: ModelMoment,
+        dp: Float,
+    ) {
+        val count = if (scenery.dark) STARS else CLOUDS
+        for (index in 0 until count) {
+            val at = index * SKY_NUMBERS
+            // Slid sideways with the camera and wrapped round, so there is always sky ahead.
+            val across = (sky[at] - moment.yaw * SKY_DRIFT).mod(SKY_WRAP) - (SKY_WRAP - 1f) / 2f
+            val x = across * size.width
+            if (scenery.dark) {
+                val y = sky[at + 1] * size.height * STARS_DOWN_TO
+                val alpha = STAR_FAINT + sky[at + 2] * (STAR_BRIGHT - STAR_FAINT)
+                scope.drawCircle(
+                    Color.White.copy(alpha = alpha),
+                    (STAR_SMALL + sky[at + 2] * STAR_GROWTH) * dp,
+                    Offset(x, y),
+                )
+            } else {
+                val y = (CLOUDS_FROM + sky[at + 1] * CLOUDS_SPAN) * size.height
+                val unit = (CLOUD_SMALL + sky[at + 2] * CLOUD_GROWTH) * dp
+                val color = Color.White.copy(alpha = CLOUD_ALPHA)
+                scope.drawRoundRect(
+                    color,
+                    Offset(x - 2f * unit, y),
+                    Size(4f * unit, 0.9f * unit),
+                    CornerRadius(0.45f * unit),
+                )
+                scope.drawRoundRect(
+                    color,
+                    Offset(x - 1.2f * unit, y - 0.6f * unit),
+                    Size(1.9f * unit, 1.2f * unit),
+                    CornerRadius(0.6f * unit),
+                )
+                scope.drawRoundRect(
+                    color,
+                    Offset(x, y - 0.3f * unit),
+                    Size(1.4f * unit, 0.9f * unit),
+                    CornerRadius(0.45f * unit),
+                )
+            }
+        }
     }
 
     /** The round plate the model stands on, with its rim and a faint grid. */
@@ -480,32 +573,53 @@ internal class ModelRenderer(
             val radius = PIN_RADIUS_DP * dp * if (selected) PIN_SELECTED else 1f
             // It drops onto its place.
             val headY = footY - PIN_STEM_DP * dp - (1f - arrived) * PIN_DROP_DP * dp
-            pinHeads[2 * index] = footX
+            // A head that would cover another one steps aside; its stem still leads to its own place.
+            var headX = footX
+            val spacing = PIN_SPACING_DP * dp
+            var step = 0
+            while (step < MAX_PIN_STEPS && headTaken(index, headX, headY, spacing)) {
+                step++
+                headX = footX + spacing * ((step + 1) / 2) * if (step % 2 == 1) 1f else -1f
+            }
+            pinHeads[2 * index] = headX
             pinHeads[2 * index + 1] = headY
             scope.drawLine(
                 body.copy(alpha = arrived),
                 Offset(footX, footY),
-                Offset(footX, headY),
-                strokeWidth =
-                    PIN_STEM_LINE_DP * dp,
+                Offset(headX, headY),
+                strokeWidth = PIN_STEM_LINE_DP * dp,
             )
             scope.drawCircle(body.copy(alpha = arrived), PIN_FOOT_DP * dp, Offset(footX, footY))
             if (selected) {
                 scope.drawCircle(
                     body.copy(alpha = arrived * PIN_HALO),
                     radius + PIN_HALO_DP * dp,
-                    Offset(footX, headY),
+                    Offset(headX, headY),
                 )
             }
-            scope.drawCircle(onBody.copy(alpha = arrived), radius + dp, Offset(footX, headY))
-            scope.drawCircle(body.copy(alpha = arrived), radius, Offset(footX, headY))
+            scope.drawCircle(onBody.copy(alpha = arrived), radius + dp, Offset(headX, headY))
+            scope.drawCircle(body.copy(alpha = arrived), radius, Offset(headX, headY))
             val number = labels.pinNumbers[index]
             scope.drawText(
                 number,
                 alpha = arrived,
-                topLeft = Offset(footX - number.size.width / 2f, headY - number.size.height / 2f),
+                topLeft = Offset(headX - number.size.width / 2f, headY - number.size.height / 2f),
             )
         }
+    }
+
+    /** True when the head of a pin placed before pin [index] is within [spacing] of the point. */
+    private fun headTaken(
+        index: Int,
+        x: Float,
+        y: Float,
+        spacing: Float,
+    ): Boolean {
+        for (other in 0 until index) {
+            val otherX = pinHeads[2 * other]
+            if (!otherX.isNaN() && hypot(otherX - x, pinHeads[2 * other + 1] - y) < spacing) return true
+        }
+        return false
     }
 
     /** The pin whose head is within [reach] pixels of the point, or -1. */
@@ -541,6 +655,31 @@ internal class ModelRenderer(
         const val GROUND_UNTIL = 0.06f
         const val GRID_REACH = 0.94f
         const val GRID_STEP = 1.5f
+        const val METRE = 1f
+        const val NAMES_FROM = 0.5f
+        const val NAME_GAP = 0.4f
+        const val NAME_PAD_DP = 6f
+        const val SKY_NUMBERS = 3
+        const val STARS = 56
+        const val CLOUDS = 4
+        const val SKY_SEED = 20261207L
+        const val LCG_A = 6364136223846793005L
+        const val LCG_C = 1442695040888963407L
+        const val LCG_MASK = Long.MAX_VALUE
+        const val LCG_SHIFT = 40
+        const val LCG_RANGE = 8388608f
+        const val SKY_DRIFT = 0.07f
+        const val SKY_WRAP = 1.4f
+        const val STARS_DOWN_TO = 0.6f
+        const val STAR_FAINT = 0.15f
+        const val STAR_BRIGHT = 0.7f
+        const val STAR_SMALL = 0.6f
+        const val STAR_GROWTH = 0.9f
+        const val CLOUDS_FROM = 0.1f
+        const val CLOUDS_SPAN = 0.22f
+        const val CLOUD_SMALL = 16f
+        const val CLOUD_GROWTH = 14f
+        const val CLOUD_ALPHA = 0.5f
         const val GRID_DP = 0.8f
         const val FIT_APRON = 0.7f
         const val NEAREST = 1.15f
@@ -569,6 +708,8 @@ internal class ModelRenderer(
         const val PINS_FROM = 0.92f
         const val PIN_LAYER_ALPHA = 0.5f
         const val PIN_RADIUS_DP = 12f
+        const val PIN_SPACING_DP = 28f
+        const val MAX_PIN_STEPS = 8
         const val PIN_SELECTED = 1.2f
         const val PIN_STEM_DP = 34f
         const val PIN_DROP_DP = 26f

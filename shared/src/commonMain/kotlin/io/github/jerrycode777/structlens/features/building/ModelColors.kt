@@ -57,6 +57,13 @@ internal class ModelColors(
     /** For each layer, whether the lines of the material are drawn on it. */
     val courses: BooleanArray
 
+    /** The colour of the walls of the storey the plan shows, unlit, for the legend. */
+    val walls: Int =
+        (mesh.spec.planStorey + 1).let { storey ->
+            appearance?.wallColourOf(storey)?.rgb
+                ?: wallColour(mesh.spec.material, appearance?.wallFinishOf(storey)?.finish)
+        }
+
     init {
         val material = mesh.spec.material
         fill = Array(mesh.layers.size) { IntArray(mesh.layers[it].polyCount) }
