@@ -456,4 +456,26 @@
         <item quantity="one">Plan with %1$d inward corner</item>
         <item quantity="other">Plan with %1$d inward corners</item>
     </plurals>
+    <string name="location_privacy">No address needed. Only the area is saved: never a street, never a GPS position.</string>
+    <string name="location_country_label">Country</string>
+    <string name="location_country_search">Search for a country</string>
+    <string name="location_country_change">Change</string>
+    <string name="location_no_match">Nothing matches what you typed.</string>
+    <string name="location_department_label">Department</string>
+    <string name="location_department_search">Search for a department</string>
+    <string name="location_map_description">Map of Peru by department. Selected: %1$s. The list of departments offers the same choices.</string>
+    <string name="location_map_hint">Tap your department on the map, or choose it from the list.</string>
+    <string name="location_selected_department">Department: %1$s</string>
+    <string name="location_selected_none">not chosen yet</string>
+    <string name="location_province_label">Province in %1$s (optional)</string>
+    <string name="location_region_label">State, region or department</string>
+    <string name="location_setting_label">Kind of land the building is on</string>
+    <string name="location_setting_coast">Coast</string>
+    <string name="location_setting_highlands">Highlands</string>
+    <string name="location_setting_rainforest">Rainforest</string>
+    <string name="location_setting_other">Other</string>
+    <string name="location_settlement_label">Town or countryside</string>
+    <string name="location_settlement_urban">Town or city</string>
+    <string name="location_settlement_rural">Countryside</string>
+    <string name="location_not_sure">Not sure</string>
 </resources>

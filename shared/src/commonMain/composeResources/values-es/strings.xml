@@ -456,4 +456,26 @@
         <item quantity="one">Planta con %1$d esquina entrante</item>
         <item quantity="other">Planta con %1$d esquinas entrantes</item>
     </plurals>
+    <string name="location_privacy">No hace falta la dirección. Solo se guarda la zona: nunca una calle ni una posición GPS.</string>
+    <string name="location_country_label">País</string>
+    <string name="location_country_search">Busca un país</string>
+    <string name="location_country_change">Cambiar</string>
+    <string name="location_no_match">Nada coincide con lo que escribiste.</string>
+    <string name="location_department_label">Departamento</string>
+    <string name="location_department_search">Busca un departamento</string>
+    <string name="location_map_description">Mapa del Perú por departamentos. Seleccionado: %1$s. La lista de departamentos ofrece las mismas opciones.</string>
+    <string name="location_map_hint">Toca tu departamento en el mapa, o elígelo en la lista.</string>
+    <string name="location_selected_department">Departamento: %1$s</string>
+    <string name="location_selected_none">aún sin elegir</string>
+    <string name="location_province_label">Provincia en %1$s (opcional)</string>
+    <string name="location_region_label">Estado, región o departamento</string>
+    <string name="location_setting_label">Tipo de zona donde está el edificio</string>
+    <string name="location_setting_coast">Costa</string>
+    <string name="location_setting_highlands">Sierra</string>
+    <string name="location_setting_rainforest">Selva</string>
+    <string name="location_setting_other">Otro</string>
+    <string name="location_settlement_label">Ciudad o campo</string>
+    <string name="location_settlement_urban">Ciudad o pueblo</string>
+    <string name="location_settlement_rural">Campo</string>
+    <string name="location_not_sure">No lo sé</string>
 </resources>
