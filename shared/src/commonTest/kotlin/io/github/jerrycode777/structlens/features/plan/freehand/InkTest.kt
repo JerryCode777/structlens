@@ -2,6 +2,7 @@ package io.github.jerrycode777.structlens.features.plan.freehand
 
 import io.github.jerrycode777.structlens.core.domain.PlanSymbolKind
 import kotlin.math.abs
+import kotlin.math.pow
 import kotlin.math.sin
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -371,6 +372,30 @@ class InkTest {
         val half = ghostDrawnSoFar(0.5f)
         assertEquals(1, half.size)
         assertTrue(pathLength(half.single()) < pathLength(GHOST_LINES.first()))
+    }
+
+    @Test
+    fun theWheelZoomsByTheSizeOfItsTurnAndNotAtAllSideways() {
+        // Away from the hand is in, towards it is out, and the two undo each other.
+        val notchIn = assertNotNull(wheelZoomFactor(-1f))
+        val notchOut = assertNotNull(wheelZoomFactor(1f))
+        assertTrue(notchIn > 1f)
+        assertEquals(1f, notchIn * notchOut, 0.001f)
+        // The small slides of a trackpad add up to what one notch does, and no more.
+        val slide = assertNotNull(wheelZoomFactor(-0.1f))
+        assertEquals(notchIn, slide.pow(10), 0.001f)
+        // However fast the wheel is spun, one event does not cross the whole range.
+        assertEquals(assertNotNull(wheelZoomFactor(-3f)), assertNotNull(wheelZoomFactor(-80f)), 0.001f)
+        // Two fingers moved only sideways send no vertical part: that is not a zoom.
+        assertNull(wheelZoomFactor(0f))
+    }
+
+    @Test
+    fun theMagnificationIsToldInPercentOfTheNaturalSize() {
+        assertEquals(100, CanvasView().zoomPercent())
+        assertEquals(100, CanvasView(scale = 3f).zoomPercent(unit = 3f))
+        assertEquals(250, CanvasView(scale = 2.5f).zoomPercent())
+        assertEquals(25, CanvasView().zoomedBy(0.001f, 0f, 0f).zoomPercent())
     }
 
     // endregion

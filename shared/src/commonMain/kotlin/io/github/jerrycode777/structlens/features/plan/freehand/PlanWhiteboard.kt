@@ -131,6 +131,9 @@ import io.github.jerrycode777.structlens.resources.board_tool_rect
 import io.github.jerrycode777.structlens.resources.board_tool_select
 import io.github.jerrycode777.structlens.resources.board_tool_stamp
 import io.github.jerrycode777.structlens.resources.board_undo
+import io.github.jerrycode777.structlens.resources.board_zoom_in
+import io.github.jerrycode777.structlens.resources.board_zoom_level
+import io.github.jerrycode777.structlens.resources.board_zoom_out
 import kotlinx.coroutines.withTimeoutOrNull
 import org.jetbrains.compose.resources.stringResource
 
@@ -140,6 +143,9 @@ enum class BoardTool { PEN, LINE, RECT, STAMP, MEASURE, SELECT, ERASER, LABEL, F
 internal const val BOARD_TAG = "plan-whiteboard"
 internal const val BOARD_LABEL_FIELD_TAG = "plan-whiteboard-label"
 internal const val BOARD_MEASURE_FIELD_TAG = "plan-whiteboard-measure"
+internal const val BOARD_ZOOM_OUT_TAG = "plan-whiteboard-zoom-out"
+internal const val BOARD_ZOOM_IN_TAG = "plan-whiteboard-zoom-in"
+internal const val BOARD_ZOOM_LEVEL_TAG = "plan-whiteboard-zoom-level"
 
 /**
  * A whiteboard to draw the plan of a home on by hand, in the spirit of a sketching tool: a pen that
@@ -157,7 +163,8 @@ internal const val BOARD_MEASURE_FIELD_TAG = "plan-whiteboard-measure"
  * - **Move.** A tap picks up a stroke or a word; dragging moves it, and two buttons copy or delete it.
  * - **Eraser.** Removes the whole strokes, words and marker it passes over.
  * - **Word.** A tap asks for a short word to write there. **Street.** A tap marks the street side.
- * - Undo, redo, clear (asked twice), and "fit" to bring the whole drawing back into view.
+ * - Undo, redo, clear (asked twice), zoom out and in with the magnification between them, and
+ *   "fit" to bring the whole drawing back into view.
  *
  * The whiteboard keeps no drawing of its own: [drawing] is what is shown and every finished action
  * is handed to [onDrawingChange] once, so the caller decides how to save it. The tool in hand, the
@@ -274,7 +281,8 @@ fun PlanWhiteboard(
                             val event = awaitPointerEvent()
                             if (event.type != PointerEventType.Scroll) continue
                             val wheel = event.changes.first()
-                            val factor = if (wheel.scrollDelta.y > 0) 1 / WHEEL_ZOOM else WHEEL_ZOOM
+                            // A sideways slide of two fingers on a trackpad is not a zoom and is left alone.
+                            val factor = wheelZoomFactor(wheel.scrollDelta.y) ?: continue
                             view = view.zoomedBy(factor, wheel.position.x, wheel.position.y, unit)
                             wheel.consume()
                         }
@@ -581,19 +589,16 @@ fun PlanWhiteboard(
                     },
                     enabled = enabled && canRedo,
                 )
-                QuietButton(
-                    text = stringResource(Res.string.board_clear),
-                    // Asked once more: a whole drawing is a lot to lose to a slip of the finger.
-                    onClick = { confirmingClear = true },
-                    enabled = enabled && !drawing.isEmpty,
+                ZoomControls(
+                    percent = view.zoomPercent(unit),
+                    canZoomOut = view.scale > CanvasView.MIN_ZOOM * unit * ZOOM_LIMIT_SLACK,
+                    canZoomIn = view.scale * ZOOM_LIMIT_SLACK < CanvasView.MAX_ZOOM * unit,
+                    // About the middle of the board, so what is being looked at stays in view.
+                    onZoom = { factor -> view = view.zoomedBy(factor, size.width / 2f, size.height / 2f, unit) },
+                    onNaturalSize = {
+                        view = view.zoomedBy(unit / view.scale, size.width / 2f, size.height / 2f, unit)
+                    },
                 )
-                if (stylusSeen) {
-                    ChoicePill(
-                        label = stringResource(Res.string.board_pencil_only),
-                        selected = pencilOnly,
-                        onClick = { pencilOnly = !pencilOnly },
-                    )
-                }
                 QuietButton(
                     text = stringResource(Res.string.board_fit),
                     onClick = {
@@ -608,6 +613,20 @@ fun PlanWhiteboard(
                             }
                     },
                 )
+                // Last, where a narrow board lets the row slide: the rarest of these, and the one that destroys.
+                QuietButton(
+                    text = stringResource(Res.string.board_clear),
+                    // Asked once more: a whole drawing is a lot to lose to a slip of the finger.
+                    onClick = { confirmingClear = true },
+                    enabled = enabled && !drawing.isEmpty,
+                )
+                if (stylusSeen) {
+                    ChoicePill(
+                        label = stringResource(Res.string.board_pencil_only),
+                        selected = pencilOnly,
+                        onClick = { pencilOnly = !pencilOnly },
+                    )
+                }
             }
         }
         Column(
@@ -784,6 +803,42 @@ private fun Toolbar(
             }
         }
     }
+}
+
+/**
+ * Zoom out, how much the drawing is magnified, zoom in. Two fingers and the wheel of a mouse do the
+ * same, but nothing on the board says so: these are the way that can be seen. The figure in the
+ * middle brings the drawing back to its natural size.
+ */
+@Composable
+private fun ZoomControls(
+    percent: Int,
+    canZoomOut: Boolean,
+    canZoomIn: Boolean,
+    onZoom: (Float) -> Unit,
+    onNaturalSize: () -> Unit,
+) {
+    val zoomOut = stringResource(Res.string.board_zoom_out)
+    val zoomIn = stringResource(Res.string.board_zoom_in)
+    val level = stringResource(Res.string.board_zoom_level, percent)
+    QuietButton(
+        text = ZOOM_OUT_SIGN,
+        onClick = { onZoom(1 / BUTTON_ZOOM) },
+        enabled = canZoomOut,
+        modifier = Modifier.testTag(BOARD_ZOOM_OUT_TAG).semantics { contentDescription = zoomOut },
+    )
+    QuietButton(
+        text = "$percent%",
+        onClick = onNaturalSize,
+        contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.testTag(BOARD_ZOOM_LEVEL_TAG).semantics { contentDescription = level },
+    )
+    QuietButton(
+        text = ZOOM_IN_SIGN,
+        onClick = { onZoom(BUTTON_ZOOM) },
+        enabled = canZoomIn,
+        modifier = Modifier.testTag(BOARD_ZOOM_IN_TAG).semantics { contentDescription = zoomIn },
+    )
 }
 
 @Composable
@@ -1128,4 +1183,11 @@ private val ROOM_NAMES =
         Res.string.board_room_shop,
         Res.string.board_room_garage,
     )
-private const val WHEEL_ZOOM = 1.12f
+
+/** One press of a zoom button: three of them double the drawing. */
+private const val BUTTON_ZOOM = 1.26f
+
+/** How close to a limit of the zoom counts as being at it, so a button that would do nothing is off. */
+private const val ZOOM_LIMIT_SLACK = 1.01f
+private const val ZOOM_OUT_SIGN = "\u2212"
+private const val ZOOM_IN_SIGN = "+"

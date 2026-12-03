@@ -7,8 +7,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.ScrollWheel
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.click
@@ -17,6 +20,7 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
@@ -593,5 +597,82 @@ class PlanWhiteboardTest {
             onNode(hasText("Pencil only: fingers move the page")).assertDoesNotExist()
             stroke(run(at(200, 300), at(400, 300)))
             assertEquals(1, drawing.strokes.size)
+        }
+
+    private fun ComposeUiTest.zoomShown(): String =
+        onNode(hasTestTag(BOARD_ZOOM_LEVEL_TAG))
+            .fetchSemanticsNode()
+            .config[SemanticsProperties.Text]
+            .single()
+            .text
+
+    @Test
+    fun theZoomButtonsMagnifyAboutTheMiddleOfTheBoardAndSayByHowMuch() =
+        runComposeUiTest {
+            showBoard()
+            assertEquals("100%", zoomShown())
+
+            pick("Zoom in")
+
+            assertEquals("126%", zoomShown())
+            // The middle of the board stayed where it was, and a line across the screen is now shorter on paper.
+            stroke(run(at(350, 350), at(476, 350)))
+            val drawn = drawing.strokes.single().points
+            assertEquals(350f, drawn.first().x, 1f)
+            assertEquals(350f, drawn.first().y, 1f)
+            assertEquals(450f, drawn.last().x, 1.5f)
+
+            pick("Zoom out")
+            pick("Zoom out")
+            assertEquals("79%", zoomShown())
+
+            // The figure itself brings the natural size back.
+            onNode(hasTestTag(BOARD_ZOOM_LEVEL_TAG)).performClick()
+            assertEquals("100%", zoomShown())
+            assertEquals(1, changes, "Zooming changes the view, never the drawing")
+        }
+
+    @Test
+    fun aZoomButtonIsOffAtItsEndOfTheRange() =
+        runComposeUiTest {
+            showBoard()
+
+            repeat(12) { onNode(hasTestTag(BOARD_ZOOM_IN_TAG)).performClick() }
+            assertEquals("600%", zoomShown())
+            onNode(hasTestTag(BOARD_ZOOM_IN_TAG)).assertIsNotEnabled()
+
+            repeat(20) { onNode(hasTestTag(BOARD_ZOOM_OUT_TAG)).performClick() }
+            assertEquals("25%", zoomShown())
+            onNode(hasTestTag(BOARD_ZOOM_OUT_TAG)).assertIsNotEnabled()
+            onNode(hasTestTag(BOARD_ZOOM_IN_TAG)).assertIsEnabled()
+        }
+
+    @Test
+    fun theWheelOfAMouseZoomsAndASidewaysSlideDoesNot() =
+        runComposeUiTest {
+            showBoard()
+
+            onNode(hasTestTag(BOARD_TAG)).performMouseInput { scroll(-1f) }
+            assertEquals("112%", zoomShown())
+            onNode(hasTestTag(BOARD_TAG)).performMouseInput { scroll(1f) }
+            assertEquals("100%", zoomShown())
+
+            // Two fingers slid sideways on a trackpad used to zoom in at full step with every event.
+            repeat(5) { onNode(hasTestTag(BOARD_TAG)).performMouseInput { scroll(1f, ScrollWheel.Horizontal) } }
+            assertEquals("100%", zoomShown())
+            // And their small vertical slides add up gently.
+            repeat(5) { onNode(hasTestTag(BOARD_TAG)).performMouseInput { scroll(-0.1f) } }
+            assertEquals("106%", zoomShown())
+        }
+
+    @Test
+    fun theZoomButtonsAreNamedInSpanish() =
+        runComposeUiTest {
+            showBoard(AppLanguage.SPANISH)
+
+            pick("Acercar")
+            assertEquals("126%", zoomShown())
+            pick("Alejar")
+            assertEquals("100%", zoomShown())
         }
 }

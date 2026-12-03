@@ -616,6 +616,9 @@
     <string name="board_redo">Redo</string>
     <string name="board_clear">Clear</string>
     <string name="board_fit">Fit</string>
+    <string name="board_zoom_out">Zoom out</string>
+    <string name="board_zoom_in">Zoom in</string>
+    <string name="board_zoom_level">Zoom at %1$d percent. Back to full size.</string>
     <string name="board_pencil_only">Pencil only: fingers move the page</string>
     <string name="board_full">The page is full: that last stroke was not added. Erase something or clear the page to keep drawing.</string>
     <string name="board_label_field">Word, such as kitchen</string>
