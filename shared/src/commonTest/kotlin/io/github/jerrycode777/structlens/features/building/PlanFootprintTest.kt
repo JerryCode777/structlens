@@ -1,11 +1,20 @@
 package io.github.jerrycode777.structlens.features.building
 
 import io.github.jerrycode777.structlens.core.assessment.StructuralRuleEngine
+import io.github.jerrycode777.structlens.core.domain.Answer
 import io.github.jerrycode777.structlens.core.domain.BuildingAssessment
 import io.github.jerrycode777.structlens.core.domain.BuildingProfile
+import io.github.jerrycode777.structlens.core.domain.ConfirmedPlan
+import io.github.jerrycode777.structlens.core.domain.OpeningKind
 import io.github.jerrycode777.structlens.core.domain.PlanCell
+import io.github.jerrycode777.structlens.core.domain.PlanPoint
+import io.github.jerrycode777.structlens.core.domain.PlanProposal
+import io.github.jerrycode777.structlens.core.domain.PlanProposer
 import io.github.jerrycode777.structlens.core.domain.PlanSide
 import io.github.jerrycode777.structlens.core.domain.PlanSketch
+import io.github.jerrycode777.structlens.core.domain.ProposedOpening
+import io.github.jerrycode777.structlens.core.domain.ProposedWall
+import io.github.jerrycode777.structlens.core.domain.WallKind
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -112,5 +121,120 @@ class PlanFootprintTest {
         assertEquals(scene.pins.size, SceneMesh.of(scene).anchors.size)
         // A given footprint still wins over the plan.
         assertEquals(Footprint.Default, buildingSceneOf(planned, engine.evaluate(planned), Footprint.Default).footprint)
+    }
+
+    // From a confirmed freehand plan
+
+    private fun p(
+        x: Double,
+        y: Double,
+    ) = PlanPoint(x, y)
+
+    private val drawnEll =
+        PlanProposal(outline = listOf(p(0.0, 0.0), p(0.5, 0.0), p(0.5, 0.5), p(1.0, 0.5), p(1.0, 1.0), p(0.0, 1.0)))
+
+    @Test
+    fun theSketchTakesTheShapeOfTheConfirmedPlan() {
+        val ell = ConfirmedPlan(drawnEll, PlanProposer.LOCAL_TIDY)
+
+        assertEquals(
+            listOf("###...", "###...", "###...", "######", "######", "######"),
+            footprintOfConfirmed(ell)?.drawn(),
+        )
+        // Twice as wide as deep stays twice as wide as deep.
+        val wide =
+            ConfirmedPlan(
+                PlanProposal(outline = listOf(p(0.0, 0.0), p(1.0, 0.0), p(1.0, 0.5), p(0.0, 0.5))),
+                PlanProposer.LOCAL_TIDY,
+            )
+        assertEquals(listOf("######", "######", "######"), footprintOfConfirmed(wide)?.drawn())
+        // Drawn small in a corner of the canvas, it is the same building.
+        val small =
+            ConfirmedPlan(
+                PlanProposal(
+                    outline =
+                        drawnEll.outline.map {
+                            p(0.1 + it.x / 4, 0.2 + it.y / 4)
+                        },
+                ),
+                PlanProposer.AI_INFERENCE,
+            )
+        assertEquals(footprintOfConfirmed(ell)?.drawn(), footprintOfConfirmed(small)?.drawn())
+    }
+
+    @Test
+    fun theMarkedFrontOfAConfirmedPlanIsTheFrontOfTheSketchLikeOnTheGrid() {
+        val gridEll = cells("#.", "##")
+        for ((side, mark) in listOf(
+            PlanSide.BOTTOM to p(0.5, 1.2),
+            PlanSide.TOP to p(0.5, -0.2),
+            PlanSide.LEFT to p(-0.2, 0.5),
+            PlanSide.RIGHT to p(1.2, 0.5),
+        )) {
+            val fromGrid = footprintOf(PlanSketch(gridEll, front = side))?.drawn().orEmpty()
+            val fromDrawing =
+                footprintOfConfirmed(
+                    ConfirmedPlan(drawnEll, PlanProposer.LOCAL_TIDY, front = mark),
+                )?.drawn().orEmpty()
+            // The same picture, three times finer.
+            assertEquals(
+                fromGrid.flatMap { row ->
+                    List(3) { row.map { "$it".repeat(3) }.joinToString("") }
+                },
+                fromDrawing,
+                side.name,
+            )
+        }
+    }
+
+    @Test
+    fun theConfirmedPlanComesBeforeTheGridAndAnUnusableOneIsIgnored() {
+        val grid = PlanSketch(cells("##", "##"))
+        val ell = ConfirmedPlan(drawnEll, PlanProposer.OWNER_EDIT)
+        val broken = ConfirmedPlan(PlanProposal(outline = drawnEll.outline.take(2)), PlanProposer.AI_INFERENCE)
+        val base = BuildingAssessment(id = "a1", title = "T", planSketch = grid)
+
+        assertEquals(footprintOfConfirmed(ell), footprintFor(base.copy(confirmedPlan = ell)))
+        assertEquals(footprintOf(grid), footprintFor(base.copy(confirmedPlan = broken)))
+        assertNull(footprintOfConfirmed(broken))
+        assertNull(footprintOfConfirmed(null))
+        assertEquals(
+            Footprint.Default,
+            footprintFor(BuildingAssessment(id = "a1", title = "T", confirmedPlan = broken)),
+        )
+    }
+
+    @Test
+    fun openingsOfAPlanAddNothingToTheSketchOnlyADeclarationDoes() {
+        val outline = listOf(p(0.0, 0.0), p(1.0, 0.0), p(1.0, 0.5), p(0.0, 0.5))
+        val front = ProposedWall(p(0.0, 0.5), p(1.0, 0.5), WallKind.EXTERIOR)
+        val openFront =
+            ConfirmedPlan(
+                PlanProposal(
+                    outline,
+                    listOf(front),
+                    listOf(ProposedOpening(0, 0.0, 1.0, OpeningKind.WIDE_OPENING)),
+                    storey = 1,
+                ),
+                PlanProposer.AI_INFERENCE,
+                front = p(0.5, 0.6),
+            )
+        val drawn = BuildingAssessment(id = "a1", title = "T", confirmedPlan = openFront)
+        val engine = StructuralRuleEngine()
+
+        val scene = buildingSceneOf(drawn, engine.evaluate(drawn))
+        // A plan is a shape on the ground: no storeys, no frame and no open ground floor come from it.
+        assertTrue(SceneFeature.OPEN_GROUND_FLOOR !in scene.features)
+        assertNull(scene.storeys)
+        assertEquals(
+            buildingSceneOf(
+                drawn.copy(confirmedPlan = null),
+                engine.evaluate(drawn.copy(confirmedPlan = null)),
+            ).features,
+            scene.features,
+        )
+
+        val declared = drawn.copy(profile = BuildingProfile(storeys = 2, hasOpenGroundFloor = Answer.YES))
+        assertTrue(SceneFeature.OPEN_GROUND_FLOOR in buildingSceneOf(declared, engine.evaluate(declared)).features)
     }
 }

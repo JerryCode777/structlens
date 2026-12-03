@@ -1,6 +1,8 @@
 package io.github.jerrycode777.structlens.core.demo
 
+import io.github.jerrycode777.structlens.core.assessment.tidy
 import io.github.jerrycode777.structlens.core.domain.BuildingLocation
+import io.github.jerrycode777.structlens.core.domain.ConfirmedPlan
 import io.github.jerrycode777.structlens.core.domain.Countries
 import io.github.jerrycode777.structlens.core.domain.ElementType
 import io.github.jerrycode777.structlens.core.domain.Evidence
@@ -14,14 +16,22 @@ import io.github.jerrycode777.structlens.core.domain.Language
 import io.github.jerrycode777.structlens.core.domain.ObservationLocation
 import io.github.jerrycode777.structlens.core.domain.PhotoRegion
 import io.github.jerrycode777.structlens.core.domain.PlanCell
+import io.github.jerrycode777.structlens.core.domain.PlanDrawing
+import io.github.jerrycode777.structlens.core.domain.PlanPoint
+import io.github.jerrycode777.structlens.core.domain.PlanProposal
+import io.github.jerrycode777.structlens.core.domain.PlanProposer
 import io.github.jerrycode777.structlens.core.domain.PlanSketch
+import io.github.jerrycode777.structlens.core.domain.PlanStroke
 import io.github.jerrycode777.structlens.core.domain.PlanWall
 import io.github.jerrycode777.structlens.core.domain.ProfileField
 import io.github.jerrycode777.structlens.core.domain.SettlementKind
 import io.github.jerrycode777.structlens.core.domain.StructuralIndicator
 import io.github.jerrycode777.structlens.core.domain.StructuralObservation
 import io.github.jerrycode777.structlens.core.domain.WallDirection
+import io.github.jerrycode777.structlens.core.domain.confirmedPlanOf
 import io.github.jerrycode777.structlens.core.domain.text
+import kotlin.math.hypot
+import kotlin.math.sin
 
 /*
  * Small builders shared by the synthetic cases, so each case reads as its story and not as
@@ -150,3 +160,48 @@ internal fun demoPlan(
     }
     return PlanSketch(cells = cells, walls = walls, cellSizeMetres = 2.0)
 }
+
+/**
+ * A line as a hand draws it through [corners]: a point every few units, each a little off the
+ * straight line, always the same way. It lets a demo drawing look drawn and still be the same
+ * drawing every time.
+ */
+internal fun drawnByHand(vararg corners: PlanPoint): PlanStroke {
+    val points = mutableListOf<PlanPoint>()
+    var count = 0
+    corners.toList().zipWithNext().forEach { (a, b) ->
+        val length = hypot(b.x - a.x, b.y - a.y)
+        val steps = maxOf(1, (length / HAND_STEP).toInt())
+        for (step in 0 until steps) {
+            val along = step / steps.toDouble()
+            val off = HAND_WOBBLE * (sin(count * WOBBLE_FAST) + sin(count * WOBBLE_SLOW)) / 2
+            count++
+            points +=
+                PlanPoint(
+                    x = a.x + along * (b.x - a.x) - off * (b.y - a.y) / length,
+                    y = a.y + along * (b.y - a.y) + off * (b.x - a.x) / length,
+                )
+        }
+    }
+    points += corners.last()
+    return PlanStroke(points)
+}
+
+private const val HAND_STEP = 8.0
+private const val HAND_WOBBLE = 2.0
+private const val WOBBLE_FAST = 0.9
+private const val WOBBLE_SLOW = 0.37
+
+/**
+ * A demo drawing together with the plan its imagined owner confirmed from it: what the app's own
+ * tidy reads in the ink, after [correction] when the story is that the owner corrected it by hand.
+ * The tidy really runs, so an example shows what an owner without a key would get.
+ */
+internal fun demoConfirmedPlan(
+    drawing: PlanDrawing,
+    proposedBy: PlanProposer = PlanProposer.LOCAL_TIDY,
+    correction: (PlanProposal) -> PlanProposal = { it },
+): ConfirmedPlan =
+    checkNotNull(confirmedPlanOf(drawing, correction(tidy(drawing)), proposedBy)) {
+        "A demo drawing must tidy to a plan that can be confirmed"
+    }

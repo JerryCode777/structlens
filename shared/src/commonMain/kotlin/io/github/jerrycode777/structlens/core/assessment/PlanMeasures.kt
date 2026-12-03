@@ -9,6 +9,7 @@ import io.github.jerrycode777.structlens.core.domain.cross
 import io.github.jerrycode777.structlens.core.domain.distance
 import io.github.jerrycode777.structlens.core.domain.signedArea
 import kotlin.math.abs
+import kotlin.math.ceil
 
 /** A side of the building as its plan was drawn, named from the side that faces the street. */
 enum class PlanFacing { FRONT, BACK, LEFT, RIGHT }
@@ -92,18 +93,8 @@ data class ConfirmedPlanReading(
 fun readConfirmedPlan(plan: ConfirmedPlan): ConfirmedPlanReading? {
     if (!plan.isUsable) return null
     val proposal = plan.proposal
-    val bounds = Extent.of(proposal.outline)
-    val front = plan.front?.let(bounds::nearestSide) ?: PlanSide.BOTTOM
-
-    // Everything is turned so that the front is at the bottom; y grows towards the front.
-    fun turn(point: PlanPoint): PlanPoint =
-        when (front) {
-            PlanSide.BOTTOM -> point
-            PlanSide.TOP -> PlanPoint(-point.x, -point.y)
-            PlanSide.RIGHT -> PlanPoint(-point.y, point.x)
-            PlanSide.LEFT -> PlanPoint(point.y, -point.x)
-        }
-    val outline = proposal.outline.map(::turn)
+    val turn = turnToFront(plan)
+    val outline = proposal.outline.map(turn)
     val extent = Extent.of(outline)
     val solid =
         proposal.walls.flatMapIndexed { index, wall ->
@@ -142,6 +133,54 @@ fun readConfirmedPlan(plan: ConfirmedPlan): ConfirmedPlanReading? {
         hasWalls = proposal.walls.isNotEmpty(),
         hasExteriorWalls = exterior.isNotEmpty(),
     )
+}
+
+/**
+ * How to turn the points of [plan] so that its front is at the bottom, where y is largest. The
+ * front is the side of the outline nearest the owner's street-side mark, or the bottom of the
+ * drawing when there is no mark. Turned, never mirrored, so the building keeps its handedness.
+ */
+private fun turnToFront(plan: ConfirmedPlan): (PlanPoint) -> PlanPoint {
+    val front = plan.front?.let(Extent.of(plan.proposal.outline)::nearestSide) ?: PlanSide.BOTTOM
+    return { point ->
+        when (front) {
+            PlanSide.BOTTOM -> point
+            PlanSide.TOP -> PlanPoint(-point.x, -point.y)
+            PlanSide.RIGHT -> PlanPoint(-point.y, point.x)
+            PlanSide.LEFT -> PlanPoint(point.y, -point.x)
+        }
+    }
+}
+
+/**
+ * The outline of a confirmed plan as squares of a grid at most [span] squares wide or deep, for
+ * drawing the building's base: each pair is a column, counted along the front, and a row, counted
+ * from the back to the front. A square belongs to the building when at least half of it does, so an
+ * L or a U keeps its shape and a detail narrower than a square may be lost. Null when the plan is
+ * not a readable, valid one.
+ */
+fun ConfirmedPlan.footprintSquares(span: Int): Set<Pair<Int, Int>>? {
+    if (!isUsable || span < 1) return null
+    val outline = proposal.outline.map(turnToFront(this))
+    val extent = Extent.of(outline)
+    val square = maxOf(extent.width, extent.height) / span
+    val columns = maxOf(1, ceil(extent.width / square - SAME_LINE).toInt())
+    val rows = maxOf(1, ceil(extent.height / square - SAME_LINE).toInt())
+    val squares = mutableSetOf<Pair<Int, Int>>()
+    for (column in 0 until columns) {
+        for (row in 0 until rows) {
+            val inside =
+                (0 until FOOTPRINT_SAMPLES).sumOf { i ->
+                    (0 until FOOTPRINT_SAMPLES).count { j ->
+                        val x = extent.minX + (column + (i + 0.5) / FOOTPRINT_SAMPLES) * square
+                        val y = extent.minY + (row + (j + 0.5) / FOOTPRINT_SAMPLES) * square
+                        strictlyInside(PlanPoint(x, y), outline)
+                    }
+                }
+            if (inside * 2 >= FOOTPRINT_SAMPLES * FOOTPRINT_SAMPLES) squares += column to row
+        }
+    }
+    return squares.takeIf { it.isNotEmpty() }
 }
 
 /** The upright rectangle around some points. */
@@ -365,6 +404,8 @@ private fun coveredLength(
     return covered
 }
 
+/** Points looked at along each side of a square to decide whether half of it is building. */
+private const val FOOTPRINT_SAMPLES = 4
 private const val CENTROID_DIVISOR = 6.0
 
 /** The sine of the smallest turn that counts as a corner. */

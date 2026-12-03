@@ -97,8 +97,10 @@ In the app:
 - The place is picked offline: a country, and for Peru a department on a tappable map or from a list, and
   a province. No address and no coordinates are stored.
 - A plan sketch on a grid that Kotlin reads without any AI: outline, inward corners, wall length in each
-  direction and where the walls sit, with three screening findings whose thresholds are StructLens's own
-  and unvalidated. The editor is the third step of the path.
+  direction, where the walls sit and how much of each side has no wall, with four screening findings whose
+  thresholds are StructLens's own and unvalidated. The editor is the third step of the path. A plan drawn
+  freehand is modelled, read by the same rule and tidied without AI; its drawing surface is not in this
+  branch.
 - The building's drawings, attached as photos of each sheet and kept apart from the evidence photos. The
   report lists them for the professional; an optional AI reading says only what kind of sheet each one
   is and what it shows, never a value from it. PDF files are not accepted yet.

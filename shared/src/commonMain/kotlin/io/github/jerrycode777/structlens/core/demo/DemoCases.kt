@@ -252,6 +252,8 @@ internal fun openGroundFloorIn(language: Language) =
             ),
         // Open along the front, with two cross walls: far more wall from front to back than along the front.
         planSketch = demoPlan("####", "####", "####", openFront = true, partitions = listOf(1, 3)),
+        planDrawing = shopPlanDrawing(language),
+        confirmedPlan = shopConfirmedPlan(language),
     )
 
 /**
