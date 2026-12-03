@@ -14,6 +14,7 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.doubleClick
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
@@ -30,6 +31,8 @@ import io.github.jerrycode777.structlens.core.domain.BuildingProfile
 import io.github.jerrycode777.structlens.core.domain.GeographicSetting
 import io.github.jerrycode777.structlens.core.domain.SettlementKind
 import io.github.jerrycode777.structlens.core.location.GeoPoint
+import io.github.jerrycode777.structlens.core.location.PeruDivisions
+import io.github.jerrycode777.structlens.core.location.PeruMap
 import io.github.jerrycode777.structlens.core.location.PeruMapProjection
 import io.github.jerrycode777.structlens.designsystem.StructLensTheme
 import io.github.jerrycode777.structlens.features.settings.AppLanguage
@@ -95,13 +98,23 @@ class LocationPickerUiTest {
         waitForIdle()
     }
 
-    /** Taps the map where [place] is drawn. */
-    private fun ComposeUiTest.tapMapAt(place: GeoPoint) {
-        val map = onNode(hasTestTag(LOCATION_MAP_TAG)).performScrollTo()
-        val size = map.fetchSemanticsNode().size
+    /** Where [place] is drawn on the map right now: the map closes in on the selected department. */
+    private fun ComposeUiTest.onMap(place: GeoPoint): Offset {
+        val size = onNode(hasTestTag(LOCATION_MAP_TAG)).fetchSemanticsNode().size
+        val width = size.width.toFloat()
+        val height = size.height.toFloat()
         val padding = with(density) { MAP_PADDING.toPx() }
-        val projection = PeruMapProjection(size.width.toFloat(), size.height.toFloat(), padding)
-        map.performTouchInput { click(Offset(projection.x(place), projection.y(place))) }
+        val margin = with(density) { SELECTION_MARGIN.toPx() }
+        val projection = PeruMapProjection(width, height, padding)
+        val viewport = selectionViewport(PeruDivisions.byName(location.division), width, height, padding, margin)
+        return Offset(viewport.screenX(projection.x(place)), viewport.screenY(projection.y(place)))
+    }
+
+    /** Taps the map where [place] is drawn, and waits for the map to settle on the new selection. */
+    private fun ComposeUiTest.tapMapAt(place: GeoPoint) {
+        val position = onMap(place)
+        onNode(hasTestTag(LOCATION_MAP_TAG)).performScrollTo().performTouchInput { click(position) }
+        mainClock.advanceTimeBy(SETTLE_MILLIS)
         waitForIdle()
     }
 
@@ -124,7 +137,7 @@ class LocationPickerUiTest {
 
             assertEquals(peru, location)
             onNode(hasTestTag(LOCATION_MAP_TAG)).assertExists()
-            onNode(hasTestTag(LOCATION_SELECTED_TAG)).assertTextEquals("Department: not chosen yet")
+            onNode(hasTestTag(LOCATION_SELECTED_TAG)).assertTextEquals("Peru")
         }
 
     @Test
@@ -137,7 +150,7 @@ class LocationPickerUiTest {
 
             assertEquals("Arequipa", location.division)
             assertNull(location.subdivision)
-            onNode(hasTestTag(LOCATION_SELECTED_TAG)).assertTextEquals("Department: Arequipa")
+            onNode(hasTestTag(LOCATION_SELECTED_TAG)).assertTextEquals("Arequipa")
             onNode(hasContentDescription("Selected: Arequipa", substring = true)).assertExists()
 
             tap("Caylloma")
@@ -151,8 +164,23 @@ class LocationPickerUiTest {
         runComposeUiTest {
             location = peru.copy(division = "Arequipa", subdivision = "Caylloma")
             showPicker()
+            // A place that is already chosen is one line; the map opens on request.
+            onNode(hasTestTag(LOCATION_MAP_TAG)).assertDoesNotExist()
+            tap("Change")
+            mainClock.advanceTimeBy(SETTLE_MILLIS)
 
-            tapMapAt(iquitos)
+            // The map has closed in on Arequipa, so Loreto is reached by zooming back out first.
+            onNode(hasTestTag(LOCATION_MAP_TAG)).performScrollTo().performTouchInput { doubleClick(center) }
+            mainClock.advanceTimeBy(SETTLE_MILLIS)
+            waitForIdle()
+            val size = onNode(hasTestTag(LOCATION_MAP_TAG)).fetchSemanticsNode().size
+            val projection =
+                PeruMapProjection(size.width.toFloat(), size.height.toFloat(), with(density) { MAP_PADDING.toPx() })
+            onNode(hasTestTag(LOCATION_MAP_TAG)).performTouchInput {
+                click(Offset(projection.x(iquitos), projection.y(iquitos)))
+            }
+            mainClock.advanceTimeBy(SETTLE_MILLIS)
+            waitForIdle()
 
             assertEquals("Loreto", location.division)
             assertNull(location.subdivision)
@@ -170,7 +198,7 @@ class LocationPickerUiTest {
             tapInList(LOCATION_DEPARTMENT_LIST_TAG, "Callao")
 
             assertEquals("Callao", location.division)
-            onNode(hasTestTag(LOCATION_SELECTED_TAG)).assertTextEquals("Department: Callao")
+            onNode(hasTestTag(LOCATION_SELECTED_TAG)).assertTextEquals("Callao")
         }
 
     @Test
@@ -193,6 +221,7 @@ class LocationPickerUiTest {
             showPicker()
 
             tap("Change")
+            tap("Change country")
             search(LOCATION_COUNTRY_SEARCH_TAG, "chil")
             tapInList(LOCATION_COUNTRY_LIST_TAG, "Chile")
 
@@ -232,7 +261,7 @@ class LocationPickerUiTest {
 
             assertEquals("Arequipa", location.division)
             assertEquals(GeographicSetting.HIGHLANDS, location.setting)
-            onNode(hasTestTag(LOCATION_SELECTED_TAG)).assertTextEquals("Departamento: Arequipa")
+            onNode(hasTestTag(LOCATION_SELECTED_TAG)).assertTextEquals("Arequipa — sierra")
             // Beside the map on a wide screen, the list still fits next to it.
             val map = onNode(hasTestTag(LOCATION_MAP_TAG)).fetchSemanticsNode()
             val list = onNode(hasTestTag(LOCATION_DEPARTMENT_SEARCH_TAG)).fetchSemanticsNode()
@@ -255,4 +284,121 @@ class LocationPickerUiTest {
             assertTrue(map.size.width <= widthLimit, "The map is wider than the phone")
             assertTrue(list.positionInRoot.y >= map.positionInRoot.y + map.size.height, "The list is not below the map")
         }
+
+    @Test
+    fun theChosenPlaceIsOneLineWithAButtonThatOpensAndClosesTheMap() =
+        runComposeUiTest {
+            location =
+                peru.copy(
+                    division = "Arequipa",
+                    subdivision = "Caylloma",
+                    setting = GeographicSetting.HIGHLANDS,
+                    settlement = SettlementKind.URBAN,
+                )
+            showPicker()
+
+            onNode(hasTestTag(LOCATION_SELECTED_TAG)).assertTextEquals("Arequipa · Caylloma — highlands, town or city")
+            onNode(hasTestTag(LOCATION_MAP_TAG)).assertDoesNotExist()
+            // What the owner describes about the land stays in reach without opening anything.
+            tap("Coast")
+            onNode(hasTestTag(LOCATION_SELECTED_TAG)).assertTextEquals("Arequipa · Caylloma — coast, town or city")
+
+            tap("Change")
+            onNode(hasTestTag(LOCATION_MAP_TAG)).assertExists()
+            onNode(hasText("Caylloma") and hasClickAction()).assertIsSelected()
+
+            tap("Done")
+            onNode(hasTestTag(LOCATION_MAP_TAG)).assertDoesNotExist()
+            assertEquals("Caylloma", location.subdivision)
+        }
+
+    @Test
+    fun aDepartmentIsStillFoundUnderTheFingerAfterTheMapClosedInOnIt() =
+        runComposeUiTest {
+            location = peru
+            showPicker()
+            tapMapAt(arequipaCity)
+            assertEquals("Arequipa", location.division)
+
+            // The map now shows Arequipa large; its neighbour Puno is where the zoomed view draws it.
+            tapMapAt(GeoPoint(-70.13, -15.50))
+
+            assertEquals("Puno", location.division)
+        }
+
+    @Test
+    fun callaoIsChosenWithItsMarkerOnTheMap() =
+        runComposeUiTest {
+            location = peru
+            showPicker()
+            val anchor = PeruMap.labelSpots.getValue("CAL").anchor
+            val place = onMap(anchor)
+            val marker = with(density) { Offset(place.x - 26.dp.toPx(), place.y + 8.dp.toPx()) }
+
+            onNode(hasTestTag(LOCATION_MAP_TAG)).performScrollTo().performTouchInput { click(marker) }
+            mainClock.advanceTimeBy(SETTLE_MILLIS)
+            waitForIdle()
+
+            assertEquals("Callao", location.division)
+        }
+
+    @Test
+    fun theZoomButtonsWorkWithoutGesturesAndAreNamedForAScreenReader() =
+        runComposeUiTest {
+            location = peru
+            showPicker()
+            val before = onMap(iquitos)
+
+            onNode(hasContentDescription("Zoom in on the map")).performScrollTo().performClick()
+            mainClock.advanceTimeBy(SETTLE_MILLIS)
+            waitForIdle()
+            // Magnified about the middle of the map: a tap where Iquitos was drawn no longer finds Loreto there
+            // unless the view is taken into account, so the selection is made through the zoomed position.
+            onNode(hasContentDescription("Zoom out of the map")).performClick()
+            mainClock.advanceTimeBy(SETTLE_MILLIS)
+            waitForIdle()
+            onNode(hasTestTag(LOCATION_MAP_TAG)).performTouchInput { click(before) }
+            mainClock.advanceTimeBy(SETTLE_MILLIS)
+            waitForIdle()
+
+            assertEquals("Loreto", location.division, "Zooming in and back out returns to the whole country")
+            onNode(
+                hasContentDescription("The list of departments offers the same choices", substring = true),
+            ).assertExists()
+        }
+
+    @Test
+    fun theMapIsABandOnAPhoneAndTheListStartsOnTheFirstScreen() =
+        runComposeUiTest {
+            location = peru
+            showPicker(width = 360)
+
+            val map = onNode(hasTestTag(LOCATION_MAP_TAG)).fetchSemanticsNode()
+            val search = onNode(hasTestTag(LOCATION_DEPARTMENT_SEARCH_TAG)).fetchSemanticsNode()
+            val dp = density.density
+
+            assertTrue(map.size.height / dp <= 280f, "The map is ${map.size.height / dp} dp tall")
+            assertTrue(search.positionInRoot.y / dp < 640f, "The department search starts below the first screen")
+        }
+
+    @Test
+    fun fromTabletPortraitWidthTheListStandsBesideTheMap() =
+        runComposeUiTest {
+            location = peru
+            // A form column on a tablet held upright leaves about this much for the picker.
+            showPicker(width = 560)
+
+            val map = onNode(hasTestTag(LOCATION_MAP_TAG)).fetchSemanticsNode()
+            val search = onNode(hasTestTag(LOCATION_DEPARTMENT_SEARCH_TAG)).fetchSemanticsNode()
+
+            assertTrue(
+                search.positionInRoot.x >= map.positionInRoot.x + map.size.width,
+                "The list is not beside the map",
+            )
+        }
+
+    private companion object {
+        /** Longer than the map's glide to a new selection and than a double-tap wait. */
+        const val SETTLE_MILLIS = 1_000L
+    }
 }

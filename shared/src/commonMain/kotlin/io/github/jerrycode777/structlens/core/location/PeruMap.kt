@@ -64,6 +64,9 @@ object PeruMap {
         }
     }
 
+    /** Where each department's name goes, by department code. Worked out once. */
+    val labelSpots: Map<String, LabelSpot> by lazy { outlines.associate { it.department.code to it.labelSpot() } }
+
     val west: Double by lazy { outlines.minOf { outline -> outline.ring.minOf { it.longitude } } }
     val east: Double by lazy { outlines.maxOf { outline -> outline.ring.maxOf { it.longitude } } }
     val south: Double by lazy { outlines.minOf { outline -> outline.ring.minOf { it.latitude } } }
@@ -114,6 +117,10 @@ class PeruMapProjection(
     fun x(point: GeoPoint): Float = left + ((point.longitude - PeruMap.west) * LONGITUDE_FACTOR).toFloat() * scale
 
     fun y(point: GeoPoint): Float = top + (PeruMap.north - point.latitude).toFloat() * scale
+
+    /** How many units of the drawing area one degree of longitude takes: fewer than a degree of latitude. */
+    val unitsPerDegreeOfLongitude: Float
+        get() = scale * LONGITUDE_FACTOR.toFloat()
 
     /** The place drawn at ([x], [y]). */
     fun pointAt(
