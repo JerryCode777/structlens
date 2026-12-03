@@ -23,10 +23,14 @@ import io.github.jerrycode777.structlens.core.domain.GeographicSetting
 import io.github.jerrycode777.structlens.core.domain.InspectionPriority
 import io.github.jerrycode777.structlens.core.domain.Language
 import io.github.jerrycode777.structlens.core.domain.OpeningKind
+import io.github.jerrycode777.structlens.core.domain.PlanPoint
 import io.github.jerrycode777.structlens.core.domain.PlanProposer
 import io.github.jerrycode777.structlens.core.domain.PlanScale
 import io.github.jerrycode777.structlens.core.domain.PlanSegment
+import io.github.jerrycode777.structlens.core.domain.PlanStrokeTool
+import io.github.jerrycode777.structlens.core.domain.PlanSymbolKind
 import io.github.jerrycode777.structlens.core.domain.SettlementKind
+import io.github.jerrycode777.structlens.core.domain.WallKind
 import io.github.jerrycode777.structlens.core.domain.isConfirmedPlanStale
 import io.github.jerrycode777.structlens.core.domain.text
 import io.github.jerrycode777.structlens.core.evidence.EvidencePhotoStore
@@ -35,6 +39,7 @@ import io.github.jerrycode777.structlens.core.storage.AssessmentCodec
 import kotlinx.coroutines.test.runTest
 import kotlinx.io.files.Path
 import kotlinx.io.files.SystemTemporaryDirectory
+import kotlin.math.hypot
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -133,7 +138,14 @@ class DemoAssessmentsTest {
                 ),
             "demo-multi-family" to
                 (
-                    setOf("added-load", "short-column", "non-structural-hazard", "open-ground-floor") to
+                    setOf(
+                        // Its plan shows two shop fronts open from column to column.
+                        "plan-sketch",
+                        "added-load",
+                        "short-column",
+                        "non-structural-hazard",
+                        "open-ground-floor",
+                    ) to
                         InspectionPriority.HIGH_INSPECTION_PRIORITY
                 ),
             "demo-well-documented" to (emptySet<String>() to InspectionPriority.NO_CONCERNING_INDICATORS),
@@ -270,12 +282,6 @@ class DemoAssessmentsTest {
     fun aCaseWithAGridPlanAlsoShowsTheSamePlanDrawnFreehandAndConfirmed() {
         val drawn = DemoAssessments.all.filter { it.planSketch != null }
         assertEquals(setOf("demo-open-ground-floor", "demo-slope-and-tank"), drawn.mapTo(mutableSetOf()) { it.id })
-        assertTrue(
-            DemoAssessments.all.filter { it.planSketch == null }.all {
-                it.planDrawing == null &&
-                    it.confirmedPlan == null
-            },
-        )
 
         for (language in Language.entries) {
             for (demo in DemoAssessments.all(language).filter { it.planSketch != null }) {
@@ -297,7 +303,18 @@ class DemoAssessmentsTest {
         val slope = DemoAssessments.all.first { it.id == "demo-slope-and-tank" }
         assertTrue(DemoAssessments.all.none { it.confirmedPlan?.proposedBy == PlanProposer.LOCAL_TIDY })
         assertEquals(PlanProposer.AI_INFERENCE, slope.confirmedPlan?.proposedBy)
-        assertEquals(tidy(assertNotNull(slope.planDrawing)), slope.confirmedPlan?.proposal)
+        // Its outline and walls are exactly the app's geometric pre-reading of the ink; the openings follow the stamps.
+        assertEquals(
+            tidy(assertNotNull(slope.planDrawing)),
+            slope.confirmedPlan?.proposal?.copy(openings = emptyList()),
+        )
+        assertEquals(
+            listOf(OpeningKind.DOOR, OpeningKind.WINDOW),
+            slope.confirmedPlan
+                ?.proposal
+                ?.openings
+                ?.map { it.kind },
+        )
         assertEquals(
             6,
             slope.confirmedPlan
@@ -312,7 +329,7 @@ class DemoAssessmentsTest {
             shop.confirmedPlan
                 ?.proposal
                 ?.openings
-                ?.single()
+                ?.first()
                 ?.kind,
         )
         assertTrue("plan-sketch:open-side" in engine.evaluate(shop).findings.map { it.id })
@@ -530,6 +547,128 @@ class DemoAssessmentsTest {
                     DemoAssessments.all(language).first { it.id == id }.appearance
                 }
             assertEquals(1, both.toSet().size, id)
+        }
+    }
+
+    @Test
+    fun everyCaseButTheAlmostEmptyOneHasADrawnPlanOfItsOwnForTheSketch() {
+        val empty = DemoAssessments.all.single { it.id == "demo-almost-empty" }
+        assertNull(empty.planDrawing)
+        assertNull(empty.confirmedPlan)
+        assertNull(empty.appearance)
+
+        for (language in Language.entries) {
+            val drawn = DemoAssessments.all(language).filter { it.id != empty.id }
+            assertEquals(9, drawn.size)
+            for (demo in drawn) {
+                val drawing = assertNotNull(demo.planDrawing, demo.id)
+                val plan = assertNotNull(demo.confirmedPlan, demo.id)
+                assertTrue(drawing.isWithinLimits, demo.id)
+                assertNotNull(drawing.frontMarker, demo.id)
+                assertTrue(plan.isUsable, demo.id)
+                assertFalse(isConfirmedPlanStale(demo), demo.id)
+                // No model ran, and nobody corrected anything: the flow shows a model's proposal, and says so.
+                assertEquals(PlanProposer.AI_INFERENCE, plan.proposedBy, demo.id)
+                assertTrue(plan.proposal.walls.count { it.kind == WallKind.EXTERIOR } >= 4, demo.id)
+                assertTrue(plan.proposal.openings.isNotEmpty(), demo.id)
+                // The plan is the ink: every corner of the outline is on a stroke.
+                val box = assertNotNull(drawing.normalisedBox())
+                val ink =
+                    drawing.strokes.flatMap { stroke ->
+                        val points = stroke.points
+                        if (stroke.tool == PlanStrokeTool.RECT) {
+                            val (a, b) = points.first() to points.last()
+                            listOf(a, PlanPoint(b.x, a.y), b, PlanPoint(a.x, b.y))
+                        } else {
+                            points
+                        }
+                    }
+                for (corner in plan.proposal.outline.map(box::toCanvas)) {
+                    assertTrue(
+                        ink.any { hypot(it.x - corner.x, it.y - corner.y) < 8.0 },
+                        "${demo.id}: $corner is not drawn",
+                    )
+                }
+                // Every door and window of the plan has its stamp, and every column too.
+                val stamps = drawing.symbols.groupingBy { it.kind }.eachCount()
+                val openings =
+                    plan.proposal.openings
+                        .groupingBy { it.kind }
+                        .eachCount()
+                assertEquals(openings[OpeningKind.DOOR] ?: 0, stamps[PlanSymbolKind.DOOR] ?: 0, "${demo.id} doors")
+                assertEquals(
+                    openings[OpeningKind.WINDOW] ?: 0,
+                    stamps[PlanSymbolKind.WINDOW] ?: 0,
+                    "${demo.id} windows",
+                )
+                assertEquals(plan.proposal.columns.size, stamps[PlanSymbolKind.COLUMN] ?: 0, "${demo.id} columns")
+            }
+            // Nine different homes: no two share an outline.
+            assertEquals(9, drawn.mapTo(mutableSetOf()) { it.confirmedPlan?.proposal?.outline }.size)
+        }
+    }
+
+    @Test
+    fun eachDrawnPlanShowsWhatItsStoryIsAbout() {
+        fun plan(id: String) = assertNotNull(DemoAssessments.all.first { it.id == id }.confirmedPlan).proposal
+
+        // The wall that was taken out is an inside wall that is mostly a gap.
+        val brick = plan("demo-removed-wall")
+        val gap = brick.openings.single { it.kind == OpeningKind.WIDE_OPENING }
+        assertEquals(WallKind.INTERIOR, brick.walls[gap.wallIndex].kind)
+        assertTrue(gap.to - gap.from > 0.6)
+        // The timber home stands on nine posts; the building over shops on a grid of sixteen columns.
+        assertEquals(9, plan("demo-timber-on-posts").columns.size)
+        assertEquals(16, plan("demo-multi-family").columns.size)
+        assertEquals(2, plan("demo-multi-family").openings.count { it.kind == OpeningKind.WIDE_OPENING })
+        // Homes whose story does not say where the columns are show none.
+        for (id in listOf(
+            "demo-unverified-expansion",
+            "demo-adobe-heavy-roof",
+            "demo-removed-wall",
+            "demo-grown-in-stages",
+        )) {
+            assertTrue(plan(id).columns.isEmpty(), id)
+        }
+        // Shapes: three outlines with an inward corner, one with a light well in its side.
+        assertEquals(6, plan("demo-adobe-heavy-roof").outline.size)
+        assertEquals(6, plan("demo-well-documented").outline.size)
+        assertEquals(8, plan("demo-grown-in-stages").outline.size)
+
+        // A plan adds a plan finding only where the plan itself shows something: the open shop fronts.
+        for (demo in DemoAssessments.all.filter { it.confirmedPlan != null }) {
+            val with = engine.evaluate(demo).findings.map { it.id }
+            val without =
+                engine
+                    .evaluate(
+                        demo.copy(planDrawing = null, confirmedPlan = null, planSketch = null),
+                    ).findings
+                    .map {
+                        it.id
+                    }
+            val added = (with - without.toSet()).toSet()
+            val expected =
+                when (demo.id) {
+                    "demo-multi-family" -> {
+                        setOf("plan-sketch:open-side")
+                    }
+
+                    "demo-open-ground-floor", "demo-slope-and-tank" -> {
+                        added.also {
+                            assertTrue(
+                                it.isNotEmpty(),
+                                demo.id,
+                            )
+                        }
+                    }
+
+                    else -> {
+                        emptySet()
+                    }
+                }
+            assertEquals(expected, added, demo.id)
+            assertTrue(added.all { it.startsWith("plan-sketch:") }, demo.id)
+            assertEquals(emptyList(), without - with.toSet(), demo.id)
         }
     }
 }

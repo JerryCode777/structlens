@@ -81,6 +81,9 @@ object DemoAssessments {
                     spanish = "Casa familiar de dos pisos (demo sintética)",
                 ),
             isDemo = true,
+            planDrawing = familyPlanDrawing(language),
+            confirmedPlan = familyConfirmedPlan(language),
+            appearance = familyAppearance,
             profile =
                 BuildingProfile(
                     storeys = 2,

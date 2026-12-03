@@ -38,6 +38,9 @@ internal fun adobeHeavyRoofIn(language: Language) =
                 spanish = "Casa de adobe de un piso con techo nuevo",
             ),
         isDemo = true,
+        planDrawing = adobePlanDrawing(language),
+        confirmedPlan = adobeConfirmedPlan(language),
+        appearance = adobeAppearance,
         profile =
             BuildingProfile(
                 siteContext =
@@ -271,6 +274,9 @@ internal fun removedWallIn(language: Language) =
                 spanish = "Casa de ladrillo con un muro retirado",
             ),
         isDemo = true,
+        planDrawing = brickPlanDrawing(language),
+        confirmedPlan = brickConfirmedPlan(language),
+        appearance = brickAppearance,
         profile =
             BuildingProfile(
                 storeys = 2,

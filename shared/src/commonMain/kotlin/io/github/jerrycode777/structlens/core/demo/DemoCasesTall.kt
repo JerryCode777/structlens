@@ -38,6 +38,9 @@ internal fun grownInStagesIn(language: Language) =
                 spanish = "Edificio de cuatro pisos que creció piso a piso",
             ),
         isDemo = true,
+        planDrawing = narrowPlanDrawing(language),
+        confirmedPlan = narrowConfirmedPlan(language),
+        appearance = narrowAppearance,
         profile =
             BuildingProfile(
                 siteContext = SiteContext(rustNearTheSea = Answer.YES),
@@ -188,6 +191,9 @@ internal fun multiFamilyIn(language: Language) =
                 spanish = "Edificio de cinco pisos sobre tiendas",
             ),
         isDemo = true,
+        planDrawing = shopsPlanDrawing(language),
+        confirmedPlan = shopsConfirmedPlan(language),
+        appearance = shopsAppearance,
         drawings = demoStructuralDrawings(),
         profile =
             BuildingProfile(

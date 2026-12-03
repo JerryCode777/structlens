@@ -157,6 +157,9 @@ internal fun wellDocumentedIn(language: Language) =
                 spanish = "Casa de dos pisos con sus papeles en regla",
             ),
         isDemo = true,
+        planDrawing = tidyPlanDrawing(language),
+        confirmedPlan = tidyConfirmedPlan(language),
+        appearance = tidyAppearance,
         drawings = demoStructuralDrawings(),
         profile =
             BuildingProfile(

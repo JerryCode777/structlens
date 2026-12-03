@@ -497,6 +497,27 @@ class AppFlowUiTest {
     }
 
     @Test
+    fun theReportOfAnExampleWithADrawnPlanShowsWhatWasAskedAndTheDeclaredLengths() =
+        runComposeUiTest {
+            launchApp()
+            awaitText(WELCOME_TITLE)
+            click("See examples")
+            scrollToText("Two-storey home over a shop (synthetic demo)")
+            click("Two-storey home over a shop (synthetic demo)")
+            click("Report")
+
+            awaitText("What to verify with a professional")
+            scrollToText("The drawn plan: questions and declared lengths")
+            // The questions are a model's and the answers the owner's; here both are synthetic, like the case.
+            awaitText("Is the front of the shop open from side to side, with no wall?")
+            awaitText("How many columns stand along that open front?")
+            awaitText("LENGTHS THE OWNER DECLARED")
+            awaitText("8 m · typed on a measure line of the drawing")
+            awaitText("6 m · answered for a wall of the plan")
+            awaitText("An AI model asked these questions about the owner's drawing.")
+        }
+
+    @Test
     fun demoCaseIsLabelledAsDemoDataInTheList() =
         runComposeUiTest {
             launchApp()
