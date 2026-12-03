@@ -134,7 +134,7 @@ class AppFlowUiTest {
         awaitText("Tell us about the building")
         onAllNodes(hasSetTextAction()).onFirst().performTextInput("Busy house")
         click("Continue to photos")
-        awaitText(INSPECTION_OVERLINE)
+        awaitPhotosStep()
         click("Ask me the next question")
         awaitText("WORKING ON IT")
     }
@@ -161,6 +161,12 @@ class AppFlowUiTest {
             runCatching { onAllNodes(hasScrollToNodeAction())[index].performScrollToNode(target) }
         }
         awaitText(text)
+    }
+
+    /** Waits for the Photos step: its own row counts the photos, as in "1 / 7 photos". */
+    private fun ComposeUiTest.awaitPhotosStep() {
+        val count = hasText(" / ", substring = true) and hasText(" photos", substring = true)
+        waitUntil("the photos step to appear", TIMEOUT_MILLIS) { count(count) > 0 }
     }
 
     private fun ComposeUiTest.awaitNoText(text: String) {
@@ -437,7 +443,8 @@ class AppFlowUiTest {
                 awaitText("Example: read-only. Start your own with a photo.")
                 assertEquals(1, count(hasText("Choose a photo") and hasClickAction()))
 
-                click("Report")
+                // The findings have no report button of their own: the step that follows is offered under them.
+                click("Next: Report")
                 awaitText("What to verify with a professional")
                 awaitText("Example: read-only. Start your own with a photo.")
             }
@@ -534,7 +541,7 @@ class AppFlowUiTest {
             click("My assessments")
             click("Plan house")
             click("Photos")
-            awaitText(INSPECTION_OVERLINE)
+            awaitPhotosStep()
 
             click("Draw the floor plan")
             awaitText("FLOOR PLAN SKETCH")
@@ -553,7 +560,7 @@ class AppFlowUiTest {
             assertEquals(1, runSavedAssessments().single().observations.size)
 
             onAllNodes(hasContentDescription("Back")).onFirst().performClick()
-            awaitText(INSPECTION_OVERLINE)
+            awaitPhotosStep()
             awaitText("A plan is drawn.")
             awaitText("Edit the plan")
         }
@@ -669,11 +676,23 @@ class AppFlowUiTest {
         runComposeUiTest {
             fillProfileWithUnassessedExpansion()
 
-            awaitText(INSPECTION_OVERLINE)
+            awaitPhotosStep()
+            // Before the first photo the step is one thing: the photo to take, and what comes after it.
+            awaitText("Take the first photo")
             awaitText("NEXT PHOTO · FACADE")
-            awaitText("STILL NEEDED")
-            // No provider key in a test: the screen must say that nothing reviews the photos.
-            awaitText("No AI assistant is set up")
+            awaitText("After it you will see what the photo shows")
+            assertEquals(1, count(hasText("Choose a photo") and hasClickAction()))
+            for (later in listOf(
+                "STILL NEEDED",
+                "Tell us two things to complete this",
+                "Floor plan sketch (optional)",
+                "INTERVIEW",
+                "Ask me the next question",
+                "No AI provider key is saved",
+                "Open settings",
+            )) {
+                assertEquals(0, count(hasText(later, substring = true)), later)
+            }
             awaitNoText("Demo data. This case is synthetic")
         }
 
@@ -681,7 +700,7 @@ class AppFlowUiTest {
     fun profileWithAnUnassessedExpansionReachesFindingsWithTheHighPriorityFinding() =
         runComposeUiTest {
             fillProfileWithUnassessedExpansion()
-            awaitText(INSPECTION_OVERLINE)
+            awaitPhotosStep()
 
             click("Findings")
 
@@ -786,7 +805,7 @@ class AppFlowUiTest {
             click("HIDE")
             awaitText("1 of 5 answered")
             click("Continue to photos")
-            awaitText(INSPECTION_OVERLINE)
+            awaitPhotosStep()
 
             click("Findings")
             awaitText("OVERALL REVIEW PRIORITY")
@@ -868,7 +887,7 @@ class AppFlowUiTest {
         }
 
     @Test
-    fun narrowLayoutHasACompactStepBarAndBackLeadsToTheSummary() =
+    fun narrowLayoutHasACompactStepBarThatLeadsToTheSummary() =
         runComposeUiTest {
             openDemoFromWelcome(NARROW_WIDTH)
 
@@ -879,14 +898,15 @@ class AppFlowUiTest {
             assertEquals(1, count(hasContentDescription("Previous step: Floor plan and drawings")))
             assertEquals(1, count(hasContentDescription("Next: Report")))
             assertTrue(count(hasContentDescription("Settings")) > 0)
-            assertTrue(count(hasContentDescription("Back")) > 0)
+            // The step bar is the only bar: the screen under it has no back arrow of its own.
+            assertEquals(0, count(hasContentDescription("Back")))
             // One column: the findings sit below the summary and are reached by scrolling.
             scrollToText("Added storeys: no engineering assessment, as declared")
 
             awaitNoText("OVERALL REVIEW PRIORITY")
             scrollToText("OVERALL REVIEW PRIORITY")
-            // Back from any step returns to the summary, and from there to the list.
-            onAllNodes(hasContentDescription("Back")).onFirst().performClick()
+            // The middle of the step bar returns to the summary from any step, and Back from there to the list.
+            click("Step 4 of 5 · Findings")
             awaitText("SUMMARY · DEMO DATA")
             // The findings were opened, so the summary now leads on to the report.
             awaitText("Continue: Report")
@@ -1221,14 +1241,16 @@ class AppFlowUiTest {
             click("My assessments")
             click("No key house")
             click("Photos")
-            awaitText(INSPECTION_OVERLINE)
-            scrollToText("No AI assistant is set up")
+            awaitPhotosStep()
+            // One quiet line in the stage, with the way to Settings in it; nothing pinned to the bottom.
+            scrollToText("No AI provider key is saved")
+            assertEquals(0, count(hasText("Ask me the next question")))
 
             click("Open settings")
             awaitText("Your AI provider key")
             onAllNodes(hasContentDescription("Back")).onFirst().performClick()
 
-            awaitText(INSPECTION_OVERLINE)
+            awaitPhotosStep()
             awaitText("No key house")
         }
 
@@ -1248,6 +1270,9 @@ class AppFlowUiTest {
         awaitText("A diagonal crack runs from the window corner.")
         scrollToText("Possible diagonal crack in a wall")
         scrollToText("Tell us two things about the building, just below.")
+        // On the photos step the examples wait behind one button; the two questions are what is shown.
+        awaitNoText("Which one looks like your home or building?")
+        click("See the examples")
         scrollToText("Which one looks like your home or building?")
         awaitText("Generic sketches to help you choose. They are not examples of safe or unsafe buildings.")
     }
@@ -1578,7 +1603,6 @@ class AppFlowUiTest {
         val EXAMPLES_HEADING = "EXAMPLE ASSESSMENTS · ${DemoAssessments.all.size}"
 
         // The overline of the inspection screen: the step itself is named by the step bar around it.
-        const val INSPECTION_OVERLINE = "INSPECTION"
         const val WELCOME_TITLE = "A first look at the structure of your home"
         const val DEMO_TITLE = "Two-storey family home (synthetic demo)"
     }

@@ -148,6 +148,9 @@
     <string name="inspection_next_photo">NEXT PHOTO · %1$s</string>
     <string name="inspection_retake">RETAKE · %1$s</string>
     <string name="inspection_take_photo">Take photo</string>
+    <string name="inspection_first_photo_title">Take the first photo</string>
+    <string name="inspection_after_first_photo">After it you will see what the photo shows, which other parts are worth photographing, and two short questions about the home.</string>
+    <string name="ai_needs_key_line">No AI provider key is saved, so photos are kept without being reviewed and no questions are asked.</string>
     <string name="inspection_choose_photo">Choose a photo</string>
     <string name="inspection_photos_complete">A photo of each requested subject was received. More photos never hurt.</string>
     <string name="inspection_interview">INTERVIEW</string>

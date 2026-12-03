@@ -27,13 +27,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.jerrycode777.structlens.core.agent.InspectionAssistant
-import io.github.jerrycode777.structlens.core.assessment.InspectionPlan
 import io.github.jerrycode777.structlens.core.assessment.PhotoRequest
 import io.github.jerrycode777.structlens.core.assessment.PhotoRequestReason
-import io.github.jerrycode777.structlens.core.assessment.showsTheBuilding
 import io.github.jerrycode777.structlens.core.domain.Evidence
 import io.github.jerrycode777.structlens.core.domain.InterviewEntry
 import io.github.jerrycode777.structlens.core.domain.Interviewer
@@ -50,11 +50,10 @@ import io.github.jerrycode777.structlens.resources.evidence_open
 import io.github.jerrycode777.structlens.resources.inspection_asked_by_agent
 import io.github.jerrycode777.structlens.resources.inspection_asked_by_app
 import io.github.jerrycode777.structlens.resources.inspection_choose_photo
+import io.github.jerrycode777.structlens.resources.inspection_first_photo_title
 import io.github.jerrycode777.structlens.resources.inspection_next_photo
 import io.github.jerrycode777.structlens.resources.inspection_no_interview
 import io.github.jerrycode777.structlens.resources.inspection_observation_saved
-import io.github.jerrycode777.structlens.resources.inspection_photos_label
-import io.github.jerrycode777.structlens.resources.inspection_photos_progress
 import io.github.jerrycode777.structlens.resources.inspection_profile_updated
 import io.github.jerrycode777.structlens.resources.inspection_retake
 import io.github.jerrycode777.structlens.resources.inspection_still_needed
@@ -67,41 +66,52 @@ private val QuestionBubble = RoundedCornerShape(topStart = 4.dp, topEnd = 14.dp,
 private val AnswerBubble = RoundedCornerShape(topStart = 14.dp, topEnd = 4.dp, bottomEnd = 14.dp, bottomStart = 14.dp)
 private val BubbleMaxWidth = 320.dp
 
-/** Thumbnails of the photos taken so far and how many of the planned ones exist. */
+/**
+ * The one row a step of the path keeps for itself under the step bar: what this assessment is
+ * called and, where the step counts something, the count.
+ */
 @Composable
-internal fun EvidenceStrip(
-    evidence: List<Evidence>,
-    plan: InspectionPlan,
-    imageLoader: EvidenceImageLoader?,
-    onOpen: (Evidence) -> Unit,
+internal fun StepTitleRow(
+    title: String,
     modifier: Modifier = Modifier,
+    detail: String? = null,
 ) {
-    val missing = plan.requests.count { it.reason == PhotoRequestReason.NOT_PHOTOGRAPHED }
-    // A photo that does not show a home is in the strip, but it is not one of the photos taken.
-    val taken = evidence.count { it.showsTheBuilding }
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Spacing.Md),
         modifier = modifier.fillMaxWidth(),
     ) {
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(Spacing.Sm),
-            modifier = Modifier.weight(1f).horizontalScroll(rememberScrollState()),
-        ) {
-            evidence.forEach { photo -> EvidenceThumbnail(photo, imageLoader, onClick = { onOpen(photo) }) }
-        }
-        Column {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f).semantics { heading() },
+        )
+        if (detail != null) {
             Text(
-                text = stringResource(Res.string.inspection_photos_progress, taken, taken + missing),
-                style = MaterialTheme.typography.titleLarge,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
-            Text(
-                text = stringResource(Res.string.inspection_photos_label),
-                style = MaterialTheme.typography.bodySmall,
+                text = detail,
+                style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
+    }
+}
+
+/** Thumbnails of the photos taken so far. Tapping one opens it. */
+@Composable
+internal fun EvidenceStrip(
+    evidence: List<Evidence>,
+    imageLoader: EvidenceImageLoader?,
+    onOpen: (Evidence) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(Spacing.Sm),
+        modifier = modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+    ) {
+        evidence.forEach { photo -> EvidenceThumbnail(photo, imageLoader, onClick = { onOpen(photo) }) }
     }
 }
 
@@ -155,12 +165,18 @@ private fun EvidenceThumbnail(
     }
 }
 
-/** The photo the plan asks for next: why it matters, how to take it safely, and the capture buttons. */
+/**
+ * The photo the plan asks for next: why it matters, how to take it safely, and the capture buttons.
+ *
+ * @param prominent true where this card is the whole step: it gets a headline and its buttons one
+ *   under the other, the camera first.
+ */
 @Composable
 internal fun NextPhotoCard(
     request: PhotoRequest,
     session: InspectionSession?,
     modifier: Modifier = Modifier,
+    prominent: Boolean = false,
 ) {
     val scheme = MaterialTheme.colorScheme
     val subject = request.subject.label().uppercase()
@@ -170,39 +186,48 @@ internal fun NextPhotoCard(
             PhotoRequestReason.RETAKE_NEEDED -> stringResource(Res.string.inspection_retake, subject)
         }
     Column(
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+        verticalArrangement = Arrangement.spacedBy(if (prominent) Spacing.Md else 10.dp),
         modifier =
             modifier
                 .fillMaxWidth()
                 .background(scheme.primaryContainer, StructLensShapes.Card)
-                .padding(14.dp),
+                .padding(if (prominent) Spacing.Xl else 14.dp),
     ) {
         MonoLabel(title, color = scheme.onPrimaryContainer)
+        if (prominent) {
+            Text(
+                text = stringResource(Res.string.inspection_first_photo_title),
+                style = MaterialTheme.typography.headlineSmall,
+                color = scheme.onSurface,
+            )
+        }
         // Purpose and guidance are the rule engine's own words, shared with the AI agent.
         Text(text = request.purpose, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurface)
         Text(text = request.guidance, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurface)
         if (session != null) {
-            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.Sm)) {
-                if (session.canTakePhoto) {
-                    PrimaryButton(
-                        text = stringResource(Res.string.inspection_take_photo),
-                        onClick = { session.takePhoto(request.subject) },
-                        enabled = !session.isBusy,
-                        modifier = Modifier.weight(1f).height(Dimens.SecondaryButtonHeight),
-                    )
-                    SecondaryButton(
-                        text = stringResource(Res.string.inspection_choose_photo),
-                        onClick = { session.choosePhoto(request.subject) },
-                        enabled = !session.isBusy,
-                        modifier = Modifier.weight(1f).height(Dimens.SecondaryButtonHeight),
-                    )
-                } else {
-                    PrimaryButton(
-                        text = stringResource(Res.string.inspection_choose_photo),
-                        onClick = { session.choosePhoto(request.subject) },
-                        enabled = !session.isBusy,
-                        modifier = Modifier.weight(1f).height(Dimens.SecondaryButtonHeight),
-                    )
+            val take = { session.takePhoto(request.subject) }
+            val choose = { session.choosePhoto(request.subject) }
+            val takeText = stringResource(Res.string.inspection_take_photo)
+            val chooseText = stringResource(Res.string.inspection_choose_photo)
+            val enabled = !session.isBusy
+            if (prominent) {
+                Column(verticalArrangement = Arrangement.spacedBy(Spacing.Sm), modifier = Modifier.fillMaxWidth()) {
+                    if (session.canTakePhoto) {
+                        PrimaryButton(takeText, take, Modifier.fillMaxWidth(), enabled = enabled)
+                        SecondaryButton(chooseText, choose, Modifier.fillMaxWidth(), enabled = enabled)
+                    } else {
+                        PrimaryButton(chooseText, choose, Modifier.fillMaxWidth(), enabled = enabled)
+                    }
+                }
+            } else {
+                Row(horizontalArrangement = Arrangement.spacedBy(Spacing.Sm)) {
+                    val size = Modifier.weight(1f).height(Dimens.SecondaryButtonHeight)
+                    if (session.canTakePhoto) {
+                        PrimaryButton(takeText, take, size, enabled = enabled)
+                        SecondaryButton(chooseText, choose, size, enabled = enabled)
+                    } else {
+                        PrimaryButton(chooseText, choose, size, enabled = enabled)
+                    }
                 }
             }
         }

@@ -3,6 +3,8 @@ package io.github.jerrycode777.structlens.features.inspection
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.wrapContentHeight
@@ -41,6 +43,7 @@ import io.github.jerrycode777.structlens.designsystem.StructLensShapes
 import io.github.jerrycode777.structlens.features.settings.LocalAppLanguage
 import io.github.jerrycode777.structlens.resources.Res
 import io.github.jerrycode777.structlens.resources.ai_needs_key
+import io.github.jerrycode777.structlens.resources.ai_needs_key_line
 import io.github.jerrycode777.structlens.resources.inspection_answer_hint
 import io.github.jerrycode777.structlens.resources.inspection_open_settings
 import io.github.jerrycode777.structlens.resources.inspection_send_short
@@ -218,6 +221,42 @@ internal fun NeedsKeyNote(
         Note(stringResource(Res.string.ai_needs_key))
         if (onOpenSettings != null) {
             SecondaryButton(text = stringResource(Res.string.inspection_open_settings), onClick = onOpenSettings)
+        }
+    }
+}
+
+/**
+ * The same thing said in passing: one quiet line where the assistant would otherwise be at work,
+ * with the way to Settings as a link inside it.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun NeedsKeyLine(
+    onOpenSettings: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+) {
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(Spacing.Sm),
+        verticalArrangement = Arrangement.Center,
+        modifier = modifier,
+    ) {
+        Text(
+            text = stringResource(Res.string.ai_needs_key_line),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.align(Alignment.CenterVertically),
+        )
+        if (onOpenSettings != null) {
+            Text(
+                text = stringResource(Res.string.inspection_open_settings),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.primary,
+                modifier =
+                    Modifier
+                        .clickable(role = Role.Button, onClick = onOpenSettings)
+                        .defaultMinSize(minHeight = Dimens.TouchTarget)
+                        .wrapContentHeight(Alignment.CenterVertically),
+            )
         }
     }
 }

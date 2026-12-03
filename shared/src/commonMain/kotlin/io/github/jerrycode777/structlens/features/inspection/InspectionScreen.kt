@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
@@ -22,11 +23,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import io.github.jerrycode777.structlens.core.agent.AgentFailure
 import io.github.jerrycode777.structlens.core.assessment.AssessmentResult
 import io.github.jerrycode777.structlens.core.assessment.InspectionPlan
+import io.github.jerrycode777.structlens.core.assessment.PhotoRequest
+import io.github.jerrycode777.structlens.core.assessment.PhotoRequestReason
 import io.github.jerrycode777.structlens.core.assessment.plannedSubjectsFor
 import io.github.jerrycode777.structlens.core.domain.AssessmentFinding
 import io.github.jerrycode777.structlens.core.domain.BuildingAssessment
@@ -36,10 +40,7 @@ import io.github.jerrycode777.structlens.core.domain.EvidenceQuality
 import io.github.jerrycode777.structlens.designsystem.Dimens
 import io.github.jerrycode777.structlens.designsystem.MonoLabel
 import io.github.jerrycode777.structlens.designsystem.PrimaryButton
-import io.github.jerrycode777.structlens.designsystem.ScreenHeader
-import io.github.jerrycode777.structlens.designsystem.SecondaryButton
 import io.github.jerrycode777.structlens.designsystem.Spacing
-import io.github.jerrycode777.structlens.designsystem.StepProgress
 import io.github.jerrycode777.structlens.designsystem.StructLensCard
 import io.github.jerrycode777.structlens.features.building.BuildingSketch
 import io.github.jerrycode777.structlens.features.findings.DemoNotice
@@ -48,10 +49,8 @@ import io.github.jerrycode777.structlens.features.profile.PlanEntryCard
 import io.github.jerrycode777.structlens.features.profile.QuickProfile
 import io.github.jerrycode777.structlens.features.profile.QuickProfileCard
 import io.github.jerrycode777.structlens.features.profile.lacksDecisiveFacts
-import io.github.jerrycode777.structlens.features.shell.FlowStep
 import io.github.jerrycode777.structlens.resources.Res
 import io.github.jerrycode777.structlens.resources.assessment_untitled
-import io.github.jerrycode777.structlens.resources.back
 import io.github.jerrycode777.structlens.resources.consent_interview_agree
 import io.github.jerrycode777.structlens.resources.consent_interview_body
 import io.github.jerrycode777.structlens.resources.consent_photo_body
@@ -67,16 +66,16 @@ import io.github.jerrycode777.structlens.resources.failure_provider_unavailable
 import io.github.jerrycode777.structlens.resources.failure_rate_limited
 import io.github.jerrycode777.structlens.resources.failure_request_rejected
 import io.github.jerrycode777.structlens.resources.failure_unauthorized
+import io.github.jerrycode777.structlens.resources.inspection_after_first_photo
 import io.github.jerrycode777.structlens.resources.inspection_ask_next
 import io.github.jerrycode777.structlens.resources.inspection_busy
 import io.github.jerrycode777.structlens.resources.inspection_demo_read_only
 import io.github.jerrycode777.structlens.resources.inspection_interview
-import io.github.jerrycode777.structlens.resources.inspection_no_assistant
 import io.github.jerrycode777.structlens.resources.inspection_note_label
-import io.github.jerrycode777.structlens.resources.inspection_open_settings
 import io.github.jerrycode777.structlens.resources.inspection_photos_complete
+import io.github.jerrycode777.structlens.resources.inspection_photos_label
+import io.github.jerrycode777.structlens.resources.inspection_photos_progress
 import io.github.jerrycode777.structlens.resources.inspection_synthetic
-import io.github.jerrycode777.structlens.resources.inspection_view_findings
 import io.github.jerrycode777.structlens.resources.notice_analysis_not_set_up
 import io.github.jerrycode777.structlens.resources.notice_assessment_gone
 import io.github.jerrycode777.structlens.resources.notice_photo_out_of_scope
@@ -86,8 +85,6 @@ import io.github.jerrycode777.structlens.resources.notice_reply_withheld
 import io.github.jerrycode777.structlens.resources.notice_storage_failed
 import io.github.jerrycode777.structlens.resources.notice_unexpected_failure
 import io.github.jerrycode777.structlens.resources.notice_unsupported_image
-import io.github.jerrycode777.structlens.resources.step_inspection
-import io.github.jerrycode777.structlens.resources.step_label
 import org.jetbrains.compose.resources.stringResource
 
 private val TwoPaneMinWidth = 820.dp
@@ -102,7 +99,8 @@ private val InterviewPaneWidth = 380.dp
  * The layout follows the room available: one column, photos beside the interview, or the full
  * workspace with the evidence list, the photo viewer and the interview side by side.
  *
- * @param showBack false when a navigation rail is on screen and already offers the way back.
+ * @param showBack not used any more: the step bar that frames this screen offers the way back.
+ * @param onBack not used any more, for the same reason.
  * @param thumbnailLoader small previews for strips and lists.
  * @param imageLoader full photos for the viewer of the workspace.
  */
@@ -114,8 +112,8 @@ fun InspectionScreen(
     session: InspectionSession?,
     thumbnailLoader: EvidenceImageLoader?,
     imageLoader: EvidenceImageLoader?,
-    showBack: Boolean,
-    onBack: () -> Unit,
+    @Suppress("UNUSED_PARAMETER") showBack: Boolean,
+    @Suppress("UNUSED_PARAMETER") onBack: () -> Unit,
     onOpenEvidence: (Evidence) -> Unit,
     onOpenFinding: (AssessmentFinding) -> Unit,
     onOpenFindings: () -> Unit,
@@ -129,8 +127,8 @@ fun InspectionScreen(
 
     val photos: @Composable () -> Unit = {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.Lg)) {
-            if (assessment.evidence.isNotEmpty() || plan.requests.isNotEmpty()) {
-                EvidenceStrip(assessment.evidence, plan, thumbnailLoader, onOpenEvidence)
+            if (assessment.evidence.isNotEmpty()) {
+                EvidenceStrip(assessment.evidence, thumbnailLoader, onOpenEvidence)
             }
             if (assessment.isDemo) {
                 DemoNotice()
@@ -155,13 +153,6 @@ fun InspectionScreen(
                 // Every requested part has its photo; one more can still be added.
                 session?.let { AddAnotherPhotoCard(plannedSubjectsFor(assessment.profile), it) }
             }
-            // Before the first photo there is more to do than take it: the two facts that say what
-            // kind of building this is can be given right away, so a cancelled camera is not a dead end.
-            if (quickProfile != null && session != null && assessment.evidence.isEmpty() &&
-                assessment.profile.lacksDecisiveFacts
-            ) {
-                QuickProfileCard(assessment.profile, quickProfile)
-            }
             // Something the owner knows and no photo shows; it needs no photo to be drawn.
             if (onOpenPlan != null) {
                 PlanEntryCard(hasSketch = assessment.planSketch != null, onOpen = onOpenPlan)
@@ -179,36 +170,28 @@ fun InspectionScreen(
             InterviewLog(assessment.interview.filter { it.findingId == null })
         }
     }
+    // The step bar above this screen says which step this is and leads everywhere else, so the
+    // screen keeps one row for itself: whose photos these are and how many there are.
     val header: @Composable () -> Unit = {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.Md)) {
-            ScreenHeader(
-                overline =
-                    stringResource(
-                        Res.string.step_label,
-                        FlowStep.INSPECTION.number,
-                        FlowStep.COUNT,
-                        stringResource(Res.string.step_inspection),
-                    ),
-                title = assessment.title.ifBlank { stringResource(Res.string.assessment_untitled) },
-                backDescription = stringResource(Res.string.back),
-                onBack = onBack.takeIf { showBack },
-                trailing = {
-                    PrimaryButton(
-                        text = stringResource(Res.string.inspection_view_findings),
-                        onClick = onOpenFindings,
-                        containerColor = MaterialTheme.colorScheme.secondary,
-                        contentColor = MaterialTheme.colorScheme.onSecondary,
-                        modifier = Modifier.height(Dimens.TouchTarget),
-                    )
-                },
-            )
-            StepProgress(current = FlowStep.INSPECTION.number, total = FlowStep.COUNT)
-        }
+        val missing = plan.requests.count { it.reason == PhotoRequestReason.NOT_PHOTOGRAPHED }
+        val taken = assessment.photosOfTheBuilding
+        StepTitleRow(
+            title = assessment.title.ifBlank { stringResource(Res.string.assessment_untitled) },
+            detail =
+                stringResource(Res.string.inspection_photos_progress, taken, taken + missing) + " " +
+                    stringResource(Res.string.inspection_photos_label),
+        )
     }
+    // Before the first photo there is one thing to do, and the screen is only that.
+    // An interview that was started without a photo has a conversation to show, so it gets the full screen.
+    val nothingYet = assessment.evidence.isEmpty() && assessment.interview.none { it.findingId == null }
+    val firstRequest = plan.requests.firstOrNull().takeIf { session != null && nothingYet }
 
     WithReadAloud {
         BoxWithConstraints(Modifier.fillMaxSize().imePadding()) {
-            if (maxWidth >= WorkspaceMinWidth) {
+            if (firstRequest != null && session != null) {
+                FirstPhotoStep(assessment, firstRequest, session, header)
+            } else if (maxWidth >= WorkspaceMinWidth) {
                 InspectionWorkspace(
                     assessment = assessment,
                     plan = plan,
@@ -270,6 +253,46 @@ fun InspectionScreen(
         }
     }
 }
+
+/**
+ * The Photos step of an assessment that has no photo yet: the one photo to take, large, and one
+ * line about what follows. Everything else the step can show (the other parts still needed, the
+ * two questions about the home, the plan, the conversation) arrives with the first photo, so that
+ * taking it is the one obvious thing to do here. The same at every width.
+ */
+@Composable
+private fun FirstPhotoStep(
+    assessment: BuildingAssessment,
+    request: PhotoRequest,
+    session: InspectionSession,
+    header: @Composable () -> Unit,
+) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxSize()) {
+        Column(
+            verticalArrangement = Arrangement.spacedBy(Spacing.Xl),
+            modifier =
+                Modifier
+                    .widthIn(max = FirstPhotoMaxWidth)
+                    .weight(1f)
+                    .verticalScroll(rememberScrollState())
+                    .padding(Spacing.Xl),
+        ) {
+            header()
+            NextPhotoCard(request, session, prominent = true)
+            Note(stringResource(Res.string.inspection_after_first_photo))
+            // What went wrong with a photo that was just tried is said here, where it happened.
+            if (session.isBusy && session.stage == null) {
+                MonoLabel(stringResource(Res.string.inspection_busy).uppercase())
+            }
+            session.notice?.takeUnless { it == InspectionNotice.NoAssistant }?.let { Note(it.text()) }
+            Disclaimer()
+        }
+        // Where an assistant is set up the owner may prefer to start by answering; without one this is nothing.
+        InterviewControls(assessment, session)
+    }
+}
+
+private val FirstPhotoMaxWidth = 560.dp
 
 /**
  * The photo and the house together. With a session it is the outcome of the last photo; the
@@ -418,7 +441,13 @@ internal fun PhotoOutcome(
     }
     // Asked after the first photo, never before it.
     if (quickProfile != null && assessment.evidence.isNotEmpty()) {
-        QuickProfileCard(assessment.profile, quickProfile, hasPlan = assessment.planSketch != null)
+        // The examples have their full place in the Details step; here they wait behind one button.
+        QuickProfileCard(
+            assessment.profile,
+            quickProfile,
+            hasPlan = assessment.planSketch != null,
+            examplesFirst = false,
+        )
     }
 }
 
@@ -473,17 +502,12 @@ internal fun SessionStatus(
         }
     }
     session.notice?.let { Note(it.text()) }
-    // Said once: the notice after adding a photo already explains that nothing reviews it.
-    if (!session.hasAssistant && session.notice != InspectionNotice.NoAssistant) {
-        Note(stringResource(Res.string.inspection_no_assistant))
-    }
-    // Where the missing key is the reason nothing happens, the way to add it is right here.
-    if (!session.hasAssistant && onOpenSettings != null) {
-        SecondaryButton(text = stringResource(Res.string.inspection_open_settings), onClick = onOpenSettings)
-    }
+    // Without a key nothing reviews a photo or asks a question. One quiet line says so, with the way
+    // to add one inside it; nothing is pinned to the screen for a feature that is switched off.
+    if (!session.hasAssistant) NeedsKeyLine(onOpenSettings)
 }
 
-/** The bottom bar of the interview: agreement first if needed, then "ask me" or the answer field. */
+/** The bottom bar of the interview, only where an assistant is set up: agreement first if needed, then "ask me" or the answer field. */
 @Composable
 internal fun InterviewControls(
     assessment: BuildingAssessment,
@@ -493,26 +517,9 @@ internal fun InterviewControls(
     // The read-only demo case has no interview to continue.
     if (session == null) return
     val scheme = MaterialTheme.colorScheme
-    if (!session.hasAssistant) {
-        // Without a key nothing can ask or listen. The controls stay where they are, switched off,
-        // and say why, instead of disappearing.
-        Column(Modifier.fillMaxWidth().background(scheme.surface)) {
-            Box(Modifier.fillMaxWidth().height(Dimens.Hairline).background(scheme.outlineVariant))
-            Column(
-                verticalArrangement = Arrangement.spacedBy(Spacing.Sm),
-                modifier = Modifier.padding(horizontal = Spacing.Xl, vertical = Spacing.Md),
-            ) {
-                PrimaryButton(
-                    text = stringResource(Res.string.inspection_ask_next),
-                    onClick = {},
-                    enabled = false,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                NeedsKeyNote(onOpenSettings)
-            }
-        }
-        return
-    }
+    // Without a key there is no interview to continue. The stage says so in one line; a bar pinned
+    // to the bottom of the screen for something that cannot be used would only compete with the photo.
+    if (!session.hasAssistant) return
     val openQuestion = assessment.interview.lastOrNull { it.findingId == null }?.takeUnless { it.isAnswered }
     Column(Modifier.fillMaxWidth().background(scheme.surface)) {
         Box(Modifier.fillMaxWidth().height(Dimens.Hairline).background(scheme.outlineVariant))

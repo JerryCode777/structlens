@@ -148,6 +148,9 @@
     <string name="inspection_next_photo">PRÓXIMA FOTO · %1$s</string>
     <string name="inspection_retake">REPETIR FOTO · %1$s</string>
     <string name="inspection_take_photo">Tomar foto</string>
+    <string name="inspection_first_photo_title">Toma la primera foto</string>
+    <string name="inspection_after_first_photo">Después verás qué muestra la foto, qué otras partes conviene fotografiar y dos preguntas cortas sobre la casa.</string>
+    <string name="ai_needs_key_line">No hay una clave de proveedor de IA guardada, así que las fotos se guardan sin revisar y no se hacen preguntas.</string>
     <string name="inspection_choose_photo">Elegir una foto</string>
     <string name="inspection_photos_complete">Se recibió una foto de cada elemento solicitado. Más fotos nunca sobran.</string>
     <string name="inspection_interview">ENTREVISTA</string>
