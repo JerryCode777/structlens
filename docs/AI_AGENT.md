@@ -346,14 +346,16 @@ the finish of the walls; with `storey`, the wall colour and finish of that store
   refused in every other kind of turn and for a photo reported as not showing a home. Reporting a
   photo as out of scope removes whatever was taken from it.
 - A slot the owner picked (`OWNER_DECLARED`) is never replaced; the model is told which ones were
-  kept. A value from an earlier photo may be replaced by a later one.
+  kept. A value from an earlier photo may be replaced by a later one. The same holds when the turn is
+  stored: a colour the owner picked while the photo was being analysed is not undone by the analysis
+  (`applyChanges`, checked through `InspectionController`).
 - It is cosmetic. No rule, finding, inspection plan or report reads the appearance
   (`BuildingAppearanceToolTest` checks that the engine's result is the same with and without it), and
   the instructions say that a stain, a crack or damaged masonry is an observation, never a look.
 
 Not verified: no live model has been asked for colours, so how well a model names them from a photo
-in sun or shade is unknown. The tool is listed with the photo and interview tools, so a model is also
-told about it in an interview, where a call to it is refused.
+in sun or shade is unknown. The tool is offered only in photo turns (`AgentToolbox.photoDefinitions`);
+an interview is not told about it, and a call to it there is refused all the same.
 
 ### Drawings
 

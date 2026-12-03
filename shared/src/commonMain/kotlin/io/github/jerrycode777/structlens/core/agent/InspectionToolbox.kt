@@ -44,6 +44,8 @@ class InspectionToolbox(
 ) : AgentToolbox {
     override val definitions: List<ToolDefinition> = ToolSchemas.ALL
 
+    override val photoDefinitions: List<ToolDefinition> = ToolSchemas.ALL + ToolSchemas.PHOTO_ONLY
+
     override val drawingDefinitions: List<ToolDefinition> = ToolSchemas.DRAWINGS
 
     override val planDefinitions: List<ToolDefinition> = ToolSchemas.PLAN
@@ -55,7 +57,7 @@ class InspectionToolbox(
     ): ToolExecution =
         try {
             val schema =
-                (ToolSchemas.ALL + ToolSchemas.DRAWINGS + ToolSchemas.PLAN).firstOrNull { it.name == call.name }
+                EVERY_TOOL.firstOrNull { it.name == call.name }
                     ?: reject(ToolRejection.UNKNOWN_TOOL, "No tool named '${call.name.take(MAX_ECHO)}'.")
             // A sheet of drawings is a document: while looking at one nothing about the building is
             // recorded, and the tool that describes a sheet is of no use anywhere else.
@@ -471,6 +473,7 @@ class InspectionToolbox(
         const val PROPOSE_PLAN_FROM_DRAWING = "propose_plan_from_drawing"
         const val ASK_ABOUT_PLAN = "ask_about_plan"
         private val PLAN_TOOLS = setOf(ASK_ABOUT_PLAN, PROPOSE_PLAN_FROM_DRAWING)
+        private val EVERY_TOOL = ToolSchemas.ALL + ToolSchemas.PHOTO_ONLY + ToolSchemas.DRAWINGS + ToolSchemas.PLAN
 
         const val MAX_DESCRIPTION = 400
         const val MAX_REASON = 300

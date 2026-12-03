@@ -259,7 +259,6 @@ class InspectionToolboxTest {
                 "request_additional_photo",
                 "get_inspection_status",
                 "report_photo_out_of_scope",
-                "describe_building_appearance",
             ),
             toolbox.definitions.map { it.name }.toSet(),
         )

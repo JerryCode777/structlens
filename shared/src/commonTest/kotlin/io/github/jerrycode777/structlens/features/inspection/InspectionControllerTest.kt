@@ -10,7 +10,10 @@ import io.github.jerrycode777.structlens.core.agent.PhotoAnalysisRequest
 import io.github.jerrycode777.structlens.core.agent.ScriptedVisionAgent
 import io.github.jerrycode777.structlens.core.agent.ToolCall
 import io.github.jerrycode777.structlens.core.agent.VisionAgent
+import io.github.jerrycode777.structlens.core.domain.AppearanceColour
+import io.github.jerrycode777.structlens.core.domain.AppearanceFinish
 import io.github.jerrycode777.structlens.core.domain.AssessmentFinding
+import io.github.jerrycode777.structlens.core.domain.BuildingAppearance
 import io.github.jerrycode777.structlens.core.domain.BuildingAssessment
 import io.github.jerrycode777.structlens.core.domain.ElementType
 import io.github.jerrycode777.structlens.core.domain.EvidenceConfidence
@@ -22,6 +25,7 @@ import io.github.jerrycode777.structlens.core.domain.PhotoScopeIssue
 import io.github.jerrycode777.structlens.core.domain.ProfileField
 import io.github.jerrycode777.structlens.core.domain.StructuralIndicator
 import io.github.jerrycode777.structlens.core.domain.StructuralObservation
+import io.github.jerrycode777.structlens.core.domain.WallFinish
 import io.github.jerrycode777.structlens.core.evidence.EvidencePhotoStore
 import io.github.jerrycode777.structlens.core.evidence.PickedPhoto
 import io.github.jerrycode777.structlens.core.evidence.TestImages
@@ -34,6 +38,7 @@ import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -438,4 +443,94 @@ class InspectionControllerTest {
         }
 
     // endregion
+
+    /** A scripted agent that says how the facade looks, and lets the test act while the photo is "being analysed". */
+    private class ColouringAgent(
+        private val whileAnalysing: () -> Unit = {},
+    ) : VisionAgent {
+        override val isSynthetic: Boolean = true
+
+        override suspend fun analysePhoto(request: PhotoAnalysisRequest): AgentReply {
+            if (request.steps.isNotEmpty()) return AgentReply.Proposal(message = "A plastered facade.")
+            whileAnalysing()
+            val colour = { r: Int, g: Int, b: Int ->
+                buildJsonObject {
+                    put("r", r)
+                    put("g", g)
+                    put("b", b)
+                }
+            }
+            val look =
+                buildJsonObject {
+                    put("wall_colour", colour(200, 180, 150))
+                    put("roof_colour", colour(120, 60, 30))
+                    put("wall_finish", "PLASTERED")
+                }
+            return AgentReply.Proposal(
+                toolCalls = listOf(ToolCall("look", InspectionToolbox.DESCRIBE_BUILDING_APPEARANCE, look)),
+            )
+        }
+
+        override suspend fun continueInterview(request: InterviewRequest): AgentReply = AgentReply.Proposal()
+
+        override suspend fun explainFinding(request: FindingExplanationRequest): AgentReply = AgentReply.Proposal()
+    }
+
+    @Test
+    fun whatAPhotoAnalysisSaysAboutTheLookOfTheHomeReachesTheStoredAssessment() =
+        runTest {
+            val outcome = controller(ColouringAgent()).addPhoto(assessment, ElementType.FACADE, validPhoto)
+
+            // Not only in what the call returned: in what the store holds.
+            val photoId = stored.evidence.single().id
+            val look = assertNotNull(stored.appearance, "The appearance was lost on the way to the store")
+            assertEquals(AppearanceColour.seenInPhoto(0xC8B496, photoId), look.wallColour)
+            assertEquals(AppearanceColour.seenInPhoto(0x783C1E, photoId), look.roofColour)
+            assertEquals(AppearanceFinish.seenInPhoto(WallFinish.PLASTERED, photoId), look.wallFinish)
+            assertNull(look.doorColour, "What the photo did not show stays unknown")
+            assertEquals(stored, outcome.assessment)
+            assertTrue(stored.observations.isEmpty(), "A look is not an observation")
+        }
+
+    @Test
+    fun aColourTheOwnerPicksWhileThePhotoIsAnalysedIsNotUndoneByTheAnalysis() =
+        runTest {
+            // The photo is already there; the owner then asks for it to be looked at.
+            val withPhoto = controller(agent = null).addPhoto(assessment, ElementType.FACADE, validPhoto).assessment
+            val photoId = withPhoto.evidence.single().id
+            // While the model works, the owner picks the colour of the walls and of the door on the model step.
+            val picking = {
+                stored =
+                    stored.copy(
+                        appearance =
+                            BuildingAppearance(
+                                wallColour = AppearanceColour.chosenByOwner(0x112233),
+                                doorColour = AppearanceColour.chosenByOwner(0x445566),
+                            ),
+                    )
+            }
+            val controller =
+                InspectionController(
+                    agent = ColouringAgent(whileAnalysing = picking),
+                    photoStore =
+                        EvidencePhotoStore(
+                            Path(SystemTemporaryDirectory, "structlens-look-${Random.nextLong().toString(16)}"),
+                        ),
+                    update = { _, change -> change(stored).also { stored = it } },
+                    loadPhoto = { AgentPhoto(it.id, it.subject, "image/jpeg", byteArrayOf(1)) },
+                )
+
+            controller.analysePhoto(withPhoto, photoId, ownerAgreedToSend = true)
+
+            val look = assertNotNull(stored.appearance)
+            assertEquals(AppearanceColour.chosenByOwner(0x112233), look.wallColour, "The owner's wall colour stays")
+            assertEquals(
+                AppearanceColour.chosenByOwner(0x445566),
+                look.doorColour,
+                "And the door the model never named",
+            )
+            // What the owner did not pick still comes from the photo.
+            assertEquals(AppearanceColour.seenInPhoto(0x783C1E, photoId), look.roofColour)
+            assertEquals(WallFinish.PLASTERED, look.wallFinish?.finish)
+        }
 }

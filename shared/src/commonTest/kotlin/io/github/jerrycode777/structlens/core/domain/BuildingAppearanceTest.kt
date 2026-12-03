@@ -162,6 +162,51 @@ class BuildingAppearanceTest {
     }
 
     @Test
+    fun whatTheOwnerPickedMeanwhileIsNotUndoneByALateWriterThatIsNotTheOwner() {
+        val before = BuildingAssessment(id = "a", title = "Home", evidence = listOf(photo("front")))
+        val seen = AppearanceColour.seenInPhoto(brick, "front")
+        val finish = AppearanceFinish.seenInPhoto(WallFinish.PLASTERED, "front")
+        // A model turn that began on an assessment without colours names the walls, the roof and storey 2...
+        val turn =
+            before.copy(
+                appearance =
+                    BuildingAppearance(
+                        wallColour = seen,
+                        roofColour = seen,
+                        wallFinish = finish,
+                        storeyWallColours = mapOf(2 to seen),
+                    ),
+            )
+        // ...while the owner picked the walls and storey 2 by hand.
+        val owners = AppearanceColour.chosenByOwner(grey)
+        val latest =
+            before.copy(
+                appearance =
+                    BuildingAppearance(
+                        wallColour = owners,
+                        storeyWallColours =
+                            mapOf(2 to owners),
+                    ),
+            )
+
+        val merged = assertNotNull(applyChanges(before, turn, latest).appearance)
+
+        assertEquals(owners, merged.wallColour, "the owner's choice stays")
+        assertEquals(owners, merged.storeyWallColours[2])
+        assertEquals(seen, merged.roofColour, "what the owner did not pick comes from the photo")
+        assertEquals(finish, merged.wallFinish)
+
+        // A late removal of what a photo showed does not take the owner's colour with it.
+        val removal = applyChanges(turn, turn.copy(appearance = null), latest)
+        assertEquals(owners, removal.appearance?.wallColour)
+        // The owner changing or clearing their own choice is carried as before.
+        val repainted = AppearanceColour.chosenByOwner(brick)
+        val again = applyChanges(latest, latest.copy(appearance = BuildingAppearance(wallColour = repainted)), latest)
+        assertEquals(repainted, again.appearance?.wallColour)
+        assertNull(again.appearance?.storeyWallColours?.get(2), "cleared by the owner")
+    }
+
+    @Test
     fun aLateWriterCarriesTheDrawingTheInterviewAndTheConfirmedPlanItChanged() {
         val ink = PlanStroke(listOf(PlanPoint(0.0, 0.0), PlanPoint(4.0, 0.0), PlanPoint(4.0, 2.0), PlanPoint(0.0, 2.0)))
         val drawing = PlanDrawing(listOf(ink))
