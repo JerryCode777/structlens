@@ -97,8 +97,8 @@ each of its screens, with a summary that says which step comes next:
    windows, columns, stairs, one level per declared storey and the roof. It can be turned, zoomed,
    lifted apart storey by storey, cut away to look inside and reduced to its structure, and the owner
    can paint its walls, roof, doors and window frames. Whatever was not drawn or declared is translucent
-   with dashed edges and named as unknown. One thing is asked here when it is not known: whether the roof
-   is flat or sloped.
+   with dashed edges and named as unknown. Two things are asked here when they are not known: whether the
+   roof is flat or sloped, and whether the other storeys have the same walls as the one drawn.
 3. **Photos.** The app asks for one photograph at a time, following the inspection plan, and keeps an
    interview log. With a key, the owner can send a photo for analysis and answer follow-up questions.
 4. **Place and details.** Where the building is, then what it is made of, its storeys and what only the
@@ -168,7 +168,14 @@ In the app:
 - Detail in the model that follows from what was drawn and declared, and adds no fact: a frame in every
   window and door, a sill under an outside window, a lintel over a wide opening, a step at a street
   door, a parapet round a roof declared flat, and floor slabs that show as bands. The band the building
-  stands on is drawn as unknown until the owner says they know how the foundation was built.
+  stands on is drawn as unknown, with dashed edges, until the owner says they know how the foundation
+  was built. A sloped roof has an edge and eaves, and the walls go on up to it.
+- What is scenery in the model is kept apart from what is known. A strip for the street is drawn only in
+  front of the side the owner marked as facing the street; when the front is only assumed to be the
+  bottom of the drawing, there is no street. In the dark theme the windows are lit: that is atmosphere,
+  not a statement that anyone lives there or that the windows are where a photograph shows them. When
+  the model is built up on screen, floors drop into place and walls rise; that motion shows the order of
+  the storeys, nothing about how the building was built.
 - A question about the drawing can settle three facts of the profile when the model marks it as doing
   so: the number of storeys, the shape of the roof and whether the storeys are alike. The reply is
   typed, it fills only what the profile does not know, and a reply that differs from what was already
@@ -299,7 +306,7 @@ Later builds are much faster.
 ./gradlew :shared:jvmTest
 ```
 
-Runs the shared test suite on the JVM: 1224 tests at commit `febbc81`. The `ui` test package holds 130 of
+Runs the shared test suite on the JVM: 1244 tests at commit `3626c40`. The `ui` test package holds 135 of
 them: user-interface tests that drive the real app or one of its components without a window, so they
 also run on a machine with no display. More tests of single screens, such as the whiteboard, the plan
 questions and the report, sit beside their features. Some of them run with an analysis in progress, using a scripted
@@ -386,7 +393,7 @@ assessment named "Untitled building" in the simulator app.
 Three kinds of evidence are kept apart here: what the automated tests check on every change, what was
 done by hand once on an earlier build and not repeated, and what has never been run.
 
-**Checked on every change, at commit `febbc81`:** `spotlessCheck`, the whole test suite on the JVM, the
+**Checked on every change, at commit `3626c40`:** `spotlessCheck`, the whole test suite on the JVM, the
 desktop compilation, the Android debug build and the iOS simulator compilation of the shared code. These
 run on a Mac; the tests, the formatting check and the desktop and Android builds also run in CI on
 `ubuntu-latest`, without a display.
@@ -476,30 +483,30 @@ cat iosApp/iosApp/*.swift | wc -l          # the iOS launcher
 cat iosApp/iosAppUITests/*.swift | wc -l   # the iOS UI tests
 ```
 
-Result at commit `febbc81` (lines include blank lines and comments):
+Result at commit `3626c40` (lines include blank lines and comments):
 
 | Source set | Kotlin lines | Files | What it contains |
 | --- | ---: | ---: | --- |
-| `shared/src/commonMain` | 49,697 | 226 | Domain, rule engine, agent, provider client, storage, evidence, the 3D model, all UI |
+| `shared/src/commonMain` | 50,576 | 227 | Domain, rule engine, agent, provider client, storage, evidence, the 3D model, all UI |
 | `shared/src/androidMain` | 260 | 5 | Camera launcher, locale switch, key storage in the Android Keystore, voice |
 | `shared/src/jvmMain` | 125 | 5 | Camera launcher (none on desktop), locale switch, key storage in a user-only file, voice (unavailable) |
 | `shared/src/iosMain` | 144 | 6 | Camera launcher, locale switch, in-memory key storage, read-aloud, `MainViewController` |
 | `androidApp` | 33 | 1 | `MainActivity` |
 | `desktopApp` | 92 | 2 | `main()`, the window and its icon |
-| **Production Kotlin** | **50,351** | **245** | |
-| `shared/src/commonTest` | 30,020 | 117 | Shared tests, including the UI tests |
+| **Production Kotlin** | **51,230** | **246** | |
+| `shared/src/commonTest` | 30,585 | 118 | Shared tests, including the UI tests |
 | `shared/src/jvmTest` | 1,809 | 14 | JVM-only tests |
 
-`commonMain` holds 49,697 of the 50,351 production Kotlin lines: **98.7%**. The iOS launcher adds 30 lines
-of Swift, and its UI tests 134 more. Of the 31,829 lines of Kotlin tests, 30,020 (94.3%) are in `commonTest`
+`commonMain` holds 50,576 of the 51,230 production Kotlin lines: **98.7%**. The iOS launcher adds 30 lines
+of Swift, and its UI tests 162 more. Of the 32,394 lines of Kotlin tests, 30,585 (94.4%) are in `commonTest`
 and run against the same shared code.
 
 The code was also scanned for the Kotlin coding conventions (public declarations without KDoc, constant
 naming, wildcard imports, non-null assertions, over-long lines, leftover TODOs, files over 450 lines):
-at the last full scan, across 176 Kotlin files, it reported nothing. The code has grown to 376 files since
-then and the scan has not been repeated in full; by line count alone, twenty production files are now
-over 450 lines (`AnnotatedPhoto.kt`, `AppScaffold.kt`, `AssessmentDestinations.kt`, `DemoHomes.kt`,
-`FindingsScreen.kt`, `FreehandPlan.kt`, `InspectionAssistant.kt`, `InspectionScreen.kt`,
+at the last full scan, across 176 Kotlin files, it reported nothing. The code has grown to 378 files since
+then and the scan has not been repeated in full; by line count alone, twenty-one production files are now
+over 450 lines (`AnnotatedPhoto.kt`, `AppScaffold.kt`, `AssessmentDestinations.kt`, `BuildingModel3d.kt`,
+`DemoHomes.kt`, `FindingsScreen.kt`, `FreehandPlan.kt`, `InspectionAssistant.kt`, `InspectionScreen.kt`,
 `InspectionToolbox.kt`, `LocationPicker.kt`, `MeshBuilder.kt`, `ModelOverlay.kt`, `ModelRenderer.kt`,
 `OpenRouterAgent.kt`, `PathUi.kt`, `PeruDepartmentMap.kt`, `PlanSketchRule.kt`, `PlanWhiteboard.kt`,
 `ProfileScreen.kt` and `ReportScreen.kt`). Formatting is enforced by ktlint through Spotless.

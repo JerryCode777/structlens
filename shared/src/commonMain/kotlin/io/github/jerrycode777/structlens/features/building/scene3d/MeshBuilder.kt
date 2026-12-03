@@ -98,7 +98,7 @@ internal fun modelLayers(spec: BuildingModelSpec): List<LayerDraft> {
     if (gable) {
         layers += gableRoof(grown(spec.outline, GABLE_EAVE), lidTop, last)
     } else if (sloped) {
-        layers += shedRoof(grown(spec.outline, GABLE_EAVE), lidTop, last)
+        layers += shedRoof(spec.outline, grown(spec.outline, GABLE_EAVE), lidTop, last)
     }
     return layers
 }
@@ -567,12 +567,14 @@ private fun gableRoof(
 }
 
 /**
- * One slope over [eaves], an outline of any shape: a plane that is highest along the back of the
- * outline's shorter direction and comes down to [base] at the other side, with an upright face
- * under every edge that is above [base] and a level underside. A plane fits over any outline, so
- * this never fails for a shape.
+ * One slope over a building with the outline [walls], of any shape: a roof of some thickness that
+ * reaches out to [eaves] all round, highest along the back of the outline's shorter direction and
+ * lowest at the other side, where its underside meets the slab at [base]. Its edge is a fascia, and
+ * the walls go on up to its underside, so it reads as a roof resting on the building and not as a
+ * block. A plane fits over any outline, so this never fails for a shape.
  */
 private fun shedRoof(
+    walls: List<P2>,
     eaves: List<P2>,
     base: Float,
     storey: Int,
@@ -585,11 +587,13 @@ private fun shedRoof(
     val acrossDepth = depth <= width
     val rise = minOf(width, depth) * SHED_RISE
 
-    fun height(point: P2): Float {
+    fun under(point: P2): Float {
         val share = if (acrossDepth) (point.z - minZ) / depth else (point.x - minX) / width
-        return base + rise * (1f - share)
+        return base + rise * (1f - share.coerceIn(0f, 1f))
     }
-    val layer = LayerDraft(LayerKind.ROOF, storey, base, base + rise)
+
+    fun over(point: P2): Float = under(point) + ROOF_THICK
+    val layer = LayerDraft(LayerKind.ROOF, storey, base, base + rise + ROOF_THICK)
     val count = eaves.size
     for (piece in convexPieces(eaves)) {
         var bits = 0
@@ -598,29 +602,45 @@ private fun shedRoof(
             if (piece[(index + 1) % piece.size] == (corner + 1) % count) bits = bits or (1 shl index)
         }
         val corners = piece.map { eaves[it] }
-        layer.polys += slope(corners, ::height, bits, storey)
-        layer.polys += horizontal(corners, base, up = false, bits, Surface.ROOF, storey)
+        layer.polys += slope(corners, ::over, up = true, bits, storey)
+        layer.polys += slope(corners, ::under, up = false, bits, storey)
     }
+    // The fascia: the edge of the roof all round, as thick as the roof.
     for (index in 0 until count) {
         val p = eaves[index]
         val q = eaves[(index + 1) % count]
-        val atP = height(p)
-        val atQ = height(q)
-        // Under the low edge the roof meets the slab: there is no face to draw.
+        layer.polys +=
+            MeshPoly(
+                floatArrayOf(q.x, under(q), q.z, p.x, under(p), p.z, p.x, over(p), p.z, q.x, over(q), q.z),
+                ALL_EDGES,
+                Surface.ROOF,
+                storey,
+            )
+    }
+    // The walls go on up from the slab to the underside of the roof.
+    for (index in walls.indices) {
+        val p = walls[index]
+        val q = walls[(index + 1) % walls.size]
+        val atP = under(p)
+        val atQ = under(q)
         if (atP - base < FLAT_ENOUGH && atQ - base < FLAT_ENOUGH) continue
         val face = ArrayList<Float>(12)
         face += listOf(q.x, base, q.z, p.x, base, p.z)
         if (atP - base >= FLAT_ENOUGH) face += listOf(p.x, atP, p.z)
         if (atQ - base >= FLAT_ENOUGH) face += listOf(q.x, atQ, q.z)
-        layer.polys += MeshPoly(face.toFloatArray(), ALL_EDGES, Surface.ROOF, storey)
+        layer.polys += MeshPoly(face.toFloatArray(), ALL_EDGES and EDGE_BOTTOM.inv(), Surface.WALL, storey)
     }
     return layer
 }
 
-/** The face over [outline] at the height [heightOf] gives each corner, looking up. Bit i of [edges] is the edge from corner i. */
+/**
+ * The face over [outline] at the height [heightOf] gives each corner, looking up or down. Bit i of
+ * [edges] is the edge from corner i.
+ */
 private fun slope(
     outline: List<P2>,
     heightOf: (P2) -> Float,
+    up: Boolean,
     edges: Int,
     storey: Int,
 ): MeshPoly {
@@ -629,11 +649,12 @@ private fun slope(
     var bits = 0
     for (index in 0 until count) {
         // A positive outline looks down; looking up, it is walked the other way round.
-        val source = outline[count - 1 - index]
+        val source = outline[if (up) count - 1 - index else index]
         xyz[3 * index] = source.x
         xyz[3 * index + 1] = heightOf(source)
         xyz[3 * index + 2] = source.z
-        if (edges and (1 shl ((2 * count - 2 - index) % count)) != 0) bits = bits or (1 shl index)
+        val edge = if (up) (2 * count - 2 - index) % count else index
+        if (edges and (1 shl edge) != 0) bits = bits or (1 shl index)
     }
     return MeshPoly(xyz, bits, Surface.ROOF, storey)
 }
@@ -705,6 +726,9 @@ private const val GABLE_CORNERS = 4
 
 /** How much one slope rises, as a share of the side it spans. */
 private const val SHED_RISE = 0.28f
+
+/** How thick a sloped roof is at its edge. */
+private const val ROOF_THICK = 0.16f
 
 /** A height above the slab smaller than this is the slab. */
 private const val FLAT_ENOUGH = 1e-3f

@@ -94,6 +94,16 @@ class RoofShapeTest {
             assertEquals(up[0].nz, face.nz, 1e-4f)
         }
         assertTrue(up[0].ny < 0.999f)
+        // It is a roof with a thickness, not a block: an underside parallel to its top, an edge all
+        // round, and the walls of the home going on up to it.
+        val down = roof.polys.filter { it.ny < -0.1f }
+        assertTrue(down.isNotEmpty())
+        assertEquals(-up[0].ny, down[0].ny, 1e-4f)
+        val eaves = modelSpecOf(adobe).outline.size
+        val fascia = roof.polys.filter { it.surface == Surface.ROOF && kotlin.math.abs(it.ny) < 0.1f }
+        assertEquals(eaves, fascia.size, "one piece of fascia for each side of the roof")
+        assertTrue(roof.polys.any { it.surface == Surface.WALL })
+        assertTrue(roof.polys.filter { it.surface == Surface.WALL }.all { kotlin.math.abs(it.ny) < 1e-4f })
         // The lid under it is a plain slab, and the roof stands on it.
         assertEquals(roof.yBase, modelLayers(modelSpecOf(adobe)).last { it.kind == LayerKind.FLOOR }.yTop)
 
