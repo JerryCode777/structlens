@@ -94,7 +94,7 @@ object PlanSketchRule : AssessmentRule {
             title =
                 language.text(
                     english = "Plan with inward corners, as drawn",
-                    spanish = "Planta con esquinas entrantes, según el croquis",
+                    spanish = "Planta con esquinas entrantes, según la planta",
                 ),
             description =
                 language.text(
@@ -160,7 +160,7 @@ object PlanSketchRule : AssessmentRule {
                 language.text(
                     english = "The sketch has $along of wall along the front and $across of wall from front to back.",
                     spanish =
-                        "El croquis tiene $along de muro a lo largo del frente y $across de muro de frente a fondo.",
+                        "La planta tiene $along de muro a lo largo del frente y $across de muro de frente a fondo.",
                 )
             } ?: if (plan.measures.lessWallAlongFront == true) {
                 language.text(
@@ -180,7 +180,7 @@ object PlanSketchRule : AssessmentRule {
             title =
                 language.text(
                     english = "Far fewer walls in one direction, as drawn",
-                    spanish = "Muchos menos muros en una dirección, según el croquis",
+                    spanish = "Muchos menos muros en una dirección, según la planta",
                 ),
             description =
                 language.text(
@@ -202,7 +202,7 @@ object PlanSketchRule : AssessmentRule {
                             "edificio con muchos muros en una dirección y pocos en la otra tiene menos con " +
                             "qué resistir el movimiento en la dirección con pocos. Si lo que hay alcanza " +
                             "depende del material, el espesor, los vanos y las uniones de los muros, y de las " +
-                            "columnas y vigas, nada de lo cual muestra el croquis. StructLens lo señala cuando " +
+                            "columnas y vigas, nada de lo cual muestra la planta. StructLens lo señala cuando " +
                             "una dirección tiene menos de la mitad de la longitud de muro de la otra. Esa " +
                             "cifra es un umbral de revisión propio de esta aplicación, no un límite tomado " +
                             "de una norma de construcción.",
@@ -217,7 +217,7 @@ object PlanSketchRule : AssessmentRule {
                         ),
                     spanish =
                         listOf(
-                            "La dirección con menos muros puede tener columnas y vigas que el croquis no muestra.",
+                            "La dirección con menos muros puede tener columnas y vigas que la planta no muestra.",
                             "Algunos de los muros dibujados pueden ser tabiques livianos que no arriostran el " +
                                 "edificio.",
                             "El edificio puede tener menos con qué resistir el movimiento lateral en la dirección " +
@@ -264,7 +264,7 @@ object PlanSketchRule : AssessmentRule {
             title =
                 language.text(
                     english = "Walls gathered on one side, as drawn",
-                    spanish = "Muros concentrados en un lado, según el croquis",
+                    spanish = "Muros concentrados en un lado, según la planta",
                 ),
             description = sentences.joinToString(" "),
             technicalBasis =
@@ -281,7 +281,7 @@ object PlanSketchRule : AssessmentRule {
                         "Cuando la mayoría de los muros de una dirección está en un lado de la planta, como " +
                             "cuando un lado se deja abierto para una tienda o una cochera, un edificio que se " +
                             "sacude tiende a girar alrededor del lado con muros, y el lado abierto se mueve " +
-                            "más. El croquis cuenta igual cada tramo de muro, sea cual sea su material o " +
+                            "más. La planta cuenta igual cada tramo de muro, sea cual sea su material o " +
                             "espesor. StructLens lo señala cuando la posición promedio de los muros está al " +
                             "menos a una quinta parte de la planta respecto de su centro. Esa cifra es un " +
                             "umbral de revisión propio de esta aplicación, no un límite tomado de una norma " +
@@ -297,7 +297,7 @@ object PlanSketchRule : AssessmentRule {
                         ),
                     spanish =
                         listOf(
-                            "El lado con pocos muros puede tener columnas y vigas que el croquis no muestra.",
+                            "El lado con pocos muros puede tener columnas y vigas que la planta no muestra.",
                             "El edificio puede tender a torcerse al sacudirse, y el lado abierto moverse más.",
                             "Muros que no se dibujaron pueden equilibrar la planta.",
                         ),
@@ -331,7 +331,7 @@ object PlanSketchRule : AssessmentRule {
             title =
                 language.text(
                     english = "A side that is mostly open, as drawn",
-                    spanish = "Un lado mayormente abierto, según el croquis",
+                    spanish = "Un lado mayormente abierto, según la planta",
                 ),
             description = sentences.joinToString(" "),
             technicalBasis =
@@ -533,7 +533,7 @@ internal val SKETCH_LIMITATION =
 private val ONE_STOREY_LIMITATION =
     Localized(
         english = "The sketch shows one storey only. Other storeys may have a different outline and different walls.",
-        spanish = "El croquis muestra un solo piso. Otros pisos pueden tener otro contorno y otros muros.",
+        spanish = "La planta muestra un solo piso. Otros pisos pueden tener otro contorno y otros muros.",
     )
 
 private val SKETCH_VERIFICATION =
@@ -542,7 +542,7 @@ private val SKETCH_VERIFICATION =
             "Show the plan to a structural engineer, who can measure the building and look at how its shape, " +
                 "walls, columns and floors work together.",
         spanish =
-            "Muestre la planta a un ingeniero estructural, que puede medir el edificio y ver cómo trabajan juntos " +
+            "Muestra la planta a un ingeniero estructural, que puede medir el edificio y ver cómo trabajan juntos " +
                 "su forma, sus muros, sus columnas y sus pisos.",
     )
 
@@ -591,7 +591,7 @@ internal fun planSketchUnknowns(
         language
             .text(
                 english = "Where the walls are: the plan sketch has none drawn.",
-                spanish = "Dónde están los muros: el croquis de la planta no tiene ninguno dibujado.",
+                spanish = "Dónde están los muros: la planta no tiene ninguno dibujado.",
             ).takeIf { PlanGap.NO_WALLS in reading.gaps },
         language
             .text(
@@ -606,7 +606,7 @@ internal fun planSketchUnknowns(
             .text(
                 english = "The size of one square of the plan sketch, so its lengths are known in squares only.",
                 spanish =
-                    "El tamaño de un cuadro del croquis de la planta, así que sus medidas se conocen solo en " +
+                    "El tamaño de un cuadro de la planta, así que sus medidas se conocen solo en " +
                         "cuadros.",
             ).takeIf { PlanGap.CELL_SIZE_UNKNOWN in reading.gaps },
     )
