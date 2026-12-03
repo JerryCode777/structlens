@@ -432,7 +432,7 @@
     <string name="plan_entry_see">See the floor plan</string>
     <string name="plan_entry_grid">Adjust on a grid</string>
     <string name="plan_board_title">Floor plan</string>
-    <string name="plan_board_saved">Saved as you draw. Reading the drawing into walls and rooms comes next; for now it is kept as you drew it.</string>
+    <string name="plan_board_saved">Saved as you draw.</string>
     <string name="path_reason_plan_started">Drawing started · not interpreted yet</string>
     <string name="plan_entry_drawn">A plan is drawn.</string>
     <string name="plan_screen_overline">FLOOR PLAN SKETCH</string>
@@ -649,4 +649,38 @@
     <string name="board_label_field">Word, such as kitchen</string>
     <string name="board_label_add">Add</string>
     <string name="board_label_cancel">Cancel</string>
+    <!-- Freehand floor plan: interpretation and confirmation (features/plan/freehand). -->
+    <string name="free_interpret">Interpret my drawing</string>
+    <string name="free_tidy">Tidy my drawing</string>
+    <string name="free_consent">Your drawing will be sent to the AI provider you set up.</string>
+    <string name="free_reading">Reading the drawing…</string>
+    <string name="free_unreadable">The drawing could not be read as a floor plan. Draw the outline of the home as one closed shape and try again.</string>
+    <string name="free_nothing">There is nothing drawn yet.</string>
+    <string name="free_failed">The AI could not be asked. “Tidy my drawing” needs no AI.</string>
+    <string name="free_by_ai">Proposed by the AI from your drawing. Check it before it counts.</string>
+    <string name="free_by_tidy">Tidied by the app from your drawing, without AI. Check it before it counts.</string>
+    <string name="free_review_hint">Tap a wall, an opening or a column to change or remove it. Drag the ends of a selected wall.</string>
+    <string name="free_review_description">Proposed plan over your drawing. %1$s</string>
+    <string name="free_counts">%1$d corners · %2$d walls · %3$d openings · %4$d columns</string>
+    <string name="free_confirm">This is my plan</string>
+    <string name="free_retry">Not right, try again</string>
+    <string name="free_back">Back to my drawing</string>
+    <string name="free_remove">Remove it</string>
+    <string name="free_wall_exterior">Outside wall</string>
+    <string name="free_wall_interior">Inside wall</string>
+    <string name="free_opening_door">Door</string>
+    <string name="free_opening_window">Window</string>
+    <string name="free_opening_wide">Wide opening</string>
+    <string name="free_opening_unknown">Opening, not sure which</string>
+    <string name="free_column">Column</string>
+    <string name="free_edit_refused">That change would leave the plan broken, so it was not made.</string>
+    <string name="free_confirmed">Plan confirmed. The findings use it now.</string>
+    <string name="free_stale">The drawing changed since it was interpreted. Interpret it again?</string>
+    <string name="free_add_opening">Add an opening here</string>
+    <string name="free_wider">Wider</string>
+    <string name="free_narrower">Narrower</string>
+    <string name="free_no_street">Tip: mark the street side with the last tool, so the front of the home is known.</string>
+    <string name="free_payoff_title">Your home now has the shape you drew</string>
+    <string name="free_payoff_body">This sketch is built from the plan you confirmed. The findings use it too.</string>
+    <string name="free_payoff_continue">Continue</string>
 </resources>

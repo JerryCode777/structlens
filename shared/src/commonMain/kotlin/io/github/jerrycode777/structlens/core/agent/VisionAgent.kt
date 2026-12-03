@@ -1,6 +1,7 @@
 package io.github.jerrycode777.structlens.core.agent
 
 import io.github.jerrycode777.structlens.core.domain.ElementType
+import kotlinx.serialization.json.JsonObject
 
 /**
  * Port to an AI model. It is provider-agnostic: an implementation turns these typed requests into
@@ -26,7 +27,27 @@ interface VisionAgent {
      */
     suspend fun readDrawing(request: DrawingReadingRequest): AgentReply =
         AgentReply.Failure(AgentFailure.REQUEST_REJECTED, "This agent does not read drawings.")
+
+    /**
+     * Proposes the next step in reading the plan the owner drew freehand. An agent that does not
+     * read plans answers with a failure, which is what this default does.
+     */
+    suspend fun interpretPlan(request: PlanInterpretationRequest): AgentReply =
+        AgentReply.Failure(AgentFailure.REQUEST_REJECTED, "This agent does not read plans.")
 }
+
+/**
+ * Everything a model needs for one step of reading the owner's freehand plan: the drawing as numbers
+ * ([brief], see `PlanDrawing.briefForModel`) and, when it could be made, a picture of it.
+ */
+data class PlanInterpretationRequest(
+    val brief: JsonObject,
+    /** The drawing as an image, or null where one could not be made; the numbers are then all there is. */
+    val picture: AgentPhoto?,
+    val tools: List<ToolDefinition>,
+    /** Earlier steps of this same turn. */
+    val steps: List<AgentStep> = emptyList(),
+)
 
 /** Everything a model needs for one step of looking at a sheet of drawings. [sheet] is the stored image. */
 data class DrawingReadingRequest(

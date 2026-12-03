@@ -17,6 +17,7 @@ import io.github.jerrycode777.structlens.core.domain.DrawingSheet
 import io.github.jerrycode777.structlens.core.domain.ElementType
 import io.github.jerrycode777.structlens.core.domain.Language
 import io.github.jerrycode777.structlens.core.domain.PlanSketch
+import io.github.jerrycode777.structlens.core.domain.isConfirmedPlanStale
 import io.github.jerrycode777.structlens.core.evidence.rememberPhotoPicker
 import io.github.jerrycode777.structlens.features.drawings.DrawingsActions
 import io.github.jerrycode777.structlens.features.drawings.DrawingsNotice
@@ -33,6 +34,7 @@ import io.github.jerrycode777.structlens.features.path.OverviewScreen
 import io.github.jerrycode777.structlens.features.path.PathStepId
 import io.github.jerrycode777.structlens.features.path.PlanAndDrawingsScreen
 import io.github.jerrycode777.structlens.features.path.assessmentPath
+import io.github.jerrycode777.structlens.features.plan.PlanConfirmedPayoff
 import io.github.jerrycode777.structlens.features.profile.PlanBoardScreen
 import io.github.jerrycode777.structlens.features.profile.PlanScreen
 import io.github.jerrycode777.structlens.features.profile.QuickProfile
@@ -456,6 +458,15 @@ internal fun PlanBoardDestination(
 ) {
     val state = shown.state
     val editable = !assessment.isDemo && !state.inspectionMemories.isBusy(assessment.id)
+    val interpreter = remember(state.services, shown.hasKey) { state.services.planInterpreter(shown.hasKey) }
+    val latest by rememberUpdatedState(assessment)
+    // Right after the owner confirms a plan, the sketch built from it is shown once.
+    var justConfirmed by remember(assessment.id) { mutableStateOf(false) }
+    if (justConfirmed && assessment.confirmedPlan != null) {
+        val result = remember(assessment, shown.language) { state.store.evaluate(assessment, shown.language.content) }
+        PlanConfirmedPayoff(assessment, result, onContinue = { justConfirmed = false })
+        return
+    }
     PlanBoardScreen(
         drawing = assessment.planDrawing,
         onDrawingChange = { drawn ->
@@ -468,5 +479,26 @@ internal fun PlanBoardDestination(
         onBack = state.navigator::back,
         enabled = editable,
         isExample = assessment.isDemo,
+        confirmed = assessment.confirmedPlan,
+        stale = isConfirmedPlanStale(assessment),
+        // Pressing the button is the owner's agreement to send this drawing.
+        interpret =
+            suspend {
+                interpreter.interpret(
+                    latest,
+                    ownerAgreedToShare = true,
+                )
+            }.takeIf { interpreter.hasAssistant },
+        tidy = interpreter::tidyLocally,
+        onConfirm = { proposal, proposedBy ->
+            if (editable) {
+                state.scope.launch {
+                    state.storage.guarded {
+                        if (interpreter.confirm(assessment.id, proposal, proposedBy)) justConfirmed = true
+                    }
+                }
+            }
+        },
+        sendsToProvider = interpreter.requiresConsent,
     )
 }

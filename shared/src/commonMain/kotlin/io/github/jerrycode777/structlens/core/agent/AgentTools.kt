@@ -2,6 +2,7 @@ package io.github.jerrycode777.structlens.core.agent
 
 import io.github.jerrycode777.structlens.core.domain.BuildingAssessment
 import io.github.jerrycode777.structlens.core.domain.ElementType
+import io.github.jerrycode777.structlens.core.domain.PlanProposal
 import io.github.jerrycode777.structlens.core.domain.ProfileField
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -105,6 +106,12 @@ sealed interface TurnScope {
         val sheetId: String,
     ) : TurnScope
 
+    /**
+     * The model is looking at the plan the owner drew freehand. It may only propose what the drawing
+     * shows, through one tool; nothing is stored by the turn, and the owner confirms or rejects it.
+     */
+    data object PlanInterpretation : TurnScope
+
     /** The model is talking with the owner. Profile answers are accepted only after the owner spoke. */
     data class Interview(
         val hasOwnerAnswer: Boolean,
@@ -127,6 +134,8 @@ data class ToolExecution(
     val changedProfileField: ProfileField? = null,
     /** Set when the call added an observation. */
     val addedObservationId: String? = null,
+    /** Set when the call proposed a plan. A proposal is handed back, never stored by the call. */
+    val planProposal: PlanProposal? = null,
 )
 
 /** The only way a model can act on an assessment. Implementations validate every call. */
@@ -136,6 +145,9 @@ interface AgentToolbox {
 
     /** The tools a model is told about while it looks at a sheet of drawings. None unless a toolbox offers them. */
     val drawingDefinitions: List<ToolDefinition> get() = emptyList()
+
+    /** The tools a model is told about while it reads the owner's freehand plan. None unless a toolbox offers them. */
+    val planDefinitions: List<ToolDefinition> get() = emptyList()
 
     /** Validates [call] and, if it is acceptable in [scope], applies it to [assessment]. Never throws. */
     fun execute(

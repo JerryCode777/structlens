@@ -37,6 +37,7 @@ Each guarantee is enforced in shared Kotlin and proved by tests in
 | A failing or runaway model leaves a valid assessment and the turn is cut off | `InspectionAssistantTest` |
 | History answers (new damage, removed supports, the site, added loads) are recorded only from what the owner just said; a follow-up or a note needs a "yes" to its main question; a note cannot carry a verdict or something that looks like a key | `HistoryAnswersTest` |
 | A place in a photo is stored only when it is a valid point or box inside the image, only for the photo being analysed, and always in the frame the owner sees; pointing creates no observation and no finding by itself | `PhotoLocationTest`, `PhotoFrameTest`, `FramedPhotoTest` (JVM) |
+| A model can only propose a plan from the owner's drawing as shapes in closed lists: no measurement, area, remark or judgement fits anywhere, an invalid plan is refused whole, nothing is stored by the turn, and only the owner's confirmation makes it the plan the engine reads | `PlanInterpretationTest`, `features/plan/freehand/PlanInterpreterTest` |
 | A sheet of drawings can only be described with values from closed lists: no value read off the sheet, no remark and no opinion on the design can be stored, and the model's own words are dropped | `DrawingReadingTest` |
 | A photo that does not show a home is not described: it gets a reason from a closed list, no observations, and does not count as a photograph of its subject | `OutOfScopePhotoTest` |
 
@@ -105,6 +106,7 @@ generated from the domain enums (`ToolSchemas`), so they cannot drift from what 
 | `register_observation` | Adds a `StructuralObservation`, optionally with where in the photo it is (see "Where in the photo"). Source is `AI_VISUAL_ANALYSIS` in a photo turn and `AI_INFERENCE` in an interview turn; the model cannot choose it |
 | `set_evidence_quality` | Sets the quality of the photo being analysed to `SUFFICIENT`, `UNCLEAR` or `INSUFFICIENT` |
 | `report_photo_out_of_scope` | Closes the photo being analysed because it does not show a home; see "Photos that are not of a home" |
+| `propose_plan_from_drawing` | Offered only while the model reads the plan the owner drew freehand: proposes an outline, walls, openings and columns as numbers and listed kinds, or says the drawing is unreadable; stores nothing; see "The freehand plan" |
 | `describe_drawing_sheet` | Offered only while the model looks at a sheet of the building's drawings: records what kind of sheet it appears to be, whether it can be read and which listed things it shows; see "Drawings" |
 | `update_profile_answer` | Records one answer the owner has just given: a profile answer, one of the history answers (see "What only the owner knows"), or the kind of land and a context answer (see "Where the building stands"); `UNKNOWN` clears it |
 | `request_additional_photo` | Returns an `AdditionalPhotoRequest` to the caller; stores nothing |
@@ -226,6 +228,50 @@ recognises was considered and left out: a pin on a column with nothing attached 
 was checked and is fine", which the app must never suggest.
 
 The demo case carries places that match its drawn illustrations, so pins can be shown without a key.
+
+### The freehand plan
+
+The owner draws the plan of the home by hand on a whiteboard (`features/plan/freehand`). The ink is
+stored as `BuildingAssessment.planDrawing` and says nothing to the rule engine by itself. What it
+shows is a `PlanProposal`, and it reaches the engine only as `BuildingAssessment.confirmedPlan`,
+after the owner looked at it and confirmed it.
+
+A proposal comes from one of two readers:
+
+- **A model**, when a provider is set up, in a turn of its own (`InspectionAssistant.interpretPlan`).
+  It receives the strokes as numbers in the drawing's normalised box (`PlanDrawing.briefForModel`:
+  0 to 1 over the drawing, the coordinates it must answer in) and, where the picture can be made, a
+  PNG of the ink. The owner's words on the drawing and the street mark travel as data.
+- **The app's own geometry** (`tidy` in `core/assessment`), with no model and no key, so an owner
+  without a provider is never stuck.
+
+In the model's turn:
+
+- the only tool offered is `propose_plan_from_drawing`; every other tool is refused there, and this
+  one is refused in every other turn;
+- its fields are `unreadable` (true or false), `outline` (points), `walls` (`a`, `b`, `kind`:
+  `EXTERIOR` or `INTERIOR`), `openings` (`wall_index`, `from`, `to`, `kind`: `DOOR`, `WINDOW`,
+  `WIDE_OPENING`, `UNKNOWN`), `columns` (points) and an optional `storey`; every value is a number, a
+  true or false, or one of those names;
+- any other field is refused at every level (`UNKNOWN_ARGUMENT`), inside a wall, an opening or a
+  point as much as at the top, so there is nowhere to put a length in metres, an area, a remark or
+  an opinion;
+- the proposal is checked with `PlanProposal.validated()` and refused whole when it is not a plan
+  (an open outline, a wall that leaves the building, an opening on a wall that does not exist, too
+  many items, a coordinate outside 0 to 1). All the reasons are handed back at once;
+- `unreadable` is a valid answer only when nothing else is proposed;
+- the turn stores nothing: the proposal comes back in `AgentTurn.planProposal`, and the model's own
+  message is dropped;
+- with a live agent neither the numbers nor the picture are sent, and the picture is not even made,
+  without the owner's agreement.
+
+The owner then sees the proposal drawn over the ink and corrects it (the kind of a wall or an
+opening, removing a wall, an opening or a column, dragging the end of a wall, adding an opening on a
+wall where the ink showed none and making it wider, which is how an open front is marked), asks
+again, or goes back to drawing. A correction that would break the plan is not made. Confirming calls
+`confirmedPlanOf`, which records who proposed the plan: `AI_INFERENCE`, `LOCAL_TIDY`, or
+`OWNER_EDIT` when the owner corrected it first. The drawing stays stored beside the plan, and
+`isConfirmedPlanStale` tells the screen when the ink changed afterwards.
 
 ### Drawings
 
@@ -478,6 +524,8 @@ keeps a finding's uncertainty beyond that one confirmed run.
   the photo again. `NOT_A_RESIDENTIAL_BUILDING` is meant for buildings that are plainly not homes;
   the profile still allows mixed and commercial use. The out-of-scope path has automated tests
   with a scripted agent and an opt-in live case, but no live run of it is on record yet.
+- **Reading a freehand plan has never been run live.** Whether a real model reads a hand drawing well, or
+  better than the local tidy, is unknown. Validation and the owner's confirmation hold either way.
 - **Reading a sheet of drawings has never been run live.** Whether a real model classifies sheets well, and
   whether it keeps to the tool when a sheet is full of numbers, is untested; the validation holds either way.
 - **Location accuracy is unverified.** Whether a real model points at the right place has not been

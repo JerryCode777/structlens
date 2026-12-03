@@ -1,0 +1,350 @@
+package io.github.jerrycode777.structlens.features.plan.freehand
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.test.ComposeUiTest
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.compose.ui.unit.dp
+import io.github.jerrycode777.structlens.core.agent.AgentFailure
+import io.github.jerrycode777.structlens.core.domain.ConfirmedPlan
+import io.github.jerrycode777.structlens.core.domain.OpeningKind
+import io.github.jerrycode777.structlens.core.domain.PlanDrawing
+import io.github.jerrycode777.structlens.core.domain.PlanPoint
+import io.github.jerrycode777.structlens.core.domain.PlanProposal
+import io.github.jerrycode777.structlens.core.domain.PlanProposer
+import io.github.jerrycode777.structlens.core.domain.WallKind
+import io.github.jerrycode777.structlens.core.domain.confirmedPlanOf
+import io.github.jerrycode777.structlens.designsystem.StructLensTheme
+import io.github.jerrycode777.structlens.features.plan.freehand.PlanFixtures.INSIDE_WALL
+import io.github.jerrycode777.structlens.features.plan.freehand.PlanFixtures.drawing
+import io.github.jerrycode777.structlens.features.plan.freehand.PlanFixtures.p
+import io.github.jerrycode777.structlens.features.plan.freehand.PlanFixtures.proposal
+import io.github.jerrycode777.structlens.features.settings.AppLanguage
+import io.github.jerrycode777.structlens.ui.setContentIn
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+/** From the whiteboard to a confirmed plan, driven the way an owner would. */
+@OptIn(ExperimentalTestApi::class)
+class FreehandPlanTest {
+    private var ink by mutableStateOf<PlanDrawing?>(drawing)
+    private var plan by mutableStateOf<ConfirmedPlan?>(null)
+    private val confirmations = mutableListOf<Pair<PlanProposal, PlanProposer>>()
+    private var modelAnswers =
+        mutableListOf<PlanReadOutcome>(PlanReadOutcome.Proposed(proposal, PlanProposer.AI_INFERENCE))
+    private var modelCalls = 0
+
+    private fun ComposeUiTest.show(
+        withModel: Boolean = true,
+        sendsToProvider: Boolean = false,
+        language: AppLanguage = AppLanguage.ENGLISH,
+        stale: Boolean = false,
+    ) {
+        setContentIn(language) {
+            StructLensTheme {
+                Box(Modifier.requiredSize(BOARD.dp, BOARD.dp)) {
+                    FreehandPlan(
+                        drawing = ink,
+                        confirmed = plan,
+                        stale = stale,
+                        onDrawingChange = { ink = it },
+                        interpret =
+                            if (withModel) {
+                                suspend { modelAnswers[minOf(modelCalls++, modelAnswers.lastIndex)] }
+                            } else {
+                                null
+                            },
+                        tidy = { PlanInterpreter(null, update = { _, _ -> null }).tidyLocally(it) },
+                        onConfirm = { proposal, by ->
+                            confirmations += proposal to by
+                            plan = ink?.let { confirmedPlanOf(it, proposal, by) }
+                        },
+                        sendsToProvider = sendsToProvider,
+                        animated = false,
+                    )
+                }
+            }
+        }
+    }
+
+    private fun ComposeUiTest.press(label: String) {
+        onNode(hasText(label) and hasClickAction()).performClick()
+        waitForIdle()
+    }
+
+    private fun ComposeUiTest.shown(text: String) =
+        onAllNodes(hasText(text, substring = true)).fetchSemanticsNodes().isNotEmpty()
+
+    /** Where a point of the plan is on the review canvas: the drawing is fitted above the panel. */
+    private fun ComposeUiTest.onReview(point: PlanPoint): Offset {
+        val unit = density.density
+        val size = onNode(hasTestTag(FREE_REVIEW_TAG)).fetchSemanticsNode().size
+        val bounds = assertNotNull(assertNotNull(ink).toInkDrawing().bounds())
+        val view = CanvasView.fitting(bounds, size.width.toFloat(), size.height * 0.62f, 56 * unit, unit)
+        val box = assertNotNull(assertNotNull(ink).normalisedBox())
+        val at = view.toScreen(box.toCanvas(point).toInkPoint())
+        return Offset(at.x, at.y)
+    }
+
+    private fun ComposeUiTest.tapPlan(point: PlanPoint) {
+        val at = onReview(point)
+        onNode(hasTestTag(FREE_REVIEW_TAG)).performTouchInput { click(at) }
+        waitForIdle()
+    }
+
+    @Test
+    fun theModelsProposalIsShownOverTheDrawingAndConfirmedAsItIs() =
+        runComposeUiTest {
+            show()
+
+            press("Interpret my drawing")
+
+            assertTrue(shown("Proposed by the AI from your drawing. Check it before it counts."))
+            assertTrue(shown("6 corners · 7 walls · 1 openings · 1 columns"))
+            onNode(hasContentDescription("Proposed plan over your drawing", substring = true)).assertExists()
+            assertTrue(confirmations.isEmpty(), "Looking at a proposal confirms nothing")
+
+            press("This is my plan")
+
+            assertEquals(listOf(proposal to PlanProposer.AI_INFERENCE), confirmations)
+            // Back on the whiteboard, with the plan confirmed.
+            onNode(hasTestTag(BOARD_TAG)).assertExists()
+            assertTrue(shown("Plan confirmed. The findings use it now."))
+        }
+
+    @Test
+    fun theOwnerFixesTheProposalBeforeConfirmingAndThatIsRecordedAsTheirEdit() =
+        runComposeUiTest {
+            show()
+            press("Interpret my drawing")
+
+            // Tap the inside wall: it is an inside wall, and can be made an outside one or removed.
+            tapPlan(p(0.5, 0.25))
+            onNode(hasText("Inside wall") and hasClickAction()).assertIsSelected()
+            press("Outside wall")
+            assertTrue(shown("6 corners · 7 walls"))
+
+            // Tap the door and say it is a window; tap the column and remove it.
+            tapPlan(p(0.28, 1.0))
+            onNode(hasText("Door") and hasClickAction()).assertIsSelected()
+            press("Window")
+            tapPlan(p(0.25, 0.25))
+            press("Remove it")
+            assertTrue(shown("6 corners · 7 walls · 1 openings · 0 columns"))
+
+            press("This is my plan")
+
+            val (confirmed, by) = confirmations.single()
+            assertEquals(PlanProposer.OWNER_EDIT, by)
+            assertEquals(WallKind.EXTERIOR, confirmed.walls[INSIDE_WALL].kind)
+            assertEquals(OpeningKind.WINDOW, confirmed.openings.single().kind)
+            assertTrue(confirmed.columns.isEmpty())
+        }
+
+    @Test
+    fun anEndOfTheSelectedWallIsDraggedAndADragOutOfTheBuildingIsRefused() =
+        runComposeUiTest {
+            show()
+            press("Interpret my drawing")
+            tapPlan(p(0.5, 0.25))
+
+            // Drag its lower end to the left, staying inside the building.
+            val from = onReview(p(0.5, 0.5))
+            val to = onReview(p(0.3, 0.5))
+            onNode(hasTestTag(FREE_REVIEW_TAG)).performTouchInput {
+                down(from)
+                repeat(8) { step -> moveTo(from + (to - from) * ((step + 1) / 8f)) }
+                up()
+            }
+            waitForIdle()
+            press("This is my plan")
+
+            val moved = confirmations.single().first.walls[INSIDE_WALL]
+            assertEquals(0.3, moved.b.x, 0.03)
+            assertEquals(0.5, moved.b.y, 0.03)
+            assertEquals(PlanProposer.OWNER_EDIT, confirmations.single().second)
+        }
+
+    @Test
+    fun theOwnerMarksAnOpeningTheInkDidNotShowAndSaysWhatItIs() =
+        runComposeUiTest {
+            show()
+            press("Interpret my drawing")
+
+            // Tap the top wall a quarter of the way along, and add an opening there.
+            tapPlan(p(0.25, 0.0))
+            press("Add an opening here")
+
+            assertTrue(shown("2 openings"))
+            // The new opening is selected at once: its kind is not known until the owner says.
+            onNode(hasText("Opening, not sure which") and hasClickAction()).assertIsSelected()
+            press("Wide opening")
+            press("Wider")
+            press("This is my plan")
+
+            val (confirmed, by) = confirmations.single()
+            assertEquals(PlanProposer.OWNER_EDIT, by)
+            val added = confirmed.openings.last()
+            assertEquals(0, added.wallIndex)
+            assertEquals(OpeningKind.WIDE_OPENING, added.kind)
+            assertEquals(0.25, (added.from + added.to) / 2, 0.03)
+            assertEquals(OPENING_SHARE + 2 * OPENING_STEP, added.to - added.from, 1e-6)
+        }
+
+    @Test
+    fun anExampleShowsItsDrawingAndItsReadingAndOffersNothingToChange() =
+        runComposeUiTest {
+            plan = confirmedPlanOf(drawing, proposal, PlanProposer.AI_INFERENCE)
+            setContentIn(AppLanguage.ENGLISH) {
+                StructLensTheme {
+                    Box(Modifier.requiredSize(BOARD.dp, BOARD.dp)) {
+                        FreehandPlan(
+                            drawing = ink,
+                            confirmed = plan,
+                            stale = false,
+                            onDrawingChange = { ink = it },
+                            interpret = suspend { PlanReadOutcome.Unreadable },
+                            tidy = { PlanReadOutcome.Unreadable },
+                            onConfirm = { _, _ -> },
+                            enabled = false,
+                        )
+                    }
+                }
+            }
+
+            assertTrue(shown("Plan confirmed."))
+            assertEquals(0, onAllNodes(hasText("Interpret my drawing")).fetchSemanticsNodes().size)
+            assertEquals(0, onAllNodes(hasText("Tidy my drawing")).fetchSemanticsNodes().size)
+        }
+
+    @Test
+    fun aDrawingWithoutTheStreetMarkedGetsANudgeNotAWall() =
+        runComposeUiTest {
+            ink = drawing.copy(frontMarker = null)
+            show()
+
+            assertTrue(shown("Tip: mark the street side with the last tool"))
+            press("Interpret my drawing")
+            assertTrue(shown("Proposed by the AI"), "The mark is a tip, not a condition")
+        }
+
+    @Test
+    fun aProposalThatIsNotRightIsAskedForAgainOrLeftForTheDrawing() =
+        runComposeUiTest {
+            val second = assertNotNull(proposal.withoutColumn(0))
+            modelAnswers =
+                mutableListOf(
+                    PlanReadOutcome.Proposed(proposal, PlanProposer.AI_INFERENCE),
+                    PlanReadOutcome.Proposed(second, PlanProposer.AI_INFERENCE),
+                )
+            show()
+            press("Interpret my drawing")
+            assertTrue(shown("1 columns"))
+
+            press("Not right, try again")
+
+            assertEquals(2, modelCalls)
+            assertTrue(shown("0 columns"))
+
+            press("Back to my drawing")
+            onNode(hasTestTag(BOARD_TAG)).assertExists()
+            assertTrue(confirmations.isEmpty())
+            assertNull(plan)
+        }
+
+    @Test
+    fun withoutAModelTheAppTidiesTheDrawingAndTheSameReviewFollows() =
+        runComposeUiTest {
+            show(withModel = false)
+
+            assertEquals(0, onAllNodes(hasText("Interpret my drawing")).fetchSemanticsNodes().size)
+            press("Tidy my drawing")
+
+            assertTrue(shown("Tidied by the app from your drawing, without AI. Check it before it counts."))
+            assertTrue(shown("6 corners"))
+            press("This is my plan")
+
+            assertEquals(PlanProposer.LOCAL_TIDY, confirmations.single().second)
+            assertEquals(
+                6,
+                confirmations
+                    .single()
+                    .first.outline.size,
+            )
+        }
+
+    @Test
+    fun aModelThatCannotReadTheDrawingOrCannotBeReachedSaysSoAndTidyingStaysOffered() =
+        runComposeUiTest {
+            modelAnswers = mutableListOf(PlanReadOutcome.Unreadable, PlanReadOutcome.Failed(AgentFailure.NETWORK))
+            show(sendsToProvider = true)
+            assertTrue(shown("Your drawing will be sent to the AI provider you set up."))
+
+            press("Interpret my drawing")
+            assertTrue(shown("The drawing could not be read as a floor plan."))
+
+            press("Interpret my drawing")
+            assertTrue(shown("The AI could not be asked."))
+            onNode(hasTestTag(BOARD_TAG)).assertExists()
+
+            press("Tidy my drawing")
+            assertTrue(shown("Tidied by the app"))
+        }
+
+    @Test
+    fun nothingCanBeReadFromAnEmptyPageAndAStalePlanSaysSo() =
+        runComposeUiTest {
+            ink = null
+            show()
+            onNode(hasText("Interpret my drawing")).assertIsNotEnabled()
+            onNode(hasText("Tidy my drawing")).assertIsNotEnabled()
+        }
+
+    @Test
+    fun aPlanWhoseDrawingChangedOffersToInterpretAgain() =
+        runComposeUiTest {
+            plan = confirmedPlanOf(drawing, proposal, PlanProposer.AI_INFERENCE)
+            show(stale = true)
+
+            assertTrue(shown("The drawing changed since it was interpreted. Interpret it again?"))
+        }
+
+    @Test
+    fun theWholeFlowInSpanish() =
+        runComposeUiTest {
+            show(language = AppLanguage.SPANISH, sendsToProvider = true)
+
+            assertTrue(shown("Tu dibujo se enviará al proveedor de IA que configuraste."))
+            press("Interpretar mi dibujo")
+            assertTrue(shown("Propuesto por la IA a partir de tu dibujo. Revísalo antes de que cuente."))
+            assertTrue(shown("6 esquinas · 7 muros · 1 vanos · 1 columnas"))
+            tapPlan(p(0.5, 0.25))
+            onNode(hasText("Muro interior") and hasClickAction()).assertIsSelected()
+            press("Este es mi plano")
+
+            assertEquals(1, confirmations.size)
+            assertTrue(shown("Plano confirmado. Los hallazgos ya lo usan."))
+        }
+
+    private companion object {
+        const val BOARD = 760
+    }
+}

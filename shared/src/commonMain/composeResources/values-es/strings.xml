@@ -432,7 +432,7 @@
     <string name="plan_entry_see">Ver la planta</string>
     <string name="plan_entry_grid">Ajustar en cuadrícula</string>
     <string name="plan_board_title">Planta</string>
-    <string name="plan_board_saved">Se guarda mientras dibujas. Interpretar el dibujo como muros y ambientes viene después; por ahora se guarda tal como lo dibujaste.</string>
+    <string name="plan_board_saved">Se guarda mientras dibujas.</string>
     <string name="path_reason_plan_started">Dibujo empezado · aún sin interpretar</string>
     <string name="plan_entry_drawn">Hay una planta dibujada.</string>
     <string name="plan_screen_overline">BOCETO DE LA PLANTA</string>
@@ -649,4 +649,38 @@
     <string name="board_label_field">Palabra, por ejemplo cocina</string>
     <string name="board_label_add">Agregar</string>
     <string name="board_label_cancel">Cancelar</string>
+    <!-- Freehand floor plan: interpretation and confirmation (features/plan/freehand). -->
+    <string name="free_interpret">Interpretar mi dibujo</string>
+    <string name="free_tidy">Ordenar mi dibujo</string>
+    <string name="free_consent">Tu dibujo se enviará al proveedor de IA que configuraste.</string>
+    <string name="free_reading">Leyendo el dibujo…</string>
+    <string name="free_unreadable">El dibujo no se pudo leer como un plano de planta. Dibuja el contorno de la vivienda como una sola figura cerrada e inténtalo otra vez.</string>
+    <string name="free_nothing">Todavía no hay nada dibujado.</string>
+    <string name="free_failed">No se pudo consultar a la IA. «Ordenar mi dibujo» no necesita IA.</string>
+    <string name="free_by_ai">Propuesto por la IA a partir de tu dibujo. Revísalo antes de que cuente.</string>
+    <string name="free_by_tidy">Ordenado por la aplicación a partir de tu dibujo, sin IA. Revísalo antes de que cuente.</string>
+    <string name="free_review_hint">Toca un muro, un vano o una columna para cambiarlo o quitarlo. Arrastra los extremos de un muro seleccionado.</string>
+    <string name="free_review_description">Plano propuesto sobre tu dibujo. %1$s</string>
+    <string name="free_counts">%1$d esquinas · %2$d muros · %3$d vanos · %4$d columnas</string>
+    <string name="free_confirm">Este es mi plano</string>
+    <string name="free_retry">No está bien, intentar otra vez</string>
+    <string name="free_back">Volver a mi dibujo</string>
+    <string name="free_remove">Quitarlo</string>
+    <string name="free_wall_exterior">Muro exterior</string>
+    <string name="free_wall_interior">Muro interior</string>
+    <string name="free_opening_door">Puerta</string>
+    <string name="free_opening_window">Ventana</string>
+    <string name="free_opening_wide">Vano amplio</string>
+    <string name="free_opening_unknown">Vano, no sé cuál</string>
+    <string name="free_column">Columna</string>
+    <string name="free_edit_refused">Ese cambio dejaría el plano roto, así que no se hizo.</string>
+    <string name="free_confirmed">Plano confirmado. Los hallazgos ya lo usan.</string>
+    <string name="free_stale">El dibujo cambió desde que se interpretó. ¿Interpretarlo otra vez?</string>
+    <string name="free_add_opening">Agregar un vano aquí</string>
+    <string name="free_wider">Más ancho</string>
+    <string name="free_narrower">Más angosto</string>
+    <string name="free_no_street">Sugerencia: marca el lado de la calle con la última herramienta, para saber cuál es el frente de la vivienda.</string>
+    <string name="free_payoff_title">Tu vivienda ya tiene la forma que dibujaste</string>
+    <string name="free_payoff_body">Este croquis se arma con el plano que confirmaste. Los hallazgos también lo usan.</string>
+    <string name="free_payoff_continue">Continuar</string>
 </resources>
