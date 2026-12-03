@@ -155,7 +155,15 @@ class AssessmentTransfer(
                     restored ?: sheet.copy(id = newId(), uri = "$assessmentId/$MISSING_PHOTO")
                 }
             val imported =
-                source.copy(id = assessmentId, evidence = evidence, observations = observations, drawings = drawings)
+                source.copy(
+                    id = assessmentId,
+                    evidence = evidence,
+                    observations = observations,
+                    drawings = drawings,
+                    // A file from elsewhere is not trusted to respect the limits of a drawing or of a plan.
+                    planDrawing = source.planDrawing?.normalized()?.takeUnless { it.isEmpty },
+                    confirmedPlan = source.confirmedPlan?.takeIf { it.isUsable },
+                )
             BundleImportResult.Imported(imported, notRestored)
         } catch (cancellation: CancellationException) {
             removeHalfImported(assessmentId)
