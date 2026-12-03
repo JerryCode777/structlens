@@ -387,6 +387,56 @@ class FreehandPlanTest {
         }
 
     @Test
+    fun withoutAModelTheBoardAlsoOffersToSeeAnExampleBeingRead() =
+        runComposeUiTest {
+            var examplesOpened = 0
+            setContentIn(AppLanguage.ENGLISH) {
+                StructLensTheme {
+                    Box(Modifier.requiredSize(BOARD.dp, BOARD.dp)) {
+                        FreehandPlan(
+                            drawing = ink,
+                            confirmed = null,
+                            stale = false,
+                            onDrawingChange = {},
+                            interpret = null,
+                            onConfirm = { _, _, _, _ -> },
+                            onOpenSettings = {},
+                            onSeeExample = { examplesOpened++ },
+                        )
+                    }
+                }
+            }
+
+            assertTrue(shown("Reading your drawing needs the AI, which is not set up. Your drawing is kept."))
+            onNode(hasText("Open Settings") and hasClickAction()).assertExists()
+            press("See an example being read")
+
+            assertEquals(1, examplesOpened)
+        }
+
+    @Test
+    fun withAModelTheExampleIsNotOfferedOnTheBoard() =
+        runComposeUiTest {
+            setContentIn(AppLanguage.ENGLISH) {
+                StructLensTheme {
+                    Box(Modifier.requiredSize(BOARD.dp, BOARD.dp)) {
+                        FreehandPlan(
+                            drawing = ink,
+                            confirmed = null,
+                            stale = false,
+                            onDrawingChange = {},
+                            interpret = suspend { PlanReadOutcome.Unreadable },
+                            onConfirm = { _, _, _, _ -> },
+                            onSeeExample = {},
+                        )
+                    }
+                }
+            }
+
+            assertEquals(0, onAllNodes(hasText("See an example being read")).fetchSemanticsNodes().size)
+        }
+
+    @Test
     fun withoutAModelTheBoardSaysThatReadingNeedsTheAiAndKeepsTheDrawing() =
         runComposeUiTest {
             show(withModel = false)

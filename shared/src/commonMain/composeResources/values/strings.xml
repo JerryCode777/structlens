@@ -822,5 +822,15 @@
     <!-- Whether the other storeys repeat the drawn one, recorded for the model of the home -->
     <string name="field_storeys_alike">whether the other storeys have the same walls as the one drawn</string>
     <string name="model3d_other_storeys_repeat">Other storeys: the drawn one repeated, because you said they have the same walls</string>
-    <string name="free_conflict_storeys_alike">Here you answered whether the other floors have the same walls differently from your details. Your details were not changed; the app will ask which is right.</string>
+    <string name="free_conflict_storeys_alike">Here you answered %1$s to whether the other floors have the same walls, but your details say %2$s. Your details were not changed; the app will ask which is right.</string>
+    <string name="free_missing_add_stairs">Add them</string>
+    <string name="free_missing_add_columns">Add them to the plan</string>
+    <plurals name="free_missing_stairs">
+        <item quantity="one">Your drawing has stairs here that the plan does not show.</item>
+        <item quantity="other">Your drawing has stairs in %1$d places that the plan does not show.</item>
+    </plurals>
+    <plurals name="free_missing_columns">
+        <item quantity="one">Your drawing has a column here that the plan does not show.</item>
+        <item quantity="other">Your drawing has %1$d columns that the plan does not show.</item>
+    </plurals>
 </resources>

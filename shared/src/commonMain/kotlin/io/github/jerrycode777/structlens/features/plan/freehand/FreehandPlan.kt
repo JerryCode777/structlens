@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -32,6 +33,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalClipboardManager
@@ -42,6 +45,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import io.github.jerrycode777.structlens.core.domain.Answer
 import io.github.jerrycode777.structlens.core.domain.BuildingProfile
 import io.github.jerrycode777.structlens.core.domain.ConfirmedPlan
 import io.github.jerrycode777.structlens.core.domain.OpeningKind
@@ -53,6 +57,7 @@ import io.github.jerrycode777.structlens.core.domain.PlanProposer
 import io.github.jerrycode777.structlens.core.domain.PlanQuestion
 import io.github.jerrycode777.structlens.core.domain.PlanQuestionSubject
 import io.github.jerrycode777.structlens.core.domain.PlanScale
+import io.github.jerrycode777.structlens.core.domain.PlanSymbolKind
 import io.github.jerrycode777.structlens.core.domain.WallKind
 import io.github.jerrycode777.structlens.core.domain.declaredLengthsOf
 import io.github.jerrycode777.structlens.core.domain.planAnswerConflicts
@@ -65,6 +70,9 @@ import io.github.jerrycode777.structlens.designsystem.Spacing
 import io.github.jerrycode777.structlens.designsystem.StructLensShapes
 import io.github.jerrycode777.structlens.designsystem.StructLensTheme
 import io.github.jerrycode777.structlens.resources.Res
+import io.github.jerrycode777.structlens.resources.ask_no
+import io.github.jerrycode777.structlens.resources.ask_yes
+import io.github.jerrycode777.structlens.resources.draw_start_example_read
 import io.github.jerrycode777.structlens.resources.failure_consent_required
 import io.github.jerrycode777.structlens.resources.failure_network
 import io.github.jerrycode777.structlens.resources.failure_not_configured
@@ -102,6 +110,10 @@ import io.github.jerrycode777.structlens.resources.free_edit_refused
 import io.github.jerrycode777.structlens.resources.free_editing
 import io.github.jerrycode777.structlens.resources.free_interpret
 import io.github.jerrycode777.structlens.resources.free_lengths_disagree
+import io.github.jerrycode777.structlens.resources.free_missing_add_columns
+import io.github.jerrycode777.structlens.resources.free_missing_add_stairs
+import io.github.jerrycode777.structlens.resources.free_missing_columns
+import io.github.jerrycode777.structlens.resources.free_missing_stairs
 import io.github.jerrycode777.structlens.resources.free_narrower
 import io.github.jerrycode777.structlens.resources.free_needs_ai
 import io.github.jerrycode777.structlens.resources.free_no_street
@@ -190,6 +202,8 @@ private class Review(
  *   copy; null to put it on the clipboard.
  * @param profile what the owner already declared about the building; the review says when an answer
  *   about the drawing disagrees with it. Null where that is not known here.
+ * @param onSeeExample opens a built-in example whose reading is replayed step by step; offered beside
+ *   the way to the settings while no AI is set up. Null where there is no way there.
  * @param startNotice what the board says at first about a reading, for still pictures.
  * @param startReading true to ask the model at once on entry, as pressing the button would: the owner
  *   asked for the reading before arriving here, and that was their agreement to send the drawing. It
@@ -224,6 +238,7 @@ fun FreehandPlan(
     onCopyDetails: ((String) -> Unit)? = null,
     startNotice: PlanReadOutcome? = null,
     profile: BuildingProfile? = null,
+    onSeeExample: (() -> Unit)? = null,
 ) {
     val scope = rememberCoroutineScope()
     var review by remember {
@@ -528,6 +543,10 @@ fun FreehandPlan(
                 if (onOpenSettings != null) {
                     PrimaryButton(stringResource(Res.string.free_open_settings), onOpenSettings)
                 }
+                if (onSeeExample != null) {
+                    // What a reading looks like can be seen without a key: a synthetic example, replayed.
+                    SecondaryButton(stringResource(Res.string.draw_start_example_read), onSeeExample)
+                }
             }
         }
     }
@@ -661,6 +680,7 @@ private fun ProposalReview(
                 ?.let { pluralStringResource(Res.plurals.free_count_stairs, it, it) },
         ).filterNotNull().joinToString(" · ")
     val description = stringResource(Res.string.free_review_description, counts)
+    val missing = remember(drawing, shown) { shown.stampsNotShown(drawing) }
 
     Box(modifier.background(scheme.surface)) {
         Canvas(
@@ -782,6 +802,11 @@ private fun ProposalReview(
             // The owner's own ink stays underneath, faded: it is what the proposal is checked against.
             ink.strokes.forEach { drawInkStroke(it, view, colors.ink, width, alpha = INK_ALPHA) }
             drawProposal(shown, box, view, colors, selected, reveal.value, showCorners = true)
+            // Where the drawing has a stamp the plan does not show: a ring, so "here" can be seen.
+            missing.forEach { stamp ->
+                val at = view.toScreen(box.toCanvas(stamp.at).toInkPoint())
+                drawCircle(colors.accent, MISSING_RING.toPx(), Offset(at.x, at.y), style = Stroke(MISSING_LINE.toPx()))
+            }
         }
         Column(
             verticalArrangement = Arrangement.spacedBy(Spacing.Sm),
@@ -854,12 +879,48 @@ private fun ProposalReview(
                             }
 
                             PlanQuestionSubject.STOREYS_ALIKE -> {
-                                stringResource(Res.string.free_conflict_storeys_alike)
+                                stringResource(
+                                    Res.string.free_conflict_storeys_alike,
+                                    yesNoLabel(conflict.answered),
+                                    yesNoLabel(conflict.declared),
+                                )
                             }
                         },
                     style = MaterialTheme.typography.bodySmall,
                     color = scheme.error,
                 )
+            }
+            // Stairs or columns the owner stamped on the drawing that the plan does not show: said, and
+            // added only if the owner says so. Nothing is copied from the drawing without being asked.
+            for (kind in listOf(PlanSymbolKind.STAIRS, PlanSymbolKind.COLUMN)) {
+                val here = missing.filter { it.kind == kind }
+                if (here.isEmpty()) continue
+                val isStairs = kind == PlanSymbolKind.STAIRS
+                val addStairs = Res.string.free_missing_add_stairs
+                val addColumns = Res.string.free_missing_add_columns
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.Sm),
+                ) {
+                    Text(
+                        text =
+                            pluralStringResource(
+                                if (isStairs) Res.plurals.free_missing_stairs else Res.plurals.free_missing_columns,
+                                here.size,
+                                here.size,
+                            ),
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.weight(1f),
+                    )
+                    SecondaryButton(
+                        text = stringResource(if (isStairs) addStairs else addColumns),
+                        onClick = {
+                            val added = review.proposal.withStamps(here)
+                            refused = added == null
+                            if (added != null) onChange(added)
+                        },
+                    )
+                }
             }
             SelectedElement(review.proposal, selected, tappedShare) { next ->
                 if (next == null) {
@@ -1064,3 +1125,11 @@ private fun PlanReadProblem.message(): StringResource =
         PlanReadProblem.ANSWER_CUT_OFF -> Res.string.free_problem_cut_off
         PlanReadProblem.UNUSABLE_REPLY -> Res.string.free_problem_reply
     }
+
+/** YES or NO as it is stored, said in the screen's language. */
+@Composable
+private fun yesNoLabel(stored: String): String =
+    stringResource(if (stored == Answer.YES.name) Res.string.ask_yes else Res.string.ask_no)
+
+private val MISSING_RING = 16.dp
+private val MISSING_LINE = 2.dp

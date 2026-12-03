@@ -20,9 +20,13 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import io.github.jerrycode777.structlens.core.agent.ScriptedVisionAgent
+import io.github.jerrycode777.structlens.core.domain.Answer
 import io.github.jerrycode777.structlens.core.domain.BuildingAssessment
 import io.github.jerrycode777.structlens.core.domain.PlanPoint
+import io.github.jerrycode777.structlens.core.domain.PlanProposer
 import io.github.jerrycode777.structlens.core.domain.PlanQuestionKind
+import io.github.jerrycode777.structlens.core.domain.PlanSymbol
+import io.github.jerrycode777.structlens.core.domain.PlanSymbolKind
 import io.github.jerrycode777.structlens.core.domain.RoofShape
 import io.github.jerrycode777.structlens.designsystem.StructLensTheme
 import io.github.jerrycode777.structlens.features.plan.freehand.PlanFixtures.drawing
@@ -236,6 +240,71 @@ class PlanFactsUiTest {
             assertTrue(shown("1 column"))
             assertFalse(shown("flight"), "Nothing is said about stairs a plan does not have")
             onNode(hasText("Add stairs") and hasClickAction()).assertExists()
+        }
+
+    @Test
+    fun whetherTheOtherFloorsAreAlikeIsAnsweredWithYesOrNoAndADifferentDeclarationIsSaid() =
+        runComposeUiTest {
+            val alike =
+                settling(
+                    ScriptedVisionAgent.planQuestion(
+                        "Do the other floors have the same walls as this one?",
+                        PlanQuestionKind.YES_NO,
+                    ),
+                    "STOREYS_ALIKE",
+                )
+            stored = stored.copy(profile = stored.profile.copy(storeys = 2))
+            show(rounds = listOf(listOf(alike)))
+            press("Interpret my drawing")
+
+            assertTrue(shown("Do the other floors have the same walls as this one?"))
+            // The owner says otherwise in the details before answering here.
+            stored = stored.copy(profile = stored.profile.copy(storeysAlike = Answer.NO))
+            press("Yes")
+
+            assertTrue(
+                shown(
+                    "Here you answered Yes to whether the other floors have the same walls, but your details say No.",
+                ),
+            )
+            press("This is my plan")
+            assertEquals(Answer.NO, stored.profile.storeysAlike, "The declaration stays")
+        }
+
+    @Test
+    fun stairsAndColumnsStampedOnTheDrawingThatThePlanLacksArePointedOutAndAddedWithOneTap() =
+        runComposeUiTest {
+            val stamps =
+                listOf(
+                    PlanSymbol(PlanSymbolKind.STAIRS, p(200.0, 400.0)),
+                    PlanSymbol(PlanSymbolKind.COLUMN, p(400.0, 200.0)),
+                    PlanSymbol(PlanSymbolKind.COLUMN, p(200.0, 200.0)),
+                )
+            stored = stored.copy(planDrawing = drawing.copy(symbols = stamps))
+            show(rounds = emptyList())
+            press("Interpret my drawing")
+
+            // The plan has the column of the upper left room; the other column and the stairs are not in it.
+            assertTrue(shown("Your drawing has stairs here that the plan does not show."))
+            assertTrue(shown("Your drawing has a column here that the plan does not show."))
+            assertTrue(shown("1 column"))
+            assertFalse(shown("flight"), "Nothing was copied from the drawing by itself")
+
+            press("Add them")
+            assertTrue(shown("1 flight of stairs"))
+            assertFalse(shown("Your drawing has stairs here"))
+            assertTrue(
+                shown("Your drawing has a column here that the plan does not show."),
+                "Each is the owner's own choice",
+            )
+            press("Add them to the plan")
+            assertTrue(shown("2 columns"))
+            press("This is my plan")
+
+            val plan = assertNotNull(stored.confirmedPlan)
+            assertEquals(PlanProposer.OWNER_EDIT, plan.proposedBy, "Adding them is the owner's edit")
+            assertEquals(1, plan.proposal.stairs.size)
+            assertEquals(2, plan.proposal.columns.size)
         }
 
     private companion object {

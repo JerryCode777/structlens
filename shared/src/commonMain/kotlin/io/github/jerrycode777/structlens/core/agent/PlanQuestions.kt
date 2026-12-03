@@ -1,5 +1,6 @@
 package io.github.jerrycode777.structlens.core.agent
 
+import io.github.jerrycode777.structlens.core.domain.Answer
 import io.github.jerrycode777.structlens.core.domain.BuildingProfile
 import io.github.jerrycode777.structlens.core.domain.PlanInterview
 import io.github.jerrycode777.structlens.core.domain.PlanPoint
@@ -85,6 +86,7 @@ private fun roundOf(id: String): Int =
 internal fun PlanInterview.asking(
     arguments: JsonObject,
     profileKnows: Map<PlanQuestionSubject, String> = emptyMap(),
+    singleStorey: Boolean = false,
 ): PlanInterview {
     val items =
         arguments["questions"] as? JsonArray
@@ -113,6 +115,12 @@ internal fun PlanInterview.asking(
                 ToolRejection.INVALID_VALUE,
                 "questions[$index] asks for ${subject.name}, which the owner already declared " +
                     "(${profileKnows.getValue(subject)}). Do not ask it again.",
+            )
+        }
+        if (subject == PlanQuestionSubject.STOREYS_ALIKE && singleStorey) {
+            reject(
+                ToolRejection.INVALID_VALUE,
+                "questions[$index] asks whether the other storeys are alike, but the owner declared one storey.",
             )
         }
         if (subject != null && interview.exchanges.any { it.question.answers == subject }) {
@@ -357,4 +365,11 @@ fun BuildingProfile.knownPlanSubjects(): Map<PlanQuestionSubject, String> =
     buildMap {
         storeys?.let { put(PlanQuestionSubject.STOREYS, it.toString()) }
         roofShape.takeIf { it != RoofShape.UNKNOWN }?.let { put(PlanQuestionSubject.ROOF_SHAPE, it.name) }
+        storeysAlike.takeIf { it != Answer.UNKNOWN }?.let { put(PlanQuestionSubject.STOREYS_ALIKE, it.name) }
     }
+
+/**
+ * True when asking whether the other storeys are like the one drawn makes sense for this building:
+ * it does not once the owner has said the building has a single storey.
+ */
+internal val BuildingProfile.hasOtherStoreysToAskAbout: Boolean get() = storeys != 1

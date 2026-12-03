@@ -1,9 +1,11 @@
 package io.github.jerrycode777.structlens.features.plan.freehand
 
 import io.github.jerrycode777.structlens.core.domain.OpeningKind
+import io.github.jerrycode777.structlens.core.domain.PlanDrawing
 import io.github.jerrycode777.structlens.core.domain.PlanInterview
 import io.github.jerrycode777.structlens.core.domain.PlanPoint
 import io.github.jerrycode777.structlens.core.domain.PlanProposal
+import io.github.jerrycode777.structlens.core.domain.PlanSymbolKind
 import io.github.jerrycode777.structlens.core.domain.PlanValidation
 import io.github.jerrycode777.structlens.core.domain.ProposedOpening
 import io.github.jerrycode777.structlens.core.domain.ProposedWall
@@ -383,3 +385,42 @@ fun PlanInterview.afterEdit(
             },
     )
 }
+
+/** A stamp of the drawing that the proposal does not show, at [at] in the plan's coordinates. */
+data class MissingStamp(
+    val kind: PlanSymbolKind,
+    val at: PlanPoint,
+)
+
+/**
+ * The stairs and column stamps of [drawing] that this proposal shows nothing for: no flight of
+ * stairs, or no column, within [STAMP_NEAR] of where the owner put the stamp. They are only pointed
+ * out. A stamp is the owner's mark on the drawing, the plan is what the owner confirms, and nothing
+ * moves from one to the other without the owner saying so.
+ */
+fun PlanProposal.stampsNotShown(drawing: PlanDrawing): List<MissingStamp> {
+    val box = drawing.normalisedBox() ?: return emptyList()
+    return drawing.symbols.mapNotNull { symbol ->
+        val shown =
+            when (symbol.kind) {
+                PlanSymbolKind.STAIRS -> stairs
+                PlanSymbolKind.COLUMN -> columns
+                PlanSymbolKind.DOOR, PlanSymbolKind.WINDOW -> return@mapNotNull null
+            }
+        val at = box.toNormalised(symbol.at)
+        MissingStamp(symbol.kind, at).takeIf { shown.none { distance(it, at) <= STAMP_NEAR } }
+    }
+}
+
+/**
+ * With a flight of stairs or a column for each of [stamps], or null when the plan would not be valid
+ * with them, as for a stamp outside the building. All of them or none.
+ */
+fun PlanProposal.withStamps(stamps: List<MissingStamp>): PlanProposal? =
+    copy(
+        stairs = stairs + stamps.filter { it.kind == PlanSymbolKind.STAIRS }.map { it.at },
+        columns = columns + stamps.filter { it.kind == PlanSymbolKind.COLUMN }.map { it.at },
+    ).ifValid()
+
+/** How close, in plan units, something in the plan must be to a stamp to be what the stamp marks. */
+const val STAMP_NEAR = 0.08

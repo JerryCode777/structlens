@@ -1,6 +1,7 @@
 package io.github.jerrycode777.structlens.core.agent
 
 import io.github.jerrycode777.structlens.core.agent.openrouter.planRoundNote
+import io.github.jerrycode777.structlens.core.domain.Answer
 import io.github.jerrycode777.structlens.core.domain.BuildingAssessment
 import io.github.jerrycode777.structlens.core.domain.DeclaredLengthSource
 import io.github.jerrycode777.structlens.core.domain.PlanDimension
@@ -781,6 +782,52 @@ class PlanInterviewAgentTest {
             assertTrue("STOREYS: the owner already declared 3, do not ask" in note, note)
             assertTrue("ROOF_SHAPE: not known, worth asking with \"answers\"" in note, note)
             assertTrue("answers STOREYS" in AgentInstructions.PLAN_INTERPRETATION)
+        }
+
+    private val alike =
+        ScriptedVisionAgent
+            .planQuestion("Do the other floors have the same walls as this one?", PlanQuestionKind.YES_NO)
+            .with("answers", JsonPrimitive("STOREYS_ALIKE"))
+
+    @Test
+    fun whetherTheOtherStoreysAreAlikeIsAYesOrNoAskedOnlyOfABuildingWithMoreThanOne() =
+        runTest {
+            // Storeys not known, or more than one: it can be asked, and it is a plain yes or no.
+            val execution = toolbox.execute(ask(alike), assessment, TurnScope.PlanInterpretation)
+            val question = assertNotNull(execution.assessment.planInterview).pending.single()
+            assertEquals(PlanQuestionSubject.STOREYS_ALIKE, question.answers)
+            assertEquals(PlanQuestionKind.YES_NO, question.kind)
+            assertTrue(question.choices.isEmpty())
+            val two = assessment.copy(profile = assessment.profile.copy(storeys = 2))
+            assertIs<ToolOutcome.Accepted>(toolbox.execute(ask(alike), two, TurnScope.PlanInterpretation).outcome)
+
+            // Wrong kind, one storey, already declared: refused, each with its reason.
+            assertRejected(ToolRejection.INVALID_VALUE, ask(alike.with("kind", JsonPrimitive("COUNT"))))
+            val single = assessment.copy(profile = assessment.profile.copy(storeys = 1))
+            val told =
+                assertIs<ToolOutcome.Rejected>(
+                    toolbox.execute(ask(alike), single, TurnScope.PlanInterpretation).outcome,
+                )
+            assertTrue("declared one storey" in told.detail, told.detail)
+            val declared = two.copy(profile = two.profile.copy(storeysAlike = Answer.NO))
+            val again =
+                assertIs<ToolOutcome.Rejected>(
+                    toolbox.execute(ask(alike), declared, TurnScope.PlanInterpretation).outcome,
+                )
+            assertTrue("STOREYS_ALIKE" in again.detail && "already declared (NO)" in again.detail, again.detail)
+
+            // The model is told all of it before it asks.
+            val agent = ScriptedVisionAgent.proposingPlan(proposal)
+            assistant(agent).interpretPlan(declared)
+            assertEquals("NO", agent.planRequests.first().profileKnows[PlanQuestionSubject.STOREYS_ALIKE])
+            assertTrue(
+                "STOREYS_ALIKE: the owner already declared NO, do not ask" in planRoundNote(agent.planRequests.first()),
+            )
+            val lone = ScriptedVisionAgent.proposingPlan(proposal)
+            assistant(lone).interpretPlan(single)
+            val note = planRoundNote(lone.planRequests.first())
+            assertTrue("STOREYS_ALIKE: does not apply, the owner declared one storey, do not ask" in note, note)
+            assertTrue("answers STOREYS_ALIKE" in AgentInstructions.PLAN_INTERPRETATION)
         }
 
     // endregion
