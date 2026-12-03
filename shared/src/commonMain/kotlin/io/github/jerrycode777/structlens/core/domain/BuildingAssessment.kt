@@ -24,4 +24,10 @@ data class BuildingAssessment(
      * ink, is what the rule engine reads. See [isConfirmedPlanStale] for a drawing changed afterwards.
      */
     val confirmedPlan: ConfirmedPlan? = null,
+    /**
+     * What a model has asked about [planDrawing] and what the owner replied so far, while the plan
+     * is being worked out; null when nothing is being asked. Once the owner confirms, it moves into
+     * [ConfirmedPlan.interview] and this is cleared.
+     */
+    val planInterview: PlanInterview? = null,
 )
