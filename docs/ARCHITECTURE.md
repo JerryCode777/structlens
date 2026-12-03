@@ -178,8 +178,9 @@ key storage and the HTTP engine dependency.
 
 Dependencies point inwards. Nothing under `core` imports `features` or `designsystem`. Within `core`:
 `agent` uses `assessment`, `evidence` and `domain`; `bundle` uses `evidence` and `domain`; `storage`
-uses `assessment`, `demo` and `domain`; `assessment` uses `knowledge` and `domain`; `location` and `demo`
-use `domain`; `domain` and `voice` use nothing else. Nothing in `core/domain` imports Compose, I/O or networking.
+uses `assessment`, `demo` and `domain`; `assessment` uses `knowledge` and `domain`; `location` uses
+`domain`; `demo` uses `assessment` and `domain`; `domain` and `voice` use nothing else. Nothing in
+`core/domain` imports Compose, I/O or networking.
 
 ## Decision log
 

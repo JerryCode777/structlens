@@ -42,7 +42,8 @@ internal fun Destination(shown: Shown) {
         is Screen.Findings -> assessment.orLeave(shown) { FindingsDestination(shown, it, current) }
         is Screen.FindingQuestions -> assessment.orLeave(shown) { FindingQuestionsDestination(shown, it, current) }
         is Screen.Report -> assessment.orLeave(shown) { ReportDestination(shown, it) }
-        is Screen.Plan -> assessment.orLeave(shown) { PlanDestination(shown, it) }
+        is Screen.Plan -> assessment.orLeave(shown) { PlanBoardDestination(shown, it) }
+        is Screen.PlanGrid -> assessment.orLeave(shown) { PlanDestination(shown, it) }
         is Screen.Drawings -> assessment.orLeave(shown) { DrawingsDestination(shown, it) }
         is Screen.Overview -> assessment.orLeave(shown) { OverviewDestination(shown, it) }
         is Screen.PlanAndDrawings -> assessment.orLeave(shown) { PlanAndDrawingsDestination(shown, it) }

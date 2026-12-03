@@ -1,7 +1,9 @@
 package io.github.jerrycode777.structlens.features.building
 
+import io.github.jerrycode777.structlens.core.assessment.footprintSquares
 import io.github.jerrycode777.structlens.core.assessment.readPlan
 import io.github.jerrycode777.structlens.core.domain.BuildingAssessment
+import io.github.jerrycode777.structlens.core.domain.ConfirmedPlan
 import io.github.jerrycode777.structlens.core.domain.PlanSide
 import io.github.jerrycode777.structlens.core.domain.PlanSketch
 
@@ -48,8 +50,24 @@ data class Footprint(
     }
 }
 
-/** The footprint the sketch of [assessment] is raised from: its plan when it has a usable one, else the placeholder. */
-fun footprintFor(assessment: BuildingAssessment): Footprint = footprintOf(assessment.planSketch) ?: Footprint.Default
+/**
+ * The footprint the sketch of [assessment] is raised from: the plan its owner confirmed from a
+ * freehand drawing when there is one, else the plan drawn on the grid, else the placeholder. Only
+ * the outline is taken: a plan says nothing about storeys or structure, and its openings add nothing
+ * to the sketch, which shows an open ground floor only when the owner declared one.
+ */
+fun footprintFor(assessment: BuildingAssessment): Footprint =
+    footprintOfConfirmed(assessment.confirmedPlan) ?: footprintOf(assessment.planSketch) ?: Footprint.Default
+
+/**
+ * The outline of a confirmed plan as a footprint, with its marked front as the front of the sketch,
+ * or null when there is no usable plan. Like the footprint of a grid plan it is at most
+ * [MAX_FOOTPRINT_SPAN] squares wide or deep: a sketch of the plan, not the plan.
+ */
+fun footprintOfConfirmed(plan: ConfirmedPlan?): Footprint? =
+    plan?.footprintSquares(MAX_FOOTPRINT_SPAN)?.let { squares ->
+        Footprint(squares.mapTo(mutableSetOf()) { (column, row) -> FootprintCell(column, row) })
+    }
 
 /**
  * The outline of a plan the owner drew, as a footprint for the sketch, or null when there is no
