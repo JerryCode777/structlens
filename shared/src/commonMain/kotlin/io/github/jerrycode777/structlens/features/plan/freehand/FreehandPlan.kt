@@ -42,6 +42,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import io.github.jerrycode777.structlens.core.domain.BuildingProfile
 import io.github.jerrycode777.structlens.core.domain.ConfirmedPlan
 import io.github.jerrycode777.structlens.core.domain.OpeningKind
 import io.github.jerrycode777.structlens.core.domain.PlanDrawing
@@ -50,9 +51,11 @@ import io.github.jerrycode777.structlens.core.domain.PlanPoint
 import io.github.jerrycode777.structlens.core.domain.PlanProposal
 import io.github.jerrycode777.structlens.core.domain.PlanProposer
 import io.github.jerrycode777.structlens.core.domain.PlanQuestion
+import io.github.jerrycode777.structlens.core.domain.PlanQuestionSubject
 import io.github.jerrycode777.structlens.core.domain.PlanScale
 import io.github.jerrycode777.structlens.core.domain.WallKind
 import io.github.jerrycode777.structlens.core.domain.declaredLengthsOf
+import io.github.jerrycode777.structlens.core.domain.planAnswerConflicts
 import io.github.jerrycode777.structlens.core.domain.planScaleOf
 import io.github.jerrycode777.structlens.designsystem.ChoicePill
 import io.github.jerrycode777.structlens.designsystem.Dimens
@@ -71,6 +74,8 @@ import io.github.jerrycode777.structlens.resources.failure_unauthorized
 import io.github.jerrycode777.structlens.resources.free_add_column
 import io.github.jerrycode777.structlens.resources.free_add_column_hint
 import io.github.jerrycode777.structlens.resources.free_add_opening
+import io.github.jerrycode777.structlens.resources.free_add_stairs
+import io.github.jerrycode777.structlens.resources.free_add_stairs_hint
 import io.github.jerrycode777.structlens.resources.free_add_wall
 import io.github.jerrycode777.structlens.resources.free_add_wall_hint
 import io.github.jerrycode777.structlens.resources.free_answer
@@ -80,11 +85,14 @@ import io.github.jerrycode777.structlens.resources.free_by_tidy
 import io.github.jerrycode777.structlens.resources.free_column
 import io.github.jerrycode777.structlens.resources.free_confirm
 import io.github.jerrycode777.structlens.resources.free_confirmed
+import io.github.jerrycode777.structlens.resources.free_conflict_roof
+import io.github.jerrycode777.structlens.resources.free_conflict_storeys
 import io.github.jerrycode777.structlens.resources.free_consent
 import io.github.jerrycode777.structlens.resources.free_copy_details
 import io.github.jerrycode777.structlens.resources.free_count_columns
 import io.github.jerrycode777.structlens.resources.free_count_corners
 import io.github.jerrycode777.structlens.resources.free_count_openings
+import io.github.jerrycode777.structlens.resources.free_count_stairs
 import io.github.jerrycode777.structlens.resources.free_count_walls
 import io.github.jerrycode777.structlens.resources.free_details_copied
 import io.github.jerrycode777.structlens.resources.free_drawing_changed
@@ -120,6 +128,7 @@ import io.github.jerrycode777.structlens.resources.free_replay
 import io.github.jerrycode777.structlens.resources.free_retry
 import io.github.jerrycode777.structlens.resources.free_review_description
 import io.github.jerrycode777.structlens.resources.free_review_hint
+import io.github.jerrycode777.structlens.resources.free_stairs
 import io.github.jerrycode777.structlens.resources.free_stale
 import io.github.jerrycode777.structlens.resources.free_start_over
 import io.github.jerrycode777.structlens.resources.free_unreadable
@@ -178,6 +187,8 @@ private class Review(
  * @param startAsking true to open on the question that waits, for still pictures.
  * @param onCopyDetails takes the technical record of a reading that failed when the owner asks for a
  *   copy; null to put it on the clipboard.
+ * @param profile what the owner already declared about the building; the review says when an answer
+ *   about the drawing disagrees with it. Null where that is not known here.
  * @param startNotice what the board says at first about a reading, for still pictures.
  * @param startReading true to ask the model at once on entry, as pressing the button would: the owner
  *   asked for the reading before arriving here, and that was their agreement to send the drawing. It
@@ -211,6 +222,7 @@ fun FreehandPlan(
     startReading: Boolean = false,
     onCopyDetails: ((String) -> Unit)? = null,
     startNotice: PlanReadOutcome? = null,
+    profile: BuildingProfile? = null,
 ) {
     val scope = rememberCoroutineScope()
     var review by remember {
@@ -348,6 +360,7 @@ fun FreehandPlan(
             review = reviewing,
             animated = animated,
             startSelected = startSelected,
+            profile = profile,
             onChange = { next ->
                 review =
                     Review(
@@ -564,7 +577,7 @@ private fun proposalColors(): ProposalColors {
 }
 
 /** What a touch on the proposal does. */
-private enum class ReviewMode { SELECT, ADD_WALL, ADD_COLUMN }
+private enum class ReviewMode { SELECT, ADD_WALL, ADD_COLUMN, ADD_STAIRS }
 
 /** What is being dragged on the proposal. */
 private sealed interface Drag {
@@ -597,6 +610,7 @@ private fun ProposalReview(
     review: Review,
     animated: Boolean,
     startSelected: PlanElement?,
+    profile: BuildingProfile?,
     onChange: (PlanProposal) -> Unit,
     onConfirm: () -> Unit,
     onRetry: (() -> Unit)?,
@@ -640,7 +654,11 @@ private fun ProposalReview(
             pluralStringResource(Res.plurals.free_count_walls, shown.walls.size, shown.walls.size),
             pluralStringResource(Res.plurals.free_count_openings, shown.openings.size, shown.openings.size),
             pluralStringResource(Res.plurals.free_count_columns, shown.columns.size, shown.columns.size),
-        ).joinToString(" · ")
+            // Said only when there are any: most homes drawn on one floor have none.
+            shown.stairs.size
+                .takeIf { it > 0 }
+                ?.let { pluralStringResource(Res.plurals.free_count_stairs, it, it) },
+        ).filterNotNull().joinToString(" · ")
     val description = stringResource(Res.string.free_review_description, counts)
 
     Box(modifier.background(scheme.surface)) {
@@ -667,7 +685,7 @@ private fun ProposalReview(
                                     Drag.NewWall(proposal.snappedTo(start, reach))
                                 }
 
-                                ReviewMode.ADD_COLUMN -> {
+                                ReviewMode.ADD_COLUMN, ReviewMode.ADD_STAIRS -> {
                                     null
                                 }
 
@@ -733,6 +751,16 @@ private fun ProposalReview(
                                     mode = ReviewMode.SELECT
                                 }
 
+                                !moved && mode == ReviewMode.ADD_STAIRS -> {
+                                    val added = proposal.withStairs(at)
+                                    refused = added == null
+                                    if (added != null) {
+                                        selected = PlanElement.Stairs(added.stairs.lastIndex)
+                                        change(added)
+                                    }
+                                    mode = ReviewMode.SELECT
+                                }
+
                                 !moved && mode == ReviewMode.SELECT -> {
                                     val element = proposal.elementAt(at, reach)
                                     selected = element
@@ -786,6 +814,7 @@ private fun ProposalReview(
                             refused -> Res.string.free_edit_refused
                             mode == ReviewMode.ADD_WALL -> Res.string.free_add_wall_hint
                             mode == ReviewMode.ADD_COLUMN -> Res.string.free_add_column_hint
+                            mode == ReviewMode.ADD_STAIRS -> Res.string.free_add_stairs_hint
                             else -> Res.string.free_review_hint
                         },
                     ),
@@ -801,6 +830,28 @@ private fun ProposalReview(
             if (disagree) {
                 Text(
                     text = stringResource(Res.string.free_lengths_disagree),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = scheme.error,
+                )
+            }
+            // An answer about the drawing that says something else than the owner's details: said here,
+            // not settled. The details stay as they are, and the app asks which is right later.
+            profile?.planAnswerConflicts(review.interview)?.forEach { conflict ->
+                Text(
+                    text =
+                        when (conflict.subject) {
+                            PlanQuestionSubject.STOREYS -> {
+                                stringResource(Res.string.free_conflict_storeys, conflict.answered, conflict.declared)
+                            }
+
+                            PlanQuestionSubject.ROOF_SHAPE -> {
+                                stringResource(
+                                    Res.string.free_conflict_roof,
+                                    roofLabel(conflict.answered),
+                                    roofLabel(conflict.declared),
+                                )
+                            }
+                        },
                     style = MaterialTheme.typography.bodySmall,
                     color = scheme.error,
                 )
@@ -846,6 +897,14 @@ private fun ProposalReview(
                         refused = false
                     },
                 )
+                ChoicePill(
+                    label = stringResource(Res.string.free_add_stairs),
+                    selected = mode == ReviewMode.ADD_STAIRS,
+                    onClick = {
+                        mode = if (mode == ReviewMode.ADD_STAIRS) ReviewMode.SELECT else ReviewMode.ADD_STAIRS
+                        refused = false
+                    },
+                )
             }
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(Spacing.Sm),
@@ -864,6 +923,7 @@ private fun PlanElement.existsIn(proposal: PlanProposal): Boolean =
         is PlanElement.Wall -> index in proposal.walls.indices
         is PlanElement.Opening -> index in proposal.openings.indices
         is PlanElement.Column -> index in proposal.columns.indices
+        is PlanElement.Stairs -> index in proposal.stairs.indices
         is PlanElement.Corner -> index in proposal.outline.indices
     }
 
@@ -940,6 +1000,14 @@ private fun SelectedElement(
                 SecondaryButton(
                     stringResource(Res.string.free_remove),
                     { onChange(proposal.withoutColumn(selected.index)) },
+                )
+            }
+
+            is PlanElement.Stairs -> {
+                Text(stringResource(Res.string.free_stairs), style = MaterialTheme.typography.labelLarge)
+                SecondaryButton(
+                    stringResource(Res.string.free_remove),
+                    { onChange(proposal.withoutStairs(selected.index)) },
                 )
             }
 

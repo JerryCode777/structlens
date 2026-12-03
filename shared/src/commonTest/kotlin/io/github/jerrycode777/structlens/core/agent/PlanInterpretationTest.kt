@@ -374,7 +374,7 @@ class PlanInterpretationTest {
                 .parameters
                 .getValue("properties")
                 .jsonObject.keys
-        assertEquals(setOf("unreadable", "outline", "walls", "openings", "columns", "storey"), fields)
+        assertEquals(setOf("unreadable", "outline", "walls", "openings", "columns", "stairs", "storey"), fields)
     }
 
     // endregion

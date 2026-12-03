@@ -423,6 +423,8 @@ internal fun PlanBoardDestination(
         startReading = startReading && editable,
         // The step bar above already has the way back and the name.
         showBar = false,
+        // What the owner already declared: the review says when an answer about the drawing disagrees.
+        profile = assessment.profile,
         onDrawingChange = { drawn ->
             if (editable) {
                 state.scope.launch {

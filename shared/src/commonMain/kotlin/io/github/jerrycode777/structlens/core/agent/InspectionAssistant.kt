@@ -179,7 +179,16 @@ class InspectionAssistant(
         suspend fun turn(remind: Boolean) =
             runTurn(assessment, TurnScope.PlanInterpretation) { steps ->
                 agent.interpretPlan(
-                    PlanInterpretationRequest(brief, picture, tools, steps, interview, questionsLeft, remind),
+                    PlanInterpretationRequest(
+                        brief,
+                        picture,
+                        tools,
+                        steps,
+                        interview,
+                        questionsLeft,
+                        remind,
+                        assessment.profile.knownPlanSubjects(),
+                    ),
                 )
             }
         val first = turn(remind = false)

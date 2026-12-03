@@ -12,13 +12,18 @@ import io.github.jerrycode777.structlens.core.assessment.PlanSketchRule
 import io.github.jerrycode777.structlens.core.assessment.StructuralRuleEngine
 import io.github.jerrycode777.structlens.core.domain.BuildingAssessment
 import io.github.jerrycode777.structlens.core.domain.PlanDrawing
+import io.github.jerrycode777.structlens.core.domain.PlanInterview
 import io.github.jerrycode777.structlens.core.domain.PlanLabel
 import io.github.jerrycode777.structlens.core.domain.PlanProposal
 import io.github.jerrycode777.structlens.core.domain.PlanProposer
+import io.github.jerrycode777.structlens.core.domain.PlanQuestion
 import io.github.jerrycode777.structlens.core.domain.PlanQuestionKind
+import io.github.jerrycode777.structlens.core.domain.PlanQuestionSubject
 import io.github.jerrycode777.structlens.core.domain.PlanSegment
 import io.github.jerrycode777.structlens.core.domain.PlanStroke
+import io.github.jerrycode777.structlens.core.domain.RoofShape
 import io.github.jerrycode777.structlens.core.domain.isConfirmedPlanStale
+import io.github.jerrycode777.structlens.core.domain.planAnswerConflicts
 import io.github.jerrycode777.structlens.core.storage.AssessmentCodec
 import io.github.jerrycode777.structlens.features.plan.freehand.PlanFixtures.INSIDE_WALL
 import io.github.jerrycode777.structlens.features.plan.freehand.PlanFixtures.drawing
@@ -376,6 +381,86 @@ class PlanInterpreterTest {
             interpreter.saveDrawing("a", drawing)
 
             assertEquals(PlanReadOutcome.DrawingChanged, interpreter.interpretStored("a", true))
+            assertNull(current.confirmedPlan)
+        }
+
+    private fun asked(
+        storeysAnswer: String?,
+        roofAnswer: String?,
+    ): PlanInterview {
+        val storeys =
+            PlanQuestion("r1-q1", "How many storeys?", PlanQuestionKind.COUNT, answers = PlanQuestionSubject.STOREYS)
+        val roof =
+            PlanQuestion(
+                "r1-q2",
+                "Flat or sloped roof?",
+                PlanQuestionKind.CHOICE,
+                choices = PlanQuestionSubject.ROOF_SHAPE_CHOICES,
+                answers = PlanQuestionSubject.ROOF_SHAPE,
+            )
+        return assertNotNull(
+            PlanInterview()
+                .asking(
+                    storeys,
+                )?.asking(roof)
+                ?.answering("r1-q1", storeysAnswer)
+                ?.answering("r1-q2", roofAnswer),
+        )
+    }
+
+    @Test
+    fun confirmingWritesTheStoreysAndTheRoofTheOwnerAnsweredWhereTheDetailsDidNotKnowThem() =
+        runTest {
+            val interpreter = interpreter(ScriptedVisionAgent.proposingPlan(proposal))
+            interpreter.saveDrawing("a", drawing)
+            assertNull(current.profile.storeys)
+
+            assertTrue(interpreter.confirm("a", proposal, PlanProposer.AI_INFERENCE, asked("2", "SLOPED")))
+
+            assertEquals(2, current.profile.storeys)
+            assertEquals(RoofShape.SLOPED, current.profile.roofShape)
+            assertNotNull(current.confirmedPlan, "In the same update as the plan")
+        }
+
+    @Test
+    fun whatTheOwnerAlreadyDeclaredIsNeverOverwrittenByAnAnswerAboutTheDrawing() =
+        runTest {
+            val interpreter = interpreter(ScriptedVisionAgent.proposingPlan(proposal))
+            interpreter.saveDrawing("a", drawing)
+            stored = current.copy(profile = current.profile.copy(storeys = 2, roofShape = RoofShape.FLAT))
+            val disagreeing = asked("3", "SLOPED")
+
+            assertTrue(interpreter.confirm("a", proposal, PlanProposer.AI_INFERENCE, disagreeing))
+
+            // The storeys feed rules: the earlier declaration stays, and the difference is there to be asked about.
+            assertEquals(2, current.profile.storeys)
+            assertEquals(RoofShape.FLAT, current.profile.roofShape)
+            assertEquals(
+                setOf(PlanQuestionSubject.STOREYS, PlanQuestionSubject.ROOF_SHAPE),
+                current.profile
+                    .planAnswerConflicts(current.confirmedPlan?.interview)
+                    .map { it.subject }
+                    .toSet(),
+            )
+        }
+
+    @Test
+    fun notKnowingOrNotConfirmingLeavesTheDetailsAsTheyWere() =
+        runTest {
+            val interpreter = interpreter(ScriptedVisionAgent.proposingPlan(proposal))
+            interpreter.saveDrawing("a", drawing)
+            val before = current.profile
+
+            // "I don't know" settles nothing.
+            assertTrue(interpreter.confirm("a", proposal, PlanProposer.AI_INFERENCE, asked(null, null)))
+            assertEquals(before, current.profile)
+
+            // A confirmation that is refused writes nothing either, not even the answers.
+            interpreter.discardPlan("a")
+            assertFalse(
+                interpreter.confirm("a", proposal, PlanProposer.AI_INFERENCE, asked("4", "FLAT"), readFrom = 1L),
+            )
+            assertEquals(before, current.profile)
             assertNull(current.confirmedPlan)
         }
 }

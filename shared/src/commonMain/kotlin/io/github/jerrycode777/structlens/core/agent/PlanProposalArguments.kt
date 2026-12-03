@@ -56,6 +56,13 @@ internal fun planProposalFrom(arguments: JsonObject): PlanProposal {
                     )
                 },
             columns = arguments.list("columns").map { point(it, "columns") },
+            // Stairs came later than the rest: a call without them proposes none.
+            stairs =
+                when (val given = arguments["stairs"]) {
+                    null, JsonNull -> emptyList()
+                    is JsonArray -> given.map { point(it, "stairs") }
+                    else -> reject(ToolRejection.INVALID_VALUE, "'stairs' must be a list.")
+                },
             storey = storey,
             unreadable = unreadable,
         )
@@ -89,7 +96,7 @@ private fun describe(
     if (failures.none { it.kind == PlanFailureKind.POINT_OUT_OF_RANGE }) return listed
     // The commonest slip of a model: percentages or pixels where fractions are expected. Saying the
     // range, and how far off the numbers are, lets the next call get it right.
-    val points = proposal.outline + proposal.walls.flatMap { listOf(it.a, it.b) } + proposal.columns
+    val points = proposal.outline + proposal.walls.flatMap { listOf(it.a, it.b) } + proposal.columns + proposal.stairs
     val largest =
         points.flatMap { listOf(it.x, it.y) }.filter { it.isFinite() }.maxOfOrNull { kotlin.math.abs(it) } ?: 0.0
     return listed + " " + expectedRange(largest)

@@ -13,6 +13,7 @@ import io.github.jerrycode777.structlens.core.domain.PlanInterview
 import io.github.jerrycode777.structlens.core.domain.PlanProposal
 import io.github.jerrycode777.structlens.core.domain.PlanProposer
 import io.github.jerrycode777.structlens.core.domain.confirmedPlanOf
+import io.github.jerrycode777.structlens.core.domain.withPlanAnswers
 
 /** What came of asking what a drawing shows. */
 sealed interface PlanReadOutcome {
@@ -198,6 +199,9 @@ class PlanInterpreter(
      * is stored: a plan read from other ink would otherwise pass as the plan of this ink and never
      * be shown as out of date.
      *
+     * An answer that settles a fact of the building (the number of storeys, the shape of the roof)
+     * is written to the details in the same update, only where the details did not know it yet.
+     *
      * Returns false when the drawing changed since the reading, when there is no drawing any more,
      * or when the proposal is not a plan; nothing is stored then.
      */
@@ -213,7 +217,15 @@ class PlanInterpreter(
             val drawn = latest.planDrawing?.takeIf { readFrom == null || it.fingerprint() == readFrom }
             val plan = drawn?.let { confirmedPlanOf(it, proposal, proposedBy, interview) }
             stored = plan != null
-            if (plan == null) latest else latest.copy(confirmedPlan = plan, planInterview = null)
+            if (plan == null) {
+                latest
+            } else {
+                // What the owner answered about the storeys or the roof fills the details only where
+                // they did not know yet. A declaration made earlier is never replaced from here: a
+                // different answer is left for the contradictions to ask about.
+                val details = latest.profile.withPlanAnswers(interview).profile
+                latest.copy(profile = details, confirmedPlan = plan, planInterview = null)
+            }
         }
         return stored
     }
