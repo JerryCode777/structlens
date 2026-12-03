@@ -408,8 +408,13 @@ internal fun PlanBoardDestination(
         )
         return
     }
+    // Taken once: only the visit that "have the AI read my drawing" opened starts a reading by itself.
+    val startReading = remember(assessment.id) { state.takeReadOnArrival(assessment.id) }
     PlanBoardScreen(
         drawing = assessment.planDrawing,
+        startReading = startReading && editable,
+        // The step bar above already has the way back and the name.
+        showBar = false,
         onDrawingChange = { drawn ->
             if (editable) {
                 state.scope.launch {

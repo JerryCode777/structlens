@@ -128,7 +128,7 @@ internal fun AppScaffold(
                     // Without an AI set up, an example shows what reading a drawing is.
                     onSeeExampleRead =
                         { navigator.openStep(READING_EXAMPLE_ID, PathStepId.FLOOR_PLAN) }
-                            .takeUnless { agentConfiguration.hasKey },
+                            .takeUnless { state.services.planInterpreter(agentConfiguration.hasKey).hasAssistant },
                     wide = wide,
                     language = language,
                     onLanguageChange = state.settings::selectLanguage,

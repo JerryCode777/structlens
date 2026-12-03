@@ -115,14 +115,26 @@ internal class AppState(
 
     /**
      * Moves on from the starting board to [step] of what was drawn: the board of the assessment,
-     * where the drawing is read, or the model. The starting board is then empty again.
+     * where the drawing is read at once, or the model. The starting board is then empty again.
      */
     fun continueFromStartDrawing(step: PathStepId) {
         val id = startDrawingId ?: return
         startDrawing = null
         startDrawingId = null
+        // Asking for the drawing to be read is the owner's go-ahead for that one reading.
+        readOnArrival = id.takeIf { step == PathStepId.FLOOR_PLAN }
         navigator.openStep(id, step)
     }
+
+    private var readOnArrival: String? = null
+
+    /**
+     * True once, for the board of [assessmentId] opened by "have the AI read my drawing": the
+     * reading starts by itself there. Any later visit to that board gets false, so coming back to
+     * a drawing never sends it again unasked.
+     */
+    fun takeReadOnArrival(assessmentId: String): Boolean =
+        (readOnArrival == assessmentId).also { if (it) readOnArrival = null }
 
     /** Hands the waiting capture to the inspection of [assessmentId], once. */
     fun takePendingCapture(assessmentId: String): CaptureMode? =

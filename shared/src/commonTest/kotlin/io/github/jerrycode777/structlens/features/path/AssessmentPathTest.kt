@@ -42,21 +42,21 @@ class AssessmentPathTest {
     }
 
     @Test
-    fun aNewAssessmentStartsAtThePhotos() {
+    fun aNewAssessmentStartsAtTheDrawing() {
         val path = pathOf(empty)
 
         assertEquals(
             mapOf(
-                PathStepId.FLOOR_PLAN to StepState.OPTIONAL,
+                PathStepId.FLOOR_PLAN to StepState.NEXT,
                 PathStepId.MODEL to StepState.OPTIONAL,
-                PathStepId.PHOTOS to StepState.NEXT,
+                PathStepId.PHOTOS to StepState.TODO,
                 PathStepId.DETAILS to StepState.TODO,
                 PathStepId.FINDINGS to StepState.TODO,
                 PathStepId.REPORT to StepState.TODO,
             ),
             path.states(),
         )
-        assertEquals(PathStepId.PHOTOS, path.stepToContinue.id)
+        assertEquals(PathStepId.FLOOR_PLAN, path.stepToContinue.id)
         // Material, storeys, the place and three yes-or-no questions.
         assertEquals(StepReason.Answers(missing = 6, basicsKnown = false), path[3].reason)
     }
@@ -78,7 +78,8 @@ class AssessmentPathTest {
 
         val path = pathOf(empty.copy(evidence = listOf(bridge)))
 
-        assertEquals(StepState.NEXT, path[2].state)
+        assertEquals(StepState.NEXT, path[0].state)
+        assertEquals(StepState.TODO, path[2].state)
         assertEquals(0, (path[2].reason as StepReason.Photos).taken)
     }
 
@@ -138,14 +139,14 @@ class AssessmentPathTest {
         val declared = pathOf(assessment)[0]
         val attached = pathOf(assessment.copy(drawings = listOf(sheet)))[0]
 
-        assertEquals(StepState.OPTIONAL, declared.state)
+        assertEquals(StepState.NEXT, declared.state)
         assertEquals(StepReason.FloorPlan(drawn = false, sheets = 0, drawingsDeclared = true), declared.reason)
         assertEquals(StepState.DONE, attached.state)
         assertEquals(StepReason.FloorPlan(drawn = false, sheets = 1, drawingsDeclared = true), attached.reason)
     }
 
     @Test
-    fun theDrawingComesFirstThenTheModelAndNeitherIsEverTheStepToDoNow() {
+    fun theDrawingComesFirstAndIsTheStepToDoUntilThereIsADrawingOrAPhoto() {
         val path = pathOf(empty)
 
         assertEquals(
@@ -159,10 +160,19 @@ class AssessmentPathTest {
             ),
             path.map { it.id },
         )
-        assertEquals(StepState.OPTIONAL, path[0].state)
+        assertEquals(StepState.NEXT, path[0].state)
         assertEquals(StepState.OPTIONAL, path[1].state)
         assertEquals(StepReason.Model(coloured = false), path[1].reason)
-        assertEquals(PathStepId.PHOTOS, path.stepToContinue.id)
+        assertEquals(PathStepId.FLOOR_PLAN, path.stepToContinue.id)
+        // A home that already has a photo does not need a drawing: it is optional and photos lead on.
+        val photographed = pathOf(empty.copy(evidence = listOf(facade)))
+        assertEquals(StepState.OPTIONAL, photographed[0].state)
+        assertEquals(PathStepId.DETAILS, photographed.stepToContinue.id)
+        // Once drawn, the photos are next.
+        val stroke = PlanStroke(points = listOf(PlanPoint(0.0, 0.0), PlanPoint(1.0, 0.0)))
+        val drawn = pathOf(empty.copy(planDrawing = PlanDrawing(strokes = listOf(stroke))))
+        assertEquals(StepState.DONE, drawn[0].state)
+        assertEquals(PathStepId.PHOTOS, drawn.stepToContinue.id)
         // The model is done once it has been looked at.
         assertEquals(StepState.DONE, pathOf(empty, setOf(PathStepId.MODEL))[1].state)
     }
@@ -197,10 +207,12 @@ class AssessmentPathTest {
 
         val path = pathOf(empty.copy(profile = knownProfile), everythingOpened)
 
-        assertEquals(StepState.NEXT, path[2].state)
+        // With neither a drawing nor a photo the drawing is where to start, and nothing later is done.
+        assertEquals(StepState.NEXT, path[0].state)
+        assertEquals(StepState.TODO, path[2].state)
         assertEquals(StepState.TODO, path[4].state)
         assertEquals(StepState.TODO, path[5].state)
-        assertEquals(PathStepId.PHOTOS, path.stepToContinue.id)
+        assertEquals(PathStepId.FLOOR_PLAN, path.stepToContinue.id)
     }
 
     @Test
