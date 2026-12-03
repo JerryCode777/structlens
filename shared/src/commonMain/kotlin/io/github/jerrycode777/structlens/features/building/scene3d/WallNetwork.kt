@@ -93,8 +93,6 @@ private class Segment(
 }
 
 private class PieceEnd(
-    val piece: Int,
-    val atA: Boolean,
     val direction: P2,
     val half: Float,
 ) {
@@ -171,11 +169,11 @@ internal fun wallPieces(
     }
     val ends = ArrayList<PieceEnd>()
     val endsAt = HashMap<Int, MutableList<PieceEnd>>()
-    raw.forEachIndexed { index, piece ->
+    raw.forEach { piece ->
         val direction = (nodes[piece.b] - nodes[piece.a]).normalized()
         val half = if (piece.segment.line.exterior) exteriorHalf else interiorHalf
-        val atA = PieceEnd(index, true, direction, half)
-        val atB = PieceEnd(index, false, direction * -1f, half)
+        val atA = PieceEnd(direction, half)
+        val atB = PieceEnd(direction * -1f, half)
         ends += atA
         ends += atB
         endsAt.getOrPut(piece.a) { ArrayList() } += atA

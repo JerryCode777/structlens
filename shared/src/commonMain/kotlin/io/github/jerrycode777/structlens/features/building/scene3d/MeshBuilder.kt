@@ -120,7 +120,11 @@ private fun LayerDraft.planWalls(
     spec: BuildingModelSpec,
     storey: Int,
 ) {
-    val pieces = wallPieces(spec.walls, ModelMesh.EXTERIOR_HALF, ModelMesh.INTERIOR_HALF, WALL_SNAP)
+    // Ends are the same place within the tolerance a plan is read with, whatever size the plan is drawn at.
+    val width = spec.outline.maxOf { it.x } - spec.outline.minOf { it.x }
+    val depth = spec.outline.maxOf { it.z } - spec.outline.minOf { it.z }
+    val snap = (maxOf(width, depth) * SNAP_SHARE).coerceIn(MIN_SNAP, MAX_SNAP)
+    val pieces = wallPieces(spec.walls, ModelMesh.EXTERIOR_HALF, ModelMesh.INTERIOR_HALF, snap)
     val bands = WallBands(yBase, yTop)
     val course = courseOf(spec.material)
     for (piece in pieces) wall(piece, bands, storey, course)
@@ -496,6 +500,8 @@ private const val FLAT_ROOF_EAVE = 0.12f
 private const val GABLE_EAVE = 0.45f
 private const val GABLE_RISE = 0.36f
 private const val GABLE_CORNERS = 4
-private const val WALL_SNAP = 0.22f
+private const val SNAP_SHARE = 0.022f
+private const val MIN_SNAP = 0.15f
+private const val MAX_SNAP = 0.45f
 private const val PANE_WIDTH = 1.1f
 private const val COURSE_MARGIN = 0.08f

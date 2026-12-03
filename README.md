@@ -109,6 +109,10 @@ In the app:
   was seen in a photo, a dotted one was declared, a dashed one is unknown, and each finding is pinned on
   it. It takes its outline from the plan the owner drew, when there is one. It is not a survey or a
   structural model, and says so.
+- A 3D model of the home raised from the confirmed plan: walls with their doors and windows, columns and
+  storeys, drawn by a small 3D pipeline written in shared Kotlin on a Compose canvas. It can be turned,
+  zoomed, lifted apart, cut away and reduced to its structure. Whatever was not drawn or declared is
+  translucent and named as unknown; the model is not a survey and says so.
 - Photos can be imported and viewed. Location and other metadata are stripped in pure Kotlin before a
   photo is stored. JPEG, PNG and WebP are accepted.
 - The inspection plan shows which photographs are still needed and which need a retake.

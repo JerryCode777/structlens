@@ -100,6 +100,61 @@ modifier, not from subcomposition, so the sketch can be measured with intrinsic 
 pressed. The view's yaw, pitch and zoom live in `SketchView`: a finger changes them at once, and whatever
 moves the view by itself (a fling, an ease to a finding, a reset) runs one at a time.
 
+## The 3D model
+
+`BuildingModel3d` is the other picture of the home: not what the photographs show, but what the owner
+drew and declared, raised into a small architectural model that can be turned, zoomed, lifted apart and
+looked into. It is shown right after a plan is confirmed and can be placed on any screen. Everything is
+shared Kotlin on a Compose canvas: there is no 3D engine, no shader and no platform graphics API. The
+geometry lives in `features/building/scene3d`, which has no Compose in it and is tested on its own.
+
+1. **Description.** `modelSpecOf(assessment)` returns a `BuildingModelSpec`: the outline, the walls with
+   their openings, the columns, the declared storeys and material, and a flag for everything that was not
+   declared. The plan is turned to its street side exactly as the rule engine reads it. With lengths the
+   owner declared that agree (`PlanScale.Declared`) the ground plan is in metres; otherwise its longer
+   side is a fixed number of units and nothing can be measured on it. Heights are always a drawing
+   convention: no answer declares one. Without a confirmed plan the outline is the grid sketch's, and
+   without that a placeholder.
+2. **Walls.** `wallPieces` gives the plan's walls, which are lines, a thickness. Walls are cut where
+   another ends on them or crosses them, and where pieces meet their ends are mitred, so that no two
+   pieces overlap. Each piece is cut along its length into solid wall and openings.
+3. **Mesh.** `buildModelMesh` raises floors cut to the outline, the walls with windows cut between sill
+   and lintel and doors down to the floor, glass and door leaves, columns, and what stands for the roof.
+   Only the storey the plan shows gets walls. The mesh is built once per description and never changes.
+4. **Order.** A canvas has no depth buffer, so what is farther must be painted first. Each layer (a
+   floor, or the walls of a storey) has a binary space partition: walking it from the eye's side gives
+   the exact order from any viewpoint, and building it cuts polygons that pass through each other, such
+   as a column standing in a wall. Layers never share a height, so the eye's own height orders them. A
+   test casts rays through the picture and checks that what is painted last is what is really nearest.
+5. **Frame.** `ModelFrame` projects the mesh with a perspective camera into arrays that are made once
+   and filled again for each frame. Building up, lifting apart and cutting away are a lift, a rise and a
+   fade per layer (`place`), so the same tree orders a layer wherever it is.
+6. **Paint.** `ModelRenderer` paints a frame: sky, a ground plate with a grid, a shadow that is dark at
+   the foot of the walls and soft where it ends, the polygons from the farthest to the nearest with
+   their edges, then the findings. Colours are worked out once per mesh (`ModelColors`): one sun fixed to
+   the world, warm materials, cool shade, darker where a wall meets the floor.
+
+What is not known is never drawn as fact. The storeys the plan does not show repeat its outline as
+translucent shells with dashed edges, and their floors are real only because the number of storeys was
+declared. No answer declares a kind of roof, so the roof is a translucent lid. An opening nobody named
+is a dashed panel. A building nobody drew is translucent from the ground up, and its caption calls it a
+placeholder. The legend names each of these, and the caption says the model is not a survey and whether
+it is to scale. Colours from `BuildingAppearance` change how the model looks and nothing else: a
+translucent wall stays translucent whatever colour it is given. The model shows no score and no verdict.
+With "Structure" on, columns are drawn solid, and walls only when the declared material is one in which
+walls carry the building; otherwise the legend says that which walls carry it is not known.
+
+Findings appear on the model only where the rule engine produced them and they say where they are: a
+side the plan leaves open, an inward corner of the outline, an open ground floor, storeys added on top.
+The others are counted beside the model, never placed. Selecting one turns the model to it.
+
+One finger turns the model and tilts the view, two fingers zoom and move it, a double tap brings it
+back; a mouse drags, pans with the second button and zooms with the wheel. It builds itself up when it
+opens (floors drop in, walls rise storey by storey, the roof last), and turns slowly until it is first
+touched; both are finite, and a touch ends them. With `animated = false` or reduced motion it is shown
+at rest. A tapped surface can be given a colour from a short row; the model stores nothing and reports
+the choice to its host as the owner's.
+
 ## Modules
 
 Three Gradle modules plus an Xcode project; boundaries inside `shared` are packages, not modules.
