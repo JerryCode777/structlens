@@ -112,6 +112,11 @@ data class PlanReading(
     val outline: PlanLength,
     val outlineWithWall: PlanLength,
     val gaps: Set<PlanGap>,
+    /**
+     * For each side of the building, the share of the outline facing that way that has no wall
+     * drawn on it. Empty while no wall is drawn at all: nothing is then known about open sides.
+     */
+    val openShare: Map<PlanFacing, Double> = emptyMap(),
 ) {
     /** The largest part of the bounding box that is not building, or null for a rectangle. */
     val largestNotch: PlanNotch? get() = notches.firstOrNull()
@@ -226,7 +231,33 @@ fun readPlan(sketch: PlanSketch): PlanReading {
         outline = length(outline.size),
         outlineWithWall = length(walled),
         gaps = gaps,
+        openShare = if (plan.walls.isEmpty()) emptyMap() else openShare(outline, cells, plan.walls, plan.front),
     )
+}
+
+/** The share of the outline facing each way that has no wall, with the sides named from [front]. */
+private fun openShare(
+    outline: List<PlanWall>,
+    cells: Set<PlanCell>,
+    walls: Set<PlanWall>,
+    front: PlanSide,
+): Map<PlanFacing, Double> =
+    outline
+        .groupBy { edge -> edge.sideOf(cells).facing(front) }
+        .mapValues { (_, edges) -> edges.count { it !in walls }.toDouble() / edges.size }
+
+/** The side of the drawing an edge of the outline faces: the side its building is not on. */
+private fun PlanWall.sideOf(cells: Set<PlanCell>): PlanSide =
+    when (direction) {
+        WallDirection.HORIZONTAL -> if (PlanCell(column, row) in cells) PlanSide.TOP else PlanSide.BOTTOM
+        WallDirection.VERTICAL -> if (PlanCell(column, row) in cells) PlanSide.LEFT else PlanSide.RIGHT
+    }
+
+/** A side of the drawing as a side of the building, once the drawing is turned so that [front] is the front. */
+internal fun PlanSide.facing(front: PlanSide): PlanFacing {
+    val sides = listOf(PlanSide.BOTTOM, PlanSide.LEFT, PlanSide.TOP, PlanSide.RIGHT)
+    val facings = listOf(PlanFacing.FRONT, PlanFacing.LEFT, PlanFacing.BACK, PlanFacing.RIGHT)
+    return facings[(sides.indexOf(this) - sides.indexOf(front) + sides.size) % sides.size]
 }
 
 /**
