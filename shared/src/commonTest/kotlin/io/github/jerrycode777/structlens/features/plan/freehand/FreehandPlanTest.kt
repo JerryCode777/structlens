@@ -246,6 +246,122 @@ class FreehandPlanTest {
             assertTrue(shown("Proposed by the AI"), "The mark is a tip, not a condition")
         }
 
+    /** Drags a finger across the review from one point of the plan to another. */
+    private fun ComposeUiTest.dragPlan(
+        from: PlanPoint,
+        to: PlanPoint,
+    ) {
+        val start = onReview(from)
+        val end = onReview(to)
+        onNode(hasTestTag(FREE_REVIEW_TAG)).performTouchInput {
+            down(start)
+            repeat(8) { step -> moveTo(start + (end - start) * ((step + 1) / 8f)) }
+            up()
+        }
+        waitForIdle()
+    }
+
+    @Test
+    fun aWallTheReadingMissedIsDrawnInTheReviewAndLandsOnTheOutline() =
+        runComposeUiTest {
+            show()
+            press("Interpret my drawing")
+
+            press("Add a wall")
+            assertTrue(shown("Drag from where the wall starts to where it ends."))
+            // From just inside the left side to just short of the inside wall, across the top-left room.
+            dragPlan(p(0.02, 0.25), p(0.48, 0.25))
+
+            assertTrue(shown("8 walls"))
+            // The new wall is selected: it is an inside wall until the owner says otherwise.
+            onNode(hasText("Inside wall") and hasClickAction()).assertIsSelected()
+            press("This is my plan")
+
+            val (confirmed, by) = confirmations.single()
+            assertEquals(PlanProposer.OWNER_EDIT, by)
+            val added = confirmed.walls.last()
+            assertEquals(WallKind.INTERIOR, added.kind)
+            // Both ends landed on what they were aimed at: the left side and the inside wall.
+            assertEquals(0.0, added.a.x, 1e-6)
+            assertEquals(0.5, added.b.x, 1e-6)
+            assertEquals(0.25, added.a.y, 0.03)
+        }
+
+    @Test
+    fun aColumnIsAddedWithATapAndOneOutsideTheBuildingIsRefused() =
+        runComposeUiTest {
+            show()
+            press("Interpret my drawing")
+
+            press("Add a column")
+            tapPlan(p(0.75, 0.25))
+            assertTrue(shown("2 columns"))
+
+            // The missing corner of the L is not part of the building.
+            press("Add a column")
+            tapPlan(p(0.8, 0.8))
+            assertTrue(shown("2 columns"))
+            assertTrue(shown("That change would leave the plan broken, so it was not made."))
+
+            press("This is my plan")
+            assertEquals(
+                2,
+                confirmations
+                    .single()
+                    .first.columns.size,
+            )
+        }
+
+    @Test
+    fun aCornerOfTheOutlineIsDraggedAndItsWallsFollow() =
+        runComposeUiTest {
+            show()
+            press("Interpret my drawing")
+
+            // The top-right corner, pulled in along the top side.
+            dragPlan(p(1.0, 0.0), p(0.9, 0.0))
+            press("This is my plan")
+
+            val (confirmed, by) = confirmations.single()
+            assertEquals(PlanProposer.OWNER_EDIT, by)
+            assertEquals(0.9, confirmed.outline[1].x, 0.03)
+            assertEquals(confirmed.outline[1], confirmed.walls[0].b, "The top wall still ends on its corner")
+            assertEquals(confirmed.outline[1], confirmed.walls[1].a)
+        }
+
+    @Test
+    fun aConfirmedPlanIsOpenedAgainForASmallFixWithoutReadingTheDrawingAgain() =
+        runComposeUiTest {
+            plan = confirmedPlanOf(drawing, proposal, PlanProposer.AI_INFERENCE)
+            show()
+
+            press("Edit the confirmed plan")
+
+            assertTrue(shown("Your confirmed plan. Change what is not right, then confirm it again."))
+            assertEquals(0, onAllNodes(hasText("Not right, try again")).fetchSemanticsNodes().size)
+            assertEquals(0, modelCalls, "Nothing is sent anywhere to fix a wall")
+            tapPlan(p(0.25, 0.25))
+            press("Remove it")
+            press("This is my plan")
+
+            val (confirmed, by) = confirmations.single()
+            assertEquals(PlanProposer.OWNER_EDIT, by)
+            assertTrue(confirmed.columns.isEmpty())
+            assertEquals(proposal.walls, confirmed.walls)
+        }
+
+    @Test
+    fun aConfirmedPlanOpenedAndLeftAsItIsKeepsWhoProposedIt() =
+        runComposeUiTest {
+            plan = confirmedPlanOf(drawing, proposal, PlanProposer.LOCAL_TIDY)
+            show()
+
+            press("Edit the confirmed plan")
+            press("This is my plan")
+
+            assertEquals(listOf(proposal to PlanProposer.LOCAL_TIDY), confirmations)
+        }
+
     @Test
     fun aProposalThatIsNotRightIsAskedForAgainOrLeftForTheDrawing() =
         runComposeUiTest {

@@ -131,4 +131,50 @@ class ProposalEditingTest {
         assertEquals(0.8, proposal.shareAlongWall(INSIDE_WALL, p(0.52, 0.4)), 1e-9)
         assertEquals(1.0, proposal.shareAlongWall(0, p(1.4, 0.0)), 1e-9)
     }
+
+    @Test
+    fun aWallAndAColumnAreAddedInsideTheBuildingAndRefusedOutsideIt() {
+        val withWall = assertNotNull(proposal.withWall(p(0.0, 0.25), p(0.5, 0.25)))
+        assertEquals(WallKind.INTERIOR, withWall.walls.last().kind)
+        assertEquals(proposal.walls.size + 1, withWall.walls.size)
+        assertEquals(proposal.openings, withWall.openings, "Openings keep pointing at their walls")
+        // Across the missing corner of the L, or with no length: not a wall of this building.
+        assertNull(proposal.withWall(p(0.25, 0.75), p(0.9, 0.9)))
+        assertNull(proposal.withWall(p(0.3, 0.3), p(0.3, 0.3)))
+
+        assertEquals(p(0.75, 0.25), assertNotNull(proposal.withColumn(p(0.75, 0.25))).columns.last())
+        assertNull(proposal.withColumn(p(0.75, 0.75)), "The missing corner is outside")
+    }
+
+    @Test
+    fun movingACornerOfTheOutlineTakesTheWallsOnItAlong() {
+        // The inward corner of the L, pulled a little towards the middle.
+        val moved = assertNotNull(proposal.withOutlineCorner(3, p(0.55, 0.55)))
+
+        assertEquals(p(0.55, 0.55), moved.outline[3])
+        // The two outside walls that met at that corner still meet there.
+        assertEquals(p(0.55, 0.55), moved.walls[2].b)
+        assertEquals(p(0.55, 0.55), moved.walls[3].a)
+        // And so does the inside wall that ended on it.
+        assertEquals(p(0.55, 0.55), moved.walls[INSIDE_WALL].b)
+        assertEquals(proposal.walls[0], moved.walls[0])
+
+        // A corner dragged across another side would make the outline cross itself.
+        assertNull(proposal.withOutlineCorner(3, p(1.2, 0.2)))
+        assertNull(proposal.withOutlineCorner(0, p(0.9, 0.9)))
+        assertNull(proposal.withOutlineCorner(42, p(0.5, 0.5)))
+    }
+
+    @Test
+    fun aCornerIsFoundUnderAFingerAndANewWallLandsOnWhatItIsAimedAt() {
+        assertEquals(3, proposal.outlineCornerAt(p(0.52, 0.48), reach = 0.05))
+        assertNull(proposal.outlineCornerAt(p(0.75, 0.25), reach = 0.05))
+
+        // Near a corner: the corner. Near a side but no corner: the nearest place on that side.
+        assertEquals(p(1.0, 0.0), proposal.snappedTo(p(0.97, 0.03), reach = 0.05))
+        assertEquals(p(0.25, 0.0), proposal.snappedTo(p(0.25, 0.03), reach = 0.05))
+        // Near the inside wall: on it.
+        assertEquals(p(0.5, 0.3), proposal.snappedTo(p(0.47, 0.3), reach = 0.05))
+        assertEquals(p(0.25, 0.3), proposal.snappedTo(p(0.25, 0.3), reach = 0.05), "In the open, a point stays put")
+    }
 }

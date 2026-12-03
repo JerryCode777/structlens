@@ -5,6 +5,7 @@ import io.github.jerrycode777.structlens.core.domain.PlanPoint
 import io.github.jerrycode777.structlens.core.domain.PlanProposal
 import io.github.jerrycode777.structlens.core.domain.PlanValidation
 import io.github.jerrycode777.structlens.core.domain.ProposedOpening
+import io.github.jerrycode777.structlens.core.domain.ProposedWall
 import io.github.jerrycode777.structlens.core.domain.WallKind
 import kotlin.math.hypot
 
@@ -19,6 +20,11 @@ sealed interface PlanElement {
     ) : PlanElement
 
     data class Column(
+        val index: Int,
+    ) : PlanElement
+
+    /** A corner of the outline. It can be moved, not removed. */
+    data class Corner(
         val index: Int,
     ) : PlanElement
 }
@@ -150,6 +156,55 @@ fun PlanProposal.withOpeningKind(
     ).ifValid()
 }
 
+/** With a new wall from [a] to [b]. It is an inside wall until the owner says otherwise. */
+fun PlanProposal.withWall(
+    a: PlanPoint,
+    b: PlanPoint,
+    kind: WallKind = WallKind.INTERIOR,
+): PlanProposal? = copy(walls = walls + ProposedWall(a, b, kind)).ifValid()
+
+/** With a new column at [at]. */
+fun PlanProposal.withColumn(at: PlanPoint): PlanProposal? = copy(columns = columns + at).ifValid()
+
+/**
+ * With the corner of the outline at [index] moved to [to]. The ends of walls that stood on that
+ * corner move with it, so the walls along the two sides stay on the outline.
+ */
+fun PlanProposal.withOutlineCorner(
+    index: Int,
+    to: PlanPoint,
+): PlanProposal? {
+    val from = outline.getOrNull(index) ?: return null
+    return copy(
+        outline = outline.mapIndexed { at, corner -> if (at == index) to else corner },
+        walls =
+            walls.map { wall ->
+                wall.copy(
+                    a =
+                        if (wall.a ==
+                            from
+                        ) {
+                            to
+                        } else {
+                            wall.a
+                        },
+                    b = if (wall.b == from) to else wall.b,
+                )
+            },
+    ).ifValid()
+}
+
+/** The corner of the outline within [reach] of [point], the nearest one, or null. */
+fun PlanProposal.outlineCornerAt(
+    point: PlanPoint,
+    reach: Double,
+): Int? =
+    outline
+        .withIndex()
+        .filter { (_, corner) -> distance(point, corner) <= reach }
+        .minByOrNull { (_, corner) -> distance(point, corner) }
+        ?.index
+
 fun PlanProposal.withoutColumn(index: Int): PlanProposal? {
     if (index !in columns.indices) return null
     return copy(columns = columns.filterIndexed { at, _ -> at != index }).ifValid()
@@ -211,16 +266,39 @@ fun PlanProposal.wallEndAt(
 }
 
 /**
- * [point] moved onto a corner of the outline or an end of another wall when one is within [reach],
- * so a dragged wall end meets what it is aimed at instead of stopping just short of it.
+ * [point] moved onto what it is aimed at, when that is within [reach]: first a corner of the outline
+ * or an end of another wall, otherwise the nearest place on a side of the outline or on another
+ * wall. So a dragged wall end meets a corner or a wall instead of stopping just short of it.
  */
 fun PlanProposal.snappedTo(
     point: PlanPoint,
     reach: Double,
-    exceptWall: Int,
+    exceptWall: Int = NO_WALL,
 ): PlanPoint {
-    val targets = outline + walls.filterIndexed { index, _ -> index != exceptWall }.flatMap { listOf(it.a, it.b) }
-    return targets.filter { distance(point, it) <= reach }.minByOrNull { distance(point, it) } ?: point
+    val others = walls.filterIndexed { index, _ -> index != exceptWall }
+    val ends = outline + others.flatMap { listOf(it.a, it.b) }
+    ends.filter { distance(point, it) <= reach }.minByOrNull { distance(point, it) }?.let { return it }
+    val sides =
+        (if (outline.size >= 2) (outline + outline.first()).zipWithNext() else emptyList()) +
+            others.map { it.a to it.b }
+    return sides
+        .map { (from, to) -> nearestOn(point, from, to) }
+        .filter { distance(point, it) <= reach }
+        .minByOrNull { distance(point, it) } ?: point
+}
+
+/** The place on the segment from [start] to [end] that is nearest to [point]. */
+private fun nearestOn(
+    point: PlanPoint,
+    start: PlanPoint,
+    end: PlanPoint,
+): PlanPoint {
+    val dx = end.x - start.x
+    val dy = end.y - start.y
+    val lengthSquared = dx * dx + dy * dy
+    if (lengthSquared == 0.0) return start
+    val along = (((point.x - start.x) * dx + (point.y - start.y) * dy) / lengthSquared).coerceIn(0.0, 1.0)
+    return PlanPoint(start.x + along * dx, start.y + along * dy)
 }
 
 private fun distance(
@@ -255,3 +333,4 @@ const val OPENING_STEP = 0.06
 private const val OPENING_EDGE = 0.02
 private const val MIN_OPENING_SHARE = 0.06
 private const val MIDDLE = 0.5
+private const val NO_WALL = -1

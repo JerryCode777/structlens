@@ -54,7 +54,11 @@ import io.github.jerrycode777.structlens.designsystem.Spacing
 import io.github.jerrycode777.structlens.designsystem.StructLensShapes
 import io.github.jerrycode777.structlens.designsystem.StructLensTheme
 import io.github.jerrycode777.structlens.resources.Res
+import io.github.jerrycode777.structlens.resources.free_add_column
+import io.github.jerrycode777.structlens.resources.free_add_column_hint
 import io.github.jerrycode777.structlens.resources.free_add_opening
+import io.github.jerrycode777.structlens.resources.free_add_wall
+import io.github.jerrycode777.structlens.resources.free_add_wall_hint
 import io.github.jerrycode777.structlens.resources.free_back
 import io.github.jerrycode777.structlens.resources.free_by_ai
 import io.github.jerrycode777.structlens.resources.free_by_tidy
@@ -63,7 +67,9 @@ import io.github.jerrycode777.structlens.resources.free_confirm
 import io.github.jerrycode777.structlens.resources.free_confirmed
 import io.github.jerrycode777.structlens.resources.free_consent
 import io.github.jerrycode777.structlens.resources.free_counts
+import io.github.jerrycode777.structlens.resources.free_edit_confirmed
 import io.github.jerrycode777.structlens.resources.free_edit_refused
+import io.github.jerrycode777.structlens.resources.free_editing
 import io.github.jerrycode777.structlens.resources.free_failed
 import io.github.jerrycode777.structlens.resources.free_interpret
 import io.github.jerrycode777.structlens.resources.free_narrower
@@ -96,6 +102,8 @@ private class Review(
     val edited: Boolean = false,
     /** Changes with every new reading, so the reveal plays again for a new one and not after an edit. */
     val reading: Int,
+    /** True when this is the plan the owner had already confirmed, opened again to be corrected. */
+    val isStored: Boolean = false,
 )
 
 /**
@@ -174,15 +182,36 @@ fun FreehandPlan(
             drawing = drawing,
             review = reviewing,
             animated = animated,
-            onChange = { next -> review = Review(next, reviewing.source, edited = true, reading = reviewing.reading) },
+            onChange = { next ->
+                review =
+                    Review(
+                        next,
+                        reviewing.source,
+                        edited = true,
+                        reading = reviewing.reading,
+                        isStored = reviewing.isStored,
+                    )
+            },
             onConfirm = {
                 onConfirm(reviewing.proposal, if (reviewing.edited) PlanProposer.OWNER_EDIT else reviewing.source)
                 review = null
             },
-            onRetry = {
-                review = null
-                if (reviewing.source == PlanProposer.AI_INFERENCE && interpret != null) askModel() else askTidy()
-            },
+            // A plan that was already confirmed is corrected here, not read again; that is on the board.
+            onRetry =
+                if (reviewing.isStored) {
+                    null
+                } else {
+                    {
+                        review = null
+                        if (reviewing.source == PlanProposer.AI_INFERENCE &&
+                            interpret != null
+                        ) {
+                            askModel()
+                        } else {
+                            askTidy()
+                        }
+                    }
+                },
             onBack = { review = null },
             modifier = modifier,
         )
@@ -225,6 +254,16 @@ fun FreehandPlan(
                 )
             }
             val hasInk = box != null
+            if (enabled && confirmed != null && !stale && !busy) {
+                // A small fix does not need the drawing to be read again.
+                SecondaryButton(
+                    text = stringResource(Res.string.free_edit_confirmed),
+                    onClick = {
+                        notice = null
+                        review = Review(confirmed.proposal, confirmed.proposedBy, reading = ++readings, isStored = true)
+                    },
+                )
+            }
             if (!enabled) {
                 // Read-only, as for a built-in example: the drawing and its reading are only looked at.
             } else if (interpret != null) {
@@ -288,10 +327,32 @@ private fun proposalColors(): ProposalColors {
     )
 }
 
+/** What a touch on the proposal does. */
+private enum class ReviewMode { SELECT, ADD_WALL, ADD_COLUMN }
+
+/** What is being dragged on the proposal. */
+private sealed interface Drag {
+    data class End(
+        val wall: Int,
+        val end: WallEnd,
+    ) : Drag
+
+    data class Corner(
+        val index: Int,
+    ) : Drag
+
+    data class NewWall(
+        val from: PlanPoint,
+    ) : Drag
+}
+
 /**
  * The proposal over the faded ink, with what can be done about it. A tap selects a wall, an opening
- * or a column; a drag that starts on an end of the selected wall moves that end. A correction that
- * would break the plan is not made, and the panel says so.
+ * or a column; a drag that starts on an end of the selected wall moves that end, and one that starts
+ * on a corner of the outline moves the corner. "Add a wall" takes the next drag as a new wall, from
+ * where it starts to where it ends, and "Add a column" the next tap. What is dragged lands on
+ * corners, wall ends, sides and walls nearby. A correction that would break the plan is not made,
+ * and the panel says so.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -301,7 +362,7 @@ private fun ProposalReview(
     animated: Boolean,
     onChange: (PlanProposal) -> Unit,
     onConfirm: () -> Unit,
-    onRetry: () -> Unit,
+    onRetry: (() -> Unit)?,
     onBack: () -> Unit,
     modifier: Modifier,
 ) {
@@ -313,9 +374,10 @@ private fun ProposalReview(
     var size by remember { mutableStateOf(IntSize.Zero) }
     var selected by remember(review.reading) { mutableStateOf<PlanElement?>(null) }
     var refused by remember(review.reading) { mutableStateOf(false) }
+    var mode by remember(review.reading) { mutableStateOf(ReviewMode.SELECT) }
     // Where along the selected wall the owner last tapped: a new opening goes there.
     var tappedShare by remember(review.reading) { mutableStateOf(MIDDLE_OF_WALL) }
-    // While an end is dragged the wall follows the finger; the proposal itself changes on release.
+    // While something is dragged it follows the finger; the proposal itself changes on release.
     var dragged by remember { mutableStateOf<PlanProposal?>(null) }
     val proposal by rememberUpdatedState(review.proposal)
     val change by rememberUpdatedState(onChange)
@@ -330,9 +392,9 @@ private fun ProposalReview(
                 CanvasView.fitting(bounds, size.width.toFloat(), size.height * REVIEW_SHARE, margin, unit)
             }
         }
-    val reveal = remember(review.reading) { Animatable(if (animated) 0f else 1f) }
+    val reveal = remember(review.reading) { Animatable(if (animated && !review.isStored) 0f else 1f) }
     LaunchedEffect(review.reading) {
-        if (animated) reveal.animateTo(1f, tween(REVEAL_MILLIS, easing = LinearEasing))
+        if (animated && !review.isStored) reveal.animateTo(1f, tween(REVEAL_MILLIS, easing = LinearEasing))
     }
     val shown = dragged ?: review.proposal
     val counts =
@@ -352,8 +414,8 @@ private fun ProposalReview(
                 .onSizeChanged { size = it }
                 .testTag(FREE_REVIEW_TAG)
                 .semantics { contentDescription = description }
-                .pointerInput(view, box) {
-                    val reach = TOUCH_REACH.toPx() / (view.scale * box.side.toFloat())
+                .pointerInput(view, box, mode) {
+                    val reach = (TOUCH_REACH.toPx() / (view.scale * box.side.toFloat())).toDouble()
 
                     fun planPoint(
                         x: Float,
@@ -363,7 +425,23 @@ private fun ProposalReview(
                         val down = awaitFirstDown()
                         val start = planPoint(down.position.x, down.position.y)
                         val wall = (selected as? PlanElement.Wall)?.index
-                        val end = wall?.let { proposal.wallEndAt(it, start, reach.toDouble()) }
+                        val drag: Drag? =
+                            when (mode) {
+                                ReviewMode.ADD_WALL -> {
+                                    Drag.NewWall(proposal.snappedTo(start, reach))
+                                }
+
+                                ReviewMode.ADD_COLUMN -> {
+                                    null
+                                }
+
+                                ReviewMode.SELECT -> {
+                                    wall?.let { index ->
+                                        proposal.wallEndAt(index, start, reach)?.let { Drag.End(index, it) }
+                                    }
+                                        ?: proposal.outlineCornerAt(start, reach)?.let { Drag.Corner(it) }
+                                }
+                            }
                         var moved = false
                         while (true) {
                             val event = awaitPointerEvent()
@@ -375,10 +453,24 @@ private fun ProposalReview(
                                 ) {
                                     moved = true
                                 }
-                                if (moved && wall != null && end != null) {
-                                    val target = proposal.snappedTo(at, reach.toDouble(), exceptWall = wall)
-                                    // Shown only where the plan stays valid; elsewhere the wall waits at its last good place.
-                                    proposal.withWallEnd(wall, end, target)?.let { dragged = it }
+                                if (moved && drag != null) {
+                                    // Shown only where the plan stays valid; elsewhere it waits at its last good place.
+                                    val next =
+                                        when (drag) {
+                                            is Drag.End -> {
+                                                val target = proposal.snappedTo(at, reach, exceptWall = drag.wall)
+                                                proposal.withWallEnd(drag.wall, drag.end, target)
+                                            }
+
+                                            is Drag.Corner -> {
+                                                proposal.withOutlineCorner(drag.index, at)
+                                            }
+
+                                            is Drag.NewWall -> {
+                                                proposal.withWall(drag.from, proposal.snappedTo(at, reach))
+                                            }
+                                        }
+                                    next?.let { dragged = it }
                                     finger.consume()
                                 }
                                 continue
@@ -386,13 +478,27 @@ private fun ProposalReview(
                             val result = dragged
                             dragged = null
                             when {
-                                moved && end != null -> {
+                                moved && drag != null -> {
                                     refused = result == null
-                                    result?.let(change)
+                                    if (result != null) {
+                                        if (drag is Drag.NewWall) selected = PlanElement.Wall(result.walls.lastIndex)
+                                        change(result)
+                                    }
+                                    if (drag is Drag.NewWall) mode = ReviewMode.SELECT
                                 }
 
-                                !moved -> {
-                                    val element = proposal.elementAt(at, reach.toDouble())
+                                !moved && mode == ReviewMode.ADD_COLUMN -> {
+                                    val added = proposal.withColumn(at)
+                                    refused = added == null
+                                    if (added != null) {
+                                        selected = PlanElement.Column(added.columns.lastIndex)
+                                        change(added)
+                                    }
+                                    mode = ReviewMode.SELECT
+                                }
+
+                                !moved && mode == ReviewMode.SELECT -> {
+                                    val element = proposal.elementAt(at, reach)
                                     selected = element
                                     if (element is PlanElement.Wall) {
                                         tappedShare =
@@ -410,7 +516,7 @@ private fun ProposalReview(
             val width = (REVIEW_INK_WIDTH * view.scale).coerceAtLeast(1.dp.toPx())
             // The owner's own ink stays underneath, faded: it is what the proposal is checked against.
             ink.strokes.forEach { drawInkStroke(it, view, colors.ink, width, alpha = INK_ALPHA) }
-            drawProposal(shown, box, view, colors, selected, reveal.value)
+            drawProposal(shown, box, view, colors, selected, reveal.value, showCorners = true)
         }
         Column(
             verticalArrangement = Arrangement.spacedBy(Spacing.Sm),
@@ -428,19 +534,25 @@ private fun ProposalReview(
             Text(
                 text =
                     stringResource(
-                        if (review.source ==
-                            PlanProposer.AI_INFERENCE
-                        ) {
-                            Res.string.free_by_ai
-                        } else {
-                            Res.string.free_by_tidy
+                        when {
+                            review.isStored -> Res.string.free_editing
+                            review.source == PlanProposer.AI_INFERENCE -> Res.string.free_by_ai
+                            else -> Res.string.free_by_tidy
                         },
                     ),
                 style = MaterialTheme.typography.titleSmall,
             )
             Text(counts, style = MaterialTheme.typography.bodyMedium)
             Text(
-                text = stringResource(if (refused) Res.string.free_edit_refused else Res.string.free_review_hint),
+                text =
+                    stringResource(
+                        when {
+                            refused -> Res.string.free_edit_refused
+                            mode == ReviewMode.ADD_WALL -> Res.string.free_add_wall_hint
+                            mode == ReviewMode.ADD_COLUMN -> Res.string.free_add_column_hint
+                            else -> Res.string.free_review_hint
+                        },
+                    ),
                 style = MaterialTheme.typography.bodySmall,
                 color = if (refused) scheme.error else scheme.onSurfaceVariant,
             )
@@ -466,9 +578,32 @@ private fun ProposalReview(
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(Spacing.Sm),
                 verticalArrangement = Arrangement.spacedBy(Spacing.Sm),
+                modifier = Modifier.selectableGroup(),
+            ) {
+                // What the ink did not show, or the reading missed, is added by hand.
+                ChoicePill(
+                    label = stringResource(Res.string.free_add_wall),
+                    selected = mode == ReviewMode.ADD_WALL,
+                    onClick = {
+                        mode = if (mode == ReviewMode.ADD_WALL) ReviewMode.SELECT else ReviewMode.ADD_WALL
+                        refused = false
+                    },
+                )
+                ChoicePill(
+                    label = stringResource(Res.string.free_add_column),
+                    selected = mode == ReviewMode.ADD_COLUMN,
+                    onClick = {
+                        mode = if (mode == ReviewMode.ADD_COLUMN) ReviewMode.SELECT else ReviewMode.ADD_COLUMN
+                        refused = false
+                    },
+                )
+            }
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(Spacing.Sm),
+                verticalArrangement = Arrangement.spacedBy(Spacing.Sm),
             ) {
                 PrimaryButton(stringResource(Res.string.free_confirm), onConfirm)
-                SecondaryButton(stringResource(Res.string.free_retry), onRetry)
+                if (onRetry != null) SecondaryButton(stringResource(Res.string.free_retry), onRetry)
                 SecondaryButton(stringResource(Res.string.free_back), onBack)
             }
         }
@@ -480,6 +615,7 @@ private fun PlanElement.existsIn(proposal: PlanProposal): Boolean =
         is PlanElement.Wall -> index in proposal.walls.indices
         is PlanElement.Opening -> index in proposal.openings.indices
         is PlanElement.Column -> index in proposal.columns.indices
+        is PlanElement.Corner -> index in proposal.outline.indices
     }
 
 /** What can be done with the selected wall, opening or column. [onChange] gets null when the change is refused. */
@@ -491,7 +627,7 @@ private fun SelectedElement(
     tappedShare: Double,
     onChange: (PlanProposal?) -> Unit,
 ) {
-    if (selected == null || !selected.existsIn(proposal)) return
+    if (selected == null || selected is PlanElement.Corner || !selected.existsIn(proposal)) return
     FlowRow(
         horizontalArrangement = Arrangement.spacedBy(Spacing.Sm),
         verticalArrangement = Arrangement.spacedBy(Spacing.Sm),
@@ -556,6 +692,10 @@ private fun SelectedElement(
                     stringResource(Res.string.free_remove),
                     { onChange(proposal.withoutColumn(selected.index)) },
                 )
+            }
+
+            is PlanElement.Corner -> {
+                Unit
             }
         }
     }

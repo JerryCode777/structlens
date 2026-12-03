@@ -659,7 +659,7 @@
     <string name="free_failed">The AI could not be asked. “Tidy my drawing” needs no AI.</string>
     <string name="free_by_ai">Proposed by the AI from your drawing. Check it before it counts.</string>
     <string name="free_by_tidy">Tidied by the app from your drawing, without AI. Check it before it counts.</string>
-    <string name="free_review_hint">Tap a wall, an opening or a column to change or remove it. Drag the ends of a selected wall.</string>
+    <string name="free_review_hint">Tap a wall, an opening or a column to change or remove it. Drag the ends of a selected wall, or a corner of the outline.</string>
     <string name="free_review_description">Proposed plan over your drawing. %1$s</string>
     <string name="free_counts">%1$d corners · %2$d walls · %3$d openings · %4$d columns</string>
     <string name="free_confirm">This is my plan</string>
@@ -676,6 +676,12 @@
     <string name="free_edit_refused">That change would leave the plan broken, so it was not made.</string>
     <string name="free_confirmed">Plan confirmed. The findings use it now.</string>
     <string name="free_stale">The drawing changed since it was interpreted. Interpret it again?</string>
+    <string name="free_add_wall">Add a wall</string>
+    <string name="free_add_column">Add a column</string>
+    <string name="free_add_wall_hint">Drag from where the wall starts to where it ends.</string>
+    <string name="free_add_column_hint">Tap where the column is.</string>
+    <string name="free_edit_confirmed">Edit the confirmed plan</string>
+    <string name="free_editing">Your confirmed plan. Change what is not right, then confirm it again.</string>
     <string name="free_add_opening">Add an opening here</string>
     <string name="free_wider">Wider</string>
     <string name="free_narrower">Narrower</string>
