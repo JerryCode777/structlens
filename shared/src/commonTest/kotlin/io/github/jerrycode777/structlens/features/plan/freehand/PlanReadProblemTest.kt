@@ -9,8 +9,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
@@ -252,10 +254,21 @@ class PlanReadProblemTest {
     @Test
     fun aReplyThatIsNotAReplyIsSaidSo() =
         runComposeUiTest {
-            read(failing(AgentFailure.INVALID_RESPONSE, "empty reply (length)"))
+            read(failing(AgentFailure.INVALID_RESPONSE, "empty reply (no finish reason)"))
 
             assertTrue(shown("The AI provider sent a reply that could not be used, so nothing was read."))
             assertTrue("problem: UNUSABLE_REPLY" in details())
+        }
+
+    @Test
+    fun anAnswerCutOffHalfwayIsSaidSo() =
+        runComposeUiTest {
+            read(failing(AgentFailure.INVALID_RESPONSE, "reply cut off at the output limit"))
+
+            assertTrue(
+                shown("The AI's answer was too long and was cut off before it finished, so it could not be used."),
+            )
+            assertTrue("problem: ANSWER_CUT_OFF" in details())
         }
 
     @Test
@@ -373,6 +386,44 @@ class PlanReadProblemTest {
             onNode(hasText("Interpret my drawing") and hasClickAction()).performClick()
             waitForIdle()
             assertTrue(shown("Proposed by the AI from your drawing. Check it before it counts."))
+        }
+
+    @Test
+    fun onANarrowPhoneTheLongestNoticeSitsBelowTheBoardAndCoversNoneOfItsTools() =
+        runComposeUiTest {
+            val refused =
+                PlanReadOutcome.Failed(
+                    AgentFailure.REQUEST_REJECTED,
+                    PlanReadProblem.MODEL_CANNOT_USE_TOOLS,
+                    details = "d",
+                )
+            for (hasModel in listOf(true, false)) {
+                setContentIn(AppLanguage.SPANISH) {
+                    StructLensTheme {
+                        Box(Modifier.requiredSize(400.dp, 720.dp)) {
+                            FreehandPlan(
+                                drawing = drawing,
+                                confirmed = null,
+                                stale = false,
+                                onDrawingChange = {},
+                                interpret = if (hasModel) suspend { PlanReadOutcome.Unreadable } else null,
+                                onConfirm = { _, _, _, _ -> },
+                                animated = false,
+                                sendsToProvider = hasModel,
+                                onOpenSettings = {},
+                                startNotice = refused.takeIf { hasModel },
+                            )
+                        }
+                    }
+                }
+                waitForIdle()
+                val board = onNode(hasTestTag(BOARD_TAG)).getBoundsInRoot()
+                val strip = onNode(hasTestTag(FREE_ACTIONS_TAG)).getBoundsInRoot()
+                assertTrue(strip.top >= board.bottom, "The notice starts below the board: $strip against $board")
+                assertTrue(strip.right <= 400.dp && strip.left >= 0.dp, "And wraps inside the screen: $strip")
+                assertTrue(board.bottom - board.top > 300.dp, "The board keeps room to draw: $board")
+                onNode(hasText("Abrir Ajustes") and hasClickAction()).assertExists()
+            }
         }
 
     @Test

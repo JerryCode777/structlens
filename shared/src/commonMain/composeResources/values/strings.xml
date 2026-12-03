@@ -697,6 +697,7 @@
     <string name="free_problem_not_usable">The AI answered, but what it sent did not pass the app's checks, so it was not used. Your drawing is kept; try again.</string>
     <string name="free_problem_retries">The AI kept sending answers that did not pass the app's checks, so the reading was stopped. Your drawing is kept; try again, or draw the outline more clearly.</string>
     <string name="free_problem_reply">The AI provider sent a reply that could not be used, so nothing was read. Your drawing is kept; try again.</string>
+    <string name="free_problem_cut_off">The AI's answer was too long and was cut off before it finished, so it could not be used. Your drawing is kept; try again, or split a very detailed drawing into fewer walls.</string>
     <string name="free_by_ai">Proposed by the AI from your drawing. Check it before it counts.</string>
     <string name="free_by_tidy">Tidied by the app from your drawing, without AI. Check it before it counts.</string>
     <string name="free_review_hint">Tap a wall, an opening or a column to change or remove it. Drag the ends of a selected wall, or a corner of the outline.</string>

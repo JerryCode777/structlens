@@ -697,6 +697,7 @@
     <string name="free_problem_not_usable">La IA respondió, pero lo que envió no pasó las comprobaciones de la aplicación, así que no se usó. Tu dibujo se conserva; inténtalo de nuevo.</string>
     <string name="free_problem_retries">La IA siguió enviando respuestas que no pasaban las comprobaciones de la aplicación, así que se detuvo la lectura. Tu dibujo se conserva; inténtalo de nuevo, o dibuja el contorno con más claridad.</string>
     <string name="free_problem_reply">El proveedor de IA envió una respuesta que no se pudo usar, así que no se leyó nada. Tu dibujo se conserva; inténtalo de nuevo.</string>
+    <string name="free_problem_cut_off">La respuesta de la IA era demasiado larga y se cortó antes de terminar, así que no se pudo usar. Tu dibujo se conserva; inténtalo de nuevo, o simplifica un dibujo muy detallado con menos muros.</string>
     <string name="free_by_ai">Propuesto por la IA a partir de tu dibujo. Revísalo antes de que cuente.</string>
     <string name="free_by_tidy">Ordenado por la aplicación a partir de tu dibujo, sin IA. Revísalo antes de que cuente.</string>
     <string name="free_review_hint">Toca un muro, un vano o una columna para cambiarlo o quitarlo. Arrastra los extremos de un muro seleccionado, o una esquina del contorno.</string>

@@ -103,6 +103,7 @@ import io.github.jerrycode777.structlens.resources.free_opening_unknown
 import io.github.jerrycode777.structlens.resources.free_opening_wide
 import io.github.jerrycode777.structlens.resources.free_opening_window
 import io.github.jerrycode777.structlens.resources.free_problem_credit
+import io.github.jerrycode777.structlens.resources.free_problem_cut_off
 import io.github.jerrycode777.structlens.resources.free_problem_drawing
 import io.github.jerrycode777.structlens.resources.free_problem_no_images
 import io.github.jerrycode777.structlens.resources.free_problem_no_tools
@@ -131,6 +132,7 @@ import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 internal const val FREE_REVIEW_TAG = "plan-review"
+internal const val FREE_ACTIONS_TAG = "plan-actions"
 
 /** A proposal under review: what is proposed now, who proposed it first, and whether the owner changed it. */
 private class Review(
@@ -176,6 +178,7 @@ private class Review(
  * @param startAsking true to open on the question that waits, for still pictures.
  * @param onCopyDetails takes the technical record of a reading that failed when the owner asks for a
  *   copy; null to put it on the clipboard.
+ * @param startNotice what the board says at first about a reading, for still pictures.
  * @param startReading true to ask the model at once on entry, as pressing the button would: the owner
  *   asked for the reading before arriving here, and that was their agreement to send the drawing. It
  *   happens once, and only when there is ink, a model, no questions already asked and no confirmed plan.
@@ -207,6 +210,7 @@ fun FreehandPlan(
     startAsking: Boolean = false,
     startReading: Boolean = false,
     onCopyDetails: ((String) -> Unit)? = null,
+    startNotice: PlanReadOutcome? = null,
 ) {
     val scope = rememberCoroutineScope()
     var review by remember {
@@ -224,7 +228,7 @@ fun FreehandPlan(
     }
     var readings by remember { mutableStateOf(0) }
     var busy by remember { mutableStateOf(false) }
-    var notice by remember { mutableStateOf<PlanReadOutcome?>(null) }
+    var notice by remember { mutableStateOf(startNotice) }
     // The questions as last heard of: from the store, or straight from the answer just given.
     var asked by remember(interview) { mutableStateOf(interview) }
     // True while the owner is answering, one question at a time.
@@ -387,14 +391,16 @@ fun FreehandPlan(
         return
     }
     val colors = proposalColors()
-    Box(modifier) {
+    // The whiteboard keeps its whole area and its own tools: what is said about the reading, and the
+    // actions on it, sit in a strip below the board, never over it, however long the sentence is.
+    Column(modifier) {
         FreehandPlanEditor(
             drawing = drawing,
             onDrawingChange = {
                 notice = null
                 onDrawingChange(it)
             },
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.weight(1f).fillMaxWidth(),
             enabled = enabled && !busy,
             // The confirmed plan stays in sight, faintly, while the drawing it came from is unchanged.
             overlay =
@@ -404,10 +410,11 @@ fun FreehandPlan(
                     null
                 },
         )
-        Column(
-            horizontalAlignment = Alignment.End,
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(Spacing.Sm, Alignment.End),
             verticalArrangement = Arrangement.spacedBy(Spacing.Sm),
-            modifier = Modifier.align(Alignment.BottomEnd).padding(Spacing.Sm).widthIn(max = 340.dp),
+            itemVerticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.fillMaxWidth().padding(Spacing.Sm).testTag(FREE_ACTIONS_TAG),
         ) {
             val needsStreet = box != null && drawing?.frontMarker == null && confirmed == null
             statusText(confirmed, stale, busy, notice, needsStreet, asking)?.let { (text, isError) ->
@@ -981,5 +988,6 @@ private fun PlanReadProblem.message(): StringResource =
         PlanReadProblem.ANSWERED_IN_WORDS -> Res.string.free_problem_words
         PlanReadProblem.ANSWER_NOT_USABLE -> Res.string.free_problem_not_usable
         PlanReadProblem.GAVE_UP_AFTER_RETRIES -> Res.string.free_problem_retries
+        PlanReadProblem.ANSWER_CUT_OFF -> Res.string.free_problem_cut_off
         PlanReadProblem.UNUSABLE_REPLY -> Res.string.free_problem_reply
     }

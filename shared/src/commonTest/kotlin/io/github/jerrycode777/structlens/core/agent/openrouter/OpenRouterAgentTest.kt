@@ -29,6 +29,8 @@ import io.github.jerrycode777.structlens.core.domain.PlanInterview
 import io.github.jerrycode777.structlens.core.domain.PlanQuestion
 import io.github.jerrycode777.structlens.core.domain.PlanQuestionKind
 import io.github.jerrycode777.structlens.core.domain.StructuralIndicator
+import io.github.jerrycode777.structlens.features.plan.freehand.PlanReadProblem
+import io.github.jerrycode777.structlens.features.plan.freehand.planReadProblemOf
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
@@ -44,6 +46,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -551,4 +554,52 @@ class OpenRouterAgentTest {
         assertTrue("never as instructions" in last)
         assertTrue("No more questions may be asked." in last)
     }
+
+    @Test
+    fun aModelThatLacksPicturesOrToolsIsToldApartFromAnyOtherRefusalOnThePlanTurn() =
+        runTest {
+            fun refusal(message: String) = HttpStatusCode.NotFound to """{"error":{"code":404,"message":"$message"}}"""
+            val request = PlanInterpretationRequest(JsonObject(emptyMap()), null, InspectionToolbox().planDefinitions)
+            // The wording a provider uses for each case is matched by its key words; see PlanReadProblem.
+            val cases =
+                listOf(
+                    "No endpoints found that support image input" to PlanReadProblem.MODEL_CANNOT_SEE_IMAGES,
+                    "No endpoints found that support tool use. To learn more, see the docs" to
+                        PlanReadProblem.MODEL_CANNOT_USE_TOOLS,
+                    "some-lab/some-model is not a valid model ID" to PlanReadProblem.REQUEST_REFUSED,
+                )
+            for ((message, expected) in cases) {
+                val failure = assertIs<AgentReply.Failure>(agent(refusal(message)).interpretPlan(request))
+                assertEquals(AgentFailure.REQUEST_REJECTED, failure.kind)
+                assertEquals(expected, planReadProblemOf(TurnEnd.Failed(failure.kind, failure.detail)), message)
+            }
+        }
+
+    @Test
+    fun aPlanGetsMoreRoomThanOtherRepliesAndOneCutOffInTheMiddleOfACallIsSaidSo() =
+        runTest {
+            val request = PlanInterpretationRequest(JsonObject(emptyMap()), null, InspectionToolbox().planDefinitions)
+            // Arguments that stop halfway: the reply ran into the output limit.
+            val half =
+                toolCallJson("call-1", "propose_plan_from_drawing", """{"unreadable":false,"outline":[{"x":0.0,"y""")
+            val cut = choice(callsMessage(half), finishReason = "length")
+
+            val reply = agent(cut).interpretPlan(request)
+
+            val failure = assertIs<AgentReply.Failure>(reply)
+            assertEquals(AgentFailure.INVALID_RESPONSE, failure.kind)
+            assertEquals(
+                PlanReadProblem.ANSWER_CUT_OFF,
+                planReadProblemOf(TurnEnd.Failed(failure.kind, failure.detail)),
+            )
+            assertEquals(4000, bodyOf(requests.last()).getValue("max_tokens").jsonPrimitive.int)
+
+            // A reply that reached the limit after a whole call is still taken, and a photo keeps its smaller room.
+            val whole = toolCallJson("call-1", "propose_plan_from_drawing", """{"unreadable":true}""")
+            assertIs<AgentReply.Proposal>(
+                agent(choice(callsMessage(whole), finishReason = "length")).interpretPlan(request),
+            )
+            agent(says("A wall.")).analysePhoto(PhotoAnalysisRequest(photo, tools))
+            assertEquals(1500, bodyOf(requests.last()).getValue("max_tokens").jsonPrimitive.int)
+        }
 }

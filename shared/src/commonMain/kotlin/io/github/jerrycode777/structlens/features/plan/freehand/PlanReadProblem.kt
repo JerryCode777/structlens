@@ -62,6 +62,9 @@ enum class PlanReadProblem(
     /** The model kept sending answers that did not pass until the turn was cut off. */
     GAVE_UP_AFTER_RETRIES,
 
+    /** The model's answer ran into the limit on how long an answer may be, in the middle of it. */
+    ANSWER_CUT_OFF,
+
     /** The provider sent something that is not a reply at all. */
     UNUSABLE_REPLY,
 }
@@ -141,7 +144,7 @@ private fun problemOf(
         }
 
         AgentFailure.INVALID_RESPONSE -> {
-            PlanReadProblem.UNUSABLE_REPLY
+            if (CUT_OFF.any { it in detail }) PlanReadProblem.ANSWER_CUT_OFF else PlanReadProblem.UNUSABLE_REPLY
         }
     }
 
@@ -149,6 +152,7 @@ private val NO_TOOLS =
     listOf("tool use", "tool_use", "tool calling", "tool call", "function calling", "support tools", "tools are not")
 private val NO_IMAGES = listOf("image input", "image_url", "images are not", "support image", "vision", "multimodal")
 private val TIMEOUT = listOf("timeout", "timed out")
+private val CUT_OFF = listOf("cut off", "(length)")
 
 /**
  * A short technical record of a reading that came to nothing, for the owner to copy and pass on:

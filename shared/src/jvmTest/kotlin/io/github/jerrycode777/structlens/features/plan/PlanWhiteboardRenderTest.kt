@@ -7,6 +7,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Density
+import io.github.jerrycode777.structlens.core.agent.AgentFailure
 import io.github.jerrycode777.structlens.core.assessment.StructuralRuleEngine
 import io.github.jerrycode777.structlens.core.domain.BuildingAssessment
 import io.github.jerrycode777.structlens.core.domain.ConfirmedPlan
@@ -31,6 +32,7 @@ import io.github.jerrycode777.structlens.features.plan.freehand.InkPoint
 import io.github.jerrycode777.structlens.features.plan.freehand.InkStroke
 import io.github.jerrycode777.structlens.features.plan.freehand.PlanElement
 import io.github.jerrycode777.structlens.features.plan.freehand.PlanReadOutcome
+import io.github.jerrycode777.structlens.features.plan.freehand.PlanReadProblem
 import io.github.jerrycode777.structlens.features.plan.freehand.PlanWhiteboard
 import io.github.jerrycode777.structlens.features.plan.freehand.StrokeBuilder
 import io.github.jerrycode777.structlens.features.plan.freehand.rectangle
@@ -139,6 +141,50 @@ class PlanWhiteboardRenderTest {
         )
     }
 
+    /** The board on a narrow phone, where a long notice has the least room beside the tools. */
+    @Test
+    fun drawTheBoardsNoticesOnANarrowPhone() {
+        val folder = System.getenv("STRUCTLENS_RENDER_DIR")?.takeIf { it.isNotBlank() }?.let(::File) ?: return
+        folder.mkdirs()
+        val stored = handDrawnHouse(offsetX = 20f, offsetY = 120f).toPlanDrawing()
+        val refused =
+            PlanReadOutcome.Failed(
+                AgentFailure.REQUEST_REJECTED,
+                PlanReadProblem.MODEL_CANNOT_USE_TOOLS,
+                details = "details",
+            )
+        for (language in listOf(AppLanguage.ENGLISH, AppLanguage.SPANISH)) {
+            val name = "phone-400x800-dark-${language.name.lowercase()}"
+            write(folder, "$name-no-key.png", PHONE_WIDTH, PHONE_HEIGHT, dark = true, language = language) {
+                Notice(stored, hasModel = false, notice = null)
+            }
+            write(folder, "$name-failed.png", PHONE_WIDTH, PHONE_HEIGHT, dark = true, language = language) {
+                Notice(stored, hasModel = true, notice = refused)
+            }
+        }
+    }
+
+    @Composable
+    private fun Notice(
+        drawing: PlanDrawing,
+        hasModel: Boolean,
+        notice: PlanReadOutcome?,
+    ) {
+        FreehandPlan(
+            drawing = drawing,
+            confirmed = null,
+            stale = false,
+            onDrawingChange = {},
+            interpret = if (hasModel) suspend { PlanReadOutcome.Unreadable } else null,
+            onConfirm = { _, _, _, _ -> },
+            modifier = Modifier.fillMaxSize(),
+            sendsToProvider = hasModel,
+            animated = false,
+            onOpenSettings = {},
+            startNotice = notice,
+        )
+    }
+
     @Composable
     private fun Asking(
         drawing: PlanDrawing,
@@ -163,20 +209,22 @@ class PlanWhiteboardRenderTest {
         width: Int,
         height: Int,
         dark: Boolean,
+        language: AppLanguage = AppLanguage.ENGLISH,
         content: @Composable () -> Unit,
     ) {
-        File(folder, name).writeBytes(render(width, height, dark, content))
+        File(folder, name).writeBytes(render(width, height, dark, language, content))
     }
 
     private fun render(
         width: Int,
         height: Int,
         dark: Boolean,
+        language: AppLanguage = AppLanguage.ENGLISH,
         content: @Composable () -> Unit,
     ): ByteArray {
         val scene =
             ImageComposeScene(width * SCALE, height * SCALE, Density(SCALE.toFloat())) {
-                LocalizedContent(AppLanguage.ENGLISH) {
+                LocalizedContent(language) {
                     StructLensTheme(darkTheme = dark) {
                         Surface(
                             color = MaterialTheme.colorScheme.background,
@@ -197,6 +245,8 @@ class PlanWhiteboardRenderTest {
 
     private companion object {
         const val SCALE = 2
+        const val PHONE_WIDTH = 400
+        const val PHONE_HEIGHT = 800
 
         /** An inside wall of the hand-drawn house's plan. */
         const val SELECTED_WALL = 6
