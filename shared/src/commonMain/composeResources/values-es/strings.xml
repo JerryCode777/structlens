@@ -430,13 +430,12 @@
     <string name="plan_entry_open">Dibujar la planta</string>
     <string name="plan_entry_edit">Editar la planta</string>
     <string name="plan_entry_see">Ver la planta</string>
-    <string name="plan_entry_grid">Ajustar en cuadrícula</string>
     <string name="plan_board_title">Planta</string>
     <string name="plan_board_saved">Se guarda mientras dibujas.</string>
+    <string name="plan_old_grid">Este plano se dibujó en la cuadrícula antigua. Se conserva y se sigue usando, pero aquí ya no se puede cambiar.</string>
+    <string name="plan_old_grid_again">Dibujarlo otra vez a mano</string>
     <string name="path_reason_plan_started">Dibujo empezado · aún sin interpretar</string>
     <string name="plan_entry_drawn">Hay una planta dibujada.</string>
-    <string name="plan_screen_overline">BOCETO DE LA PLANTA</string>
-    <string name="plan_screen_saved">Lo que dibujas se guarda sobre la marcha.</string>
     <string name="plan_screen_busy">Hay un análisis de esta evaluación en curso. Podrás dibujar cuando termine.</string>
     <plurals name="result_adds_count">
         <item quantity="one">%1$d punto para que revise un profesional:</item>
@@ -454,50 +453,6 @@
     <plurals name="photo_marks_count">
         <item quantity="one">%1$d lugar está marcado en esta foto</item>
         <item quantity="other">%1$d lugares están marcados en esta foto</item>
-    </plurals>
-    <!-- Plan sketch on a grid (features/plan). -->
-    <string name="plan_understood">LO QUE SE ENTENDIÓ DEL DIBUJO</string>
-    <string name="plan_summary_empty">Todavía no hay nada dibujado. Toca o arrastra sobre la cuadrícula para marcar los cuadros que ocupa tu vivienda.</string>
-    <string name="plan_shape_rectangle">Planta rectangular</string>
-    <string name="plan_shape_l">Planta en forma de L</string>
-    <string name="plan_shape_u">Planta en forma de U</string>
-    <string name="plan_shape_courtyard">Planta alrededor de un patio</string>
-    <string name="plan_shape_pieces">Planta dibujada en %1$d pedazos separados</string>
-    <string name="plan_walls">%1$s de muro a lo largo del frente, %2$s de frente a fondo</string>
-    <string name="plan_walls_none">todavía sin muros dibujados</string>
-    <string name="plan_size">%1$s a lo largo del frente por %2$s de frente a fondo</string>
-    <string name="plan_gap_no_walls">Todavía no hay muros dibujados.</string>
-    <string name="plan_gap_pieces">Los cuadros están en pedazos separados, así que el contorno no se puede leer como un solo edificio.</string>
-    <string name="plan_gap_open_outline">Algunos lados no tienen muro dibujado: cuentan como abiertos.</string>
-    <string name="plan_gap_size">No se indicó el tamaño de un cuadro, así que las medidas están en cuadros.</string>
-    <string name="plan_not_a_survey">Un dibujo de memoria sobre una cuadrícula, de un solo piso. No es un levantamiento y no mide nada.</string>
-    <string name="plan_tool_rooms">Edificio</string>
-    <string name="plan_tool_walls">Muros</string>
-    <string name="plan_hint_rooms">Arrastra sobre los cuadros que ocupa tu vivienda. Empieza en un cuadro lleno para borrar.</string>
-    <string name="plan_hint_walls">Arrastra más o menos a lo largo de una línea de la cuadrícula para dibujar un muro; se ajusta a la línea más cercana. Toca para un solo cuadro de muro. Empieza en un muro para borrar.</string>
-    <string name="plan_undo">Deshacer</string>
-    <string name="plan_clear">Borrar</string>
-    <string name="plan_zoom_in">Acercar</string>
-    <string name="plan_zoom_out">Cuadrícula completa</string>
-    <string name="plan_pan_left">Mover la vista a la izquierda</string>
-    <string name="plan_pan_up">Mover la vista hacia arriba</string>
-    <string name="plan_pan_down">Mover la vista hacia abajo</string>
-    <string name="plan_pan_right">Mover la vista a la derecha</string>
-    <string name="plan_size_label">Tamaño de un cuadro</string>
-    <string name="plan_size_unknown">No lo sé</string>
-    <string name="plan_front_label">Lado del dibujo que da a la calle</string>
-    <string name="plan_front_top">Arriba</string>
-    <string name="plan_front_right">Derecha</string>
-    <string name="plan_front_bottom">Abajo</string>
-    <string name="plan_front_left">Izquierda</string>
-    <string name="plan_grid_description">Cuadrícula de la planta. %1$s</string>
-    <plurals name="plan_squares">
-        <item quantity="one">%1$d cuadro</item>
-        <item quantity="other">%1$d cuadros</item>
-    </plurals>
-    <plurals name="plan_shape_inward">
-        <item quantity="one">Planta con %1$d esquina entrante</item>
-        <item quantity="other">Planta con %1$d esquinas entrantes</item>
     </plurals>
     <!-- Drawings of the building (features/drawings). -->
     <string name="drawings_entry_title">Planos del edificio (opcional)</string>
@@ -645,6 +600,7 @@
     <string name="board_redo">Rehacer</string>
     <string name="board_clear">Borrar todo</string>
     <string name="board_fit">Ajustar</string>
+    <string name="board_pencil_only">Solo lápiz: los dedos mueven la hoja</string>
     <string name="board_full">La hoja está llena: ese último trazo no se agregó. Borra algo o borra todo para seguir dibujando.</string>
     <string name="board_label_field">Palabra, por ejemplo cocina</string>
     <string name="board_label_add">Agregar</string>
@@ -659,9 +615,24 @@
     <string name="free_failed">No se pudo consultar a la IA. «Ordenar mi dibujo» no necesita IA.</string>
     <string name="free_by_ai">Propuesto por la IA a partir de tu dibujo. Revísalo antes de que cuente.</string>
     <string name="free_by_tidy">Ordenado por la aplicación a partir de tu dibujo, sin IA. Revísalo antes de que cuente.</string>
-    <string name="free_review_hint">Toca un muro, un vano o una columna para cambiarlo o quitarlo. Arrastra los extremos de un muro seleccionado.</string>
+    <string name="free_review_hint">Toca un muro, un vano o una columna para cambiarlo o quitarlo. Arrastra los extremos de un muro seleccionado, o una esquina del contorno.</string>
     <string name="free_review_description">Plano propuesto sobre tu dibujo. %1$s</string>
-    <string name="free_counts">%1$d esquinas · %2$d muros · %3$d vanos · %4$d columnas</string>
+    <plurals name="free_count_corners">
+        <item quantity="one">%1$d esquina</item>
+        <item quantity="other">%1$d esquinas</item>
+    </plurals>
+    <plurals name="free_count_walls">
+        <item quantity="one">%1$d muro</item>
+        <item quantity="other">%1$d muros</item>
+    </plurals>
+    <plurals name="free_count_openings">
+        <item quantity="one">%1$d vano</item>
+        <item quantity="other">%1$d vanos</item>
+    </plurals>
+    <plurals name="free_count_columns">
+        <item quantity="one">%1$d columna</item>
+        <item quantity="other">%1$d columnas</item>
+    </plurals>
     <string name="free_confirm">Este es mi plano</string>
     <string name="free_retry">No está bien, intentar otra vez</string>
     <string name="free_back">Volver a mi dibujo</string>
@@ -676,6 +647,12 @@
     <string name="free_edit_refused">Ese cambio dejaría el plano roto, así que no se hizo.</string>
     <string name="free_confirmed">Plano confirmado. Los hallazgos ya lo usan.</string>
     <string name="free_stale">El dibujo cambió desde que se interpretó. ¿Interpretarlo otra vez?</string>
+    <string name="free_add_wall">Agregar un muro</string>
+    <string name="free_add_column">Agregar una columna</string>
+    <string name="free_add_wall_hint">Arrastra desde donde empieza el muro hasta donde termina.</string>
+    <string name="free_add_column_hint">Toca donde está la columna.</string>
+    <string name="free_edit_confirmed">Editar el plano confirmado</string>
+    <string name="free_editing">Tu plano confirmado. Cambia lo que no esté bien y confírmalo otra vez.</string>
     <string name="free_add_opening">Agregar un vano aquí</string>
     <string name="free_wider">Más ancho</string>
     <string name="free_narrower">Más angosto</string>

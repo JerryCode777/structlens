@@ -37,7 +37,6 @@ fun PlanAndDrawingsScreen(
     onOpenPlan: () -> Unit,
     onOpenDrawings: (() -> Unit)?,
     isExample: Boolean = false,
-    onOpenGrid: (() -> Unit)? = null,
 ) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -56,7 +55,7 @@ fun PlanAndDrawingsScreen(
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            PlanEntryCard(hasSketch = hasSketch, onOpen = onOpenPlan, isExample = isExample, onOpenGrid = onOpenGrid)
+            PlanEntryCard(hasSketch = hasSketch, onOpen = onOpenPlan, isExample = isExample)
             if (onOpenDrawings != null) DrawingsEntryCard(sheetCount = sheets, onOpen = onOpenDrawings)
         }
     }

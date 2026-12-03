@@ -203,20 +203,21 @@ treated as a contradiction for the interview to ask about; neither side is taken
 
 ### The plan sketch
 
-The owner can draw the plan of the home on a grid of 12 by 12 squares: which squares the building
-covers, where there are walls (on the lines of the grid), how big one square is (0.5, 1, 1.5 or 2 m, or
-"not sure") and which side of the drawing faces the street. No AI is involved. Kotlin reads the drawing
-with plain geometry (`readPlan` in `core/assessment/PlanReading.kt`) and one rule, `PlanSketchRule`,
-turns four clear cases into findings.
+The owner draws the plan of the home by hand on a whiteboard, as on a sheet of paper, and one rule,
+`PlanSketchRule`, turns four clear cases into findings.
 
-**Drawn freehand instead.** The plan can also be drawn freehand (`PlanDrawing`: strokes, labels and a
-mark on the street side). Ink alone is not a plan. A proposal of what it shows (`PlanProposal`: an
+**Drawn freehand.** The plan is ink (`PlanDrawing`: strokes, labels and a mark on the street side). Ink alone is not a plan. A proposal of what it shows (`PlanProposal`: an
 outline, walls, openings) is made either by a model or by the app's own `tidy`, plain geometry with no
 AI, which answers "unreadable" when the ink has no closed outline instead of guessing one. A proposal
 is checked (`validated()`) and shown to the owner; the rule engine reads it only after the owner
 confirms it (`ConfirmedPlan`, which records who proposed it). If the drawing is changed afterwards the
 confirmed plan stays as confirmed and the app can say that the drawing changed. A freehand plan has no
 scale: nothing in it is a length.
+
+**The older grid.** Earlier versions drew the plan on a grid of 12 by 12 squares (`PlanSketch`: squares,
+walls on the grid lines, the size of a square, the front). That editor is gone. A plan stored that way
+still loads and is still read with plain geometry (`readPlan` in `core/assessment/PlanReading.kt`); the
+app shows it as it is and offers to draw it again by hand.
 
 **One reading for both.** The rule does not look at squares or at strokes. Both kinds of plan are
 reduced to the same counts and shares (`PlanMeasures`), which do not depend on how large the plan was

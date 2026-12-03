@@ -152,7 +152,7 @@ Shared user interface:
 - `features/profile` — the details form and `saveProfileForm`, which writes only what the owner changed,
   the example homes and the two-question card.
 - `features/location` — the offline place picker and the tappable map of Peru's departments.
-- `features/plan`, `features/drawings` — the plan editor on a grid, and the sheets of the building's
+- `features/plan`, `features/drawings` — the freehand plan whiteboard with its review, and the sheets of the building's
   drawings with their controller.
 - `features/inspection` — the guided inspection: photos, the interview, the evidence viewer, "Ask about
   this finding", the safety interrupt, and the controller and session that run one action at a time.

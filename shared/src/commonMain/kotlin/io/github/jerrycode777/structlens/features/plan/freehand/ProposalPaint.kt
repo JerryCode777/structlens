@@ -27,6 +27,8 @@ internal class ProposalColors(
  * Draws [proposal] over the drawing it was made from: the outline as a clean closed line, exterior
  * walls heavy and interior ones lighter, openings as gaps with ticks, columns as squares.
  *
+ * [showCorners] marks the corners of the outline as things that can be dragged, for the review.
+ *
  * [progress] runs from 0 to 1 while the proposal is being revealed: the outline is traced, the
  * walls, openings and columns follow in order, and a line sweeps across the drawing, so the owner
  * sees the drawing being read instead of a result appearing from nowhere. At 1 everything is shown.
@@ -38,6 +40,7 @@ internal fun DrawScope.drawProposal(
     colors: ProposalColors,
     selected: PlanElement? = null,
     progress: Float = 1f,
+    showCorners: Boolean = false,
 ) {
     fun on(point: PlanPoint): Offset {
         val at = view.toScreen(box.toCanvas(point).toInkPoint())
@@ -81,6 +84,11 @@ internal fun DrawScope.drawProposal(
         val isSelected = selected == PlanElement.Wall(index)
         val width = if (wall.kind == WallKind.EXTERIOR) EXTERIOR_LINE else INTERIOR_LINE
         val color = if (isSelected) colors.accent else colors.ink
+        // A selected wall stands out by more than its colour: a wide glow under the line.
+        if (isSelected) {
+            val glow = (width * SELECTED_GLOW).toPx()
+            drawLine(colors.accent, on(wall.a), on(wall.b), glow, StrokeCap.Round, alpha = SELECTED_ALPHA)
+        }
         drawLine(color, on(wall.a), on(wall.b), width.toPx(), StrokeCap.Round, alpha = alpha)
         if (isSelected) {
             // The two ends can be dragged: each gets a handle.
@@ -114,6 +122,13 @@ internal fun DrawScope.drawProposal(
         drawRect(colors.paper, at - Offset(half + 1.5f, half + 1.5f), Size(2 * half + 3f, 2 * half + 3f), alpha = alpha)
         drawRect(color, at - Offset(half, half), Size(2 * half, 2 * half), alpha = alpha)
     }
+    if (showCorners && progress >= 1f) {
+        // The corners of the outline can be dragged: each shows a small handle.
+        proposal.outline.forEach { corner ->
+            drawCircle(colors.paper, CORNER.toPx(), on(corner))
+            drawCircle(colors.accent, CORNER.toPx(), on(corner), style = Stroke(HAIRLINE.toPx() * 1.5f))
+        }
+    }
     if (progress < 1f) {
         // The reading line, sweeping from one side of the drawing to the other.
         val topLeft = on(PlanPoint(0.0, 0.0))
@@ -135,7 +150,10 @@ private const val SWEEP_ALPHA = 0.55f
 private val OUTLINE_LINE = 2.dp
 private val EXTERIOR_LINE = 5.dp
 private val INTERIOR_LINE = 3.dp
+private const val SELECTED_GLOW = 4
+private const val SELECTED_ALPHA = 0.35f
 private val HAIRLINE = 1.dp
 private val HANDLE = 7.dp
+private val CORNER = 4.5.dp
 private val TICK = 6.dp
 private val COLUMN = 10.dp

@@ -7,6 +7,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Density
+import io.github.jerrycode777.structlens.core.assessment.StructuralRuleEngine
+import io.github.jerrycode777.structlens.core.domain.BuildingAssessment
 import io.github.jerrycode777.structlens.core.domain.ConfirmedPlan
 import io.github.jerrycode777.structlens.core.domain.OpeningKind
 import io.github.jerrycode777.structlens.core.domain.PlanDrawing
@@ -23,6 +25,7 @@ import io.github.jerrycode777.structlens.features.plan.freehand.InkDrawing
 import io.github.jerrycode777.structlens.features.plan.freehand.InkLabel
 import io.github.jerrycode777.structlens.features.plan.freehand.InkPoint
 import io.github.jerrycode777.structlens.features.plan.freehand.InkStroke
+import io.github.jerrycode777.structlens.features.plan.freehand.PlanElement
 import io.github.jerrycode777.structlens.features.plan.freehand.PlanReadOutcome
 import io.github.jerrycode777.structlens.features.plan.freehand.PlanWhiteboard
 import io.github.jerrycode777.structlens.features.plan.freehand.StrokeBuilder
@@ -61,10 +64,20 @@ class PlanWhiteboardRenderTest {
                         dark,
                     ) { Plan(stored, null, PlanReadOutcome.Proposed(proposal, PlanProposer.AI_INFERENCE)) },
                 )
-                File(
-                    folder,
-                    "$name-confirmed.png",
-                ).writeBytes(render(width, height, dark) { Plan(stored, confirmed, null) })
+                write(folder, "$name-confirmed.png", width, height, dark) { Plan(stored, confirmed, null) }
+                val asked = PlanReadOutcome.Proposed(proposal, PlanProposer.AI_INFERENCE)
+                write(folder, "$name-review-wall.png", width, height, dark) {
+                    Plan(stored, null, asked, PlanElement.Wall(SELECTED_WALL))
+                }
+                write(folder, "$name-review-opening.png", width, height, dark) {
+                    Plan(stored, null, asked, PlanElement.Opening(0))
+                }
+                val assessment =
+                    BuildingAssessment(id = "a", title = "Home", planDrawing = stored, confirmedPlan = confirmed)
+                val result = StructuralRuleEngine().evaluate(assessment)
+                write(folder, "$name-payoff.png", width, height, dark) {
+                    PlanConfirmedPayoff(assessment, result, onContinue = {}, animated = false)
+                }
             }
         }
     }
@@ -79,6 +92,7 @@ class PlanWhiteboardRenderTest {
         drawing: PlanDrawing,
         confirmed: ConfirmedPlan?,
         proposed: PlanReadOutcome.Proposed?,
+        selected: PlanElement? = null,
     ) {
         FreehandPlan(
             drawing = drawing,
@@ -92,7 +106,19 @@ class PlanWhiteboardRenderTest {
             sendsToProvider = true,
             animated = false,
             startWith = proposed,
+            startSelected = selected,
         )
+    }
+
+    private fun write(
+        folder: File,
+        name: String,
+        width: Int,
+        height: Int,
+        dark: Boolean,
+        content: @Composable () -> Unit,
+    ) {
+        File(folder, name).writeBytes(render(width, height, dark, content))
     }
 
     private fun render(
@@ -124,6 +150,9 @@ class PlanWhiteboardRenderTest {
 
     private companion object {
         const val SCALE = 2
+
+        /** An inside wall of the hand-drawn house's plan. */
+        const val SELECTED_WALL = 6
         const val FRAMES = 4
         const val FRAME_NANOS = 100_000_000L
     }

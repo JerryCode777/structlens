@@ -267,11 +267,24 @@ In the model's turn:
 
 The owner then sees the proposal drawn over the ink and corrects it (the kind of a wall or an
 opening, removing a wall, an opening or a column, dragging the end of a wall, adding an opening on a
-wall where the ink showed none and making it wider, which is how an open front is marked), asks
-again, or goes back to drawing. A correction that would break the plan is not made. Confirming calls
+wall where the ink showed none and making it wider, which is how an open front is marked, adding a
+wall by dragging from point to point, adding a column with a tap, dragging a corner of the outline
+with the walls on it), asks again, or goes back to drawing. A correction that would break the plan is not made. Confirming calls
 `confirmedPlanOf`, which records who proposed the plan: `AI_INFERENCE`, `LOCAL_TIDY`, or
 `OWNER_EDIT` when the owner corrected it first. The drawing stays stored beside the plan, and
 `isConfirmedPlanStale` tells the screen when the ink changed afterwards.
+
+A confirmed plan can be opened again from the board ("Edit the confirmed plan") and corrected in the
+same review without reading the drawing again: nothing is sent anywhere, a change is recorded as
+`OWNER_EDIT`, and a plan left as it was keeps who proposed it.
+
+On the board, once a stylus has touched it, "pencil only" is on: a finger or a resting palm moves
+the page and only the stylus draws (the pointer type comes from Compose, in common code). A switch
+turns it off.
+
+The ink travels in the file that "Save assessment file" writes, at `assessment.planDrawing`, with the
+confirmed plan at `assessment.confirmedPlan` (`PlanDrawingInFilesTest`). A drawing made on a device can
+be taken from that file and used as a test fixture.
 
 ### Drawings
 

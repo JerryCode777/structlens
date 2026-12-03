@@ -51,11 +51,6 @@ internal sealed interface Screen {
         override val assessmentId: String,
     ) : Screen
 
-    /** The older grid editor of the floor plan, kept while the rules still read the grid. */
-    data class PlanGrid(
-        override val assessmentId: String,
-    ) : Screen
-
     /** The optional step that holds the floor plan sketch and the sheets of drawings. */
     data class PlanAndDrawings(
         override val assessmentId: String,
@@ -90,7 +85,6 @@ internal fun Screen.encode(): String =
         is Screen.FindingQuestions -> listOf(FINDING_QUESTIONS, assessmentId, findingId)
         is Screen.Report -> listOf(REPORT, assessmentId)
         is Screen.Plan -> listOf(PLAN, assessmentId)
-        is Screen.PlanGrid -> listOf(PLAN_GRID, assessmentId)
         is Screen.Drawings -> listOf(DRAWINGS, assessmentId)
         is Screen.Overview -> listOf(OVERVIEW, assessmentId)
         is Screen.PlanAndDrawings -> listOf(PLAN_AND_DRAWINGS, assessmentId)
@@ -111,7 +105,6 @@ internal fun decodeScreen(text: String): Screen? {
         FINDING_QUESTIONS -> parts.getOrNull(2)?.let { finding -> id?.let { Screen.FindingQuestions(it, finding) } }
         REPORT -> id?.let(Screen::Report)
         PLAN -> id?.let(Screen::Plan)
-        PLAN_GRID -> id?.let(Screen::PlanGrid)
         DRAWINGS -> id?.let(Screen::Drawings)
         OVERVIEW -> id?.let(Screen::Overview)
         PLAN_AND_DRAWINGS -> id?.let(Screen::PlanAndDrawings)
@@ -126,7 +119,6 @@ private const val ASSESSMENTS = "assessments"
 private const val SETTINGS = "settings"
 private const val PROFILE = "profile"
 private const val PLAN = "plan"
-private const val PLAN_GRID = "plan-grid"
 private const val DRAWINGS = "drawings"
 private const val OVERVIEW = "overview"
 private const val PLAN_AND_DRAWINGS = "documents"
@@ -215,7 +207,7 @@ internal val Screen.pathStep: PathStepId?
             is Screen.Profile -> PathStepId.DETAILS
 
             // The sketch and the sheets are the two halves of the optional third step.
-            is Screen.PlanAndDrawings, is Screen.Plan, is Screen.PlanGrid, is Screen.Drawings -> PathStepId.FLOOR_PLAN
+            is Screen.PlanAndDrawings, is Screen.Plan, is Screen.Drawings -> PathStepId.FLOOR_PLAN
 
             is Screen.Findings, is Screen.FindingQuestions -> PathStepId.FINDINGS
 

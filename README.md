@@ -70,7 +70,7 @@ that says which step comes next:
    questions. Before the first photo the step shows only the photo to take.
 2. **Details.** The owner describes the building: material, storeys, where it is, and what only the owner
    knows. Every question accepts "Not sure".
-3. **Floor plan and drawings.** Optional: a plan sketched on a grid, and photos of the building's drawings.
+3. **Floor plan and drawings.** Optional: a plan drawn by hand, and photos of the building's drawings.
 4. **Findings.** The rule engine turns everything recorded into findings with a review priority.
 5. **Report.** Counts per priority, ordered next steps, the declared location, what is still unknown, and
    the limits.
@@ -96,11 +96,12 @@ In the app:
   calls for them. Only a "yes" produces a finding.
 - The place is picked offline: a country, and for Peru a department on a tappable map or from a list, and
   a province. No address and no coordinates are stored.
-- A plan sketch on a grid that Kotlin reads without any AI: outline, inward corners, wall length in each
-  direction, where the walls sit and how much of each side has no wall, with four screening findings whose
-  thresholds are StructLens's own and unvalidated. The editor is the third step of the path. A plan drawn
-  freehand is modelled, read by the same rule and tidied without AI; its drawing surface is not in this
-  branch.
+- A floor plan drawn by hand on a whiteboard (pen, line, rectangle, eraser, words, a street mark, zoom and
+  pan). What the drawing shows is proposed by an AI model through a closed tool, or by the app's own
+  geometry without AI, drawn over the ink, corrected by the owner and used only once confirmed. One rule
+  reads the confirmed plan: outline, inward corners, wall length in each direction, where the walls sit and
+  how much of each side has no wall, with four screening findings whose thresholds are StructLens's own
+  and unvalidated.
 - The building's drawings, attached as photos of each sheet and kept apart from the evidence photos. The
   report lists them for the professional; an optional AI reading says only what kind of sheet each one
   is and what it shows, never a value from it. PDF files are not accepted yet.

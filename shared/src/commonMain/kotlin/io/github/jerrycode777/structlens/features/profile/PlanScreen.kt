@@ -9,26 +9,25 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import io.github.jerrycode777.structlens.core.domain.ConfirmedPlan
 import io.github.jerrycode777.structlens.core.domain.PlanDrawing
 import io.github.jerrycode777.structlens.core.domain.PlanProposal
 import io.github.jerrycode777.structlens.core.domain.PlanProposer
 import io.github.jerrycode777.structlens.core.domain.PlanSketch
 import io.github.jerrycode777.structlens.designsystem.BackButton
-import io.github.jerrycode777.structlens.designsystem.ScreenHeader
 import io.github.jerrycode777.structlens.designsystem.SecondaryButton
 import io.github.jerrycode777.structlens.designsystem.Spacing
 import io.github.jerrycode777.structlens.designsystem.StructLensCard
-import io.github.jerrycode777.structlens.features.plan.PlanSketchEditor
+import io.github.jerrycode777.structlens.features.plan.OldGridPlan
 import io.github.jerrycode777.structlens.features.plan.freehand.FreehandPlan
 import io.github.jerrycode777.structlens.features.plan.freehand.PlanReadOutcome
 import io.github.jerrycode777.structlens.resources.Res
@@ -39,74 +38,11 @@ import io.github.jerrycode777.structlens.resources.plan_board_title
 import io.github.jerrycode777.structlens.resources.plan_entry_body
 import io.github.jerrycode777.structlens.resources.plan_entry_drawn
 import io.github.jerrycode777.structlens.resources.plan_entry_edit
-import io.github.jerrycode777.structlens.resources.plan_entry_grid
 import io.github.jerrycode777.structlens.resources.plan_entry_open
 import io.github.jerrycode777.structlens.resources.plan_entry_see
 import io.github.jerrycode777.structlens.resources.plan_entry_title
 import io.github.jerrycode777.structlens.resources.plan_screen_busy
-import io.github.jerrycode777.structlens.resources.plan_screen_overline
-import io.github.jerrycode777.structlens.resources.plan_screen_saved
 import org.jetbrains.compose.resources.stringResource
-
-/**
- * The floor plan sketch of one home: the editor on a page of its own, which scrolls so the grid,
- * its tools and what was understood from the drawing all fit on a phone.
- *
- * The screen is stateless: [sketch] and how it is saved belong to the caller.
- *
- * @param showBack false when a navigation rail is on screen and already offers the way back.
- * @param enabled false while an analysis of this assessment is running; the drawing is then read-only.
- * @param isExample true for a built-in example, which is shown and never changed.
- */
-@Composable
-fun PlanScreen(
-    sketch: PlanSketch,
-    onSketchChange: (PlanSketch) -> Unit,
-    showBack: Boolean,
-    onBack: () -> Unit,
-    wide: Boolean,
-    enabled: Boolean = true,
-    isExample: Boolean = false,
-) {
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
-    ) {
-        Column(
-            verticalArrangement = Arrangement.spacedBy(Spacing.Lg),
-            modifier =
-                Modifier
-                    .widthIn(max = 720.dp)
-                    .fillMaxWidth()
-                    // Narrow margins on a phone: every dp of width goes to the squares of the grid.
-                    .padding(if (wide) Spacing.Section else Spacing.Lg),
-        ) {
-            ScreenHeader(
-                overline = stringResource(Res.string.plan_screen_overline),
-                backDescription = stringResource(Res.string.back),
-                onBack = onBack.takeIf { showBack },
-            )
-            Text(
-                text =
-                    stringResource(
-                        when {
-                            isExample -> Res.string.inspection_demo_read_only
-                            enabled -> Res.string.plan_screen_saved
-                            else -> Res.string.plan_screen_busy
-                        },
-                    ),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            PlanSketchEditor(
-                sketch = sketch,
-                onSketchChange = onSketchChange,
-                enabled = enabled,
-                modifier = Modifier.fillMaxWidth(),
-            )
-        }
-    }
-}
 
 /**
  * The floor plan as a whiteboard: the drawing takes the whole screen, because one finger draws on
@@ -123,6 +59,7 @@ fun PlanScreen(
  * @param sendsToProvider true when asking the AI sends the drawing to a live provider.
  * @param enabled false while an analysis of this assessment is running, and for an example.
  * @param isExample true for a built-in example, which is shown and never changed.
+ * @param oldGrid the plan drawn on the old grid of squares, shown read-only while nothing is drawn by hand.
  */
 @Composable
 fun PlanBoardScreen(
@@ -137,7 +74,10 @@ fun PlanBoardScreen(
     tidy: (PlanDrawing?) -> PlanReadOutcome = { PlanReadOutcome.NothingDrawn },
     onConfirm: (PlanProposal, PlanProposer) -> Unit = { _, _ -> },
     sendsToProvider: Boolean = false,
+    oldGrid: PlanSketch? = null,
 ) {
+    // A plan from before the whiteboard stays on screen until the owner chooses to draw it again.
+    var drawingAgain by rememberSaveable { mutableStateOf(false) }
     // The keyboard of the word tool must not cover its entry row at the bottom.
     Column(Modifier.fillMaxSize().imePadding()) {
         Row(
@@ -166,6 +106,14 @@ fun PlanBoardScreen(
                 )
             }
         }
+        if (drawing == null && oldGrid != null && !drawingAgain) {
+            OldGridPlan(
+                oldGrid,
+                onDrawAgain = { drawingAgain = true }.takeIf { enabled },
+                modifier = Modifier.weight(1f),
+            )
+            return@Column
+        }
         FreehandPlan(
             drawing = drawing,
             confirmed = confirmed,
@@ -185,7 +133,6 @@ fun PlanBoardScreen(
  * The way to the floor plan, saying what it is for and whether one is already drawn.
  *
  * @param isExample true for a built-in example: its plan is only looked at.
- * @param onOpenGrid opens the older grid editor, kept while the rules still read the grid.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -194,7 +141,6 @@ internal fun PlanEntryCard(
     onOpen: () -> Unit,
     modifier: Modifier = Modifier,
     isExample: Boolean = false,
-    onOpenGrid: (() -> Unit)? = null,
 ) {
     StructLensCard(modifier.fillMaxWidth()) {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.Sm), modifier = Modifier.padding(Spacing.Lg)) {
@@ -223,9 +169,6 @@ internal fun PlanEntryCard(
                         ),
                     onClick = onOpen,
                 )
-                if (onOpenGrid != null) {
-                    SecondaryButton(text = stringResource(Res.string.plan_entry_grid), onClick = onOpenGrid)
-                }
             }
         }
     }

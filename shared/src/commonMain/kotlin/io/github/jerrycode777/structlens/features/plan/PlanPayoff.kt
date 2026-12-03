@@ -45,7 +45,8 @@ fun PlanConfirmedPayoff(
 ) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(Spacing.Lg),
+        // Centred on a tall screen: the sketch is the point of this page, not a header above a void.
+        verticalArrangement = Arrangement.spacedBy(Spacing.Lg, Alignment.CenterVertically),
         modifier =
             modifier
                 .fillMaxSize()
