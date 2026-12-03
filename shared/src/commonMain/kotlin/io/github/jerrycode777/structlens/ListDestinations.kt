@@ -185,6 +185,8 @@ internal fun ProfileDestination(
                                 }
                             }
                         navigator.openStep(kept.id, next)
+                        // The sheets are opened from the board: go straight to them.
+                        if (drawingsToAttach) navigator.open(Screen.Drawings(kept.id))
                     }
                 }
             }

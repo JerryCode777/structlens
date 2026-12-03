@@ -27,10 +27,6 @@ enum class PathStepId {
     DETAILS,
     FINDINGS,
     REPORT,
-    ;
-
-    /** True for a step that may be skipped: it is never the step to do now. */
-    val isOptional: Boolean get() = this == FLOOR_PLAN || this == MODEL
 }
 
 /** Where a step stands. Exactly one step is [NEXT] until every required step is [DONE]. */
@@ -103,7 +99,8 @@ data class PathStep(
 
 /**
  * The path through [assessment]: the optional drawing and the model made of it, photos, place and
- * details, findings, report. The model is done once it has been looked at.
+ * details, findings, report. The model is done once it has been looked at. The drawing is the step
+ * to do now while there is neither a drawing nor a photo, and optional once there is a photo.
  *
  * Photos are done once one photo shows the building, and the details once the material and the
  * number of storeys are known: the two things the screening cannot start without. The reason line
@@ -164,13 +161,15 @@ fun assessmentPath(
             PathStepId.FINDINGS to StepReason.ThingsToReview(result.findings.size),
             PathStepId.REPORT to StepReason.ReportToRead,
         )
-    // The first required step that is not done; the drawing and the model are never it.
-    val next = PathStepId.entries.firstOrNull { !it.isOptional && done[it] != true }
+    // The model is only looked at, and a home that already has a photo does not need a drawing:
+    // those may be skipped. With nothing at all, the drawing is where an assessment starts.
+    val skippable = setOfNotNull(PathStepId.MODEL, PathStepId.FLOOR_PLAN.takeIf { taken > 0 })
+    val next = PathStepId.entries.firstOrNull { it !in skippable && done[it] != true }
     return PathStepId.entries.map { id ->
         val state =
             when {
                 done[id] == true -> StepState.DONE
-                id.isOptional -> StepState.OPTIONAL
+                id in skippable -> StepState.OPTIONAL
                 id == next -> StepState.NEXT
                 else -> StepState.TODO
             }

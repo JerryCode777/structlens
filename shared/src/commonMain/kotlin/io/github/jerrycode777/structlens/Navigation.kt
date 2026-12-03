@@ -51,11 +51,6 @@ internal sealed interface Screen {
         override val assessmentId: String,
     ) : Screen
 
-    /** The optional step that holds the floor plan sketch and the sheets of drawings. */
-    data class PlanAndDrawings(
-        override val assessmentId: String,
-    ) : Screen
-
     /** Where an assessment opens: its steps in order and the one to do now. */
     data class Overview(
         override val assessmentId: String,
@@ -93,7 +88,6 @@ internal fun Screen.encode(): String =
         is Screen.Model -> listOf(MODEL, assessmentId)
         is Screen.Drawings -> listOf(DRAWINGS, assessmentId)
         is Screen.Overview -> listOf(OVERVIEW, assessmentId)
-        is Screen.PlanAndDrawings -> listOf(PLAN_AND_DRAWINGS, assessmentId)
     }.joinToString(SEPARATOR)
 
 /** The screen [text] stands for, or null when it is not something [encode] produced. */
@@ -102,19 +96,34 @@ internal fun decodeScreen(text: String): Screen? {
     val id = parts.getOrNull(1)
     return when (parts.first()) {
         WELCOME -> Screen.Welcome
+
         ASSESSMENTS -> Screen.Assessments
+
         SETTINGS -> Screen.Settings
+
         PROFILE -> id?.let(Screen::Profile)
+
         INSPECTION -> id?.let(Screen::Inspection)
+
         EVIDENCE -> parts.getOrNull(2)?.let { evidenceId -> id?.let { Screen.Evidence(it, evidenceId) } }
+
         FINDINGS -> id?.let { Screen.Findings(it, parts.getOrNull(2)) }
+
         FINDING_QUESTIONS -> parts.getOrNull(2)?.let { finding -> id?.let { Screen.FindingQuestions(it, finding) } }
+
         REPORT -> id?.let(Screen::Report)
+
         PLAN -> id?.let(Screen::Plan)
+
         MODEL -> id?.let(Screen::Model)
+
         DRAWINGS -> id?.let(Screen::Drawings)
+
         OVERVIEW -> id?.let(Screen::Overview)
-        PLAN_AND_DRAWINGS -> id?.let(Screen::PlanAndDrawings)
+
+        // A stack saved when the first step was a page of two cards: it is the board now.
+        PLAN_AND_DRAWINGS -> id?.let(Screen::Plan)
+
         else -> null
     }
 }
@@ -214,8 +223,8 @@ internal val Screen.pathStep: PathStepId?
 
             is Screen.Profile -> PathStepId.DETAILS
 
-            // The drawing and the sheets are the two halves of the first step.
-            is Screen.PlanAndDrawings, is Screen.Plan, is Screen.Drawings -> PathStepId.FLOOR_PLAN
+            // The board is the first step; the sheets of drawings are opened from it.
+            is Screen.Plan, is Screen.Drawings -> PathStepId.FLOOR_PLAN
 
             is Screen.Model -> PathStepId.MODEL
 
@@ -231,7 +240,7 @@ internal fun PathStepId.screenFor(assessmentId: String): Screen =
     when (this) {
         PathStepId.PHOTOS -> Screen.Inspection(assessmentId)
         PathStepId.DETAILS -> Screen.Profile(assessmentId)
-        PathStepId.FLOOR_PLAN -> Screen.PlanAndDrawings(assessmentId)
+        PathStepId.FLOOR_PLAN -> Screen.Plan(assessmentId)
         PathStepId.MODEL -> Screen.Model(assessmentId)
         PathStepId.FINDINGS -> Screen.Findings(assessmentId)
         PathStepId.REPORT -> Screen.Report(assessmentId)

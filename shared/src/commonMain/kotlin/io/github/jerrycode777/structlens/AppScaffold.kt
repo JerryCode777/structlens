@@ -32,7 +32,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import io.github.jerrycode777.structlens.core.demo.DemoAssessments
+import io.github.jerrycode777.structlens.core.domain.BuildingAssessment
 import io.github.jerrycode777.structlens.designsystem.Dimens
+import io.github.jerrycode777.structlens.designsystem.QuietButton
 import io.github.jerrycode777.structlens.designsystem.SecondaryButton
 import io.github.jerrycode777.structlens.designsystem.Spacing
 import io.github.jerrycode777.structlens.designsystem.StructLensColors
@@ -57,10 +59,14 @@ import io.github.jerrycode777.structlens.resources.Res
 import io.github.jerrycode777.structlens.resources.assessment_untitled
 import io.github.jerrycode777.structlens.resources.demo_read_only_note
 import io.github.jerrycode777.structlens.resources.dismiss
+import io.github.jerrycode777.structlens.resources.drawings_entry_count
+import io.github.jerrycode777.structlens.resources.drawings_entry_edit
+import io.github.jerrycode777.structlens.resources.drawings_entry_open
 import io.github.jerrycode777.structlens.resources.inspection_choose_photo
 import io.github.jerrycode777.structlens.resources.notice_storage_failed
-import io.github.jerrycode777.structlens.resources.path_next
 import io.github.jerrycode777.structlens.resources.photo_take
+import io.github.jerrycode777.structlens.resources.plan_sheets_none
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -115,8 +121,15 @@ internal fun AppScaffold(
                 DrawStartScreen(
                     drawing = state.startDrawing,
                     onDrawingChange = state::drawOnStart,
-                    continueLabel = stringResource(Res.string.path_next, PathStepId.MODEL.label()),
-                    onContinue = state::continueFromStartDrawing,
+                    // The board of the assessment is where the drawing is read, asked about and confirmed.
+                    onRead = { state.continueFromStartDrawing(PathStepId.FLOOR_PLAN) },
+                    modelLabel = PathStepId.MODEL.label(),
+                    onOpenModel = { state.continueFromStartDrawing(PathStepId.MODEL) },
+                    // Without an AI set up, an example shows what reading a drawing is.
+                    onSeeExampleRead =
+                        { navigator.openStep(READING_EXAMPLE_ID, PathStepId.FLOOR_PLAN) }
+                            .takeUnless { agentConfiguration.hasKey },
+                    wide = wide,
                     language = language,
                     onLanguageChange = state.settings::selectLanguage,
                     photoStart = shown.photoStart,
@@ -238,7 +251,9 @@ private fun ColumnScope.AssessmentFrame(shown: Shown) {
     val path = assessmentPath(assessment, result, state.visitedSteps(assessment.id))
     // With an assistant the inspection ends in its own bar for the interview. A second bar under it
     // would crowd a phone, so there the way to the next step sits in the step bar.
-    val nextInBar = shown.current is Screen.Inspection && shown.hasKey && !assessment.isDemo
+    // The board is the first step and needs the height, so its way on is in the step bar too.
+    val nextInBar =
+        shown.current is Screen.Plan || (shown.current is Screen.Inspection && shown.hasKey && !assessment.isDemo)
     // The details of one's own assessment end with their own button, which saves and goes on.
     val ownDetails = shown.current is Screen.Profile && !assessment.isDemo
     StepBar(
@@ -252,6 +267,7 @@ private fun ColumnScope.AssessmentFrame(shown: Shown) {
         showNext = nextInBar,
     )
     ExampleNote(shown)
+    DrawingSheetsNote(shown, assessment)
     Box(Modifier.weight(1f)) { Destination(shown) }
     if (!nextInBar && !ownDetails) {
         NextStepFooter(
@@ -269,11 +285,43 @@ private fun ColumnScope.AssessmentFrame(shown: Shown) {
  */
 private fun Screen.isFramed(): Boolean =
     when (this) {
-        // The whiteboard needs the whole height: one finger draws on it.
-        is Screen.Evidence, is Screen.FindingQuestions, is Screen.Plan -> false
-
+        is Screen.Evidence, is Screen.FindingQuestions -> false
         else -> true
     }
+
+/**
+ * On the board of one's own assessment: the way to the sheets of the building's drawings, the second
+ * and smaller half of the first step. One slim line, so the board keeps the height.
+ */
+@Composable
+private fun DrawingSheetsNote(
+    shown: Shown,
+    assessment: BuildingAssessment,
+) {
+    if (shown.current !is Screen.Plan || assessment.isDemo) return
+    val sheets = assessment.drawings.size
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Spacing.Md),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.Lg),
+    ) {
+        Text(
+            text =
+                if (sheets == 0) {
+                    stringResource(Res.string.plan_sheets_none)
+                } else {
+                    pluralStringResource(Res.plurals.drawings_entry_count, sheets, sheets)
+                },
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.weight(1f),
+        )
+        QuietButton(
+            text = stringResource(if (sheets == 0) Res.string.drawings_entry_open else Res.string.drawings_entry_edit),
+            onClick = { shown.state.navigator.open(Screen.Drawings(assessment.id)) },
+        )
+    }
+}
 
 /**
  * Says on an example's findings and report that it is read-only, and offers the way to one's own.
@@ -374,3 +422,6 @@ private fun StorageFailureBanner(
         SecondaryButton(text = stringResource(Res.string.dismiss), onClick = onDismiss)
     }
 }
+
+/** The example whose drawing is read step by step: the home over a shop. */
+private const val READING_EXAMPLE_ID = "demo-open-ground-floor"

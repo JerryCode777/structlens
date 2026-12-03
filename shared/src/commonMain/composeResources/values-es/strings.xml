@@ -548,6 +548,9 @@
     <string name="draw_start_hint">Dibuja aquí el contorno de tu casa y luego sus muros.</string>
     <string name="draw_start_saved">Se guarda mientras dibujas.</string>
     <string name="draw_start_new">Dibujar una casa nueva</string>
+    <string name="draw_start_read">Que la IA lea mi dibujo</string>
+    <string name="draw_start_example_read">Ver un ejemplo de lectura</string>
+    <string name="plan_sheets_none">¿Tienes los planos del edificio en papel?</string>
     <string name="path_findings">Hallazgos</string>
     <string name="path_report">Informe</string>
     <string name="path_steps">Pasos de esta evaluación</string>

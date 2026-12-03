@@ -113,12 +113,15 @@ internal class AppState(
         }
     }
 
-    /** Moves on from the starting board into the path of what was drawn; the board is then empty again. */
-    fun continueFromStartDrawing() {
+    /**
+     * Moves on from the starting board to [step] of what was drawn: the board of the assessment,
+     * where the drawing is read, or the model. The starting board is then empty again.
+     */
+    fun continueFromStartDrawing(step: PathStepId) {
         val id = startDrawingId ?: return
         startDrawing = null
         startDrawingId = null
-        navigator.openStep(id, PathStepId.MODEL)
+        navigator.openStep(id, step)
     }
 
     /** Hands the waiting capture to the inspection of [assessmentId], once. */
