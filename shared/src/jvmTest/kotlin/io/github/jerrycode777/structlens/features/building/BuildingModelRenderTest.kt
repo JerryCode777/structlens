@@ -1,14 +1,21 @@
 package io.github.jerrycode777.structlens.features.building
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
 import io.github.jerrycode777.structlens.core.assessment.StructuralRuleEngine
 import io.github.jerrycode777.structlens.core.demo.DemoAssessments
 import io.github.jerrycode777.structlens.core.domain.BuildingAssessment
+import io.github.jerrycode777.structlens.designsystem.StructLensShapes
 import io.github.jerrycode777.structlens.designsystem.StructLensTheme
 import io.github.jerrycode777.structlens.features.building.scene3d.CameraPose
 import io.github.jerrycode777.structlens.features.building.scene3d.ModelFrame
@@ -17,6 +24,7 @@ import io.github.jerrycode777.structlens.features.building.scene3d.buildModelMes
 import io.github.jerrycode777.structlens.features.building.scene3d.levels
 import io.github.jerrycode777.structlens.features.building.scene3d.modelSpecOf
 import io.github.jerrycode777.structlens.features.building.scene3d.place
+import io.github.jerrycode777.structlens.features.plan.PlanConfirmedPayoff
 import io.github.jerrycode777.structlens.features.settings.AppLanguage
 import io.github.jerrycode777.structlens.features.settings.LocalizedContent
 import java.io.File
@@ -69,6 +77,13 @@ class BuildingModelRenderTest {
                         val file = File(folder, "$name-$device-${if (dark) "dark" else "light"}-${shot.name}.png")
                         file.writeBytes(render(width, height, dark, assessment, shot.view()))
                     }
+                    if (name == "family") {
+                        // Where the model is used: the page after confirming a plan, and a card on another screen.
+                        for (page in listOf(PAGE_PAYOFF, PAGE_CARD)) {
+                            val file = File(folder, "$name-$device-${if (dark) "dark" else "light"}-$page.png")
+                            file.writeBytes(render(width, height, dark, assessment, ModelViewState(), page))
+                        }
+                    }
                 }
             }
         }
@@ -108,6 +123,7 @@ class BuildingModelRenderTest {
         dark: Boolean,
         assessment: BuildingAssessment,
         view: ModelViewState,
+        page: String = "",
     ): ByteArray {
         val result = engine.evaluate(assessment)
         val scene =
@@ -115,16 +131,37 @@ class BuildingModelRenderTest {
                 LocalizedContent(AppLanguage.ENGLISH) {
                     StructLensTheme(darkTheme = dark) {
                         Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) {
-                            BuildingModel3d(
-                                assessment = assessment,
-                                result = result,
-                                state = view,
-                                animated = false,
-                                onFullScreenChange = {},
-                                onFindingClick = {},
-                                onAppearanceChange = {},
-                                modifier = Modifier.fillMaxSize(),
-                            )
+                            when (page) {
+                                PAGE_PAYOFF -> {
+                                    PlanConfirmedPayoff(assessment, result, onContinue = {}, animated = false)
+                                }
+
+                                PAGE_CARD -> {
+                                    // As another screen would hold it: a picture in a card, not handled.
+                                    Box(Modifier.padding(24.dp).clip(StructLensShapes.Card)) {
+                                        BuildingModel3d(
+                                            assessment = assessment,
+                                            result = result,
+                                            animated = false,
+                                            interactive = false,
+                                            modifier = Modifier.fillMaxWidth().height(300.dp),
+                                        )
+                                    }
+                                }
+
+                                else -> {
+                                    BuildingModel3d(
+                                        assessment = assessment,
+                                        result = result,
+                                        state = view,
+                                        animated = false,
+                                        onFullScreenChange = {},
+                                        onFindingClick = {},
+                                        onAppearanceChange = {},
+                                        modifier = Modifier.fillMaxSize(),
+                                    )
+                                }
+                            }
                         }
                     }
                 }
@@ -144,5 +181,7 @@ class BuildingModelRenderTest {
         const val FRAME_NANOS = 100_000_000L
         const val WARM_UP = 300
         const val TIMED = 500
+        const val PAGE_PAYOFF = "payoff"
+        const val PAGE_CARD = "card"
     }
 }

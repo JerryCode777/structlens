@@ -176,13 +176,17 @@ fun BuildingModel3d(
     var barHeight by remember { mutableIntStateOf(0) }
     var legendHeight by remember { mutableIntStateOf(0) }
     var wide by remember { mutableStateOf(false) }
+    var tall by remember { mutableStateOf(true) }
     val selectedNumber = pins.pins.firstOrNull { it.findingId == state.selectedFindingId }?.number ?: -1
 
     Box(
         modifier
             .clipToBounds()
             .background(Color(scenery.skyBottom))
-            .onSizeChanged { wide = it.width >= COMPACT_WIDTH_DP * density },
+            .onSizeChanged {
+                wide = it.width >= COMPACT_WIDTH_DP * density
+                tall = it.height >= NOTES_HEIGHT_DP * density
+            },
     ) {
         Canvas(
             Modifier
@@ -277,7 +281,8 @@ fun BuildingModel3d(
             ModelLegend(
                 spec = spec,
                 structureOnly = state.structureOnly,
-                showNotes = showControls,
+                // In a small picture the notes would leave no room for the model: the legend and the caption stay.
+                showNotes = showControls && tall,
                 scenery = scenery,
                 caption = caption,
                 wallRgb = colors.walls,
@@ -344,3 +349,4 @@ private const val SLOW_TURN_MILLIS = 16_000
 private const val PIN_REACH_DP = 26f
 private const val COMPACT_WIDTH_DP = 600f
 private const val TOOLS_SHARE = 0.55f
+private const val NOTES_HEIGHT_DP = 420f

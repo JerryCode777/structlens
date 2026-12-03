@@ -199,6 +199,49 @@ class ModelFrameTest {
         }
     }
 
+    /**
+     * A drawing nobody would make, to see that nothing depends on walls being tidy: many walls at
+     * any angle, crossing and ending anywhere, with openings wherever they fall. The mesh is still
+     * built, while it is still being built up it is still painted in order, and so is it from every side.
+     */
+    @Test
+    fun wallsAtAnyAngleThatCrossAnywhereAreStillPaintedInOrder() {
+        var seed = 20261207L
+
+        fun random(): Float {
+            seed = (seed * 6364136223846793005L + 1442695040888963407L) and Long.MAX_VALUE
+            return (seed ushr 40).toFloat() / 8388608f
+        }
+        val outline = listOf(P2(-5f, -5f), P2(5f, -5f), P2(5f, 5f), P2(-5f, 5f))
+        val ring = outline.indices.map { WallLine(outline[it], outline[(it + 1) % 4], true) }
+        val inside =
+            List(40) {
+                val a = P2(random() * 9f - 4.5f, random() * 9f - 4.5f)
+                val b = P2(random() * 9f - 4.5f, random() * 9f - 4.5f)
+                val from = random() * (b - a).length
+                WallLine(a, b, exterior = false, listOf(WallGap(from, from + 1f, OpeningStyle.entries[it % 4])))
+            }
+        val spec =
+            modelSpecOf(ModelFixtures.overAShop).copy(
+                outline = outline,
+                walls = ring + inside,
+                columns = List(12) { P2(random() * 9f - 4.5f, random() * 9f - 4.5f) },
+            )
+
+        val mesh = buildModelMesh(spec)
+        val frame = ModelFrame(mesh)
+
+        assertTrue(mesh.polyCount > 500, "only ${mesh.polyCount} polygons")
+        for (build in listOf(0.2f, 1f)) {
+            for ((yaw, pitch) in listOf(0.66f to 0.42f, 2.9f to 0.1f, -1.2f to 1.3f)) {
+                frame.place(build = build, explode = 0f, visibleLevels = mesh.levels.toFloat())
+                val view = viewpoint(yaw, pitch, distance = 44f, targetY = 4f)
+                frame.update(view)
+                checkNearestIsLast(frame, view, "any walls built to $build from yaw $yaw pitch $pitch")
+            }
+        }
+    }
+
     private fun checkNearestIsLast(
         frame: ModelFrame,
         view: Viewpoint,

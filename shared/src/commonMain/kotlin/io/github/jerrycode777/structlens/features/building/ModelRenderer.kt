@@ -216,7 +216,14 @@ internal class ModelRenderer(
                 alpha = alpha,
                 topLeft =
                     Offset(
-                        view.screenX(x, y, mesh.maxZ) - name.size.width - NAME_PAD_DP * dp,
+                        // Kept inside the picture, where a narrow screen would cut it off.
+                        (
+                            view.screenX(
+                                x,
+                                y,
+                                mesh.maxZ,
+                            ) - name.size.width - NAME_PAD_DP * dp
+                        ).coerceAtLeast(NAME_PAD_DP * dp),
                         view.screenY(x, y, mesh.maxZ) - name.size.height / 2f,
                     ),
             )
@@ -492,6 +499,7 @@ internal class ModelRenderer(
             if (fillAlpha == 0 && edgeAlpha == 0) continue
             val first = frame.pointStart[drawn]
             val end = frame.pointStart[drawn + 1]
+            val bits = mesh.layers[layer].edges[poly]
             if (fillAlpha > 0) {
                 path.rewind()
                 path.moveTo(points[2 * first], points[2 * first + 1])
@@ -499,8 +507,11 @@ internal class ModelRenderer(
                 path.close()
                 val color = Color(fill)
                 scope.drawPath(path, color)
-                // A hairline of the same colour closes the gap that smoothing leaves between two faces that touch.
-                if (fillAlpha == OPAQUE) scope.drawPath(path, color, style = seam)
+                // A hairline of the same colour closes the gap that smoothing leaves between two faces
+                // that touch. Only where a face was cut: every other edge gets its own line.
+                val every = (1 shl (end - first)) - 1
+                val cut = (bits and every) != every || edgeAlpha < SEAM_EDGE_ALPHA
+                if (fillAlpha == OPAQUE && cut) scope.drawPath(path, color, style = seam)
             }
             if (edgeAlpha == 0) continue
             val surface = mesh.layers[layer].surface[poly]
@@ -515,7 +526,6 @@ internal class ModelRenderer(
                     )
                 }
             }
-            val bits = mesh.layers[layer].edges[poly]
             if (bits == 0) continue
             val color = Color(edge)
             val effect = if (surface.isGhost) dash else null
@@ -701,6 +711,7 @@ internal class ModelRenderer(
         const val DASH_ON = 5f
         const val DASH_OFF = 4f
         const val SEAM_PX = 0.9f
+        const val SEAM_EDGE_ALPHA = 128
         const val EDGE_DP = 1f
         const val COURSE_DP = 0.7f
         const val COURSE_ALPHA = 0.3f
