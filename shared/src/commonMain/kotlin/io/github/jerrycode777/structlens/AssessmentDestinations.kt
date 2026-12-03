@@ -10,6 +10,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import io.github.jerrycode777.structlens.core.assessment.ImmediateDangerRule
 import io.github.jerrycode777.structlens.core.assessment.inspectionPlanFor
+import io.github.jerrycode777.structlens.core.domain.Answer
 import io.github.jerrycode777.structlens.core.domain.AssessmentFinding
 import io.github.jerrycode777.structlens.core.domain.BuildingAppearance
 import io.github.jerrycode777.structlens.core.domain.BuildingAssessment
@@ -504,11 +505,26 @@ internal fun ModelDestination(
             }.takeUnless { assessment.isDemo },
         onFindingClick = { shown.openFinding(assessment.id, it) },
         onAppearanceChange = shown.appearanceSaver(assessment),
+        onStoreysAlike =
+            { alike: Answer ->
+                state.scope.launch {
+                    state.storage.guarded {
+                        state.store.update(assessment.id) { it.copy(profile = it.profile.copy(storeysAlike = alike)) }
+                    }
+                }
+                Unit
+            }.takeUnless { assessment.isDemo },
         // With a drawing, the one thing missing is to have it read; without one, to draw.
         start =
-            ModelStart(startLabel) {
-                if (drawn) state.readDrawingOf(assessment.id) else shown.goToStep(PathStepId.FLOOR_PLAN)
-            }.takeUnless { assessment.isDemo },
+            ModelStart(
+                label = startLabel,
+                onStart = {
+                    if (drawn) state.readDrawingOf(assessment.id) else shown.goToStep(PathStepId.FLOOR_PLAN)
+                },
+                onSeeExample =
+                    { state.navigator.openStep(MODEL_EXAMPLE_ID, PathStepId.MODEL) }
+                        .takeUnless { state.services.planInterpreter(shown.hasKey).hasAssistant },
+            ).takeUnless { assessment.isDemo },
     )
 }
 
@@ -538,3 +554,6 @@ internal fun Shown.appearanceSaver(assessment: BuildingAssessment): ((BuildingAp
         }
     }
 }
+
+/** The example whose model shows the most: storeys repeated as declared, stairs and a roof. */
+private const val MODEL_EXAMPLE_ID = "demo-unverified-expansion"

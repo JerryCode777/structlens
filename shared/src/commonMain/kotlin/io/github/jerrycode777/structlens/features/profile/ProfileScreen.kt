@@ -84,6 +84,7 @@ import io.github.jerrycode777.structlens.resources.roof_question
 import io.github.jerrycode777.structlens.resources.roof_sloped
 import io.github.jerrycode777.structlens.resources.roof_unknown
 import io.github.jerrycode777.structlens.resources.step_profile
+import io.github.jerrycode777.structlens.resources.storeys_alike_question
 import org.jetbrains.compose.resources.stringResource
 
 /** Longest name kept for a building; it is shown on one or two lines everywhere. */
@@ -307,6 +308,17 @@ fun ProfileScreen(
                     }
                 }
 
+                // Only a building with more than one storey has other floors to ask about.
+                if ((profile.storeys ?: 1) > 1) {
+                    Question(stringResource(Res.string.storeys_alike_question)) {
+                        AnswerSelector(profile.storeysAlike) { update { copy(storeysAlike = it) } }
+                        Text(
+                            text = stringResource(Res.string.roof_note),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
                 Question(stringResource(Res.string.roof_question)) {
                     val roofNames =
                         mapOf(

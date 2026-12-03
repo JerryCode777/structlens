@@ -29,6 +29,7 @@ import io.github.jerrycode777.structlens.core.demo.DemoAssessments
 import io.github.jerrycode777.structlens.core.domain.BuildingAppearance
 import io.github.jerrycode777.structlens.core.domain.BuildingAssessment
 import io.github.jerrycode777.structlens.core.domain.InformationSource
+import io.github.jerrycode777.structlens.core.domain.Language
 import io.github.jerrycode777.structlens.designsystem.StructLensTheme
 import io.github.jerrycode777.structlens.features.building.BUILDING_MODEL_TAG
 import io.github.jerrycode777.structlens.features.building.BuildingModel3d
@@ -231,6 +232,16 @@ class BuildingModelUiTest {
             await(model)
             assertTrue(state.exploded)
             assertTrue(state.built)
+        }
+
+    @Test
+    fun whenTheOwnerSaidTheStoreysAreAlikeTheLegendSaysTheyAreRepeatedNotUnknown() =
+        runComposeUiTest {
+            val home = DemoAssessments.unverifiedExpansion(Language.ENGLISH)
+            setContentIn { Model(home) }
+
+            await(hasText("Other storeys: the drawn one repeated", substring = true))
+            assertEquals(0, count(hasText("Other storeys: outline repeated, walls not known", substring = true)))
         }
 
     // Views
