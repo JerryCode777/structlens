@@ -17,12 +17,14 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import io.github.jerrycode777.structlens.core.domain.PlanDrawing
 import io.github.jerrycode777.structlens.core.domain.PlanStrokeTool
+import io.github.jerrycode777.structlens.core.domain.PlanSymbolKind
 import io.github.jerrycode777.structlens.designsystem.StructLensTheme
 import io.github.jerrycode777.structlens.features.settings.AppLanguage
 import io.github.jerrycode777.structlens.ui.setContentIn
@@ -401,6 +403,78 @@ class PlanWhiteboardTest {
             stroke(run(at(100, 300), at(300, 320)))
             assertEquals(1, drawing.strokes.size)
             onNode(hasText("Draw your house")).assertDoesNotExist()
+        }
+
+    @Test
+    fun aStampIsPlacedWithATapAndStoredAsWhatItStandsFor() =
+        runComposeUiTest {
+            showBoard()
+
+            pick("Stamp")
+            onNode(hasTestTag(BOARD_TAG)).performTouchInput { click(at(300, 300)) }
+            waitForIdle()
+            press("Column")
+            onNode(hasTestTag(BOARD_TAG)).performTouchInput { click(at(400, 320)) }
+            waitForIdle()
+
+            assertEquals(listOf(PlanSymbolKind.DOOR, PlanSymbolKind.COLUMN), drawing.symbols.map { it.kind })
+            assertTrue(drawing.symbols[1].at.distanceTo(InkPoint(400f, 320f)) < 1f)
+            // What is stored is the domain's stamp, and it comes back the same.
+            val stored = drawing.toPlanDrawing()
+            assertEquals(PlanSymbolKind.COLUMN, stored.symbols[1].kind)
+            assertEquals(drawing, stored.toInkDrawing())
+
+            // The eraser takes a stamp like anything else, and undo brings it back.
+            pick("Eraser")
+            onNode(hasTestTag(BOARD_TAG)).performTouchInput { click(at(300, 300)) }
+            waitForIdle()
+            assertEquals(listOf(PlanSymbolKind.COLUMN), drawing.symbols.map { it.kind })
+            press("Undo")
+            assertEquals(2, drawing.symbols.size)
+        }
+
+    @Test
+    fun aMeasureLineAsksForItsLengthAndTakesOnlyOneThatCanBeRead() =
+        runComposeUiTest {
+            showBoard()
+
+            pick("Measure")
+            stroke(run(at(100, 300), at(400, 300)))
+
+            // The line is on the page at once, with no length yet.
+            val line = drawing.measures.single()
+            assertNull(line.metres)
+            assertTrue(line.a.distanceTo(InkPoint(100f, 300f)) < 1f && line.b.distanceTo(InkPoint(400f, 300f)) < 1f)
+
+            onNode(hasTestTag(BOARD_MEASURE_FIELD_TAG)).performTextInput("long")
+            onNode(hasText("Set")).assertIsNotEnabled()
+            onNode(hasTestTag(BOARD_MEASURE_FIELD_TAG)).performTextClearance()
+            onNode(hasTestTag(BOARD_MEASURE_FIELD_TAG)).performTextInput("4,5 m")
+            press("Set")
+
+            assertEquals(4.5, drawing.measures.single().metres)
+            assertEquals(
+                4.5,
+                drawing
+                    .toPlanDrawing()
+                    .dimensions
+                    .single()
+                    .metres,
+            )
+            onNode(hasTestTag(BOARD_MEASURE_FIELD_TAG)).assertDoesNotExist()
+
+            // A line left without a length stays, unmeasured.
+            stroke(run(at(100, 500), at(100, 600)))
+            press("Not now")
+            assertEquals(listOf(4.5, null), drawing.measures.map { it.metres })
+
+            // Picking a measure line up offers its length again.
+            pick("Select")
+            onNode(hasTestTag(BOARD_TAG)).performTouchInput { click(at(100, 550)) }
+            waitForIdle()
+            onNode(hasTestTag(BOARD_MEASURE_FIELD_TAG)).performTextInput("2")
+            press("Set")
+            assertEquals(listOf(4.5, 2.0), drawing.measures.map { it.metres })
         }
 
     @Test

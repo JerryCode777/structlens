@@ -1,5 +1,6 @@
 package io.github.jerrycode777.structlens.features.plan.freehand
 
+import io.github.jerrycode777.structlens.core.domain.PlanSymbolKind
 import kotlin.math.hypot
 
 /** A point of the whiteboard, in canvas units: device-independent pixels at zoom 1, y downwards. */
@@ -54,18 +55,44 @@ data class InkLabel(
     }
 }
 
-/** Everything drawn on the whiteboard: the strokes, the words, and where the street is. */
+/** A stamp put on the drawing: what it stands for and where. It has no size and no direction. */
+data class InkSymbol(
+    val kind: PlanSymbolKind,
+    val at: InkPoint,
+)
+
+/**
+ * A measure line from [a] to [b] and the length its owner typed on it, or null while it has none.
+ * The number is the owner's word: nothing is measured from the drawing.
+ */
+data class InkMeasure(
+    val a: InkPoint,
+    val b: InkPoint,
+    val metres: Double? = null,
+) {
+    val middle: InkPoint get() = (a + b) * 0.5f
+}
+
+/** Everything drawn on the whiteboard: the strokes, the words, the stamps, the measure lines, and where the street is. */
 data class InkDrawing(
     val strokes: List<InkStroke> = emptyList(),
     val labels: List<InkLabel> = emptyList(),
     /** The side of the drawing that faces the street, marked by the owner, or null. */
     val front: InkPoint? = null,
+    val symbols: List<InkSymbol> = emptyList(),
+    val measures: List<InkMeasure> = emptyList(),
 ) {
-    val isEmpty: Boolean get() = strokes.isEmpty() && labels.isEmpty() && front == null
+    val isEmpty: Boolean
+        get() = strokes.isEmpty() && labels.isEmpty() && front == null && symbols.isEmpty() && measures.isEmpty()
+
+    /** How many things are on the page, of every kind. */
+    val pieces: Int get() = strokes.size + labels.size + symbols.size + measures.size
 
     /** The box around everything drawn, or null when nothing is. */
     fun bounds(): InkBounds? {
-        val points = strokes.flatMap { it.points } + labels.map { it.at } + listOfNotNull(front)
+        val points =
+            strokes.flatMap { it.points } + labels.map { it.at } + listOfNotNull(front) +
+                symbols.map { it.at } + measures.flatMap { listOf(it.a, it.b) }
         if (points.isEmpty()) return null
         return InkBounds(points.minOf { it.x }, points.minOf { it.y }, points.maxOf { it.x }, points.maxOf { it.y })
     }

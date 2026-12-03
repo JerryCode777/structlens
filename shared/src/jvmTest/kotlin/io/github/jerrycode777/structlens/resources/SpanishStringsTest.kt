@@ -90,6 +90,8 @@ class SpanishStringsTest {
                 "answer_no",
                 "material_adobe",
                 "board_room_patio",
+                "board_measure_unknown",
+                "board_measure_value",
             )
 
         const val MIN_EXPECTED_ENTRIES = 200

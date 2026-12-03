@@ -1,5 +1,6 @@
 package io.github.jerrycode777.structlens.features.plan.freehand
 
+import io.github.jerrycode777.structlens.core.domain.PlanSymbolKind
 import kotlin.math.abs
 import kotlin.math.sin
 import kotlin.test.Test
@@ -324,6 +325,42 @@ class InkTest {
         // A target that is no longer there changes nothing.
         assertEquals(twoLinesAndAWord, twoLinesAndAWord.moved(InkTarget.Stroke(9), by))
         assertNull(twoLinesAndAWord.duplicated(InkTarget.Word(4), by))
+    }
+
+    @Test
+    fun stampsAndMeasureLinesArePickedUpMovedAndErasedLikeInk() {
+        val drawing =
+            InkDrawing(
+                strokes = listOf(straightLine(InkPoint(0f, 0f), InkPoint(100f, 0f))),
+                symbols = listOf(InkSymbol(PlanSymbolKind.DOOR, InkPoint(50f, 0f))),
+                measures = listOf(InkMeasure(InkPoint(0f, 40f), InkPoint(100f, 40f), 4.5)),
+            )
+        val by = InkPoint(5f, 5f)
+
+        // A stamp sitting on a wall is picked up before the wall under it.
+        assertEquals(InkTarget.Symbol(0), drawing.targetAt(InkPoint(52f, 1f), 10f))
+        assertEquals(InkTarget.Measure(0), drawing.targetAt(InkPoint(30f, 42f), 10f))
+        assertEquals(InkPoint(55f, 5f), drawing.moved(InkTarget.Symbol(0), by).symbols[0].at)
+        val movedLine = drawing.moved(InkTarget.Measure(0), by).measures[0]
+        assertEquals(InkMeasure(InkPoint(5f, 45f), InkPoint(105f, 45f), 4.5), movedLine)
+        assertEquals(2, assertNotNull(drawing.duplicated(InkTarget.Measure(0), by)).first.measures.size)
+        assertTrue(drawing.without(InkTarget.Symbol(0)).symbols.isEmpty())
+
+        val erased = erased(drawing, InkPoint(50f, 40f), 6f)
+        assertTrue(erased.measures.isEmpty())
+        assertEquals(1, erased.symbols.size)
+
+        // Either alone is a drawing: it is not an empty page, and it is inside the bounds.
+        assertFalse(InkDrawing(symbols = drawing.symbols).isEmpty)
+        assertEquals(40f, assertNotNull(drawing.bounds()).bottom)
+    }
+
+    @Test
+    fun aLengthIsWrittenWithoutNeedlessDecimals() {
+        assertEquals("4", metresText(4.0))
+        assertEquals("4.5", metresText(4.5))
+        assertEquals("4.25", metresText(4.25))
+        assertEquals("12.05", metresText(12.049))
     }
 
     @Test
