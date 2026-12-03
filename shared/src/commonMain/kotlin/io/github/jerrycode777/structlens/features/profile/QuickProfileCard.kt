@@ -15,11 +15,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import io.github.jerrycode777.structlens.core.domain.BuildingLocation
 import io.github.jerrycode777.structlens.core.domain.BuildingProfile
 import io.github.jerrycode777.structlens.core.domain.ConstructionMaterial
 import io.github.jerrycode777.structlens.designsystem.SecondaryButton
 import io.github.jerrycode777.structlens.designsystem.Spacing
 import io.github.jerrycode777.structlens.designsystem.StructLensCard
+import io.github.jerrycode777.structlens.features.location.LocationPicker
 import io.github.jerrycode777.structlens.resources.Res
 import io.github.jerrycode777.structlens.resources.examples_show
 import io.github.jerrycode777.structlens.resources.plan_entry_edit
@@ -28,6 +30,9 @@ import io.github.jerrycode777.structlens.resources.profile_q_material
 import io.github.jerrycode777.structlens.resources.profile_q_storeys
 import io.github.jerrycode777.structlens.resources.quick_add_details
 import io.github.jerrycode777.structlens.resources.quick_body
+import io.github.jerrycode777.structlens.resources.quick_place
+import io.github.jerrycode777.structlens.resources.quick_place_choose
+import io.github.jerrycode777.structlens.resources.quick_place_hide
 import io.github.jerrycode777.structlens.resources.quick_title
 import org.jetbrains.compose.resources.stringResource
 
@@ -45,6 +50,8 @@ class QuickProfile(
     val onAddDetails: () -> Unit,
     /** Opens the floor plan sketch; null where there is none to draw. */
     val onOpenPlan: (() -> Unit)? = null,
+    /** Saves where the building is; null where the place cannot be changed here. */
+    val onPlace: ((BuildingLocation) -> Unit)? = null,
 )
 
 /** True while the material or the number of storeys is unknown: what the incomplete-profile rule looks at. */
@@ -69,6 +76,7 @@ internal fun QuickProfileCard(
     val nothingKnown = profile.primaryMaterial == ConstructionMaterial.UNKNOWN && profile.storeys == null
     // The examples lead while nothing is known; afterwards they stay one tap away.
     var showExamples by rememberSaveable { mutableStateOf(nothingKnown) }
+    var showPlace by rememberSaveable { mutableStateOf(false) }
     StructLensCard(modifier = modifier.fillMaxWidth(), highlighted = true) {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.Lg), modifier = Modifier.padding(Spacing.Lg)) {
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.Xs)) {
@@ -95,6 +103,26 @@ internal fun QuickProfileCard(
                     Question(stringResource(Res.string.profile_q_storeys)) {
                         StoreysStepper(profile.storeys) { quick.onChange(profile.copy(storeys = it)) }
                     }
+                }
+            }
+            // The third quick thing: where it is. Asked while unknown, and opened only on request.
+            val onPlace = quick.onPlace
+            val place = profile.declaredPlace
+            if (onPlace != null && (place.isEmpty || showPlace)) {
+                Column(verticalArrangement = Arrangement.spacedBy(Spacing.Sm)) {
+                    Text(
+                        text = stringResource(Res.string.quick_place),
+                        style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                    if (showPlace) LocationPicker(location = place, onLocationChange = onPlace)
+                    SecondaryButton(
+                        text =
+                            stringResource(
+                                if (showPlace) Res.string.quick_place_hide else Res.string.quick_place_choose,
+                            ),
+                        onClick = { showPlace = !showPlace },
+                    )
                 }
             }
             FlowRow(

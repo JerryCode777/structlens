@@ -31,8 +31,9 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import io.github.jerrycode777.structlens.designsystem.BackButton
 import io.github.jerrycode777.structlens.designsystem.Dimens
 import io.github.jerrycode777.structlens.designsystem.PrimaryButton
 import io.github.jerrycode777.structlens.designsystem.SecondaryButton
@@ -204,11 +205,16 @@ private fun DrawScope.chevron(
  * shown and any of them can be tapped; in a narrow window it says which step this is and offers
  * the one before and the one after. Either way the overview is one tap away.
  *
+ * It is the header of a framed screen by itself: it names the assessment and leads back to its
+ * summary, so the screen below needs neither a title nor a back button of its own.
+ *
+ * @param title the name of the assessment.
  * @param onOpenSettings shown where no rail offers the settings; null hides it.
  * @param showNext true to offer the step that follows here, for a screen that has no room for it below.
  */
 @Composable
 fun StepBar(
+    title: String,
     path: List<PathStep>,
     current: PathStepId,
     wide: Boolean,
@@ -222,13 +228,15 @@ fun StepBar(
     Column(modifier.fillMaxWidth().background(scheme.surface)) {
         // Where the screen below ends in a bar of its own, the way on is offered here instead.
         val next = current.following().takeIf { showNext }
+        val currentDone = path.first { it.id == current }.state == StepState.DONE
         if (wide) {
-            FullStepBar(path, current, onStep, onOverview, next)
+            FullStepBar(title, path, current, onStep, onOverview, next, currentDone)
         } else {
-            CompactStepBar(path, current, onStep, onOverview, onOpenSettings)
+            CompactStepBar(title, path, current, onStep, onOverview, onOpenSettings)
             if (next != null) {
-                PrimaryButton(
-                    text = stringResource(Res.string.path_next, next.label()),
+                NextStepButton(
+                    next = next,
+                    prominent = currentDone,
                     onClick = { onStep(next) },
                     modifier =
                         Modifier
@@ -245,14 +253,24 @@ fun StepBar(
 
 @Composable
 private fun FullStepBar(
+    title: String,
     path: List<PathStep>,
     current: PathStepId,
     onStep: (PathStepId) -> Unit,
     onOverview: () -> Unit,
     next: PathStepId?,
+    currentDone: Boolean,
 ) {
     val scheme = MaterialTheme.colorScheme
     val description = stringResource(Res.string.path_steps)
+    Text(
+        text = title,
+        style = MaterialTheme.typography.labelLarge,
+        color = scheme.onSurface,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        modifier = Modifier.padding(start = Spacing.Xl, end = Spacing.Xl, top = Spacing.Sm),
+    )
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Spacing.Xs),
@@ -296,8 +314,9 @@ private fun FullStepBar(
             }
         }
         if (next != null) {
-            PrimaryButton(
-                text = stringResource(Res.string.path_next, next.label()),
+            NextStepButton(
+                next,
+                currentDone,
                 onClick = { onStep(next) },
                 modifier = Modifier.height(Dimens.TouchTarget),
             )
@@ -305,8 +324,24 @@ private fun FullStepBar(
     }
 }
 
+/**
+ * The way to the step that follows. It is the main action only once the step on screen is done;
+ * until then that step's own action is, and this stays an outline.
+ */
+@Composable
+private fun NextStepButton(
+    next: PathStepId,
+    prominent: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val text = stringResource(Res.string.path_next, next.label())
+    if (prominent) PrimaryButton(text, onClick, modifier) else SecondaryButton(text, onClick, modifier)
+}
+
 @Composable
 private fun CompactStepBar(
+    title: String,
     path: List<PathStep>,
     current: PathStepId,
     onStep: (PathStepId) -> Unit,
@@ -316,24 +351,16 @@ private fun CompactStepBar(
     val step = path.first { it.id == current }
     val previous = current.preceding()
     val next = current.following()
+    val scheme = MaterialTheme.colorScheme
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Spacing.Xs),
         modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.Sm, vertical = Spacing.Xs),
     ) {
-        if (previous != null) {
-            SquareIconButton(
-                stringResource(Res.string.path_previous, previous.label()),
-                { onStep(previous) },
-            ) { color ->
-                chevron(color, forward = false)
-            }
-        } else {
-            Box(Modifier.size(Dimens.TouchTarget))
-        }
-        // The middle says where this is, and leads to the overview of all the steps.
+        // The way back to the summary of all the steps, where a header's back arrow would be.
+        BackButton(stringResource(Res.string.path_back_to_overview), onOverview)
+        // The name of the assessment and which step this is; tapping it also opens the summary.
         Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
             modifier =
                 Modifier
                     .weight(1f)
@@ -343,26 +370,36 @@ private fun CompactStepBar(
                         onClickLabel = stringResource(Res.string.path_overview),
                         onClick = onOverview,
                     ).heightIn(min = Dimens.TouchTarget)
-                    .padding(horizontal = Spacing.Sm, vertical = Spacing.Xxs),
+                    .padding(horizontal = Spacing.Xs, vertical = Spacing.Xxs),
         ) {
             Text(
-                text = stringResource(Res.string.path_step_of, step.number, path.size, step.id.label()),
+                text = title,
                 style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurface,
-                textAlign = TextAlign.Center,
+                color = scheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
             Text(
-                text = stringResource(Res.string.path_overview),
+                text = stringResource(Res.string.path_step_of, step.number, path.size, step.id.label()),
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.primary,
+                color = scheme.onSurfaceVariant,
+                // On the narrowest phones the step's name wraps rather than being cut.
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
             )
+        }
+        if (previous != null) {
+            SquareIconButton(
+                stringResource(Res.string.path_previous, previous.label()),
+                { onStep(previous) },
+            ) { color ->
+                chevron(color, forward = false)
+            }
         }
         if (next != null) {
             SquareIconButton(stringResource(Res.string.path_next, next.label()), { onStep(next) }) { color ->
                 chevron(color, forward = true)
             }
-        } else {
-            Box(Modifier.size(Dimens.TouchTarget))
         }
         if (onOpenSettings != null) SettingsButton(stringResource(Res.string.nav_settings), onOpenSettings)
     }
@@ -370,7 +407,9 @@ private fun CompactStepBar(
 
 /**
  * The end of every screen of an assessment: one button to the step that follows, so there is never
- * a question of where to go. After the last step it leads back to the overview.
+ * a question of where to go. After the last step it leads back to the summary.
+ *
+ * @param currentDone false while the step on screen still has something to do: the button is then an outline.
  */
 @Composable
 fun NextStepFooter(
@@ -378,6 +417,7 @@ fun NextStepFooter(
     onStep: (PathStepId) -> Unit,
     onOverview: () -> Unit,
     modifier: Modifier = Modifier,
+    currentDone: Boolean = true,
 ) {
     val scheme = MaterialTheme.colorScheme
     val next = current.following()
@@ -388,11 +428,7 @@ fun NextStepFooter(
             modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.Xl, vertical = Spacing.Sm),
         ) {
             if (next != null) {
-                PrimaryButton(
-                    text = stringResource(Res.string.path_next, next.label()),
-                    onClick = { onStep(next) },
-                    modifier = Modifier.widthIn(max = 560.dp).fillMaxWidth(),
-                )
+                NextStepButton(next, currentDone, { onStep(next) }, Modifier.widthIn(max = 560.dp).fillMaxWidth())
             } else {
                 PrimaryButton(
                     text = stringResource(Res.string.path_back_to_overview),

@@ -133,6 +133,8 @@ internal fun ProfileDestination(
         // An example's answers are shown; only one's own can be changed.
         readOnly = busy || draft.isDemo,
         isExample = draft.isDemo,
+        // A stored assessment has the path around its details; a new one does not exist yet.
+        framed = form.opened != null,
         saveLabel =
             stringResource(
                 // A new assessment goes on to its first photo; one that has photos, to what comes next.

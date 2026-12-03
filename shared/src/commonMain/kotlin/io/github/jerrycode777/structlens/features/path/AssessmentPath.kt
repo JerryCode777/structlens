@@ -92,7 +92,8 @@ fun assessmentPath(
     val missingAnswers =
         basicAnswers.count { it == Answer.UNKNOWN } +
             (if (profile.primaryMaterial == ConstructionMaterial.UNKNOWN) 1 else 0) +
-            (if (profile.storeys == null) 1 else 0)
+            (if (profile.storeys == null) 1 else 0) +
+            (if (profile.declaredPlace.isEmpty) 1 else 0)
     val decisiveFactsKnown = profile.primaryMaterial != ConstructionMaterial.UNKNOWN && profile.storeys != null
     val planDrawn = assessment.planSketch?.isEmpty == false
     val sheets = assessment.drawings.size

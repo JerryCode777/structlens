@@ -114,6 +114,15 @@ private fun quickProfile(
         },
         onAddDetails = { state.openProfile(state.store.find(assessment.id) ?: assessment) },
         onOpenPlan = { state.navigator.open(Screen.Plan(assessment.id)) },
+        onPlace = { place ->
+            state.scope.launch {
+                state.storage.guarded {
+                    state.store.update(
+                        assessment.id,
+                    ) { latest -> latest.copy(profile = latest.profile.withPlace(place)) }
+                }
+            }
+        },
     )
 }
 
