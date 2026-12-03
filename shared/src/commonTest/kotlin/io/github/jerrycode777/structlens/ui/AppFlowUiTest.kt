@@ -305,8 +305,8 @@ class AppFlowUiTest {
                 }
             yesUnderRust[index].performScrollTo().performClick()
 
-            // No photo yet, so saving the details goes on to the photos.
-            click("Continue to photos")
+            // The details are the fourth step of a stored assessment: saving them leads on, not back.
+            click("Save and continue")
             waitUntil("the answer to be saved", TIMEOUT_MILLIS) {
                 runSavedAssessments()
                     .single()
@@ -1297,6 +1297,23 @@ class AppFlowUiTest {
         }
 
     @Test
+    fun savingTheDetailsOfAStoredAssessmentLeadsOnToTheFindingsEvenWithoutPhotos() =
+        runComposeUiTest {
+            saveBeforeLaunch(BuildingAssessment(id = "bare", title = "Bare"))
+            launchApp()
+            awaitText(WELCOME_TITLE)
+            click("My assessments")
+            click("Bare")
+            click("Place and details")
+            awaitText("Tell us about the building")
+
+            // Photos come before the details on the path: the button never sends the owner back to them.
+            assertEquals(0, count(hasText("Continue to photos")))
+            click("Save and continue")
+            awaitText("OVERALL REVIEW PRIORITY")
+        }
+
+    @Test
     fun theModelStepOfAHomeNobodyDrewLeadsToTheBoard() =
         runComposeUiTest {
             saveBeforeLaunch(BuildingAssessment(id = "bare", title = "Bare"))
@@ -2195,7 +2212,7 @@ class AppFlowUiTest {
             click("Place and details")
 
             awaitText("An analysis of this assessment is in progress")
-            awaitEnabled("Continue to photos", enabled = false)
+            awaitEnabled("Save and continue", enabled = false)
             // Edits are ignored too: the stepper still says "Not sure" after pressing plus.
             onNode(hasContentDescription("One storey more")).performClick()
             waitForIdle()
@@ -2205,7 +2222,7 @@ class AppFlowUiTest {
             agent.release()
 
             awaitNoText("An analysis of this assessment is in progress")
-            awaitEnabled("Continue to photos", enabled = true)
+            awaitEnabled("Save and continue", enabled = true)
         }
 
     @Test

@@ -144,8 +144,9 @@ internal fun ProfileDestination(
         suggestedCountry = state.deviceCountry,
         saveLabel =
             stringResource(
-                // A new assessment goes on to its first photo; one that has photos, to what comes next.
-                if (draft.evidence.isEmpty()) Res.string.profile_continue else Res.string.profile_save_continue,
+                // A new assessment starts with this form and goes on to its first photo. For a stored
+                // one the details are the fourth step: saving them leads on, never back to the photos.
+                if (form.opened == null) Res.string.profile_continue else Res.string.profile_save_continue,
             ),
         openSections = form.openSections,
         onToggleSection = form::toggle,
@@ -153,6 +154,7 @@ internal fun ProfileDestination(
         onDelete = { confirmingDelete = true }.takeIf { form.opened != null && !draft.isDemo },
         onBack = { form.leave(navigator::back) },
         onSave = { saved ->
+            val alreadyStored = form.opened != null
             state.scope.launch {
                 var stored: BuildingAssessment? = null
                 val written = state.storage.guarded { stored = saveProfileForm(state.store, form.opened, saved) }
@@ -177,6 +179,11 @@ internal fun ProfileDestination(
                                 // Said to exist and not attached yet: the next thing to do is to attach them.
                                 drawingsToAttach -> {
                                     PathStepId.FLOOR_PLAN
+                                }
+
+                                // The details come after the photos on the path: from here the way is on.
+                                alreadyStored -> {
+                                    PathStepId.FINDINGS
                                 }
 
                                 else -> {
