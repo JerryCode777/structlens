@@ -508,7 +508,15 @@ fun PlanWhiteboard(
                     MEASURE_TICK.toPx(),
                 )
                 val words = measure.metres?.let { measureValue.replace(METRES_SLOT, metresText(it)) } ?: measureUnknown
-                drawWord(words, measure.middle, view, unit, textMeasurer, streetStyle, colors.accent)
+                drawWord(
+                    words,
+                    measure.labelPlace(MEASURE_LABEL_AWAY),
+                    view,
+                    unit,
+                    textMeasurer,
+                    streetStyle,
+                    colors.accent,
+                )
             }
             shown.front?.let { drawStreetMarker(it, view, street, textMeasurer, streetStyle, colors.accent) }
             overlay?.invoke(this, view)
@@ -605,9 +613,11 @@ fun PlanWhiteboard(
                 }
             }
             if (confirmingClear) {
-                Row(
+                // It wraps on a narrow screen, so neither answer is ever off the edge.
+                FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(Spacing.Sm),
-                    verticalAlignment = Alignment.CenterVertically,
+                    verticalArrangement = Arrangement.spacedBy(Spacing.Xs),
+                    itemVerticalAlignment = Alignment.CenterVertically,
                     modifier =
                         Modifier
                             .clip(StructLensShapes.Card)
@@ -710,7 +720,6 @@ private fun Toolbar(
 ) {
     val scheme = MaterialTheme.colorScheme
     Row(
-        horizontalArrangement = Arrangement.spacedBy(Spacing.Xxs),
         modifier =
             modifier
                 .clip(StructLensShapes.Card)
@@ -1042,13 +1051,14 @@ private const val MOVE_SLOP = 4f
 private val PICK_RADIUS = 18.dp
 
 /** Half the size of a stamp, in canvas units, so it grows with the drawing. */
-private const val SYMBOL_REACH = 11f
+private const val SYMBOL_REACH = 14f
+private const val MEASURE_LABEL_AWAY = 12f
 private val MEASURE_LINE = 1.4.dp
 private val MEASURE_TICK = 6.dp
 private const val MEASURE_TEXT_LENGTH = 10
 private const val METRES_SLOT = "#"
 private const val DUPLICATE_SHIFT = 24f
-private val TOOL_WIDTH = 46.dp
+private val TOOL_WIDTH = 40.dp
 private val TOOL_HEIGHT = 52.dp
 private const val GHOST_MILLIS = 3_000
 private const val GHOST_SHARE = 0.42f

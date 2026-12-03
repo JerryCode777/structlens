@@ -618,7 +618,7 @@
     <string name="board_tool_stamp">Stamp: tap to place a door, a window, a column or stairs</string>
     <string name="board_tool_measure">Measure: draw a line and type how many metres it is</string>
     <string name="board_short_stamp">Stamp</string>
-    <string name="board_short_measure">Measure</string>
+    <string name="board_short_measure">Ruler</string>
     <string name="board_stamp_door">Door</string>
     <string name="board_stamp_window">Window</string>
     <string name="board_stamp_column">Column</string>
@@ -635,7 +635,7 @@
     <string name="board_short_select">Move</string>
     <string name="board_short_eraser">Erase</string>
     <string name="board_short_label">Word</string>
-    <string name="board_short_front">Street</string>
+    <string name="board_short_front">Road</string>
     <string name="board_selected_duplicate">Duplicate</string>
     <string name="board_selected_delete">Delete</string>
     <string name="board_clear_question">Erase the whole drawing?</string>

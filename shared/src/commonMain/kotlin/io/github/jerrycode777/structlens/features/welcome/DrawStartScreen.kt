@@ -12,12 +12,14 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import io.github.jerrycode777.structlens.core.domain.PlanDrawing
 import io.github.jerrycode777.structlens.designsystem.BrandLockup
 import io.github.jerrycode777.structlens.designsystem.PrimaryButton
@@ -116,22 +118,26 @@ fun DrawStartScreen(
             modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.Lg, vertical = Spacing.Sm),
         ) {
             if (drawing != null) {
-                // One row while drawing: what was saved, the way to the other assessments, and the way on.
+                // While drawing: what was saved, then the way to the other assessments and the way on.
+                Text(
+                    text = stringResource(Res.string.draw_start_saved),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = scheme.onSurfaceVariant,
+                )
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(Spacing.Sm),
                 ) {
-                    Text(
-                        text = stringResource(Res.string.draw_start_saved),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = scheme.onSurfaceVariant,
-                        modifier = Modifier.weight(1f),
-                    )
                     SecondaryButton(
                         text = stringResource(Res.string.welcome_my_assessments),
                         onClick = onOpenAssessments,
                     )
-                    PrimaryButton(text = continueLabel, onClick = onContinue)
+                    // As wide as a phone allows, and no wider than a button should be on a tablet.
+                    PrimaryButton(
+                        text = continueLabel,
+                        onClick = onContinue,
+                        modifier = Modifier.weight(1f).widthIn(max = 360.dp),
+                    )
                 }
             } else {
                 FlowRow(

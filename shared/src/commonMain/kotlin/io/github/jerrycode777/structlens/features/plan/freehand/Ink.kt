@@ -71,6 +71,15 @@ data class InkMeasure(
     val metres: Double? = null,
 ) {
     val middle: InkPoint get() = (a + b) * 0.5f
+
+    /** Where the length is written: beside the middle of the line, [away] from it, above or to the left. */
+    fun labelPlace(away: Float): InkPoint {
+        val length = a.distanceTo(b)
+        if (length == 0f) return middle
+        var across = InkPoint(-(b.y - a.y) / length, (b.x - a.x) / length)
+        if (across.y > 0f || (across.y == 0f && across.x > 0f)) across *= -1f
+        return middle + across * away
+    }
 }
 
 /** Everything drawn on the whiteboard: the strokes, the words, the stamps, the measure lines, and where the street is. */

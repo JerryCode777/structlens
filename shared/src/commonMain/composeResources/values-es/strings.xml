@@ -618,7 +618,7 @@
     <string name="board_tool_stamp">Sello: toca para poner una puerta, una ventana, una columna o una escalera</string>
     <string name="board_tool_measure">Medida: traza una línea y escribe cuántos metros mide</string>
     <string name="board_short_stamp">Sello</string>
-    <string name="board_short_measure">Medida</string>
+    <string name="board_short_measure">Regla</string>
     <string name="board_stamp_door">Puerta</string>
     <string name="board_stamp_window">Ventana</string>
     <string name="board_stamp_column">Columna</string>
@@ -633,7 +633,7 @@
     <string name="board_short_line">Línea</string>
     <string name="board_short_rect">Caja</string>
     <string name="board_short_select">Mover</string>
-    <string name="board_short_eraser">Borrar</string>
+    <string name="board_short_eraser">Goma</string>
     <string name="board_short_label">Texto</string>
     <string name="board_short_front">Calle</string>
     <string name="board_selected_duplicate">Duplicar</string>
