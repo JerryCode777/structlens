@@ -246,6 +246,8 @@ class BuildingModelUiTest {
             waitForIdle()
 
             assertEquals(PlanSketchRule.OPEN_SIDE_ID, state.selectedFindingId)
+            // The open side is the front: the camera comes round to face it, a little to one side.
+            assertTrue(abs(state.yaw - 0.45f) < 0.02f, "the camera is at ${state.yaw}")
             assertEquals(1, count(hasText("A side that is mostly open, as drawn")))
             press("Open the finding")
             assertEquals(PlanSketchRule.OPEN_SIDE_ID, opened)

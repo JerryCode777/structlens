@@ -98,6 +98,8 @@ internal class ModelRenderer(
     private var skyBrush: Brush? = null
     private var skyKey = 0L
     private var seam = Stroke(1f)
+    private var rimStroke = Stroke(1f)
+    private var areaStroke = Stroke(1f)
     private var edgeStroke = 1f
     private var dash: PathEffect? = null
     private var dashKey = 0f
@@ -179,6 +181,8 @@ internal class ModelRenderer(
             dashKey = dp
             dash = PathEffect.dashPathEffect(floatArrayOf(DASH_ON * dp, DASH_OFF * dp))
             seam = Stroke(width = SEAM_PX, join = StrokeJoin.Round)
+            rimStroke = Stroke(dp)
+            areaStroke = Stroke(width = AREA_LINE_DP * dp, pathEffect = dash)
             edgeStroke = EDGE_DP * dp
         }
         sky(scope, size, scenery)
@@ -331,7 +335,7 @@ internal class ModelRenderer(
         path.rewind()
         trace(scratch2, above)
         scope.drawPath(path, Color(faded(scenery.ground, laid)))
-        scope.drawPath(path, Color(faded(scenery.groundEdge, laid * GROUND_EDGE_ALPHA)), style = Stroke(dp))
+        scope.drawPath(path, Color(faded(scenery.groundEdge, laid * GROUND_EDGE_ALPHA)), style = rimStroke)
         val line = Color(faded(scenery.grid, laid))
         for (index in 0 until grid.size / LINE) {
             val from = index * LINE
@@ -572,7 +576,7 @@ internal class ModelRenderer(
                     scope.drawPath(
                         path,
                         body.copy(alpha = arrived),
-                        style = Stroke(width = AREA_LINE_DP * dp, pathEffect = dash),
+                        style = areaStroke,
                     )
                 }
             }

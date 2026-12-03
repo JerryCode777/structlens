@@ -60,6 +60,8 @@ import io.github.jerrycode777.structlens.resources.model3d_front_assumed
 import io.github.jerrycode777.structlens.resources.model3d_storey
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
+import kotlin.math.atan2
+import kotlin.math.hypot
 
 /** The tag of the 3D model's drawing, for tests. */
 const val BUILDING_MODEL_TAG = "building-model-3d"
@@ -128,6 +130,13 @@ fun BuildingModel3d(
     }
     LaunchedEffect(moves, state.touched) {
         if (moves && !state.touched) state.turnSlowly(SLOW_TURN_SWEEP, SLOW_TURN_MILLIS)
+    }
+    // Selecting a finding brings the part it is about round to the viewer, a little to one side.
+    LaunchedEffect(state.selectedFindingId, pins) {
+        val pin = pins.pins.firstOrNull { it.findingId == state.selectedFindingId } ?: return@LaunchedEffect
+        if (hypot(pin.x, pin.z) < PIN_OFF_CENTRE) return@LaunchedEffect
+        state.touched = true
+        state.turnTo(atan2(pin.x, pin.z) + PIN_VIEW_OFFSET, moves)
     }
     val settle = if (moves) spring<Float>(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = 70f) else snap()
     val explode = animateFloatAsState(if (state.exploded) 1f else 0f, settle)
@@ -353,6 +362,8 @@ private const val BUILD_MAX_MILLIS = 4600
 private const val SLOW_TURN_SWEEP = -0.9f
 private const val SLOW_TURN_MILLIS = 16_000
 private const val PIN_REACH_DP = 26f
+private const val PIN_OFF_CENTRE = 0.3f
+private const val PIN_VIEW_OFFSET = 0.45f
 private const val COMPACT_WIDTH_DP = 600f
 private const val TOOLS_SHARE = 0.55f
 private const val NOTES_HEIGHT_DP = 420f

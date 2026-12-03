@@ -1,11 +1,13 @@
 package io.github.jerrycode777.structlens.features.building
 
 import androidx.compose.animation.core.AnimationState
+import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.animateDecay
 import androidx.compose.animation.core.exponentialDecay
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.MutatorMutex
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
@@ -151,15 +153,19 @@ class ModelViewState(
         millis: Int,
     ) = moving.mutate {
         val from = yaw
-        animate(
-            0f,
-            1f,
-            animationSpec =
-                androidx.compose.animation.core
-                    .tween(millis, easing = SlowTurn),
-        ) { value, _ ->
-            yaw = from + sweep * value
-        }
+        animate(0f, 1f, animationSpec = tween(millis, easing = SlowTurn)) { value, _ -> yaw = from + sweep * value }
+    }
+
+    /**
+     * Turns the camera, by the shortest way, until it looks at the building from [targetYaw]: what
+     * selecting a finding does, so the part it is about comes round to the front.
+     */
+    internal suspend fun turnTo(
+        targetYaw: Float,
+        animated: Boolean,
+    ) = moving.mutate {
+        val target = CameraPose.nearestTurn(yaw, targetYaw)
+        if (animated) animate(yaw, target, animationSpec = CameraSpring) { value, _ -> yaw = value } else yaw = target
     }
 
     /** Brings the camera back to where it started. */
@@ -199,9 +205,7 @@ class ModelViewState(
         private const val FLING_FRICTION = 1.4f
         private const val MIN_FLING = 60f
         private val CameraSpring = spring<Float>(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = 90f)
-        private val SlowTurn =
-            androidx.compose.animation.core
-                .CubicBezierEasing(0.2f, 0.6f, 0.3f, 1f)
+        private val SlowTurn = CubicBezierEasing(0.2f, 0.6f, 0.3f, 1f)
     }
 }
 
