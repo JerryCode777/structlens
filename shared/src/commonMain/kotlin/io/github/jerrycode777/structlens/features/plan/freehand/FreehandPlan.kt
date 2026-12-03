@@ -27,6 +27,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -146,6 +147,9 @@ private class Review(
  * @param onStartOver forgets the questions asked so far; null where that is not offered.
  * @param isExample true for a built-in example: what is replayed is synthetic, and labelled so.
  * @param startAsking true to open on the question that waits, for still pictures.
+ * @param startReading true to ask the model at once on entry, as pressing the button would: the owner
+ *   asked for the reading before arriving here, and that was their agreement to send the drawing. It
+ *   happens once, and only when there is ink, a model, no questions already asked and no confirmed plan.
  * @param sendsToProvider true when asking the model sends the drawing to a live provider.
  * @param animated false to show a proposal at once, for tests and still pictures.
  * @param startWith a proposal to open on, already under review, for still pictures.
@@ -172,6 +176,7 @@ fun FreehandPlan(
     onStartOver: (() -> Unit)? = null,
     isExample: Boolean = false,
     startAsking: Boolean = false,
+    startReading: Boolean = false,
 ) {
     val scope = rememberCoroutineScope()
     var review by remember {
@@ -217,6 +222,18 @@ fun FreehandPlan(
             } finally {
                 busy = false
             }
+        }
+    }
+
+    // Asked for before arriving: the reading starts by itself, once. It is remembered across
+    // recomposition and across leaving and coming back, so it never starts a second time.
+    var startedOnEntry by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        val readable = drawing?.normalisedBox() != null
+        if (startReading && !startedOnEntry && enabled && interpret != null && readable) {
+            startedOnEntry = true
+            // Questions that wait are answered, not asked again; a confirmed plan is not read over.
+            if (interview == null && confirmed == null && review == null) askModel()
         }
     }
 

@@ -324,7 +324,7 @@ The ink travels in the file that "Save assessment file" writes, at `assessment.p
 confirmed plan at `assessment.confirmedPlan` (`PlanDrawingInFilesTest`). A drawing made on a device can
 be taken from that file and used as a test fixture.
 
-**The example walkthrough.** Two built-in examples carry a confirmed plan with a synthetic interview.
+**The example walkthrough.** Nine built-in examples carry a confirmed plan with a synthetic interview.
 On their board, "See how this plan was read" replays the questions and the recorded answers one step
 at a time over the drawing, under the label "EXAMPLE · synthetic questions and answers, not a live AI
 analysis". Nothing can be answered there and no model is called, so the whole flow can be seen
@@ -555,7 +555,6 @@ The automated tests use a mock HTTP engine. One run against the real OpenRouter 
 
 | | |
 | --- | --- |
-| Date | 2026-11-30 |
 | Model | `anthropic/claude-haiku-5.5`, with the default no-retention setting |
 | How | `LiveOpenRouterSmokeTest` on the JVM (Desktop HTTP engine), one test, no failures, 27 s |
 | Input | An image drawn by the test (a wall with a dark diagonal line), not a real building |
@@ -570,21 +569,21 @@ What happened:
   and `get_inspection_status` was accepted. The model then asked about the main wall material and
   said that not knowing is fine.
 
-- **Explanation turn** (second run the same day, same model and settings) completed on the finding
+- **Explanation turn** (second run, same model and settings) completed on the finding
   "Possible diagonal crack in a wall": a fluent explanation in Spanish, not withheld, with no tool
   outcomes. Two things in its text led to changes afterwards. It opened with "the app detected a
   crack" although the finding says "possible", so the instruction now tells the model to keep the
   finding's own degree of certainty. It also used Markdown bold, so messages are now requested as
   plain text and the most common Markdown marks are removed in code.
-- **Rerun after those two changes** (third run the same day, same model and settings): all three
+- **Rerun after those two changes** (third run, same model and settings): all three
   turns completed. The Spanish explanation kept the finding's uncertainty throughout ("aparece
   posiblemente una grieta diagonal"), did not say that anything was detected, and contained no
   Markdown marks. That confirms both changes once. An instruction to a model cannot be guaranteed
   in general; only the removal of Markdown marks is enforced in code.
-- **Rerun after the code review fixes** (fourth run the same day, same model and settings): the
+- **Rerun after the code review fixes** (fourth run, same model and settings): the
   photo, interview and explanation turns all completed with the same tool outcomes as before.
 
-One real run from the Android app on an emulator, also on 2026-11-30: the key was entered in
+One real run from the Android app on an emulator is also on record: the key was entered in
 Settings and stored through the Android Keystore store, the consent card appeared, and "Send this
 photo for analysis" made a real call through the OkHttp engine. The model rated a non-building test
 image as insufficient and the photo plan switched to a retake of the facade.

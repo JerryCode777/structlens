@@ -64,6 +64,9 @@ import org.jetbrains.compose.resources.stringResource
  * @param enabled false while an analysis of this assessment is running, and for an example.
  * @param isExample true for a built-in example, which is shown and never changed.
  * @param oldGrid the plan drawn on the old grid of squares, shown read-only while nothing is drawn by hand.
+ * @param startReading true to have the AI read the drawing at once on entry, once; see [FreehandPlan].
+ * @param showBar false where something above this screen already shows the way back and its name:
+ *   the top row is then left out, and only the line that says how the drawing is kept stays, small.
  */
 @Composable
 fun PlanBoardScreen(
@@ -82,36 +85,48 @@ fun PlanBoardScreen(
     onConfirm: (PlanProposal, PlanProposer, PlanInterview?) -> Unit = { _, _, _ -> },
     sendsToProvider: Boolean = false,
     oldGrid: PlanSketch? = null,
+    startReading: Boolean = false,
+    showBar: Boolean = true,
 ) {
     // A plan from before the whiteboard stays on screen until the owner chooses to draw it again.
     var drawingAgain by rememberSaveable { mutableStateOf(false) }
     // The keyboard of the word tool must not cover its entry row at the bottom.
     Column(Modifier.fillMaxSize().imePadding()) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(Spacing.Md),
-            modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.Sm, vertical = Spacing.Xs),
-        ) {
-            BackButton(stringResource(Res.string.back), onBack)
-            Column(Modifier.weight(1f)) {
-                Text(
-                    text = stringResource(Res.string.plan_board_title),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
-                Text(
-                    text =
-                        stringResource(
-                            when {
-                                isExample -> Res.string.inspection_demo_read_only
-                                enabled -> Res.string.plan_board_saved
-                                else -> Res.string.plan_screen_busy
-                            },
-                        ),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+        val state =
+            stringResource(
+                when {
+                    isExample -> Res.string.inspection_demo_read_only
+                    enabled -> Res.string.plan_board_saved
+                    else -> Res.string.plan_screen_busy
+                },
+            )
+        if (showBar) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(Spacing.Md),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.Sm, vertical = Spacing.Xs),
+            ) {
+                BackButton(stringResource(Res.string.back), onBack)
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(Res.string.plan_board_title),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                    Text(
+                        text = state,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
+        } else {
+            Text(
+                text = state,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.Md, vertical = Spacing.Xxs),
+            )
         }
         if (drawing == null && oldGrid != null && !drawingAgain) {
             OldGridPlan(
@@ -135,6 +150,7 @@ fun PlanBoardScreen(
             onConfirm = onConfirm,
             sendsToProvider = sendsToProvider,
             enabled = enabled,
+            startReading = startReading,
             modifier = Modifier.weight(1f).fillMaxWidth(),
         )
     }

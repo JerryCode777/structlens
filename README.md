@@ -10,20 +10,29 @@ preliminary structural screening and explains what a professional should verify 
 > structural safety or replace an on-site assessment by a qualified structural engineer. Its rules are a
 > prototype and have not been validated by independent professionals.
 
+The owner starts by drawing the home's floor plan with a finger. An AI model asks what the drawing does
+not show, the home appears as a model, and photos, the place and a few answers fill in the rest. A
+deterministic rule engine then says what a professional should check first.
+
 One codebase runs on Android, Desktop (JVM) and iOS. The domain model, the rule engine, persistence and
 the whole user interface are shared Kotlin. Platform code is limited to the launchers, the camera and
 photo picker, the locale switch, voice and the storage of the provider key.
 
 ## Screens
 
-Real screens of the shared UI running in the **iOS simulator** (iPhone 18 Pro Max), captured through the
-project's UI test target. They show the built-in demo case, which is synthetic. The same Compose code
-draws these screens on Android and Desktop.
+Screens of the shared UI running in the **iOS simulator** (iPhone 18 Pro Max), captured through the
+project's UI test target. They show the first built-in example, which is synthetic. The same Compose
+code draws these screens on Android and Desktop.
 
-| Welcome | Findings | Inspection | Evidence | Report |
+**These images are from an earlier build.** Since then the app starts on a drawing board instead of the
+welcome screen in the first image, and every assessment has a six-step bar that these screens do not
+show. The findings, evidence and report screens are still laid out this way. New captures have not been
+made.
+
+| Welcome (replaced) | Findings | Inspection | Evidence | Report |
 | --- | --- | --- | --- | --- |
-| ![Welcome screen on iOS](docs/images/ios-welcome.png) | ![Findings of the demo case on iOS](docs/images/ios-findings.png) | ![Inspection of the demo case on iOS](docs/images/ios-inspection.png) | ![Evidence viewer on iOS](docs/images/ios-evidence.png) | ![Report on iOS](docs/images/ios-report.png) |
-| The demo sketch and the two ways in. | A review priority, never a safety score, and the building sketch. | Photos taken, the next photo the plan asks for, and the interview. | An illustration of the synthetic demo, labelled as not a photo, with what was observed. | Counts per priority and the ordered next steps. |
+| ![Earlier welcome screen on iOS](docs/images/ios-welcome.png) | ![Findings of the demo case on iOS](docs/images/ios-findings.png) | ![Inspection of the demo case on iOS](docs/images/ios-inspection.png) | ![Evidence viewer on iOS](docs/images/ios-evidence.png) | ![Report on iOS](docs/images/ios-report.png) |
+| The earlier start. The app now opens on "Draw your house". | A review priority, never a safety score, and the building sketch. | Photos taken, the next photo the plan asks for, and the interview. | An illustration of the synthetic demo, labelled as not a photo, with what was observed. | Counts per priority and the ordered next steps. |
 
 ## Why
 
@@ -35,13 +44,14 @@ unknown?", and it shows where every statement came from.
 ## How it works
 
 ```
-Photos / answers ──► AI agent ──(typed tools)──► Domain state ──► Rule engine ──► Findings ──► Report
-                        ▲                            │
-                        └──── reads state, asks ─────┘
+Drawing / photos / answers ──► AI agent ──(typed tools)──► Domain state ──► Rule engine ──► Findings ──► Report
+                                  ▲                            │
+                                  └──── reads state, asks ─────┘
 ```
 
 **The AI proposes, the engine decides.** A model can only call typed tools that record the quality of a
-photograph, an observation, or an answer. Findings and priorities come exclusively from deterministic
+photograph, an observation, an answer, a question about the drawing, or a proposal of what the drawing
+shows, which counts only after the owner confirms it. Findings and priorities come exclusively from deterministic
 Kotlin rules, so the same assessment always gives the same result and a model cannot declare a building
 safe. Unknown information stays unknown and is never read as good news.
 
@@ -62,18 +72,31 @@ in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), and what the model can and cann
 
 ## The flow
 
-Every assessment is one path of five steps, shown in a step bar on each of its screens, with a summary
-that says which step comes next:
+The app opens on a drawing board that says "Draw your house". There is no form first: the first stroke
+creates the assessment. From there every assessment is one path of six steps, shown in a step bar on
+each of its screens, with a summary that says which step comes next:
 
-1. **Photos.** The app asks for one photograph at a time, following the inspection plan, and keeps an
-   interview log. With a provider key, the owner can send a photo for analysis and answer follow-up
-   questions. Before the first photo the step shows only the photo to take.
-2. **Details.** The owner describes the building: material, storeys, where it is, and what only the owner
-   knows. Every question accepts "Not sure".
-3. **Floor plan and drawings.** Optional: a plan drawn by hand, and photos of the building's drawings.
-4. **Findings.** The rule engine turns everything recorded into findings with a review priority.
-5. **Report.** Counts per priority, ordered next steps, the declared location, what is still unknown, and
-   the limits.
+1. **Your drawing.** The owner draws the floor plan by hand, seen from above, and can add stamps for
+   doors, windows, columns and stairs and measure lines with a length typed on them. With a provider
+   key, a model reads the drawing: it first asks the owner what the drawing does not tell it (how many
+   columns, how long a wall is, whether a side is open), and every question accepts "I don't know".
+   It then proposes an outline, walls, openings and columns, drawn over the ink. The owner corrects the
+   proposal and confirms it; only a confirmed plan is used. Photos of the building's own drawings can
+   be attached here too.
+2. **Your model.** The home as a small 3D sketch built from the confirmed plan and whatever else is
+   known. Nothing is asked here. This step shows the existing sketch; a richer view with openings,
+   columns and the colours taken from photos is being built and is not in this build.
+3. **Photos.** The app asks for one photograph at a time, following the inspection plan, and keeps an
+   interview log. With a key, the owner can send a photo for analysis and answer follow-up questions.
+4. **Place and details.** Where the building is, then what it is made of, its storeys and what only the
+   owner knows. Every question accepts "Not sure".
+5. **Findings.** The rule engine turns everything recorded into findings with a review priority.
+6. **Report.** Counts per priority, ordered next steps, the declared location, what was asked about the
+   drawing with the owner's answers and declared lengths, what is still unknown, and the limits.
+
+The first two steps are optional: an owner can also start from a photo, or from the list of
+assessments, and never draw. Without a key the drawing is kept but nothing reads it, so there is no
+confirmed plan; the built-in examples show a read plan without a key.
 
 If a sign of possible immediate danger is reported, the inspection stops asking for photographs and shows
 conservative safety guidance instead.
@@ -82,8 +105,8 @@ conservative safety guidance instead.
 
 In the app:
 
-- Welcome screen, list of assessments, and the five-step path above with its summary, in a phone layout
-  and a wide layout with a navigation rail.
+- The drawing board as the start, the list of assessments, and the six-step path above with its summary,
+  in a phone layout and a wide layout with a navigation rail.
 - A deterministic rule engine with 30 rules. Each finding has a review priority, competing hypotheses,
   limitations, what is still missing, and a trace of where it came from.
 - Four of those rules work from what the owner knows and a photo does not show, asked in an optional
@@ -96,11 +119,14 @@ In the app:
   calls for them. Only a "yes" produces a finding.
 - The place is picked offline: a country, and for Peru a department on a tappable map or from a list, and
   a province. No address and no coordinates are stored.
-- A floor plan drawn by hand on a whiteboard (pen, line, rectangle, eraser, words, a street mark, zoom and
-  pan), with stamps for doors, windows, columns and stairs and measure lines the owner can type a
-  length on. What the drawing shows is proposed by an AI model through a closed tool, after it asks the
-  owner what it cannot see; the proposal is drawn over the ink, corrected by the owner and used only
-  once confirmed. Declared lengths are shown as declared and never used in a calculation. One rule
+- A floor plan drawn by hand on a whiteboard (pen, line, rectangle, eraser, words, a street mark, a move
+  tool, zoom and pan, and a pencil-only mode once a stylus has touched the board), with stamps for
+  doors, windows, columns and stairs and measure lines the owner can type a length on. What the drawing
+  shows is proposed by an AI model through a closed tool, after it asks the owner what it cannot see:
+  at most twelve questions in three rounds, each a count, a length, yes or no, a choice or a few words.
+  The proposal is drawn over the ink, corrected by the owner and used only once confirmed. Declared
+  lengths are shown as declared and never used in a calculation; two that do not fit the drawing's
+  proportions are flagged, and neither is preferred. One rule
   reads the confirmed plan: outline, inward corners, wall length in each direction, where the walls sit and
   how much of each side has no wall, with four screening findings whose thresholds are StructLens's own
   and unvalidated.
@@ -109,26 +135,34 @@ In the app:
   is and what it shows, never a value from it. PDF files are not accepted yet.
 - A sketch of what is known about the home, drawn as a small 3D scene that can be turned: a crisp line
   was seen in a photo, a dotted one was declared, a dashed one is unknown, and each finding is pinned on
-  it. It takes its outline from the plan the owner drew, when there is one. It is not a survey or a
-  structural model, and says so.
+  it. It takes its outline from the plan the owner confirmed, when there is one; the walls, openings and
+  columns inside the plan are not drawn in it yet. It is not a survey or a structural model, and says so.
+- What the building looks like: optional colours for walls, roof, door and window frames and a wall
+  finish, picked by the owner or proposed by a model from one photo, each with its source. It is
+  stored and travels with the assessment; no rule or report reads it, and the sketch does not use it
+  yet.
 - Photos can be imported and viewed. Location and other metadata are stripped in pure Kotlin before a
   photo is stored. JPEG, PNG and WebP are accepted.
 - The inspection plan shows which photographs are still needed and which need a retake.
 - A safety interrupt screen that replaces the inspection when immediate danger was reported.
 - Settings for the AI provider key, the model and a privacy option, plus deleting all saved assessments.
-- Ten built-in demo cases, each labelled as synthetic data, that show the whole flow without a key: from
+- Ten built-in examples, each labelled as synthetic data, that show the whole flow without a key: from
   a one-storey adobe home and a timber home on posts to a five-storey building over shops, including one
-  where the rules find nothing to report and one where almost nothing is known.
+  where the rules find nothing to report and one where almost nothing is known. Nine have a drawn plan
+  of their own with stamps, a measure line, a confirmed plan and the questions their story would raise;
+  on such a plan "See how this plan was read" replays the questions and recorded answers step by step,
+  labelled as synthetic and not a live AI analysis. The tenth has no plan, on purpose.
 - Assessments saved as one JSON file each, with their photos in a folder next to it.
 - An assessment can be saved as a single file with its photos and imported on another device. The demo
   case is not exported or imported.
 - The report can be exported as a page that opens in any browser, to print or save as PDF. Photos are
-  not included in it.
+  not included in it. It includes what was asked about the drawing, the owner's answers and the
+  declared lengths, with their sources named.
 - "Ask about this finding": with a key, the assistant explains what the rule engine recorded for a
   finding. It cannot change the finding or its priority.
 - Voice, where the platform offers it: dictating an answer through the Android system dialog, and
   reading the assistant's reply aloud on Android and iOS. Desktop has neither. This code is compiled on
-  every platform but has not been exercised on a device.
+  every platform but has never been exercised, on a device or otherwise.
 - English and Spanish, switchable at runtime. The switch covers the interface and everything the rule
   engine writes: findings, photo requests, the report and the demo case. Rule ids, priorities and the
   order of findings are the same in both languages.
@@ -141,15 +175,15 @@ AI analysis:
   priority or declare the building safe is rejected. Details are in [docs/AI_AGENT.md](docs/AI_AGENT.md).
 - Without a key, photos are stored unreviewed, no questions are asked, and the app says so. The rule
   engine then reports that the photographs have not been reviewed.
-- **Live analysis has been run a few times, in a limited way.** The automated tests replace the network
-  with a mock. The runs against the real OpenRouter API are recorded in
-  [docs/AI_AGENT.md](docs/AI_AGENT.md#recorded-live-run). On 2026-11-30, with
-  `anthropic/claude-haiku-5.5`, the opt-in JVM test completed a photo turn and an interview turn on an
-  image drawn by the test; a second run added an explanation of a finding answered in Spanish; a third
-  confirmed two fixes made after reading that explanation. The same day one real photo analysis was made
-  from the Android app on an emulator, through the consent card, with a key saved in Settings.
-  Not covered by any live run: photos of real buildings, the iOS network engine, and live turns started
-  from the Desktop app.
+- **Live analysis has been run a few times, in a limited way, and not for the drawing.** The automated
+  tests replace the network with a mock or a scripted agent. The runs against the real OpenRouter API
+  are recorded in [docs/AI_AGENT.md](docs/AI_AGENT.md#recorded-live-run): with
+  `anthropic/claude-haiku-5.5`, the opt-in JVM test completed a photo turn, an interview turn and an
+  explanation of a finding on an image drawn by the test, and one photo analysis was made from the
+  Android app on an emulator, through the consent card, with a key saved in Settings.
+  Never run with a live model: reading a drawing, the questions about it, proposing the building's
+  colours from a photo, reading a sheet of drawings, photos of real buildings, the iOS network engine,
+  live turns started from the Desktop app, and anything at all on a physical device.
 
 Known limits of this build are listed in [docs/AI_AGENT.md](docs/AI_AGENT.md); the most visible ones are
 that the key is not persisted on iOS and is stored unencrypted, readable only by the current user, on
@@ -161,8 +195,16 @@ These are limits of the current design, not bugs waiting for a fix.
 
 - **The rules are a prototype.** They have not been validated by independent structural engineers or
   against real buildings.
-- **No run on a physical device.** Everything was exercised on an Android emulator, an iOS simulator and
-  a Mac. Windows and Linux desktops were not tried beyond the tests passing on Linux in CI.
+- **Almost nothing was verified on a physical device.** The app installs and launches on one Android
+  tablet, a Galaxy Tab S6 Lite. Nothing else is verified on hardware: not the camera, not drawing with a
+  stylus, not a live analysis. The rest was exercised by tests, on an Android emulator, an iOS
+  simulator and a Mac. Windows and Linux desktops were not tried beyond the tests passing on Linux in CI.
+- **A plan needs a model.** Only an AI model turns a drawing into a plan, so without a provider key the
+  drawing is kept and nothing more happens to it. That reading has never been run against a live model:
+  it is tested with a scripted agent, and how well a real model reads a hand drawing or asks about it is
+  unknown.
+- **The model step is the earlier sketch.** It shows the outline of the confirmed plan and the declared
+  storeys. Walls with openings, columns and the building's colours are stored but not drawn yet.
 - **Voice is unverified.** Dictation and read-aloud are compiled on every platform but have not been
   tried on a device. Desktop has neither, and iOS has read-aloud only. On Android, if the system closes
   the app while the dictation dialog is open, the dictated text is lost.
@@ -183,7 +225,9 @@ These are limits of the current design, not bugs waiting for a fix.
 - **The Spanish engine text has not been reviewed by a second reader.** It is checked by tests for
   completeness and for wording that reads as a verdict, not for style.
 - **Live AI analysis is lightly exercised.** See "What works today"; no photo of a real building has been
-  analysed.
+  analysed, and no drawing has been read by a live model.
+- **The screenshots and the iOS UI tests predate the drawing start.** See "Screens" and "What was
+  verified, and what was not".
 
 ## Run it
 
@@ -217,9 +261,10 @@ Later builds are much faster.
 ./gradlew :shared:jvmTest
 ```
 
-Runs the shared test suite on the JVM: 836 tests at commit `985c89e`. The `ui` test package holds 87 of
+Runs the shared test suite on the JVM: 1045 tests at commit `68e25a5`. The `ui` test package holds 101 of
 them: user-interface tests that drive the real app or one of its components without a window, so they
-also run on a machine with no display. Some of them run with an analysis in progress, using a scripted
+also run on a machine with no display. More tests of single screens, such as the whiteboard, the plan
+questions and the report, sit beside their features. Some of them run with an analysis in progress, using a scripted
 agent in place of the provider.
 
 ### Desktop
@@ -276,6 +321,10 @@ xcodebuild test -project iosApp/iosApp.xcodeproj -scheme iosApp \
   -derivedDataPath iosApp/build
 ```
 
+**These tests were written for the earlier welcome screen and have not been run since the app began on
+the drawing board.** They look for texts that the start no longer shows, so expect them to fail until
+they are updated. What they covered when they last passed:
+
 It runs four tests: the demo case with its findings and read-only inspection; a new assessment from the
 profile to the inspection; choosing a photo on the welcome screen, which must open the photo library
 without any form first; and choosing a photo from the library, which must be stored as "not reviewed"
@@ -285,36 +334,59 @@ Each run leaves assessments named "Untitled building" in the simulator app.
 
 ### What was verified, and what was not
 
-Every command in this section was run once from a fresh clone in an empty directory with an empty Gradle
-cache, on macOS with an Apple M5, JDK 17 and Xcode 27.2. That pass was made on an earlier commit; since
-then the checks repeated on every change are the test suite, the desktop and Android builds, and the iOS
-compilation.
+Three kinds of evidence are kept apart here: what the automated tests check on every change, what was
+done by hand once on an earlier build and not repeated, and what has never been run.
 
-| Step | Status |
+**Checked on every change, at commit `68e25a5`:** `spotlessCheck`, the whole test suite on the JVM, the
+desktop compilation, the Android debug build and the iOS simulator compilation of the shared code. These
+run on a Mac; the tests, the formatting check and the desktop and Android builds also run in CI on
+`ubuntu-latest`, without a display.
+
+| Area | Verified by automated tests | Verified by hand | Never run |
+| --- | --- | --- | --- |
+| Rule engine, report, contradictions, inspection plan | Yes, in English and Spanish, including that both languages give the same findings | | Against real buildings or by an independent engineer |
+| Drawing board, stamps, measure lines | Yes: headless UI tests draw strokes, place stamps and type lengths | The app installs and launches on a Galaxy Tab S6 Lite; nothing was recorded about using the board there | Drawing with a finger or a stylus was not recorded as verified on any device |
+| Questions about the drawing, the proposal, its review and confirmation | Yes, with a scripted agent in place of the provider | | With a live model, anywhere |
+| Example replay ("See how this plan was read") | Yes | | On a device |
+| Model step (3D sketch) | Yes: the scene, its geometry and its gestures, headless | | On a device; the richer view is not in this build |
+| Photos: import, metadata stripping, viewer | Yes, on the JVM | Once, on the iOS simulator on an earlier build: a sample photo with camera, date and GPS blocks was imported and the stored copy held only image data and its colour profile | The camera, on any device |
+| Photo analysis and interview with a model | Yes, with a mock network and a scripted agent | A few live runs on an earlier build: the opt-in JVM test, and one photo from the Android emulator. See [docs/AI_AGENT.md](docs/AI_AGENT.md#recorded-live-run) | Real building photos; iOS; Desktop app; any physical device |
+| Colours of the building from a photo | Yes, with a scripted agent | | With a live model |
+| Place picker and map of Peru | Yes | | On a device |
+| Report screen and exported page | Yes: content and escaping of the page as text | | The page opened in a browser or printed; the save dialog |
+| Import and export of an assessment file | Yes: the file format, limits and fresh ids | | The platform file dialogs |
+| English and Spanish | Yes: every screen test names its language; engine text is compared across languages | | A review of the Spanish by a second reader |
+| Voice | Compiles on every platform | | Everywhere |
+
+**Done by hand once, on an earlier build, and not repeated since the start screen changed:**
+
+| Step | What was seen then |
 | --- | --- |
-| `:shared:jvmTest` | Verified from the fresh clone: all tests pass, including the headless UI tests, which reach every screen and exercise both the wide and the narrow layout. The same task also passed in CI on `ubuntu-latest`, without a display. |
-| Desktop | Verified from the fresh clone that `:desktopApp:run` starts the app and that it keeps running without errors. The window itself was not inspected; the shared UI is covered by the headless tests. |
-| Desktop packaging | Not verified here. See the note under "Desktop". |
-| Android | Verified from the fresh clone: `assembleDebug` builds the APK, `installDebug` installs it on a running emulator, and the app opens on the welcome screen. Nothing further was tapped on Android in this pass. |
-| iOS simulator | Verified from the fresh clone on an iPhone 18 Pro Max simulator (iOS 27.0): the app builds, installs and launches, and the XCUITest target passes. It covers welcome, the demo case's findings and inspection, a new assessment through the profile to the inspection, the system photo picker, importing a library photo as "not reviewed", and the evidence viewer. The app icon was checked on the home screen. Not exercised on iOS: the camera (the simulator has none), settings and saving a key, the report, Spanish, and the wide layout. |
-| Photo metadata on iOS | Verified once by hand: a simulator sample photo with camera make and model, a date, a GPS block, XMP and Photoshop/IPTC segments was imported through the picker; the copy StructLens stored contained only the image data and its colour profile, and the image data was byte-identical to the original. |
+| Fresh clone | Every command in "Run it" was run from an empty directory with an empty Gradle cache, on macOS with an Apple M5, JDK 17 and Xcode 27.2. |
+| Desktop | `:desktopApp:run` started the app and it kept running without errors. The window itself was not inspected. |
+| Desktop packaging | Not verified. See the note under "Desktop". |
+| Android emulator | `installDebug` installed the app and it opened on its start screen. Nothing further was tapped in that pass. |
+| iOS simulator | On an iPhone 18 Pro Max simulator (iOS 27.0) the app built, installed and launched, and the XCUITest target passed. Those tests no longer match the start screen; see "iOS simulator UI tests". |
 | iOS device | Not verified. No signing team is configured in the Xcode project. |
-| Voice | Not verified on any device. The code compiles on all platforms. |
-| Import and export, report export | Covered by shared tests of the file formats. Choosing and saving files through the platform dialogs was not exercised in this pass. |
-| Live AI analysis | A few recorded runs against the real API; see "What works today" and [docs/AI_AGENT.md](docs/AI_AGENT.md#recorded-live-run). Not covered: photos of real buildings, the iOS network engine, live turns from the Desktop app. |
 | Windows and Linux | Not verified, apart from the tests passing in CI on Linux. |
 
-### Try the demo case without an AI key
+**On hardware:** the current build installs and launches on a Galaxy Tab S6 Lite. That is the only fact
+verified on a physical device.
 
-On the welcome screen choose **See examples**. It leads to the example assessments on the list of
+### Try the examples without an AI key
+
+On the start screen choose **See examples**. It leads to the example assessments on the list of
 assessments. The first one is a synthetic two-storey home with an unassessed added storey, a wall crack
-and an unclear column photo. You can walk through its steps (the photos still needed and a recorded
-interview), open its evidence, and read the findings and the report the rule engine produces. Every
-example is read-only and labelled as synthetic data on every screen that shows it; none describes a real
-building or a live AI analysis.
+and an unclear column photo. You can walk through its six steps: the drawing with its stamps and measure
+line, the model, the photos still needed with a recorded interview, the details, the findings and the
+report. On the drawing, **See how this plan was read** replays the questions asked about it and the
+recorded answers, one at a time; it is labelled as synthetic and calls no model. Every example is
+read-only and labelled as synthetic data on every screen that shows it; none describes a real building or
+a live AI analysis.
 
-You can also create your own assessment without a key: the profile, the photo import, the findings and
-the report all work. Photos are then stored without being reviewed.
+You can also create your own assessment without a key: the drawing, the place and details, the photo
+import, the findings and the report all work. The drawing is then kept without being read, and photos
+are stored without being reviewed.
 
 ### Add an AI key
 
@@ -353,35 +425,38 @@ cat iosApp/iosApp/*.swift | wc -l          # the iOS launcher
 cat iosApp/iosAppUITests/*.swift | wc -l   # the iOS UI tests
 ```
 
-Result at commit `985c89e` (lines include blank lines and comments):
+Result at commit `68e25a5` (lines include blank lines and comments):
 
 | Source set | Kotlin lines | Files | What it contains |
 | --- | ---: | ---: | --- |
-| `shared/src/commonMain` | 33,389 | 177 | Domain, rule engine, agent, provider client, storage, evidence, all UI |
+| `shared/src/commonMain` | 42,428 | 209 | Domain, rule engine, agent, provider client, storage, evidence, all UI |
 | `shared/src/androidMain` | 260 | 5 | Camera launcher, locale switch, key storage in the Android Keystore, voice |
 | `shared/src/jvmMain` | 125 | 5 | Camera launcher (none on desktop), locale switch, key storage in a user-only file, voice (unavailable) |
 | `shared/src/iosMain` | 144 | 6 | Camera launcher, locale switch, in-memory key storage, read-aloud, `MainViewController` |
 | `androidApp` | 33 | 1 | `MainActivity` |
 | `desktopApp` | 92 | 2 | `main()`, the window and its icon |
-| **Production Kotlin** | **34,043** | **196** | |
-| `shared/src/commonTest` | 18,950 | 85 | Shared tests, including the UI tests |
-| `shared/src/jvmTest` | 1,024 | 10 | JVM-only tests |
+| **Production Kotlin** | **43,082** | **228** | |
+| `shared/src/commonTest` | 25,379 | 102 | Shared tests, including the UI tests |
+| `shared/src/jvmTest` | 1,412 | 12 | JVM-only tests |
 
-`commonMain` holds 33,389 of the 34,043 production Kotlin lines: **98.1%**. The iOS launcher adds 30 lines
-of Swift, and its UI tests 134 more. Of the 19,974 lines of Kotlin tests, 18,950 (94.9%) are in `commonTest`
+`commonMain` holds 42,428 of the 43,082 production Kotlin lines: **98.5%**. The iOS launcher adds 30 lines
+of Swift, and its UI tests 134 more. Of the 26,791 lines of Kotlin tests, 25,379 (94.7%) are in `commonTest`
 and run against the same shared code.
 
 The code was also scanned for the Kotlin coding conventions (public declarations without KDoc, constant
 naming, wildcard imports, non-null assertions, over-long lines, leftover TODOs, files over 450 lines):
-at the last full scan, across 176 Kotlin files, it reported nothing. The code has grown to 291 files since
-then and the scan has not been repeated in full; by line count alone, seven production files are now over
-450 lines (`AnnotatedPhoto.kt`, `InspectionScreen.kt`, `PeruDepartmentMap.kt`, `LocationPicker.kt`,
-`FindingsScreen.kt`, `ReportScreen.kt` and `PathUi.kt`). Formatting is enforced by ktlint through Spotless.
+at the last full scan, across 176 Kotlin files, it reported nothing. The code has grown to 342 files since
+then and the scan has not been repeated in full; by line count alone, fifteen production files are now
+over 450 lines (`AssessmentDestinations.kt`, `DemoHomes.kt`, `InspectionToolbox.kt`,
+`InspectionAssistant.kt`, `PlanSketchRule.kt`, `LocationPicker.kt`, `PeruDepartmentMap.kt`, `PathUi.kt`,
+`InspectionScreen.kt`, `ProfileScreen.kt`, `FindingsScreen.kt`, `ReportScreen.kt`, `AnnotatedPhoto.kt`,
+`PlanWhiteboard.kt` and `FreehandPlan.kt`). Formatting is enforced by ktlint through Spotless.
 
 ## Project layout
 
 - `shared/` — Kotlin Multiplatform module for android, jvm, iosArm64 and iosSimulatorArm64.
-  - `core/domain` — immutable, serializable model.
+  - `core/domain` — immutable, serializable model, including the freehand drawing, the questions about
+    it, the confirmed plan and the building's appearance.
   - `core/assessment` — rule engine, rules, inspection plan, context questions, report, contradiction
     detection and the regional strategy seam.
   - `core/knowledge` — published references, cited by title and publisher only.
@@ -392,9 +467,11 @@ then and the scan has not been repeated in full; by line count alone, seven prod
   - `core/bundle` — one-file export and import of an assessment with its photos.
   - `core/voice` — ports for dictation and read-aloud, with per-platform implementations.
   - `core/demo` — the labelled synthetic cases.
-  - `designsystem`, `features/*` — shared Compose Multiplatform UI: the path and its summary
-    (`features/path`), the place picker (`features/location`), the building's drawings
-    (`features/drawings`), the plan editor (`features/plan`) and the screens of each step. `App.kt` is
+  - `designsystem`, `features/*` — shared Compose Multiplatform UI: the drawing board the app starts on
+    (`features/welcome`), the path, its summary and the model step (`features/path`), the whiteboard
+    with the plan questions and the review (`features/plan/freehand`), the 3D sketch
+    (`features/building`), the place picker (`features/location`), the building's drawings
+    (`features/drawings`) and the screens of each step. `App.kt` is
     the entry point, `AppScaffold.kt` and the `*Destinations.kt` files compose the screens,
     `Navigation.kt` holds the back stack and `AppServices.kt` builds the long-lived objects.
 - `androidApp/`, `desktopApp/`, `iosApp/` — launchers that call the shared `App()`.

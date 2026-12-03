@@ -70,6 +70,7 @@ class PlanQuestionsUiTest {
         language: AppLanguage = AppLanguage.ENGLISH,
         enabled: Boolean = true,
         isExample: Boolean = false,
+        startReading: Boolean = false,
     ) {
         setContentIn(language) {
             val scope = rememberCoroutineScope()
@@ -90,6 +91,7 @@ class PlanQuestionsUiTest {
                         interview = stored.planInterview,
                         onAnswer = { id, raw -> interpreter.answer("a", id, raw) },
                         onStartOver = { scope.launch { interpreter.startOver("a") } },
+                        startReading = startReading,
                     )
                 }
             }
@@ -327,5 +329,42 @@ class PlanQuestionsUiTest {
             // Both numbers are kept as the owner gave them: nothing is averaged or dropped.
             press("This is my plan")
             assertEquals(listOf(2.0, 20.0), stored.confirmedPlan?.declaredLengths?.map { it.metres })
+        }
+
+    @Test
+    fun aReadingAskedForBeforeArrivingStartsByItselfAndOnlyOnce() =
+        runComposeUiTest {
+            show(startReading = true)
+            waitForIdle()
+
+            // No button was pressed here: the first question is already on screen.
+            assertTrue(shown("Question 1 of 3"))
+            assertEquals(1, turns)
+
+            // Going back to the drawing does not start another reading.
+            press("Back to my drawing")
+            assertEquals(1, turns)
+            onNode(hasText("Answer the AI's questions") and hasClickAction()).assertIsEnabled()
+        }
+
+    @Test
+    fun aReadingIsNotStartedOverQuestionsThatWaitOrAPlanAlreadyConfirmed() =
+        runComposeUiTest {
+            stored = stored.copy(confirmedPlan = confirmedPlanOf(drawing, proposal, PlanProposer.AI_INFERENCE))
+            show(startReading = true)
+            waitForIdle()
+
+            assertEquals(0, turns, "A confirmed plan is not read over")
+            assertTrue(shown("Plan confirmed."))
+        }
+
+    @Test
+    fun withoutInkNothingIsStarted() =
+        runComposeUiTest {
+            stored = stored.copy(planDrawing = null)
+            show(startReading = true)
+            waitForIdle()
+
+            assertEquals(0, turns)
         }
 }
