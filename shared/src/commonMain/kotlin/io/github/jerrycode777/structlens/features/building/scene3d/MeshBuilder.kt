@@ -50,7 +50,11 @@ internal fun modelLayers(spec: BuildingModelSpec): List<LayerDraft> {
         layers += slab
         val walls = LayerDraft(LayerKind.WALLS, storey, top, top + ModelMesh.STOREY_HEIGHT - ModelMesh.SLAB_THICKNESS)
         if (storey == spec.planStorey && spec.wallsKnown) {
-            walls.planWalls(spec, storey)
+            walls.planWalls(spec, storey, spec.walls, withStairs = true)
+        } else if (spec.otherStoreysRepeat) {
+            // The owner said this storey has the same walls. What an outside door or a wide opening
+            // is up here nobody said, so each is left as an opening that is not identified.
+            walls.planWalls(spec, storey, spec.walls.map { it.onAnotherStorey() }, withStairs = false)
         } else {
             walls.shell(spec.outline, storey)
         }
@@ -59,14 +63,15 @@ internal fun modelLayers(spec: BuildingModelSpec): List<LayerDraft> {
     val last = spec.storeys - 1
     val lidTop = ModelMesh.BASE_HEIGHT + spec.storeys * ModelMesh.STOREY_HEIGHT
     val lid = LayerDraft(LayerKind.FLOOR, last, lidTop - ModelMesh.SLAB_THICKNESS, lidTop)
-    val gable = spec.roof == RoofKind.GABLE && spec.outline.size == GABLE_CORNERS && known
+    val sloped = spec.roof == RoofKind.GABLE && known && !spec.slopedRoofNotDrawn
+    val gable = sloped && spec.outline.size == GABLE_CORNERS
     when {
         // A lid, not a roof: nobody said what the roof is, or it slopes in a way that is not drawn.
         spec.roof == RoofKind.UNDECLARED || !known || spec.slopedRoofNotDrawn -> {
             lid.prism(floor, lid.yBase, lidTop, Surface.GHOST_ROOF, Surface.GHOST_ROOF, last)
         }
 
-        gable -> {
+        sloped -> {
             lid.prism(floor, lid.yBase, lidTop, Surface.SLAB, Surface.SLAB, last)
         }
 
@@ -75,7 +80,11 @@ internal fun modelLayers(spec: BuildingModelSpec): List<LayerDraft> {
         }
     }
     layers += lid
-    if (gable) layers += gableRoof(grown(spec.outline, GABLE_EAVE), lidTop, last)
+    if (gable) {
+        layers += gableRoof(grown(spec.outline, GABLE_EAVE), lidTop, last)
+    } else if (sloped) {
+        layers += shedRoof(grown(spec.outline, GABLE_EAVE), lidTop, last)
+    }
     return layers
 }
 
@@ -116,16 +125,37 @@ private fun LayerDraft.shell(
     }
 }
 
-/** The walls the plan shows, with their openings, and its columns. */
+/** This wall as it is repeated on a storey the plan does not show: its outside doors and wide openings become unidentified ones. */
+private fun WallLine.onAnotherStorey(): WallLine =
+    if (!exterior) {
+        this
+    } else {
+        copy(
+            openings =
+                openings.map { gap ->
+                    if (gap.style == OpeningStyle.DOOR ||
+                        gap.style == OpeningStyle.WIDE
+                    ) {
+                        gap.copy(style = OpeningStyle.UNKNOWN)
+                    } else {
+                        gap
+                    }
+                },
+        )
+    }
+
+/** [lines], the walls of a storey with their openings, and the plan's columns; its stairs too [withStairs]. */
 private fun LayerDraft.planWalls(
     spec: BuildingModelSpec,
     storey: Int,
+    lines: List<WallLine>,
+    withStairs: Boolean,
 ) {
     // Ends are the same place within the tolerance a plan is read with, whatever size the plan is drawn at.
     val width = spec.outline.maxOf { it.x } - spec.outline.minOf { it.x }
     val depth = spec.outline.maxOf { it.z } - spec.outline.minOf { it.z }
     val snap = (maxOf(width, depth) * SNAP_SHARE).coerceIn(MIN_SNAP, MAX_SNAP)
-    val pieces = wallPieces(spec.walls, ModelMesh.EXTERIOR_HALF, ModelMesh.INTERIOR_HALF, snap)
+    val pieces = wallPieces(lines, ModelMesh.EXTERIOR_HALF, ModelMesh.INTERIOR_HALF, snap)
     val bands = WallBands(yBase, yTop)
     val course = courseOf(spec.material)
     for (piece in pieces) wall(piece, bands, storey, course)
@@ -146,6 +176,32 @@ private fun LayerDraft.planWalls(
             polys += vertical(p, q, bands.bottom(0), bands.top(0), sides, Surface.COLUMN, storey, bands.shade(0))
             polys += vertical(p, q, bands.bottom(1), bands.top(1), sides, Surface.COLUMN, storey, bands.shade(1))
             polys += vertical(p, q, bands.top(1), yTop, sides or EDGE_TOP, Surface.COLUMN, storey)
+        }
+    }
+    if (withStairs) for (flight in spec.stairs) stairs(flight, storey)
+}
+
+/**
+ * A straight flight from the floor of this storey up to its ceiling: [STAIR_STEPS] solid steps along
+ * the run, each one a box from the floor. A schematic of "stairs are here", not their real shape.
+ */
+private fun LayerDraft.stairs(
+    flight: StairFlight,
+    storey: Int,
+) {
+    val run = flight.head - flight.foot
+    val length = run.length
+    if (length <= 0f) return
+    val along = run * (1f / length)
+    val across = P2(-along.z, along.x) * (STAIR_WIDTH / 2)
+    for (step in 0 until STAIR_STEPS) {
+        val from = flight.foot + along * (length * step / STAIR_STEPS)
+        val to = flight.foot + along * (length * (step + 1) / STAIR_STEPS)
+        val tread = yBase + (yTop - yBase) * (step + 1) / STAIR_STEPS
+        val box = positive(listOf(from - across, to - across, to + across, from + across))
+        polys += horizontal(box, tread, up = true, ALL_EDGES, Surface.SLAB, storey)
+        for (index in box.indices) {
+            polys += vertical(box[index], box[(index + 1) % box.size], yBase, tread, ALL_EDGES, Surface.SLAB, storey)
         }
     }
 }
@@ -437,6 +493,78 @@ private fun gableRoof(
     return layer
 }
 
+/**
+ * One slope over [eaves], an outline of any shape: a plane that is highest along the back of the
+ * outline's shorter direction and comes down to [base] at the other side, with an upright face
+ * under every edge that is above [base] and a level underside. A plane fits over any outline, so
+ * this never fails for a shape.
+ */
+private fun shedRoof(
+    eaves: List<P2>,
+    base: Float,
+    storey: Int,
+): LayerDraft {
+    val minX = eaves.minOf { it.x }
+    val minZ = eaves.minOf { it.z }
+    val width = eaves.maxOf { it.x } - minX
+    val depth = eaves.maxOf { it.z } - minZ
+    // Across the shorter direction, as a builder would span it; the high side is the back, or the left.
+    val acrossDepth = depth <= width
+    val rise = minOf(width, depth) * SHED_RISE
+
+    fun height(point: P2): Float {
+        val share = if (acrossDepth) (point.z - minZ) / depth else (point.x - minX) / width
+        return base + rise * (1f - share)
+    }
+    val layer = LayerDraft(LayerKind.ROOF, storey, base, base + rise)
+    val count = eaves.size
+    for (piece in convexPieces(eaves)) {
+        var bits = 0
+        piece.forEachIndexed { index, corner ->
+            // An edge between two pieces is a cut of the builder, not an edge of the roof.
+            if (piece[(index + 1) % piece.size] == (corner + 1) % count) bits = bits or (1 shl index)
+        }
+        val corners = piece.map { eaves[it] }
+        layer.polys += slope(corners, ::height, bits, storey)
+        layer.polys += horizontal(corners, base, up = false, bits, Surface.ROOF, storey)
+    }
+    for (index in 0 until count) {
+        val p = eaves[index]
+        val q = eaves[(index + 1) % count]
+        val atP = height(p)
+        val atQ = height(q)
+        // Under the low edge the roof meets the slab: there is no face to draw.
+        if (atP - base < FLAT_ENOUGH && atQ - base < FLAT_ENOUGH) continue
+        val face = ArrayList<Float>(12)
+        face += listOf(q.x, base, q.z, p.x, base, p.z)
+        if (atP - base >= FLAT_ENOUGH) face += listOf(p.x, atP, p.z)
+        if (atQ - base >= FLAT_ENOUGH) face += listOf(q.x, atQ, q.z)
+        layer.polys += MeshPoly(face.toFloatArray(), ALL_EDGES, Surface.ROOF, storey)
+    }
+    return layer
+}
+
+/** The face over [outline] at the height [heightOf] gives each corner, looking up. Bit i of [edges] is the edge from corner i. */
+private fun slope(
+    outline: List<P2>,
+    heightOf: (P2) -> Float,
+    edges: Int,
+    storey: Int,
+): MeshPoly {
+    val count = outline.size
+    val xyz = FloatArray(count * 3)
+    var bits = 0
+    for (index in 0 until count) {
+        // A positive outline looks down; looking up, it is walked the other way round.
+        val source = outline[count - 1 - index]
+        xyz[3 * index] = source.x
+        xyz[3 * index + 1] = heightOf(source)
+        xyz[3 * index + 2] = source.z
+        if (edges and (1 shl ((2 * count - 2 - index) % count)) != 0) bits = bits or (1 shl index)
+    }
+    return MeshPoly(xyz, bits, Surface.ROOF, storey)
+}
+
 /** A level face on [outline] at height [y], looking up or down. Bit i of [edges] is the edge from corner i. */
 internal fun horizontal(
     outline: List<P2>,
@@ -502,13 +630,29 @@ private const val GABLE_EAVE = 0.45f
 private const val GABLE_RISE = 0.36f
 private const val GABLE_CORNERS = 4
 
+/** How much one slope rises, as a share of the side it spans. */
+private const val SHED_RISE = 0.28f
+
+/** A height above the slab smaller than this is the slab. */
+private const val FLAT_ENOUGH = 1e-3f
+private const val STAIR_STEPS = 7
+private const val STAIR_WIDTH = 0.9f
+
 /**
- * True when the owner said the roof slopes and the model cannot draw its slopes: two slopes are
- * drawn only over an outline with four corners. The roof is then left as a translucent lid, and
- * never drawn flat, which would contradict what the owner said.
+ * True when the owner said the roof slopes and the model cannot draw a slope over the outline: an
+ * outline that is not a shape, with fewer than three corners or no size in one direction. The roof
+ * is then left as a translucent lid, and never drawn flat, which would contradict what the owner
+ * said. Every outline a valid plan can have gets a roof: two slopes over four corners, one slope
+ * over anything else.
  */
 internal val BuildingModelSpec.slopedRoofNotDrawn: Boolean
-    get() = roof == RoofKind.GABLE && outlineKnown && outline.size != GABLE_CORNERS
+    get() {
+        if (roof != RoofKind.GABLE || !outlineKnown) return false
+        val width = outline.maxOfOrNull { it.x }?.minus(outline.minOf { it.x }) ?: 0f
+        val depth = outline.maxOfOrNull { it.z }?.minus(outline.minOf { it.z }) ?: 0f
+        return outline.size < MIN_ROOF_CORNERS || width <= FLAT_ENOUGH || depth <= FLAT_ENOUGH
+    }
+private const val MIN_ROOF_CORNERS = 3
 private const val SNAP_SHARE = 0.022f
 private const val MIN_SNAP = 0.15f
 private const val MAX_SNAP = 0.45f

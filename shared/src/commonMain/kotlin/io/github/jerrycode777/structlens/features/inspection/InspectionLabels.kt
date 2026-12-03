@@ -52,6 +52,7 @@ import io.github.jerrycode777.structlens.resources.field_setting
 import io.github.jerrycode777.structlens.resources.field_settlement
 import io.github.jerrycode777.structlens.resources.field_site
 import io.github.jerrycode777.structlens.resources.field_storeys
+import io.github.jerrycode777.structlens.resources.field_storeys_alike
 import io.github.jerrycode777.structlens.resources.field_supervision
 import io.github.jerrycode777.structlens.resources.field_use
 import io.github.jerrycode777.structlens.resources.photo_not_a_home
@@ -162,6 +163,7 @@ internal fun ProfileField.label(): String =
             ProfileField.HEAVY_ROOF_ON_EARTHEN_WALLS -> Res.string.field_context_heavy_roof
             ProfileField.RUST_NEAR_THE_SEA -> Res.string.field_context_rust
             ProfileField.ROOF_SHAPE -> Res.string.field_roof_shape
+            ProfileField.STOREYS_ALIKE -> Res.string.field_storeys_alike
         },
     )
 

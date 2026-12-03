@@ -2,6 +2,7 @@ package io.github.jerrycode777.structlens.features.building.scene3d
 
 import io.github.jerrycode777.structlens.core.assessment.Extent
 import io.github.jerrycode777.structlens.core.assessment.isWallBearing
+import io.github.jerrycode777.structlens.core.domain.Answer
 import io.github.jerrycode777.structlens.core.domain.BuildingAssessment
 import io.github.jerrycode777.structlens.core.domain.ConfirmedPlan
 import io.github.jerrycode777.structlens.core.domain.ConstructionMaterial
@@ -24,7 +25,11 @@ enum class RoofKind {
     /** A flat slab. */
     FLAT,
 
-    /** Two slopes meeting at a ridge along the longer side. Used for an outline with four corners; otherwise flat. */
+    /**
+     * A roof that slopes. Over an outline with four corners it is two slopes meeting at a ridge along
+     * the longer side; over any other outline it is one slope across the shorter side, which fits a
+     * plane over any shape. The owner says only that the roof slopes; which of the two is the model's.
+     */
     GABLE,
 }
 
@@ -55,6 +60,13 @@ internal data class BuildingModelSpec(
     /** The walls the plan shows, for the storey at [planStorey]. Empty when no plan shows walls. */
     val walls: List<WallLine>,
     val columns: List<P2>,
+    /** The flights of stairs the plan shows, on the storey at [planStorey]. */
+    val stairs: List<StairFlight> = emptyList(),
+    /**
+     * True when the owner said the other storeys have the same walls as the drawn one, and the plan
+     * shows walls: every storey is then drawn with them. False keeps the others as unknown shells.
+     */
+    val otherStoreysRepeat: Boolean = false,
     /** Storeys drawn: the declared number, or one when it is not declared. */
     val storeys: Int,
     val storeysDeclared: Boolean,
@@ -75,6 +87,16 @@ internal data class BuildingModelSpec(
     /** True when the building's outline is the owner's and not a placeholder. */
     val outlineKnown: Boolean get() = outlineSource != OutlineSource.PLACEHOLDER
 }
+
+/**
+ * A flight of stairs as the model draws it: a straight run from [foot] to [head]. The plan gives only
+ * where the stairs are; the run is laid along the nearest wall, because nothing says which way they
+ * climb, and is as long as fits inside the outline.
+ */
+internal data class StairFlight(
+    val foot: P2,
+    val head: P2,
+)
 
 /** The longer side of a plan without declared lengths, in world units. */
 internal const val SCHEMATIC_SPAN = 10f
@@ -110,7 +132,14 @@ internal fun modelSpecOf(
             frontMarked = false,
             toScale = false,
         )
-    if (plan != null) return base.withPlan(plan, (plan.scale() as? PlanScale.Declared)?.metresPerUnit)
+    if (plan != null) {
+        // Only a yes repeats the drawn storey; a no and an unknown both leave the others unknown.
+        return base.withPlan(
+            plan,
+            (plan.scale() as? PlanScale.Declared)?.metresPerUnit,
+            repeatsOnOtherStoreys = profile.storeysAlike == Answer.YES,
+        )
+    }
     val drawn = footprintOf(assessment.planSketch)
     return base.copy(
         outline = outlineOf(drawn ?: footprintFor(assessment)),
@@ -135,6 +164,7 @@ internal fun roofKindOf(assessment: BuildingAssessment): RoofKind =
 private fun BuildingModelSpec.withPlan(
     plan: ConfirmedPlan,
     metresPerUnit: Double?,
+    repeatsOnOtherStoreys: Boolean,
 ): BuildingModelSpec {
     val proposal = plan.proposal
     val turn = turnToFront(plan)
@@ -166,16 +196,47 @@ private fun BuildingModelSpec.withPlan(
                     },
             )
         }
+    val outline = simplified(positive(proposal.outline.map(::world)))
     return copy(
-        outline = simplified(positive(proposal.outline.map(::world))),
+        outline = outline,
         outlineSource = OutlineSource.CONFIRMED_PLAN,
         walls = walls,
         columns = proposal.columns.map(::world),
+        stairs = proposal.stairs.map { flightAt(world(it), walls, outline) },
+        otherStoreysRepeat = repeatsOnOtherStoreys && walls.isNotEmpty(),
         planStorey = ((proposal.storey ?: 1) - 1).coerceIn(0, storeys - 1),
         frontMarked = plan.front != null,
         toScale = metres != null,
     )
 }
+
+/** The flight drawn for stairs at [at]: along the nearest wall, shortened until both its ends are inside [outline]. */
+private fun flightAt(
+    at: P2,
+    walls: List<WallLine>,
+    outline: List<P2>,
+): StairFlight {
+    val nearest =
+        walls.minByOrNull { wall ->
+            val along = wall.b - wall.a
+            val t =
+                (((at.x - wall.a.x) * along.x + (at.z - wall.a.z) * along.z) / (along.length * along.length))
+                    .coerceIn(
+                        0f,
+                        1f,
+                    )
+            (at - (wall.a + along * t)).length
+        }
+    val direction = nearest?.let { (it.b - it.a) * (1f / (it.b - it.a).length) } ?: P2(1f, 0f)
+    val run =
+        STAIR_RUNS.firstOrNull { run ->
+            inside(at - direction * (run / 2), outline) && inside(at + direction * (run / 2), outline)
+        } ?: STAIR_RUNS.last()
+    return StairFlight(at - direction * (run / 2), at + direction * (run / 2))
+}
+
+/** The lengths a flight is tried at, longest first, in world units. */
+private val STAIR_RUNS = listOf(2.4f, 2f, 1.6f, 1.2f)
 
 private val OpeningKind.style: OpeningStyle
     get() =

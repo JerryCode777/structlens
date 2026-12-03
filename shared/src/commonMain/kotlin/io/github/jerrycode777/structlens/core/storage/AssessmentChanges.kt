@@ -179,6 +179,8 @@ private val FOUNDATION =
     ) { profile, value -> profile.copy(hasFoundationInformation = value) }
 
 private val ROOF_SHAPE = ProfileFieldAccess({ it.roofShape }) { profile, value -> profile.copy(roofShape = value) }
+private val STOREYS_ALIKE =
+    ProfileFieldAccess({ it.storeysAlike }) { profile, value -> profile.copy(storeysAlike = value) }
 private val HISTORY = ProfileFieldAccess({ it.history }) { profile, value -> profile.copy(history = value) }
 private val OPEN_GROUND_FLOOR =
     ProfileFieldAccess({ it.hasOpenGroundFloor }) { profile, value -> profile.copy(hasOpenGroundFloor = value) }
@@ -211,6 +213,7 @@ private val PROFILE_FIELDS: List<ProfileFieldAccess<*>> =
         ProfileFieldAccess({ it.place }) { profile, value -> profile.copy(place = value) },
         ProfileFieldAccess({ it.siteContext }) { profile, value -> profile.copy(siteContext = value) },
         ROOF_SHAPE,
+        STOREYS_ALIKE,
     )
 
 /** The questions of the profile form. The form can change these and the title, and nothing else. */
@@ -226,6 +229,7 @@ private val FORM_FIELDS: List<ProfileFieldAccess<*>> =
         HISTORY,
         OPEN_GROUND_FLOOR,
         ROOF_SHAPE,
+        STOREYS_ALIKE,
     )
 
 /**

@@ -39,6 +39,9 @@ enum class PlanQuestionSubject(
 
     /** Whether the roof is flat or sloped: a choice between [ROOF_SHAPE_CHOICES], shown in the owner's language. */
     ROOF_SHAPE(ProfileField.ROOF_SHAPE, PlanQuestionKind.CHOICE),
+
+    /** Whether the other storeys have the same walls as the one drawn: yes or no. */
+    STOREYS_ALIKE(ProfileField.STOREYS_ALIKE, PlanQuestionKind.YES_NO),
     ;
 
     companion object {

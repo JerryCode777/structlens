@@ -11,6 +11,7 @@ import io.github.jerrycode777.structlens.core.domain.PlanProposal
 import io.github.jerrycode777.structlens.core.domain.PlanProposer
 import io.github.jerrycode777.structlens.core.domain.PlanQuestion
 import io.github.jerrycode777.structlens.core.domain.PlanQuestionKind
+import io.github.jerrycode777.structlens.core.domain.PlanQuestionSubject
 import io.github.jerrycode777.structlens.core.domain.PlanSegment
 import io.github.jerrycode777.structlens.core.domain.PlanStroke
 import io.github.jerrycode777.structlens.core.domain.PlanStrokeTool
@@ -36,7 +37,8 @@ internal class DemoOpening(
  * the home to the street, so the street side is the one with the largest y.
  *
  * The ink is the outline (in one go with the pen, or with the rectangle tool when [withRectangleTool]),
- * a straight line per inside wall, a stamp on every door, window and column and on the stairs, the
+ * a straight line per inside wall, a stamp on every door, window and column and on the stairs
+ * (which are part of the plan unless they are steps outside the walls), the
  * street mark and a measure line under the front with the width typed on it. The plan has a wall on
  * every side of the outline, numbered like its corners, then the inside walls in order (see
  * [insideWall]). Nothing is read from the ink: the plan is written here to match it, and no model
@@ -48,6 +50,8 @@ internal class DemoHome(
     private val openings: List<DemoOpening> = emptyList(),
     private val columns: List<Pair<Double, Double>> = emptyList(),
     private val stairs: Pair<Double, Double>? = null,
+    /** True when [stairs] are steps outside the walls: stamped on the drawing, and not part of the plan. */
+    private val stairsOutside: Boolean = false,
     private val withRectangleTool: Boolean = false,
     private val extraMeasureLines: List<PlanDimension> = emptyList(),
 ) {
@@ -112,7 +116,7 @@ internal class DemoHome(
     /** The plan of [drawing], in the drawing's own normalised coordinates. */
     fun proposal(
         drawing: PlanDrawing,
-        storey: Int? = null,
+        storey: Int? = GROUND_STOREY,
     ): PlanProposal {
         val box = checkNotNull(drawing.normalisedBox()) { "A demo home must have ink" }
 
@@ -125,6 +129,7 @@ internal class DemoHome(
                 },
             openings = openings.map { ProposedOpening(it.wall, it.from, it.to, it.kind) },
             columns = columns.map(::point),
+            stairs = listOfNotNull(stairs?.takeUnless { stairsOutside }?.let(::point)),
             storey = storey,
         )
     }
@@ -137,7 +142,7 @@ internal class DemoHome(
     fun confirmed(
         language: Language,
         labels: List<Pair<String, Pair<Double, Double>>> = emptyList(),
-        storey: Int? = null,
+        storey: Int? = GROUND_STOREY,
         interview: (PlanProposal) -> List<Pair<PlanQuestion, String?>> = { emptyList() },
     ): ConfirmedPlan {
         val drawing = drawing(language, labels)
@@ -149,6 +154,9 @@ internal class DemoHome(
     }
 
     private companion object {
+        /** The storey every one of these drawings shows: the one at the ground, which is what their stories are about. */
+        const val GROUND_STOREY = 1
+
         /** How far under the front, in metres, the street mark, the measure line and the word sit. */
         const val STREET_MARK = 0.5
         const val MEASURE_LINE = 1.1
@@ -174,6 +182,7 @@ internal fun demoQuestion(
     proposal: PlanProposal? = null,
     wall: Int? = null,
     choices: List<String> = emptyList(),
+    answers: PlanQuestionSubject? = null,
 ): PlanQuestion {
     val stretch = wall?.let { checkNotNull(proposal).walls[it] }
     return PlanQuestion(
@@ -183,5 +192,6 @@ internal fun demoQuestion(
         choices = choices,
         wallIndex = wall,
         wall = stretch?.let { PlanSegment(it.a, it.b) },
+        answers = answers,
     )
 }

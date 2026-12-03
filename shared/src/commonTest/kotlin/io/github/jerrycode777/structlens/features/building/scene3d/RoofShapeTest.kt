@@ -71,7 +71,7 @@ class RoofShapeTest {
     }
 
     @Test
-    fun aSlopedRoofIsDrawnWithSlopesOverFourCornersAndLeftAsALidOverAnyOtherOutline() {
+    fun aSlopedRoofIsDrawnWithTwoSlopesOverFourCornersAndOneOverAnyOtherOutline() {
         // The brick home is a rectangle: two slopes, and nothing drawn as unknown above it.
         val brick = demo("demo-removed-wall")
         assertEquals(RoofShape.SLOPED, brick.profile.roofShape)
@@ -79,12 +79,27 @@ class RoofShapeTest {
         assertTrue(modelLayers(modelSpecOf(brick)).any { it.kind == LayerKind.ROOF })
         assertTrue(surfacesOf(brick).none { it == Surface.GHOST_ROOF })
 
-        // The adobe home has a kitchen sticking out: its slopes are not drawn, and it is never drawn flat.
+        // The adobe home has a kitchen sticking out: one slope over the whole of it, never a flat roof.
         val adobe = demo("demo-adobe-heavy-roof")
         assertEquals(RoofShape.SLOPED, adobe.profile.roofShape)
-        assertTrue(modelSpecOf(adobe).slopedRoofNotDrawn)
-        assertTrue(surfacesOf(adobe).any { it == Surface.GHOST_ROOF })
-        assertTrue(surfacesOf(adobe).none { it == Surface.ROOF })
+        assertFalse(modelSpecOf(adobe).slopedRoofNotDrawn)
+        assertTrue(surfacesOf(adobe).none { it == Surface.GHOST_ROOF })
+        val roof = modelLayers(modelSpecOf(adobe)).single { it.kind == LayerKind.ROOF }
+        val up = roof.polys.filter { it.ny > 0.1f }
+        assertTrue(up.isNotEmpty())
+        // One plane: every face that looks up looks the same way, and it is tilted, not level.
+        for (face in up) {
+            assertEquals(up[0].nx, face.nx, 1e-4f)
+            assertEquals(up[0].ny, face.ny, 1e-4f)
+            assertEquals(up[0].nz, face.nz, 1e-4f)
+        }
+        assertTrue(up[0].ny < 0.999f)
+        // The lid under it is a plain slab, and the roof stands on it.
+        assertEquals(roof.yBase, modelLayers(modelSpecOf(adobe)).last { it.kind == LayerKind.FLOOR }.yTop)
+
+        // An outline that is not a shape cannot be roofed: a lid, and the model says so.
+        val line = modelSpecOf(adobe).copy(outline = listOf(P2(0f, 0f), P2(4f, 0f)))
+        assertTrue(line.slopedRoofNotDrawn)
 
         // A flat roof is drawn flat over any outline, and an undeclared one is a lid.
         val narrow = demo("demo-grown-in-stages")

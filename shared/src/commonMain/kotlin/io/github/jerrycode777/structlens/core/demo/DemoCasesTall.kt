@@ -203,6 +203,7 @@ internal fun multiFamilyIn(language: Language) =
                 approximateAgeYears = 10,
                 primaryMaterial = ConstructionMaterial.REINFORCED_CONCRETE,
                 roofShape = RoofShape.FLAT,
+                storeysAlike = Answer.NO,
                 use = BuildingUse.MIXED_USE,
                 hasVerticalExpansion = Answer.NO,
                 hasStructuralDrawings = Answer.YES,

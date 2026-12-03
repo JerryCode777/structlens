@@ -290,6 +290,34 @@ private fun planAnswerContradictions(
                     profileFields = setOf(ProfileField.ROOF_SHAPE),
                 )
             }
+
+            PlanQuestionSubject.STOREYS_ALIKE -> {
+                val alike = conflict.declared == Answer.YES.name
+                Contradiction(
+                    id = "$PLAN_ANSWER_DISAGREES_ID:storeys-alike",
+                    kind = ContradictionKind.OWNER_STATEMENTS_DISAGREE,
+                    description =
+                        language.text(
+                            english =
+                                "The other storeys are declared to " + (if (alike) "have" else "not have") +
+                                    " the same walls as the one drawn, and a question about the drawing was " +
+                                    "answered the other way.",
+                            spanish =
+                                "Se declaró que los otros pisos " + (if (alike) "tienen" else "no tienen") +
+                                    " los mismos muros que el dibujado, y una pregunta sobre el dibujo se " +
+                                    "respondió al revés.",
+                        ),
+                    suggestedQuestion =
+                        language.text(
+                            english =
+                                "Do the other storeys have the same walls, in the same places, as the one you drew?",
+                            spanish =
+                                "¿Los otros pisos tienen los mismos muros, en los mismos lugares, que el que " +
+                                    "dibujaste?",
+                        ),
+                    profileFields = setOf(ProfileField.STOREYS_ALIKE),
+                )
+            }
         }
     }
 }

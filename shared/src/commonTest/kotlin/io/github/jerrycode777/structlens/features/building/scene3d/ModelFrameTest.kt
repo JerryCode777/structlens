@@ -1,6 +1,8 @@
 package io.github.jerrycode777.structlens.features.building.scene3d
 
+import io.github.jerrycode777.structlens.core.demo.DemoAssessments
 import io.github.jerrycode777.structlens.core.domain.BuildingAssessment
+import io.github.jerrycode777.structlens.core.domain.RoofShape
 import io.github.jerrycode777.structlens.features.building.ModelFixtures
 import kotlin.math.abs
 import kotlin.test.Test
@@ -193,6 +195,33 @@ class ModelFrameTest {
                     val view = viewpoint(yaw, pitch, distance = 34f + top, targetY = top / 2f)
                     frame.update(view)
                     assertTrue(frame.count > 0)
+                    checkNearestIsLast(frame, view, "${assessment.id} exploded $explode from yaw $yaw pitch $pitch")
+                }
+            }
+        }
+    }
+
+    /**
+     * The same check for what the plan and the owner's answers add: a flight of stairs among the
+     * walls, one slope over an outline with a part sticking out, one over a notched outline and two
+     * slopes over a rectangle.
+     */
+    @Test
+    fun stairsAndSlopedRoofsOverAnyOutlineArePaintedInOrder() {
+        val cases =
+            listOf("demo-unverified-expansion", "demo-adobe-heavy-roof", "demo-grown-in-stages", "demo-removed-wall")
+                .map { id -> DemoAssessments.all.first { it.id == id } }
+                .map { it.copy(profile = it.profile.copy(roofShape = RoofShape.SLOPED)) }
+        for (assessment in cases) {
+            val mesh = meshOf(assessment)
+            assertTrue(mesh.layers.any { it.kind == LayerKind.ROOF }, assessment.id)
+            val frame = ModelFrame(mesh)
+            for (explode in listOf(0f, 1f)) {
+                for ((yaw, pitch) in listOf(0.66f to 0.42f, 2.4f to 0.08f, -1.9f to 1.2f, 3.6f to 0.25f)) {
+                    frame.place(build = 1f, explode = explode, visibleLevels = mesh.levels.toFloat())
+                    val top = mesh.shownTop(explode, mesh.levels.toFloat())
+                    val view = viewpoint(yaw, pitch, distance = 34f + top, targetY = top / 2f)
+                    frame.update(view)
                     checkNearestIsLast(frame, view, "${assessment.id} exploded $explode from yaw $yaw pitch $pitch")
                 }
             }

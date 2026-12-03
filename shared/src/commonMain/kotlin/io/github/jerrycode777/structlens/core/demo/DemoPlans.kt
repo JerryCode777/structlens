@@ -72,7 +72,13 @@ internal fun shopConfirmedPlan(language: Language): ConfirmedPlan =
         drawing = shopPlanDrawing(language),
         completion = { proposal ->
             val drawing = shopPlanDrawing(language)
-            proposal.withAnOpenFront().withTheStampedColumns(drawing).withOpeningsAtTheStamps(drawing)
+            proposal
+                .withAnOpenFront()
+                .withTheStampedColumns(drawing)
+                .withOpeningsAtTheStamps(drawing)
+                .withStairsAtTheStamps(drawing)
+                // The story is about the ground floor, the shop.
+                .copy(storey = 1)
         },
         interview = { proposal ->
             val (side, stretch) = proposal.wallAlong { it.runsAlongX(proposal.outline.maxOf { point -> point.x }) }
@@ -157,6 +163,12 @@ private fun PlanProposal.withOpeningsAtTheStamps(drawing: PlanDrawing): PlanProp
     return copy(openings = openings + added)
 }
 
+/** This plan with a flight of stairs wherever [drawing] has a stairs stamp. */
+private fun PlanProposal.withStairsAtTheStamps(drawing: PlanDrawing): PlanProposal {
+    val box = drawing.normalisedBox() ?: return this
+    return copy(stairs = drawing.symbols.filter { it.kind == PlanSymbolKind.STAIRS }.map { box.toNormalised(it.at) })
+}
+
 /** How much of its wall an opening placed at a stamp takes. */
 private const val STAMPED_OPENING = 0.2
 
@@ -208,7 +220,11 @@ internal fun slopePlanDrawing(language: Language): PlanDrawing =
 internal fun slopeConfirmedPlan(language: Language): ConfirmedPlan =
     demoConfirmedPlan(
         drawing = slopePlanDrawing(language),
-        completion = { proposal -> proposal.withOpeningsAtTheStamps(slopePlanDrawing(language)) },
+        // Which of the three storeys the drawing shows is something this owner did not say.
+        completion = { proposal ->
+            val drawing = slopePlanDrawing(language)
+            proposal.withOpeningsAtTheStamps(drawing).withStairsAtTheStamps(drawing)
+        },
         interview = { proposal ->
             val (left, stretch) = proposal.wallAlong { it.runsAlongX(proposal.outline.minOf { point -> point.x }) }
             val patio = language.text(english = "A patio", spanish = "Un patio")
