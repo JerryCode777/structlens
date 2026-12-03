@@ -50,6 +50,10 @@ object AgentInstructions {
             - When you can point at the sign in this photo, add its location: a box around it, or a point on
               it. Approximate is fine; a guess is not. If you cannot say where it is, leave the location out.
             - If you see no indicator, register nothing. The absence of visible signs is not evidence of safety.
+            - If the photo plainly shows the outside of the home, you may call describe_building_appearance once
+              with the colours you can see (walls, roof, door, window frames) and how the walls look. It only
+              colours a sketch: leave out anything you are not sure of, and never use it instead of an
+              observation. A stain, a crack or bare damaged masonry is an observation, not a look.
             - Finish with one or two neutral sentences for the owner about what the photo shows.
             """.trimIndent()
 

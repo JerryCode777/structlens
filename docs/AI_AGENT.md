@@ -330,6 +330,31 @@ at a time over the drawing, under the label "EXAMPLE · synthetic questions and 
 analysis". Nothing can be answered there and no model is called, so the whole flow can be seen
 without a key. The same replay is offered for an owner's own confirmed plan, without that label.
 
+### How the building looks
+
+So that the 3D sketch can resemble the real house, a model analysing a photo may also call
+`describe_building_appearance`. It fills optional slots of `BuildingAssessment.appearance`
+(`BuildingAppearance`): the colour of the walls, the roof, the main door and the window frames, and
+the finish of the walls; with `storey`, the wall colour and finish of that storey alone.
+
+- A colour is `{r, g, b}`, three whole numbers from 0 to 255; a value outside that range is refused,
+  not clamped. A finish is one of `EXPOSED_BRICK`, `PLASTERED`, `PAINTED`: a look, not a material and
+  not a state. Any other field is refused, so there is nowhere to put a remark or a condition.
+- Every slot is optional and at least one must be given. A slot left out stays as it was: what the
+  photo does not show stays unknown.
+- Each value is recorded as `AI_VISUAL_ANALYSIS` with the id of the photo being analysed; the tool is
+  refused in every other kind of turn and for a photo reported as not showing a home. Reporting a
+  photo as out of scope removes whatever was taken from it.
+- A slot the owner picked (`OWNER_DECLARED`) is never replaced; the model is told which ones were
+  kept. A value from an earlier photo may be replaced by a later one.
+- It is cosmetic. No rule, finding, inspection plan or report reads the appearance
+  (`BuildingAppearanceToolTest` checks that the engine's result is the same with and without it), and
+  the instructions say that a stain, a crack or damaged masonry is an observation, never a look.
+
+Not verified: no live model has been asked for colours, so how well a model names them from a photo
+in sun or shade is unknown. The tool is listed with the photo and interview tools, so a model is also
+told about it in an interview, where a call to it is refused.
+
 ### Drawings
 
 The owner can attach the building's drawings as images, one per sheet (`BuildingAssessment.drawings`).

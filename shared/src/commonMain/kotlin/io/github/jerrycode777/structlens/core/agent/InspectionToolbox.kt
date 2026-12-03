@@ -17,7 +17,9 @@ import io.github.jerrycode777.structlens.core.domain.ProfileField
 import io.github.jerrycode777.structlens.core.domain.StructuralIndicator
 import io.github.jerrycode777.structlens.core.domain.StructuralObservation
 import io.github.jerrycode777.structlens.core.evidence.toUpright
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlin.uuid.ExperimentalUuidApi
@@ -110,6 +112,10 @@ class InspectionToolbox(
 
                 REPORT_PHOTO_OUT_OF_SCOPE -> {
                     reportPhotoOutOfScope(call, arguments, assessment, scope)
+                }
+
+                DESCRIBE_BUILDING_APPEARANCE -> {
+                    describeBuildingAppearance(call, assessment, scope)
                 }
 
                 else -> {
@@ -286,6 +292,34 @@ class InspectionToolbox(
     }
 
     /**
+     * Records how the building looks in the photo being analysed, so the 3D sketch can resemble it.
+     * It is cosmetic: no observation is made, nothing a rule reads is touched, and a slot the owner
+     * picked stays the owner's.
+     */
+    private fun describeBuildingAppearance(
+        call: ToolCall,
+        assessment: BuildingAssessment,
+        scope: TurnScope,
+    ): ToolExecution {
+        val evidenceId =
+            (scope as? TurnScope.PhotoAnalysis)?.evidenceId
+                ?: reject(
+                    ToolRejection.NOT_ALLOWED_IN_THIS_TURN,
+                    "The look of the building is taken only from the photo being analysed.",
+                )
+        val photo = requireEvidence(assessment, evidenceId)
+        requireInScope(photo)
+        val change = appearanceFrom(call.arguments, assessment.appearance, evidenceId)
+        val appearance = change.appearance.normalized(assessment.evidence.map { it.id }.toSet())
+        val result =
+            buildJsonObject {
+                put("stored", JsonArray(change.stored.map(::JsonPrimitive)))
+                put("kept_owner_choice", JsonArray(change.keptOwnerChoice.map(::JsonPrimitive)))
+            }
+        return ToolExecution(assessment.copy(appearance = appearance.takeUnless { it.isEmpty }), accepted(call, result))
+    }
+
+    /**
      * Closes the photo being analysed: it does not show a home, so it is not described. The photo
      * becomes insufficient, which keeps it out of the photo coverage, and carries the reason.
      * Refused once observations rest on the photo: a photo is either described or out of scope.
@@ -313,7 +347,9 @@ class InspectionToolbox(
         }
         val closed = photo.copy(quality = EvidenceQuality.INSUFFICIENT, scopeIssue = reason)
         val evidence = assessment.evidence.map { if (it.id == evidenceId) closed else it }
-        return ToolExecution(assessment.copy(evidence = evidence), accepted(call))
+        // Nothing taken from a photo that is not of a home stays, not even a colour.
+        val appearance = assessment.appearance?.withoutEvidence(evidenceId)?.takeUnless { it.isEmpty }
+        return ToolExecution(assessment.copy(evidence = evidence, appearance = appearance), accepted(call))
     }
 
     private fun updateProfileAnswer(
@@ -430,6 +466,7 @@ class InspectionToolbox(
         const val REQUEST_ADDITIONAL_PHOTO = "request_additional_photo"
         const val GET_INSPECTION_STATUS = "get_inspection_status"
         const val REPORT_PHOTO_OUT_OF_SCOPE = "report_photo_out_of_scope"
+        const val DESCRIBE_BUILDING_APPEARANCE = "describe_building_appearance"
         const val DESCRIBE_DRAWING_SHEET = "describe_drawing_sheet"
         const val PROPOSE_PLAN_FROM_DRAWING = "propose_plan_from_drawing"
         const val ASK_ABOUT_PLAN = "ask_about_plan"
