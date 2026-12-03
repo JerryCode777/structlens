@@ -54,7 +54,7 @@ class AssessmentPathTest {
         )
         assertEquals(PathStepId.PHOTOS, path.stepToContinue.id)
         // Material, storeys, the place and three yes-or-no questions.
-        assertEquals(StepReason.Answers(missing = 6), path[1].reason)
+        assertEquals(StepReason.Answers(missing = 6, basicsKnown = false), path[1].reason)
     }
 
     @Test
@@ -88,7 +88,8 @@ class AssessmentPathTest {
         assertEquals(StepReason.ThingsToReview(engine.evaluate(assessment).findings.size), path[3].reason)
         // The other basic questions are still open, and the reason says so without holding the path.
         assertEquals(StepState.DONE, path[1].state)
-        assertEquals(StepReason.Answers(missing = 4), path[1].reason)
+        // Done, and what is left is marked as optional so the two do not contradict each other.
+        assertEquals(StepReason.Answers(missing = 4, basicsKnown = true), path[1].reason)
     }
 
     @Test
@@ -142,6 +143,18 @@ class AssessmentPathTest {
         assertEquals(StepState.NEXT, afterFindings[4].state)
         assertEquals(0, finished.count { it.state == StepState.NEXT })
         assertEquals(PathStepId.REPORT, finished.stepToContinue.id)
+    }
+
+    @Test
+    fun withoutAPhotoOpeningTheFindingsAndTheReportDoesNotCompleteThem() {
+        val everythingOpened = setOf(PathStepId.FINDINGS, PathStepId.REPORT)
+
+        val path = pathOf(empty.copy(profile = knownProfile), everythingOpened)
+
+        assertEquals(StepState.NEXT, path[0].state)
+        assertEquals(StepState.TODO, path[3].state)
+        assertEquals(StepState.TODO, path[4].state)
+        assertEquals(PathStepId.PHOTOS, path.stepToContinue.id)
     }
 
     @Test

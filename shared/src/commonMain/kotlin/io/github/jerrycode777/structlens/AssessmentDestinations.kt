@@ -83,7 +83,7 @@ private fun Shown.findings(
 private fun quickProfile(
     shown: Shown,
     assessment: BuildingAssessment,
-    examplesOpenAtFirst: Boolean = true,
+    compact: Boolean = false,
 ): QuickProfile? {
     if (assessment.isDemo) return null
     val state = shown.state
@@ -113,9 +113,10 @@ private fun quickProfile(
                 }
             }
         },
-        onAddDetails = { state.openProfile(state.store.find(assessment.id) ?: assessment) },
+        // The details are step 2 of the path, with the summary underneath like any other step.
+        onAddDetails = { shown.goToStep(PathStepId.DETAILS) },
         onOpenPlan = { state.navigator.open(Screen.Plan(assessment.id)) },
-        examplesOpenAtFirst = examplesOpenAtFirst,
+        compact = compact,
         onPlace = { place ->
             state.scope.launch {
                 state.storage.guarded {
@@ -229,8 +230,8 @@ internal fun FindingsDestination(
             { finding: AssessmentFinding ->
                 navigator.open(Screen.FindingQuestions(assessment.id, finding.id))
             }.takeIf { !assessment.isDemo && shown.hasKey },
-        // On the findings the card sits in the list of findings: the examples would bury the list.
-        quickProfile = quickProfile(shown, assessment, examplesOpenAtFirst = false),
+        // On the findings the card sits in the list of findings: it only leads to the details.
+        quickProfile = quickProfile(shown, assessment, compact = true),
         imageLoader = shown.state.services.thumbnailImages(assessment.id),
         onOpenSettings = { navigator.open(Screen.Settings) },
     )

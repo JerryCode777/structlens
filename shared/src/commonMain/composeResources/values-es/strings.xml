@@ -597,6 +597,14 @@
     <string name="path_reason_plan_optional">Aún sin boceto de planta</string>
     <string name="path_reason_report">La lista para leer con un profesional, o para exportar</string>
     <string name="profile_save_continue">Guardar y continuar</string>
+    <string name="path_reason_basics_answered">Lo básico está respondido</string>
+    <string name="quick_complete_details">Completar los detalles</string>
+    <string name="location_suggest">¿Está en %1$s?</string>
+    <string name="location_suggest_yes">Sí, en %1$s</string>
+    <plurals name="path_reason_optional_missing">
+        <item quantity="one">falta %1$d respuesta opcional</item>
+        <item quantity="other">faltan %1$d respuestas opcionales</item>
+    </plurals>
     <string name="profile_where">¿Dónde está?</string>
     <string name="quick_place">¿Dónde está? Con el país y el departamento basta por ahora; lo demás puede esperar.</string>
     <string name="quick_place_choose">Elegir el lugar</string>

@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -32,9 +33,11 @@ import io.github.jerrycode777.structlens.core.assessment.contextQuestionsFor
 import io.github.jerrycode777.structlens.core.assessment.withAnswer
 import io.github.jerrycode777.structlens.core.domain.Answer
 import io.github.jerrycode777.structlens.core.domain.BuildingAssessment
+import io.github.jerrycode777.structlens.core.domain.BuildingLocation
 import io.github.jerrycode777.structlens.core.domain.BuildingProfile
 import io.github.jerrycode777.structlens.core.domain.BuildingProfile.Companion.STOREYS_RANGE
 import io.github.jerrycode777.structlens.core.domain.ConstructionMaterial
+import io.github.jerrycode777.structlens.core.domain.Country
 import io.github.jerrycode777.structlens.designsystem.ChoicePill
 import io.github.jerrycode777.structlens.designsystem.Dimens
 import io.github.jerrycode777.structlens.designsystem.NumberStepper
@@ -56,6 +59,8 @@ import io.github.jerrycode777.structlens.resources.back
 import io.github.jerrycode777.structlens.resources.examples_show
 import io.github.jerrycode777.structlens.resources.history_title
 import io.github.jerrycode777.structlens.resources.inspection_demo_read_only
+import io.github.jerrycode777.structlens.resources.location_suggest
+import io.github.jerrycode777.structlens.resources.location_suggest_yes
 import io.github.jerrycode777.structlens.resources.profile_busy
 import io.github.jerrycode777.structlens.resources.profile_continue
 import io.github.jerrycode777.structlens.resources.profile_foundation_unknown
@@ -71,6 +76,7 @@ import io.github.jerrycode777.structlens.resources.profile_storey_more
 import io.github.jerrycode777.structlens.resources.profile_subtitle
 import io.github.jerrycode777.structlens.resources.profile_title
 import io.github.jerrycode777.structlens.resources.profile_where
+import io.github.jerrycode777.structlens.resources.quick_place_choose
 import io.github.jerrycode777.structlens.resources.step_profile
 import org.jetbrains.compose.resources.stringResource
 
@@ -110,6 +116,7 @@ private val MATERIAL_CHOICES =
  * @param saveLabel what the button that saves says: where saving leads next.
  * @param isExample true for a built-in example: its answers are shown, and nothing can be saved.
  * @param framed true when the step bar of the path stands above the form and is its header.
+ * @param suggestedCountry the country of the device's region, offered while no place is declared.
  */
 @Composable
 fun ProfileScreen(
@@ -129,6 +136,7 @@ fun ProfileScreen(
     saveLabel: String = stringResource(Res.string.profile_continue),
     isExample: Boolean = false,
     framed: Boolean = false,
+    suggestedCountry: Country? = null,
 ) {
     val profile = draft.profile
     // While an analysis of this assessment runs, nothing here changes: its result is about to be saved.
@@ -194,11 +202,43 @@ fun ProfileScreen(
 
                 // Where it is comes first: it decides which of the later questions are worth asking.
                 Question(stringResource(Res.string.profile_where)) {
-                    LocationPicker(
-                        location = profile.declaredPlace,
-                        onLocationChange = { place -> update { withPlace(place) } },
-                        enabled = !readOnly,
-                    )
+                    // A guess from the device's region, offered and never recorded until confirmed.
+                    if (suggestedCountry != null && profile.declaredPlace.isEmpty && !readOnly) {
+                        val name = suggestedCountry.nameIn(LocalAppLanguage.current.content)
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(Spacing.Md),
+                        ) {
+                            Text(
+                                text = stringResource(Res.string.location_suggest, name),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurface,
+                            )
+                            SecondaryButton(
+                                text = stringResource(Res.string.location_suggest_yes, name),
+                                onClick = {
+                                    val place =
+                                        BuildingLocation(countryCode = suggestedCountry.code, countryName = name)
+                                    update { withPlace(place) }
+                                },
+                            )
+                        }
+                    }
+                    // Closed while nothing is declared, so the form does not open on a list of every
+                    // country; once a place exists the picker shows it on one line by itself.
+                    var choosingPlace by rememberSaveable(draft.id) { mutableStateOf(!profile.declaredPlace.isEmpty) }
+                    if (choosingPlace || !profile.declaredPlace.isEmpty) {
+                        LocationPicker(
+                            location = profile.declaredPlace,
+                            onLocationChange = { place -> update { withPlace(place) } },
+                            enabled = !readOnly,
+                        )
+                    } else if (!readOnly) {
+                        SecondaryButton(
+                            text = stringResource(Res.string.quick_place_choose),
+                            onClick = { choosingPlace = true },
+                        )
+                    }
                 }
 
                 // A faster way to the facts everything else depends on. Open while they are missing,

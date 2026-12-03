@@ -12,6 +12,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import io.github.jerrycode777.structlens.core.domain.Answer
 import io.github.jerrycode777.structlens.core.domain.BuildingAssessment
+import io.github.jerrycode777.structlens.core.domain.Countries
+import io.github.jerrycode777.structlens.core.domain.Country
 import io.github.jerrycode777.structlens.features.assessments.AssessmentsScreen
 import io.github.jerrycode777.structlens.features.path.PathStepId
 import io.github.jerrycode777.structlens.features.path.assessmentPath
@@ -137,6 +139,7 @@ internal fun ProfileDestination(
         isExample = draft.isDemo,
         // A stored assessment has the path around its details; a new one does not exist yet.
         framed = form.opened != null,
+        suggestedCountry = state.deviceCountry,
         saveLabel =
             stringResource(
                 // A new assessment goes on to its first photo; one that has photos, to what comes next.
@@ -144,16 +147,7 @@ internal fun ProfileDestination(
             ),
         openSections = form.openSections,
         onToggleSection = form::toggle,
-        // The form's unsaved answers stay in its working copy while the plan is drawn.
-        onOpenPlan = { navigator.open(Screen.Plan(draft.id)) }.takeIf { form.opened != null && !draft.isDemo },
-        hasPlan = state.store.find(draft.id)?.planSketch != null,
-        // The demo case is read-only: it has no drawings to attach.
-        onOpenDrawings = { navigator.open(Screen.Drawings(draft.id)) }.takeIf { form.opened != null && !draft.isDemo },
-        drawingSheets =
-            state.store
-                .find(draft.id)
-                ?.drawings
-                ?.size ?: 0,
+        // The floor plan and the drawings have their own step; the form does not repeat them.
         onDelete = { confirmingDelete = true }.takeIf { form.opened != null && !draft.isDemo },
         onBack = { form.leave(navigator::back) },
         onSave = { saved ->
@@ -233,3 +227,11 @@ private fun DeleteAssessmentDialog(
         dismissButton = { TextButton(onClick = onCancel) { Text(stringResource(Res.string.cancel)) } },
     )
 }
+
+/** The country a language tag names in its region part: "es-PE" gives Peru, "es" gives nothing. */
+internal fun countryOfLanguageTag(tag: String): Country? =
+    tag
+        .split('-', '_')
+        .drop(1)
+        .firstOrNull { it.length == 2 && it.all(Char::isLetter) }
+        ?.let(Countries::byCode)

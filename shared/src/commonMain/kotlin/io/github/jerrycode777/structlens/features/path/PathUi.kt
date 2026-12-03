@@ -54,10 +54,12 @@ import io.github.jerrycode777.structlens.resources.path_photos
 import io.github.jerrycode777.structlens.resources.path_previous
 import io.github.jerrycode777.structlens.resources.path_reason_answers_complete
 import io.github.jerrycode777.structlens.resources.path_reason_answers_missing
+import io.github.jerrycode777.structlens.resources.path_reason_basics_answered
 import io.github.jerrycode777.structlens.resources.path_reason_drawings_declared
 import io.github.jerrycode777.structlens.resources.path_reason_findings
 import io.github.jerrycode777.structlens.resources.path_reason_no_photos
 import io.github.jerrycode777.structlens.resources.path_reason_no_sheets
+import io.github.jerrycode777.structlens.resources.path_reason_optional_missing
 import io.github.jerrycode777.structlens.resources.path_reason_photos
 import io.github.jerrycode777.structlens.resources.path_reason_plan_drawn
 import io.github.jerrycode777.structlens.resources.path_reason_plan_optional
@@ -111,10 +113,20 @@ internal fun StepReason.text(): String =
         }
 
         is StepReason.Answers -> {
-            if (missing == 0) {
-                stringResource(Res.string.path_reason_answers_complete)
-            } else {
-                pluralStringResource(Res.plurals.path_reason_answers_missing, missing, missing)
+            when {
+                missing == 0 -> {
+                    stringResource(Res.string.path_reason_answers_complete)
+                }
+
+                // The step is done; what is left is said to be optional, so the two do not contradict.
+                basicsKnown -> {
+                    val optional = pluralStringResource(Res.plurals.path_reason_optional_missing, missing, missing)
+                    "${stringResource(Res.string.path_reason_basics_answered)} · $optional"
+                }
+
+                else -> {
+                    pluralStringResource(Res.plurals.path_reason_answers_missing, missing, missing)
+                }
             }
         }
 

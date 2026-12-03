@@ -34,9 +34,14 @@ sealed interface StepReason {
         val planned: Int,
     ) : StepReason
 
-    /** [missing] of the basic questions have no answer yet; zero when all are answered. */
+    /**
+     * [missing] of the questions of the details have no answer yet; zero when all are answered.
+     * [basicsKnown] is true once the two the screening cannot start without are among the answered:
+     * what is still missing is then optional.
+     */
     data class Answers(
         val missing: Int,
+        val basicsKnown: Boolean = false,
     ) : StepReason
 
     /**
@@ -74,7 +79,7 @@ data class PathStep(
  * Photos are done once one photo shows the building, and the details once the material and the
  * number of storeys are known: the two things the screening cannot start without. The reason line
  * still says how much is left, so "done" never claims the inspection is complete. Findings and the
- * report are done once opened ([visited]): nothing stored says they were read.
+ * report are done once opened ([visited]) and only when there is a photo behind them.
  *
  * Pure: the same inputs always give the same path.
  */
@@ -103,13 +108,15 @@ fun assessmentPath(
             PathStepId.PHOTOS to (taken > 0),
             PathStepId.DETAILS to decisiveFactsKnown,
             PathStepId.FLOOR_PLAN to (planDrawn || sheets > 0),
-            PathStepId.FINDINGS to (PathStepId.FINDINGS in visited),
-            PathStepId.REPORT to (PathStepId.REPORT in visited),
+            // Opening the findings or the report of a building nobody has photographed reads nothing:
+            // they count as read only once there is a photo behind them.
+            PathStepId.FINDINGS to (taken > 0 && PathStepId.FINDINGS in visited),
+            PathStepId.REPORT to (taken > 0 && PathStepId.REPORT in visited),
         )
     val reasons =
         mapOf(
             PathStepId.PHOTOS to StepReason.Photos(taken, taken + stillToTake),
-            PathStepId.DETAILS to StepReason.Answers(missingAnswers),
+            PathStepId.DETAILS to StepReason.Answers(missingAnswers, basicsKnown = decisiveFactsKnown),
             PathStepId.FLOOR_PLAN to
                 StepReason.FloorPlan(planDrawn, sheets, profile.hasStructuralDrawings == Answer.YES),
             PathStepId.FINDINGS to StepReason.ThingsToReview(result.findings.size),

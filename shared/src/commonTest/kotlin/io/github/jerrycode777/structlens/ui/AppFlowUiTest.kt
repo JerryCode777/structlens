@@ -355,6 +355,41 @@ class AppFlowUiTest {
         }
 
     @Test
+    fun onTheFindingsTheMissingFactsLeadToTheDetailsWithOneAction() =
+        runComposeUiTest {
+            saveBeforeLaunch(crackedWallHouse("lead-house", "Lead house", EvidenceQuality.SUFFICIENT))
+            launchApp()
+            awaitText(WELCOME_TITLE)
+            click("My assessments")
+            click("Lead house")
+            click("Findings")
+
+            awaitText("Tell us two things to complete this")
+            // One way on from here, not a form inside the list of findings.
+            assertEquals(0, count(hasText("Which one looks like your home or building?")))
+            click("Complete the details")
+            awaitText("Tell us about the building")
+            // The details of a building with a photo and the two facts missing are the step to do now.
+            assertTrue(count(hasText("Details")) > 0)
+        }
+
+    @Test
+    fun openingTheFindingsOfAnAssessmentWithoutPhotosLeavesThePhotosAsTheNextStep() =
+        runComposeUiTest {
+            saveBeforeLaunch(BuildingAssessment(id = "bare-house", title = "Bare house"))
+            launchApp()
+            awaitText(WELCOME_TITLE)
+            click("My assessments")
+            click("Bare house")
+            click("Findings")
+            awaitText("OVERALL REVIEW PRIORITY")
+
+            click("Summary")
+            awaitText("Continue: Photos")
+            assertEquals(0, count(hasText("DONE")))
+        }
+
+    @Test
     fun theSettingsAreReachableFromTheWelcomeScreen() =
         runComposeUiTest {
             launchApp(NARROW_WIDTH)
@@ -580,8 +615,8 @@ class AppFlowUiTest {
 
             // A house without drawings: the profile offers to add them, and the screen says how.
             click("Bare house")
-            click("Details")
-            scrollToText("Drawings of the building (optional)")
+            click("Floor plan and drawings")
+            awaitText("Drawings of the building (optional)")
             click("Add drawings")
             awaitText("DRAWINGS")
             awaitText("No sheets yet.")
@@ -592,8 +627,8 @@ class AppFlowUiTest {
             click("Drawn house")
             // The summary already says so on the optional third step.
             awaitText("No floor plan sketch yet · 1 sheet of drawings")
-            click("Details")
-            scrollToText("1 sheet is attached.")
+            click("Floor plan and drawings")
+            awaitText("1 sheet is attached.")
             click("See the drawings")
             awaitText("Sheet 1")
             awaitText("What kind of sheet is it?")

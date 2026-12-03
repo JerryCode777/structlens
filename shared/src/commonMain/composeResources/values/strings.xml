@@ -597,6 +597,14 @@
     <string name="path_reason_plan_optional">No floor plan sketch yet</string>
     <string name="path_reason_report">The list to read with a professional, or to export</string>
     <string name="profile_save_continue">Save and continue</string>
+    <string name="path_reason_basics_answered">Basics answered</string>
+    <string name="quick_complete_details">Complete the details</string>
+    <string name="location_suggest">Is it in %1$s?</string>
+    <string name="location_suggest_yes">Yes, in %1$s</string>
+    <plurals name="path_reason_optional_missing">
+        <item quantity="one">%1$d optional answer missing</item>
+        <item quantity="other">%1$d optional answers missing</item>
+    </plurals>
     <string name="profile_where">Where is it?</string>
     <string name="quick_place">Where is it? Country and department are enough for now; the rest can wait.</string>
     <string name="quick_place_choose">Choose the place</string>
