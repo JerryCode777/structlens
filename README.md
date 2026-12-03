@@ -42,7 +42,7 @@ simulator was used to make them. The same code draws these screens on Android, D
 | Findings | Report |
 | --- | --- |
 | ![Findings of a built-in example](docs/images/findings.png) | ![Report of a built-in example](docs/images/report.png) |
-| A review priority, never a safety score, for the same synthetic example. | Counts per priority and the ordered next steps, labelled as demo data. |
+| A review priority, never a safety score, for the same synthetic example, beside its model as a picture. | Counts per priority and the ordered next steps, labelled as demo data. |
 
 ## Why
 

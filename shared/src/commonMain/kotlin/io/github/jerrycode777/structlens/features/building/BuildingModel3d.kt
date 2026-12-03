@@ -211,6 +211,8 @@ fun BuildingModel3d(
     var legendHeight by remember { mutableIntStateOf(0) }
     var sideLegendWidth by remember { mutableIntStateOf(0) }
     var toolsHeight by remember { mutableIntStateOf(0) }
+    var sideLegendHeight by remember { mutableIntStateOf(0) }
+    var landscape by remember { mutableStateOf(true) }
     var wide by remember { mutableStateOf(false) }
     var tall by remember { mutableStateOf(true) }
     val selectedNumber = pins.pins.firstOrNull { it.findingId == state.selectedFindingId }?.number ?: -1
@@ -227,6 +229,7 @@ fun BuildingModel3d(
             .onSizeChanged {
                 wide = it.width >= COMPACT_WIDTH_DP * density
                 roomy = it.width >= ROOMY_WIDTH_DP * density
+                landscape = it.width > it.height
                 tall = it.height >= NOTES_HEIGHT_DP * density
             },
     ) {
@@ -285,9 +288,16 @@ fun BuildingModel3d(
             // On a narrow screen the legend spans the width, and the model sits above it.
             moment.insetTop = barHeight.toFloat()
             // Beside a legend the row of findings still lies along the bottom.
-            moment.insetBottom = if (wide) toolsHeight.toFloat() else legendHeight.toFloat()
-            // Beside the model the open legend takes width, not height.
-            moment.insetSide = if (wide) sideLegendWidth.toFloat() else 0f
+            // In a picture that is wider than tall the open legend is beside the model and takes width;
+            // in a tall one it is under the model, and takes height.
+            val beside = wide && landscape
+            moment.insetBottom =
+                when {
+                    !wide -> legendHeight.toFloat()
+                    beside -> toolsHeight.toFloat()
+                    else -> maxOf(toolsHeight, sideLegendHeight).toFloat()
+                }
+            moment.insetSide = if (beside) sideLegendWidth.toFloat() else 0f
             renderer.draw(this, moment, colors, scenery, labels)
         }
         if (showControls && interactive) {
@@ -371,8 +381,11 @@ fun BuildingModel3d(
                 Modifier
                     .align(Alignment.BottomEnd)
                     // Only the open legend is wide enough to matter; the folded line is not.
-                    .onSizeChanged { sideLegendWidth = if (legendOpen && interactive && showControls) it.width else 0 }
-                    .padding(Spacing.Sm),
+                    .onSizeChanged {
+                        val open = legendOpen && interactive && showControls
+                        sideLegendWidth = if (open) it.width else 0
+                        sideLegendHeight = if (open) it.height else 0
+                    }.padding(Spacing.Sm),
             ) { legend() }
         } else {
             Column(
