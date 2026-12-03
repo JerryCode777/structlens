@@ -67,20 +67,41 @@ class ContextRulesTest {
                 missingInformation
         ).joinToString(" ")
 
+    private val water = ContextQuestion.FLOODING_OR_WATER_NEARBY
+
     @Test
-    fun nothingIsAskedUntilAKindOfLandOrAMaterialCallsForIt() {
-        assertEquals(emptyList(), contextQuestionsFor(BuildingProfile()))
-        assertEquals(emptyList(), contextQuestionsFor(profile(GeographicSetting.OTHER)))
+    fun onlyTheWaterQuestionIsAskedUntilAKindOfLandOrAMaterialCallsForMore() {
+        assertEquals(listOf(water), contextQuestionsFor(BuildingProfile()))
+        assertEquals(listOf(water), contextQuestionsFor(profile(GeographicSetting.OTHER)))
         assertEquals(
-            emptyList(),
+            listOf(water),
             contextQuestionsFor(profile(material = ConstructionMaterial.REINFORCED_CONCRETE)),
         )
     }
 
     @Test
-    fun theRainforestAsksAboutWaterAndAboutTimber() {
+    fun theWaterQuestionIsAskedOnEveryKindOfLandAndOfEveryMaterial() {
+        for (setting in GeographicSetting.entries) {
+            for (material in ConstructionMaterial.entries) {
+                val asked = profile(setting, material, SiteContext(floodsOrIsNearWater = Answer.YES))
+
+                assertEquals(water, contextQuestionsFor(asked).first(), "$setting $material")
+                // And a "yes" is a finding wherever the building is, from the owner's word alone.
+                val finding = FloodingOrWaterNearbyRule.evaluate(assessment(asked)).single()
+                assertEquals(InspectionPriority.FURTHER_INVESTIGATION_REQUIRED, finding.priority)
+                assertEquals(setOf(InformationSource.OWNER_DECLARED, InformationSource.RULE_ENGINE), finding.sources)
+            }
+        }
+        // Nothing is concluded from the place: without an answer there is no finding anywhere.
+        for (setting in GeographicSetting.entries) {
+            assertEquals(emptyList(), FloodingOrWaterNearbyRule.evaluate(assessment(profile(setting))), setting.name)
+        }
+    }
+
+    @Test
+    fun theRainforestAlsoAsksAboutTimber() {
         assertEquals(
-            listOf(ContextQuestion.FLOODING_OR_WATER_NEARBY, ContextQuestion.TIMBER_GROUND_CONTACT_OR_DECAY),
+            listOf(water, ContextQuestion.TIMBER_GROUND_CONTACT_OR_DECAY),
             contextQuestionsFor(profile(GeographicSetting.RAINFOREST)),
         )
     }
@@ -88,7 +109,7 @@ class ContextRulesTest {
     @Test
     fun aTimberBuildingIsAskedAboutItsTimberAnywhere() {
         assertEquals(
-            listOf(ContextQuestion.TIMBER_GROUND_CONTACT_OR_DECAY),
+            listOf(water, ContextQuestion.TIMBER_GROUND_CONTACT_OR_DECAY),
             contextQuestionsFor(profile(GeographicSetting.COAST, ConstructionMaterial.TIMBER)) -
                 ContextQuestion.RUST_NEAR_THE_SEA,
         )
@@ -96,20 +117,23 @@ class ContextRulesTest {
 
     @Test
     fun adobeIsAskedAboutItsWallBaseAndItsRoofAnywhereAndTheHighlandsOnlyWhileTheMaterialIsUnknown() {
-        val earthen = listOf(ContextQuestion.EARTHEN_WALL_BASE_WET, ContextQuestion.HEAVY_ROOF_ON_EARTHEN_WALLS)
+        val earthen = listOf(water, ContextQuestion.EARTHEN_WALL_BASE_WET, ContextQuestion.HEAVY_ROOF_ON_EARTHEN_WALLS)
 
         assertEquals(earthen, contextQuestionsFor(profile(material = ConstructionMaterial.ADOBE)))
         assertEquals(earthen, contextQuestionsFor(profile(GeographicSetting.HIGHLANDS)))
         // The highlands do not make a concrete building an adobe one.
         assertEquals(
-            emptyList(),
+            listOf(water),
             contextQuestionsFor(profile(GeographicSetting.HIGHLANDS, ConstructionMaterial.REINFORCED_CONCRETE)),
         )
     }
 
     @Test
     fun theCoastAsksAboutRust() {
-        assertEquals(listOf(ContextQuestion.RUST_NEAR_THE_SEA), contextQuestionsFor(profile(GeographicSetting.COAST)))
+        assertEquals(
+            listOf(water, ContextQuestion.RUST_NEAR_THE_SEA),
+            contextQuestionsFor(profile(GeographicSetting.COAST)),
+        )
     }
 
     @Test
@@ -137,8 +161,9 @@ class ContextRulesTest {
 
     @Test
     fun anAnswerToAQuestionThatIsNoLongerAskedIsNotUsed() {
-        for ((question, rule) in ruleOf) {
-            // Same answers, but a concrete building on land that asks nothing.
+        // The question about water is asked of every building, so it can never stop being asked.
+        for ((question, rule) in ruleOf - water) {
+            // Same answers, but a concrete building on land that asks nothing more.
             val moved =
                 profileAsking(question, Answer.YES)
                     .copy(primaryMaterial = ConstructionMaterial.REINFORCED_CONCRETE)

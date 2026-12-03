@@ -201,6 +201,7 @@ class PeruSeismicZoneTableTest {
         )
         assertEquals(
             listOf(
+                DeclaredFact(ContextQuestion.FLOODING_OR_WATER_NEARBY.textIn(Language.ENGLISH), "Not sure"),
                 DeclaredFact(ContextQuestion.EARTHEN_WALL_BASE_WET.textIn(Language.ENGLISH), "Yes"),
                 DeclaredFact(ContextQuestion.HEAVY_ROOF_ON_EARTHEN_WALLS.textIn(Language.ENGLISH), "Not sure"),
             ),
@@ -225,7 +226,11 @@ class PeruSeismicZoneTableTest {
         assertNull(block.place)
         assertTrue(block.declared.all { it.value == "Not declared" }, block.declared.toString())
         assertEquals("State or region", block.declared[1].label)
-        assertEquals(emptyList(), block.answers)
+        // The one question asked of every building, not answered.
+        assertEquals(
+            listOf(DeclaredFact(ContextQuestion.FLOODING_OR_WATER_NEARBY.textIn(Language.ENGLISH), "Not sure")),
+            block.answers,
+        )
         assertTrue(report.unknowns.any { "coast" in it }, report.unknowns.toString())
     }
 

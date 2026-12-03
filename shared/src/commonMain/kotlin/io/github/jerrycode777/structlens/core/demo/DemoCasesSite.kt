@@ -160,6 +160,7 @@ internal fun wellDocumentedIn(language: Language) =
                 storeys = 2,
                 approximateAgeYears = 8,
                 primaryMaterial = ConstructionMaterial.REINFORCED_CONCRETE,
+                siteContext = SiteContext(floodsOrIsNearWater = Answer.NO),
                 use = BuildingUse.RESIDENTIAL,
                 hasVerticalExpansion = Answer.NO,
                 hasStructuralDrawings = Answer.YES,

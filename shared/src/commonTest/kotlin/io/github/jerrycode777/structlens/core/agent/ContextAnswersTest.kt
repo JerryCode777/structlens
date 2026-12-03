@@ -167,7 +167,6 @@ class ContextAnswersTest {
             )
 
         for (field in listOf(
-            "FLOODS_OR_IS_NEAR_WATER",
             "TIMBER_TOUCHES_GROUND_OR_DECAYS",
             "EARTHEN_WALL_BASE_GETS_WET",
             "HEAVY_ROOF_ON_EARTHEN_WALLS",
@@ -175,11 +174,14 @@ class ContextAnswersTest {
             assertRejected(ToolRejection.INVALID_VALUE, answer(field, "YES", concreteOnTheCoast), concreteOnTheCoast)
         }
         assertIs<ToolOutcome.Accepted>(answer("RUST_NEAR_THE_SEA", "YES", concreteOnTheCoast).outcome)
-        // With nothing declared no context question exists yet, so none can be answered.
+        // With nothing declared only the question about water exists, so only it can be answered.
         val nothing = assessment()
-        for (field in CONTEXT_FIELDS.keys) {
+        for (field in CONTEXT_FIELDS.keys - ProfileField.FLOODS_OR_IS_NEAR_WATER) {
             assertRejected(ToolRejection.INVALID_VALUE, answer(field.name, "YES", nothing), nothing)
         }
+        val flooded = answer("FLOODS_OR_IS_NEAR_WATER", "YES", nothing)
+        assertIs<ToolOutcome.Accepted>(flooded.outcome)
+        assertEquals(Answer.YES, flooded.assessment.profile.siteContext.floodsOrIsNearWater)
     }
 
     @Test
@@ -205,14 +207,24 @@ class ContextAnswersTest {
         val nothing = status(assessment())
         assertEquals("UNKNOWN", nothing.getValue("country").jsonPrimitive.content)
         assertEquals(
-            listOf("COUNTRY", "DEPARTMENT_OR_STATE", "GEOGRAPHIC_SETTING", "SETTLEMENT_KIND"),
+            listOf(
+                "COUNTRY",
+                "DEPARTMENT_OR_STATE",
+                "GEOGRAPHIC_SETTING",
+                "SETTLEMENT_KIND",
+                "FLOODS_OR_IS_NEAR_WATER",
+            ),
             nothing.names("still_unknown"),
         )
-        assertTrue(nothing.getValue("context_questions").jsonArray.isEmpty())
+        // The question about water is asked of every building, whatever is known about it.
+        assertEquals(1, nothing.getValue("context_questions").jsonArray.size)
 
         // A department in Peru without its province, on land the owner has not described yet.
         val partly = status(assessment(BuildingProfile().withPlace(cusco.copy(subdivision = null))))
-        assertEquals(listOf("PROVINCE", "GEOGRAPHIC_SETTING", "SETTLEMENT_KIND"), partly.names("still_unknown"))
+        assertEquals(
+            listOf("PROVINCE", "GEOGRAPHIC_SETTING", "SETTLEMENT_KIND", "FLOODS_OR_IS_NEAR_WATER"),
+            partly.names("still_unknown"),
+        )
         assertEquals("CHOSEN", partly.getValue("department_or_state").jsonPrimitive.content)
     }
 

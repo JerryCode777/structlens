@@ -50,7 +50,6 @@ import io.github.jerrycode777.structlens.features.profile.QuickProfile
 import io.github.jerrycode777.structlens.features.profile.QuickProfileCard
 import io.github.jerrycode777.structlens.features.profile.lacksDecisiveFacts
 import io.github.jerrycode777.structlens.resources.Res
-import io.github.jerrycode777.structlens.resources.assessment_untitled
 import io.github.jerrycode777.structlens.resources.consent_interview_agree
 import io.github.jerrycode777.structlens.resources.consent_interview_body
 import io.github.jerrycode777.structlens.resources.consent_photo_body
@@ -99,8 +98,6 @@ private val InterviewPaneWidth = 380.dp
  * The layout follows the room available: one column, photos beside the interview, or the full
  * workspace with the evidence list, the photo viewer and the interview side by side.
  *
- * @param showBack not used any more: the step bar that frames this screen offers the way back.
- * @param onBack not used any more, for the same reason.
  * @param thumbnailLoader small previews for strips and lists.
  * @param imageLoader full photos for the viewer of the workspace.
  */
@@ -112,8 +109,6 @@ fun InspectionScreen(
     session: InspectionSession?,
     thumbnailLoader: EvidenceImageLoader?,
     imageLoader: EvidenceImageLoader?,
-    @Suppress("UNUSED_PARAMETER") showBack: Boolean,
-    @Suppress("UNUSED_PARAMETER") onBack: () -> Unit,
     onOpenEvidence: (Evidence) -> Unit,
     onOpenFinding: (AssessmentFinding) -> Unit,
     onOpenFindings: () -> Unit,
@@ -171,15 +166,13 @@ fun InspectionScreen(
         }
     }
     // The step bar above this screen says which step this is and leads everywhere else, so the
-    // screen keeps one row for itself: whose photos these are and how many there are.
+    // screen keeps one line for itself: how many of the photos there are. The name is in the bar.
     val header: @Composable () -> Unit = {
         val missing = plan.requests.count { it.reason == PhotoRequestReason.NOT_PHOTOGRAPHED }
         val taken = assessment.photosOfTheBuilding
-        StepTitleRow(
-            title = assessment.title.ifBlank { stringResource(Res.string.assessment_untitled) },
-            detail =
-                stringResource(Res.string.inspection_photos_progress, taken, taken + missing) + " " +
-                    stringResource(Res.string.inspection_photos_label),
+        StepCount(
+            stringResource(Res.string.inspection_photos_progress, taken, taken + missing) + " " +
+                stringResource(Res.string.inspection_photos_label),
         )
     }
     // Before the first photo there is one thing to do, and the screen is only that.

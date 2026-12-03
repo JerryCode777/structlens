@@ -71,7 +71,7 @@ class DemoAssessmentsTest {
                 ),
             "demo-timber-on-posts" to
                 (
-                    // Asked because the land is rainforest and the material timber, and answered with a yes.
+                    // Water is asked of every building and timber because of the land and the material; both a yes.
                     setOf("flooding-or-water-nearby", "timber-ground-contact-or-decay", "unknown-foundation") to
                         InspectionPriority.FURTHER_INVESTIGATION_REQUIRED
                 ),
@@ -88,6 +88,8 @@ class DemoAssessmentsTest {
                     setOf(
                         "new-or-growing-damage",
                         "removed-support",
+                        // Asked of every building, and answered with a yes on the coast.
+                        "flooding-or-water-nearby",
                         "unconfined-masonry",
                         "cracking",
                         "unknown-foundation",

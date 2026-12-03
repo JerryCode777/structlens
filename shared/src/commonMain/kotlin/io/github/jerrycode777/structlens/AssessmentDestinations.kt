@@ -139,7 +139,6 @@ internal fun InspectionDestination(
 ) {
     val state = shown.state
     val navigator = state.navigator
-    val showBack = !shown.wide
     val language = shown.language.content
     val plan = remember(assessment, language) { inspectionPlanFor(assessment, language) }
     val result = remember(assessment, language) { state.store.evaluate(assessment, language) }
@@ -176,8 +175,6 @@ internal fun InspectionDestination(
         session = session,
         thumbnailLoader = state.services.thumbnailImages(assessment.id),
         imageLoader = state.services.photoImages(assessment.id),
-        showBack = showBack,
-        onBack = navigator::back,
         onOpenEvidence = { navigator.open(Screen.Evidence(assessment.id, it.id)) },
         onOpenFinding = { navigator.open(Screen.Findings(assessment.id, it.id)) },
         onOpenFindings = openFindings,
@@ -227,9 +224,6 @@ internal fun FindingsDestination(
         assessment = assessment,
         result = shown.result(assessment),
         initialFindingId = current.findingId,
-        showBack = !shown.wide,
-        onBack = navigator::back,
-        onOpenReport = { navigator.open(Screen.Report(assessment.id)) },
         // Only where an assistant can answer: a saved assessment with a key set.
         onAskAboutFinding =
             { finding: AssessmentFinding ->

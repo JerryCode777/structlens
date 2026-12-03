@@ -13,6 +13,7 @@ import io.github.jerrycode777.structlens.core.domain.EvidenceConfidence
 import io.github.jerrycode777.structlens.core.domain.GeographicSetting
 import io.github.jerrycode777.structlens.core.domain.InformationSource
 import io.github.jerrycode777.structlens.core.domain.InspectionPriority
+import io.github.jerrycode777.structlens.core.domain.SiteContext
 import io.github.jerrycode777.structlens.core.domain.StructuralIndicator
 import io.github.jerrycode777.structlens.core.domain.StructuralObservation
 import kotlin.test.Test
@@ -47,7 +48,9 @@ class AssessmentReportTest {
                     excavationOrLostGroundBeside = Answer.NO,
                     heavyLoadAdded = Answer.NO,
                 ),
-            // A kind of land that asks no context question, so nothing about the site is left unknown.
+            // A kind of land that asks only the question about water, which is answered, so nothing
+            // about the site is left unknown.
+            siteContext = SiteContext(floodsOrIsNearWater = Answer.NO),
             place =
                 BuildingLocation(
                     countryCode = "PE",

@@ -666,11 +666,12 @@ class AppFlowUiTest {
         awaitText("Tell us about the building")
 
         onAllNodes(hasSetTextAction()).onFirst().performTextInput("UI test house")
-        // "Yes" and "No" repeat per question: the expansion question comes first, and answering
-        // it with "Yes" reveals the engineer question right below it.
-        click("Yes", index = 0)
+        // "Yes" and "No" repeat per question: the question about water, asked of every building,
+        // comes first and the expansion question second; answering that with "Yes" reveals the
+        // engineer question right below it.
+        click("Yes", index = 1)
         awaitText("Did an engineer check the original structure before adding them?")
-        click("No", index = 1)
+        click("No", index = 2)
         click("Continue to photos")
     }
 
@@ -816,12 +817,12 @@ class AppFlowUiTest {
             waitUntil("the history section", TIMEOUT_MILLIS) { count(hasText(removedQuestion, substring = true)) > 0 }
             assertEquals(0, count(hasText("Is there a floor or a roof above that place?")))
             val yesBefore = count(hasText("Yes") and hasClickAction())
-            // Questions in order: expansion, open ground floor, foundation, damage, removed support, site,
-            // excavation, load.
-            click("Yes", index = 4)
+            // Questions in order: water nearby, expansion, open ground floor, foundation, damage, removed
+            // support, site, excavation, load.
+            click("Yes", index = 5)
             awaitText("Is there a floor or a roof above that place?")
             assertEquals(yesBefore + 1, count(hasText("Yes") and hasClickAction()))
-            click("Yes", index = 5)
+            click("Yes", index = 6)
             click("HIDE")
             awaitText("1 of 5 answered")
             click("Continue to photos")
