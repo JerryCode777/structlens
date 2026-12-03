@@ -8,6 +8,7 @@ import io.github.jerrycode777.structlens.core.domain.InformationSource
 import io.github.jerrycode777.structlens.core.domain.InterviewEntry
 import io.github.jerrycode777.structlens.core.domain.Interviewer
 import io.github.jerrycode777.structlens.core.domain.PhotoScopeIssue
+import io.github.jerrycode777.structlens.core.domain.PlanProposal
 import io.github.jerrycode777.structlens.core.domain.ProfileField
 import io.github.jerrycode777.structlens.core.evidence.storedImage
 import kotlin.uuid.ExperimentalUuidApi
@@ -39,6 +40,11 @@ data class AgentTurn(
     val end: TurnEnd,
     /** True when a scripted agent produced this turn: show it as demo output, not as AI analysis. */
     val isSynthetic: Boolean,
+    /**
+     * Set by a plan turn: what the model takes the owner's drawing to show. It is a proposal for the
+     * owner to confirm or correct; the turn stores nothing.
+     */
+    val planProposal: PlanProposal? = null,
     /**
      * Set by a photo turn when the photo does not show a home. The photo was not described;
      * [message] is then [InspectionAssistant.OUT_OF_SCOPE_MESSAGE], whatever the model wrote.
@@ -127,6 +133,37 @@ class InspectionAssistant(
                 .firstOrNull { it.id == evidenceId }
                 ?.scopeIssue ?: return turn
         return turn.copy(message = OUT_OF_SCOPE_MESSAGE, messageWithheld = false, photoOutOfScope = issue)
+    }
+
+    /**
+     * Has the model read the plan the owner drew freehand. With a live agent the drawing goes to the
+     * provider, as numbers and, when [picture] is given, as an image, so the owner must have agreed:
+     * pass [ownerAgreedToShare] as true only after they did.
+     *
+     * The turn changes nothing. The model is offered one tool whose every field is a number, a true
+     * or false or a value from a closed list; a valid proposal comes back in [AgentTurn.planProposal]
+     * for the owner to confirm, correct or reject, and whatever the model writes as a message is dropped.
+     */
+    suspend fun interpretPlan(
+        assessment: BuildingAssessment,
+        picture: AgentPhoto? = null,
+        ownerAgreedToShare: Boolean = false,
+    ): AgentTurn {
+        if (!agent.isSynthetic && !ownerAgreedToShare) return notStarted(assessment, AgentFailure.CONSENT_REQUIRED)
+        val brief =
+            assessment.planDrawing?.briefForModel() ?: return notStarted(assessment, AgentFailure.PHOTO_UNAVAILABLE)
+        val result =
+            runTurn(assessment, TurnScope.PlanInterpretation) { steps ->
+                agent.interpretPlan(PlanInterpretationRequest(brief, picture, toolbox.planDefinitions, steps))
+            }
+        // Whatever happened, the assessment is the one that came in.
+        return result.turn.copy(
+            assessment = assessment,
+            message = null,
+            messageWithheld = false,
+            photoRequests = emptyList(),
+            planProposal = result.planProposal,
+        )
     }
 
     /**
@@ -308,6 +345,8 @@ class InspectionAssistant(
         val turn: AgentTurn,
         val changedProfileFields: Set<ProfileField>,
         val addedObservationIds: List<String>,
+        /** The last plan the toolbox accepted in this turn, if any. */
+        val planProposal: PlanProposal? = null,
     )
 
     private suspend fun runTurn(
@@ -322,6 +361,7 @@ class InspectionAssistant(
         val photoRequests = mutableListOf<AdditionalPhotoRequest>()
         val profileFields = mutableSetOf<ProfileField>()
         val observationIds = mutableListOf<String>()
+        var planProposal: PlanProposal? = null
 
         // A remark made while calling tools is not an answer. It counts only when the turn finishes.
         fun result(end: TurnEnd) =
@@ -337,6 +377,7 @@ class InspectionAssistant(
                 ),
                 profileFields,
                 observationIds,
+                planProposal,
             )
 
         repeat(maxSteps) {
@@ -368,6 +409,7 @@ class InspectionAssistant(
                         execution.photoRequest?.let(photoRequests::add)
                         execution.changedProfileField?.let(profileFields::add)
                         execution.addedObservationId?.let(observationIds::add)
+                        execution.planProposal?.let { planProposal = it }
                         execution.outcome
                     }
                 }

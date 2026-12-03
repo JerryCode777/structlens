@@ -43,6 +43,8 @@ class InspectionToolbox(
 
     override val drawingDefinitions: List<ToolDefinition> = ToolSchemas.DRAWINGS
 
+    override val planDefinitions: List<ToolDefinition> = ToolSchemas.PLAN
+
     override fun execute(
         call: ToolCall,
         assessment: BuildingAssessment,
@@ -50,23 +52,57 @@ class InspectionToolbox(
     ): ToolExecution =
         try {
             val schema =
-                (ToolSchemas.ALL + ToolSchemas.DRAWINGS).firstOrNull { it.name == call.name }
+                (ToolSchemas.ALL + ToolSchemas.DRAWINGS + ToolSchemas.PLAN).firstOrNull { it.name == call.name }
                     ?: reject(ToolRejection.UNKNOWN_TOOL, "No tool named '${call.name.take(MAX_ECHO)}'.")
             // A sheet of drawings is a document: while looking at one nothing about the building is
             // recorded, and the tool that describes a sheet is of no use anywhere else.
-            if ((scope is TurnScope.DrawingReading) != (call.name == DESCRIBE_DRAWING_SHEET)) {
+            // The owner's freehand plan is read in a turn of its own too: one tool, and nothing stored.
+            val only =
+                when (scope) {
+                    is TurnScope.DrawingReading -> DESCRIBE_DRAWING_SHEET
+                    TurnScope.PlanInterpretation -> PROPOSE_PLAN_FROM_DRAWING
+                    else -> null
+                }
+            val special = call.name == DESCRIBE_DRAWING_SHEET || call.name == PROPOSE_PLAN_FROM_DRAWING
+            if (if (only != null) call.name != only else special) {
                 reject(ToolRejection.NOT_ALLOWED_IN_THIS_TURN, "This tool is not available in this kind of turn.")
             }
             checkArgumentNames(call, schema)
             val arguments = Arguments(call.arguments)
             when (call.name) {
-                DESCRIBE_DRAWING_SHEET -> describeDrawingSheet(call, arguments, assessment, scope)
-                REGISTER_OBSERVATION -> registerObservation(call, arguments, assessment, scope)
-                SET_EVIDENCE_QUALITY -> setEvidenceQuality(call, arguments, assessment, scope)
-                UPDATE_PROFILE_ANSWER -> updateProfileAnswer(call, arguments, assessment, scope)
-                REQUEST_ADDITIONAL_PHOTO -> requestAdditionalPhoto(call, arguments, assessment)
-                REPORT_PHOTO_OUT_OF_SCOPE -> reportPhotoOutOfScope(call, arguments, assessment, scope)
-                else -> ToolExecution(assessment, accepted(call, inspectionStatus(assessment)))
+                DESCRIBE_DRAWING_SHEET -> {
+                    describeDrawingSheet(call, arguments, assessment, scope)
+                }
+
+                // The proposal goes back to whoever asked. The assessment is not touched: only the
+                // owner's confirmation makes a plan.
+                PROPOSE_PLAN_FROM_DRAWING -> {
+                    ToolExecution(assessment, accepted(call), planProposal = planProposalFrom(call.arguments))
+                }
+
+                REGISTER_OBSERVATION -> {
+                    registerObservation(call, arguments, assessment, scope)
+                }
+
+                SET_EVIDENCE_QUALITY -> {
+                    setEvidenceQuality(call, arguments, assessment, scope)
+                }
+
+                UPDATE_PROFILE_ANSWER -> {
+                    updateProfileAnswer(call, arguments, assessment, scope)
+                }
+
+                REQUEST_ADDITIONAL_PHOTO -> {
+                    requestAdditionalPhoto(call, arguments, assessment)
+                }
+
+                REPORT_PHOTO_OUT_OF_SCOPE -> {
+                    reportPhotoOutOfScope(call, arguments, assessment, scope)
+                }
+
+                else -> {
+                    ToolExecution(assessment, accepted(call, inspectionStatus(assessment)))
+                }
             }
         } catch (rejection: Rejection) {
             ToolExecution(
@@ -107,8 +143,8 @@ class InspectionToolbox(
                     }
             }
 
-            is TurnScope.DrawingReading -> {
-                reject(ToolRejection.NOT_ALLOWED_IN_THIS_TURN, "Nothing is observed on a sheet of drawings.")
+            is TurnScope.DrawingReading, TurnScope.PlanInterpretation -> {
+                reject(ToolRejection.NOT_ALLOWED_IN_THIS_TURN, "Nothing is observed on a drawing.")
             }
 
             is TurnScope.Interview -> {
@@ -359,6 +395,7 @@ class InspectionToolbox(
         const val GET_INSPECTION_STATUS = "get_inspection_status"
         const val REPORT_PHOTO_OUT_OF_SCOPE = "report_photo_out_of_scope"
         const val DESCRIBE_DRAWING_SHEET = "describe_drawing_sheet"
+        const val PROPOSE_PLAN_FROM_DRAWING = "propose_plan_from_drawing"
 
         const val MAX_DESCRIPTION = 400
         const val MAX_REASON = 300

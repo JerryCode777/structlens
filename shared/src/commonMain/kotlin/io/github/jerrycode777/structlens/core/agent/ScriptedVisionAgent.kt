@@ -3,7 +3,10 @@ package io.github.jerrycode777.structlens.core.agent
 import io.github.jerrycode777.structlens.core.domain.DrawingContent
 import io.github.jerrycode777.structlens.core.domain.DrawingKind
 import io.github.jerrycode777.structlens.core.domain.PhotoScopeIssue
+import io.github.jerrycode777.structlens.core.domain.PlanPoint
+import io.github.jerrycode777.structlens.core.domain.PlanProposal
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 
@@ -16,7 +19,13 @@ class ScriptedVisionAgent(
     private val interviewScript: (InterviewRequest) -> AgentReply = { AgentReply.Proposal() },
     private val explanationScript: (FindingExplanationRequest) -> AgentReply = { AgentReply.Proposal() },
     private val drawingScript: (DrawingReadingRequest) -> AgentReply = { AgentReply.Proposal() },
+    private val planScript: (PlanInterpretationRequest) -> AgentReply = { AgentReply.Proposal() },
 ) : VisionAgent {
+    private val planLog = mutableListOf<PlanInterpretationRequest>()
+
+    /** Every plan request received so far. */
+    val planRequests: List<PlanInterpretationRequest> get() = planLog
+
     private val drawingLog = mutableListOf<DrawingReadingRequest>()
 
     /** Every drawing request received so far. */
@@ -48,6 +57,11 @@ class ScriptedVisionAgent(
         return interviewScript(request)
     }
 
+    override suspend fun interpretPlan(request: PlanInterpretationRequest): AgentReply {
+        planLog += request
+        return planScript(request)
+    }
+
     override suspend fun readDrawing(request: DrawingReadingRequest): AgentReply {
         drawingLog += request
         return drawingScript(request)
@@ -66,7 +80,59 @@ class ScriptedVisionAgent(
         fun replaying(vararg replies: AgentReply): ScriptedVisionAgent {
             val remaining = ArrayDeque(replies.toList())
             val next = { remaining.removeFirstOrNull() ?: AgentReply.Proposal() }
-            return ScriptedVisionAgent({ next() }, { next() }, { next() }, { next() })
+            return ScriptedVisionAgent({ next() }, { next() }, { next() }, { next() }, { next() })
+        }
+
+        /** Behaves like a model that reads every freehand plan as [proposal]. */
+        fun proposingPlan(proposal: PlanProposal): ScriptedVisionAgent =
+            ScriptedVisionAgent(planScript = { request ->
+                if (request.steps.isEmpty()) {
+                    val call =
+                        ToolCall("propose-plan", InspectionToolbox.PROPOSE_PLAN_FROM_DRAWING, planArguments(proposal))
+                    AgentReply.Proposal(toolCalls = listOf(call))
+                } else {
+                    AgentReply.Proposal()
+                }
+            })
+
+        /** [proposal] as the arguments of the plan tool, the way a model would send it. */
+        fun planArguments(proposal: PlanProposal): JsonObject {
+            fun point(point: PlanPoint) =
+                buildJsonObject {
+                    put("x", JsonPrimitive(point.x))
+                    put("y", JsonPrimitive(point.y))
+                }
+            return buildJsonObject {
+                put("unreadable", JsonPrimitive(proposal.unreadable))
+                put("outline", JsonArray(proposal.outline.map(::point)))
+                put(
+                    "walls",
+                    JsonArray(
+                        proposal.walls.map { wall ->
+                            buildJsonObject {
+                                put("a", point(wall.a))
+                                put("b", point(wall.b))
+                                put("kind", JsonPrimitive(wall.kind.name))
+                            }
+                        },
+                    ),
+                )
+                put(
+                    "openings",
+                    JsonArray(
+                        proposal.openings.map { opening ->
+                            buildJsonObject {
+                                put("wall_index", JsonPrimitive(opening.wallIndex))
+                                put("from", JsonPrimitive(opening.from))
+                                put("to", JsonPrimitive(opening.to))
+                                put("kind", JsonPrimitive(opening.kind.name))
+                            }
+                        },
+                    ),
+                )
+                put("columns", JsonArray(proposal.columns.map(::point)))
+                proposal.storey?.let { put("storey", JsonPrimitive(it)) }
+            }
         }
 
         /**

@@ -13,6 +13,7 @@ import io.github.jerrycode777.structlens.core.agent.InterviewMessage
 import io.github.jerrycode777.structlens.core.agent.InterviewRequest
 import io.github.jerrycode777.structlens.core.agent.PhotoAnalysisRequest
 import io.github.jerrycode777.structlens.core.agent.PhotoConsent
+import io.github.jerrycode777.structlens.core.agent.PlanInterpretationRequest
 import io.github.jerrycode777.structlens.core.agent.Speaker
 import io.github.jerrycode777.structlens.core.agent.ToolCall
 import io.github.jerrycode777.structlens.core.agent.ToolOutcome
@@ -117,6 +118,62 @@ class OpenRouterAgentTest {
                     """"description":"A diagonal crack starts at the window corner."}""",
             ),
         )
+
+    @Test
+    fun aPlanRequestSendsTheStrokesAsNumbersAndThePictureWhenThereIsOne() =
+        runTest {
+            val brief = JsonObject(mapOf("strokes" to JsonPrimitive("the strokes")))
+            val picture = AgentPhoto("plan", ElementType.WHOLE_BUILDING, "image/png", byteArrayOf(7, 8, 9))
+            val planTools = InspectionToolbox().planDefinitions
+            val unreadable =
+                toolCallJson(
+                    "call_1",
+                    "propose_plan_from_drawing",
+                    """{"unreadable":true,"outline":[],"walls":[],"openings":[],"columns":[]}""",
+                )
+
+            val withPicture =
+                agent(
+                    ok(callsMessage(unreadable)),
+                ).interpretPlan(PlanInterpretationRequest(brief, picture, planTools))
+            agent(ok(callsMessage(unreadable))).interpretPlan(PlanInterpretationRequest(brief, null, planTools))
+
+            val body = bodyOf(requests.first())
+            val offered =
+                body
+                    .getValue(
+                        "tools",
+                    ).jsonArray
+                    .map {
+                        it.jsonObject
+                            .getValue("function")
+                            .jsonObject
+                            .text("name")
+                    }
+            assertEquals(listOf("propose_plan_from_drawing"), offered)
+            val messages = body.getValue("messages").jsonArray.map { it.jsonObject }
+            assertEquals(AgentInstructions.PLAN_INTERPRETATION, messages[0].text("content"))
+            val content = messages[1].getValue("content").jsonArray.map { it.jsonObject }
+            assertTrue("the strokes" in content[0].text("text"))
+            assertTrue(
+                content[1]
+                    .getValue("image_url")
+                    .jsonObject
+                    .text("url")
+                    .startsWith("data:image/png;base64,"),
+            )
+            assertFalse(key in body.toString())
+            assertEquals(
+                "propose_plan_from_drawing",
+                assertIs<AgentReply.Proposal>(withPicture).toolCalls.single().name,
+            )
+            // Without a picture the numbers go alone.
+            val alone =
+                bodyOf(
+                    requests.last(),
+                ).getValue("messages").jsonArray[1].jsonObject.getValue("content").jsonArray
+            assertEquals(1, alone.size)
+        }
 
     @Test
     fun aDrawingRequestSendsTheSheetWithOnlyTheDrawingToolAndItsOwnInstructions() =

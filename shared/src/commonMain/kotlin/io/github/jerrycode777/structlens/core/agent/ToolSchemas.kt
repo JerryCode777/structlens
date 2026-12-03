@@ -10,10 +10,13 @@ import io.github.jerrycode777.structlens.core.domain.ElementType
 import io.github.jerrycode777.structlens.core.domain.EvidenceConfidence
 import io.github.jerrycode777.structlens.core.domain.EvidenceQuality
 import io.github.jerrycode777.structlens.core.domain.GeographicSetting
+import io.github.jerrycode777.structlens.core.domain.OpeningKind
 import io.github.jerrycode777.structlens.core.domain.PhotoScopeIssue
+import io.github.jerrycode777.structlens.core.domain.PlanProposal
 import io.github.jerrycode777.structlens.core.domain.ProfileField
 import io.github.jerrycode777.structlens.core.domain.SettlementKind
 import io.github.jerrycode777.structlens.core.domain.StructuralIndicator
+import io.github.jerrycode777.structlens.core.domain.WallKind
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonArray
@@ -163,6 +166,87 @@ internal object ToolSchemas {
                     ),
             ),
         )
+
+    /** The only tool offered while a model reads the plan the owner drew freehand. */
+    val PLAN: List<ToolDefinition> =
+        listOf(
+            ToolDefinition(
+                name = InspectionToolbox.PROPOSE_PLAN_FROM_DRAWING,
+                description =
+                    "Propose what the owner's freehand drawing shows as a floor plan. Every coordinate is a " +
+                        "fraction from 0 to 1 over the drawing, the same as the strokes you were given. Give " +
+                        "shapes only: no measurements, no areas, no materials and no opinion on the building. " +
+                        "If the drawing cannot be read as a floor plan, set unreadable to true and leave every " +
+                        "list empty. The owner will check the proposal and correct it.",
+                parameters =
+                    objectSchema(
+                        required = listOf("unreadable", "outline", "walls", "openings", "columns"),
+                        "unreadable" to
+                            buildJsonObject {
+                                put("type", "boolean")
+                                put("description", "True when the drawing cannot be read as a floor plan.")
+                            },
+                        "outline" to
+                            listSchema(
+                                "The corners of the outer outline of the building, in order, each once. At " +
+                                    "most ${PlanProposal.MAX_OUTLINE_POINTS}.",
+                                pointSchema(),
+                            ),
+                        "walls" to
+                            listSchema(
+                                "Straight walls, each from a to b, inside the outline or on it. EXTERIOR for a " +
+                                    "wall on the outline, INTERIOR otherwise.",
+                                objectSchema(
+                                    required = listOf("a", "b", "kind"),
+                                    "a" to pointSchema(),
+                                    "b" to pointSchema(),
+                                    "kind" to enumSchema<WallKind>(),
+                                ),
+                            ),
+                        "openings" to
+                            listSchema(
+                                "Openings in walls. wall_index is the position of the wall in walls, from 0; " +
+                                    "from and to are fractions along that wall from a (0) to b (1), from < to.",
+                                objectSchema(
+                                    required = listOf("wall_index", "from", "to", "kind"),
+                                    "wall_index" to buildJsonObject { put("type", "integer") },
+                                    "from" to fractionSchema(),
+                                    "to" to fractionSchema(),
+                                    "kind" to enumSchema<OpeningKind>(),
+                                ),
+                            ),
+                        "columns" to listSchema("Columns, as points inside the outline or on it.", pointSchema()),
+                        "storey" to
+                            buildJsonObject {
+                                put("type", "integer")
+                                put(
+                                    "description",
+                                    "The storey the drawing shows, 1 for the ground floor. Leave out when it is not said.",
+                                )
+                            },
+                    ),
+            ),
+        )
+
+    private fun fractionSchema(): JsonObject =
+        buildJsonObject {
+            put("type", "number")
+            put("minimum", 0)
+            put("maximum", 1)
+        }
+
+    private fun pointSchema(): JsonObject =
+        objectSchema(required = listOf("x", "y"), "x" to fractionSchema(), "y" to fractionSchema())
+
+    private fun listSchema(
+        description: String,
+        items: JsonObject,
+    ): JsonObject =
+        buildJsonObject {
+            put("type", "array")
+            put("description", description)
+            put("items", items)
+        }
 
     /** Where in the photo: a point or a box. Every member is optional in the schema; the toolbox checks the shape. */
     private fun locationSchema(): JsonObject =
