@@ -4,11 +4,13 @@ import io.github.jerrycode777.structlens.core.demo.DemoAssessments
 import io.github.jerrycode777.structlens.core.domain.Answer
 import io.github.jerrycode777.structlens.core.domain.BuildingAssessment
 import io.github.jerrycode777.structlens.core.domain.BuildingHistory
+import io.github.jerrycode777.structlens.core.domain.BuildingLocation
 import io.github.jerrycode777.structlens.core.domain.BuildingProfile
 import io.github.jerrycode777.structlens.core.domain.BuildingUse
 import io.github.jerrycode777.structlens.core.domain.ConstructionMaterial
 import io.github.jerrycode777.structlens.core.domain.ElementType
 import io.github.jerrycode777.structlens.core.domain.EvidenceConfidence
+import io.github.jerrycode777.structlens.core.domain.GeographicSetting
 import io.github.jerrycode777.structlens.core.domain.InformationSource
 import io.github.jerrycode777.structlens.core.domain.InspectionPriority
 import io.github.jerrycode777.structlens.core.domain.StructuralIndicator
@@ -44,6 +46,14 @@ class AssessmentReportTest {
                     onSlopeCutOrFill = Answer.NO,
                     excavationOrLostGroundBeside = Answer.NO,
                     heavyLoadAdded = Answer.NO,
+                ),
+            // A kind of land that asks no context question, so nothing about the site is left unknown.
+            place =
+                BuildingLocation(
+                    countryCode = "PE",
+                    countryName = "Peru",
+                    division = "Arequipa",
+                    setting = GeographicSetting.OTHER,
                 ),
         )
 
@@ -112,7 +122,7 @@ class AssessmentReportTest {
         val report = reportOf(BuildingAssessment(id = "a1", title = "Test", evidence = fullCoverageEvidence()))
 
         assertEquals(
-            16,
+            17,
             report.unknowns.count {
                 it.startsWith("Whether") || it.endsWith("building.") ||
                     it.endsWith("region).") ||

@@ -44,18 +44,25 @@ data class AssessmentReport(
      * blank value or a sentence stored in those fields is never printed in a report.
      */
     val location: String? = null,
+    /**
+     * The "Location and context" block: the place, the kind of land and what the owner answered
+     * about the conditions there. Null only in reports built before the block existed.
+     */
+    val locationContext: LocationContext? = null,
 )
 
 /**
  * Builds the report for [assessment] from the [result] the rule engine produced for it. Pure and deterministic.
  *
  * [language] is the language of the report's own sentences and should be the one [result] was
- * evaluated in, because the findings' text is taken from [result] as it is.
+ * evaluated in, because the findings' text is taken from [result] as it is. [regionalStrategies] are
+ * the ones whose seismic zone tables the location block may consult.
  */
 fun buildAssessmentReport(
     assessment: BuildingAssessment,
     result: AssessmentResult,
     language: Language = Language.ENGLISH,
+    regionalStrategies: List<RegionalAssessmentStrategy> = RegionalStrategies.all,
 ): AssessmentReport {
     val findings = result.findings
     val actions =
@@ -82,6 +89,7 @@ fun buildAssessmentReport(
         unknowns =
             (
                 assessment.profile.unknownFacts(language) +
+                    assessment.profile.unknownContext(language) +
                     planSketchUnknowns(assessment.planSketch, language) +
                     findings.flatMap { it.missingInformation }
             ).distinct(),
@@ -95,6 +103,7 @@ fun buildAssessmentReport(
                     findings.flatMap { it.limitations }
             ).distinct(),
         location = assessment.profile.location,
+        locationContext = locationContextFor(assessment.profile, language, regionalStrategies),
     )
 }
 
