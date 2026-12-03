@@ -22,7 +22,7 @@ data class AssessmentResult(
  */
 class StructuralRuleEngine(
     private val rules: List<AssessmentRule> = PreliminaryRules.all,
-    private val regionalStrategies: List<RegionalAssessmentStrategy> = listOf(GenericRegionalStrategy),
+    private val regionalStrategies: List<RegionalAssessmentStrategy> = RegionalStrategies.all,
 ) {
     /**
      * Evaluates [assessment] and writes the findings in [language]. The language changes wording

@@ -6,17 +6,20 @@ import io.github.jerrycode777.structlens.core.domain.Answer
 import io.github.jerrycode777.structlens.core.domain.AssessmentFinding
 import io.github.jerrycode777.structlens.core.domain.BuildingAssessment
 import io.github.jerrycode777.structlens.core.domain.BuildingHistory
+import io.github.jerrycode777.structlens.core.domain.BuildingLocation
 import io.github.jerrycode777.structlens.core.domain.BuildingProfile
 import io.github.jerrycode777.structlens.core.domain.ConstructionMaterial
 import io.github.jerrycode777.structlens.core.domain.ElementType
 import io.github.jerrycode777.structlens.core.domain.Evidence
 import io.github.jerrycode777.structlens.core.domain.EvidenceConfidence
 import io.github.jerrycode777.structlens.core.domain.EvidenceQuality
+import io.github.jerrycode777.structlens.core.domain.GeographicSetting
 import io.github.jerrycode777.structlens.core.domain.InformationSource
 import io.github.jerrycode777.structlens.core.domain.Language
 import io.github.jerrycode777.structlens.core.domain.PlanCell
 import io.github.jerrycode777.structlens.core.domain.PlanSketch
 import io.github.jerrycode777.structlens.core.domain.PlanWall
+import io.github.jerrycode777.structlens.core.domain.SiteContext
 import io.github.jerrycode777.structlens.core.domain.StructuralIndicator
 import io.github.jerrycode777.structlens.core.domain.StructuralObservation
 import io.github.jerrycode777.structlens.core.domain.WallDirection
@@ -54,7 +57,7 @@ class EngineLanguageTest {
             EvidenceQualityRule.id,
             UnreviewedEvidenceRule.id,
             IncompletePhotoCoverageRule.id,
-        )
+        ) + CONTEXT_RULES.map { it.id }
 
     private fun observation(
         indicator: StructuralIndicator,
@@ -139,8 +142,26 @@ class EngineLanguageTest {
                 ),
         )
 
+    /** An adobe building in the rainforest and one on the coast, with a "yes" to every context question. */
+    private val withSiteContext =
+        listOf(GeographicSetting.RAINFOREST, GeographicSetting.COAST).map { setting ->
+            BuildingAssessment(
+                id = "context-${setting.name.lowercase()}",
+                title = "Site context",
+                profile =
+                    BuildingProfile(
+                        primaryMaterial = ConstructionMaterial.ADOBE,
+                        siteContext =
+                            ContextQuestion.entries.fold(SiteContext()) { context, question ->
+                                context.withAnswer(question, Answer.YES)
+                            },
+                    ).withPlace(BuildingLocation(countryCode = "PE", countryName = "Peru", setting = setting)),
+            )
+        }
+
     private val cases =
-        listOf(everything, withoutDanger, withoutPhotographs, withPlanSketch, DemoAssessments.unverifiedExpansion)
+        listOf(everything, withoutDanger, withoutPhotographs, withPlanSketch, DemoAssessments.unverifiedExpansion) +
+            withSiteContext
 
     private fun AssessmentFinding.texts(): List<String> =
         listOf(title, description, technicalBasis, recommendedVerification) + hypotheses + limitations +

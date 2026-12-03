@@ -43,7 +43,56 @@ data class BuildingProfile(
      * the floors above. An owner statement, like every answer here; it is not an observation.
      */
     val hasOpenGroundFloor: Answer = Answer.UNKNOWN,
+    /**
+     * Where the building is, chosen from lists instead of typed: country, department or state,
+     * province, and the kind of land. Null in files written before the location picker existed and
+     * whenever only [country] and [region] were typed. Read it through [declaredPlace] and write it
+     * through [withPlace], which keep it in step with [country] and [region].
+     */
+    val place: BuildingLocation? = null,
+    /** What the owner answered about water, decay and weight at the site. Everything unknown by default. */
+    val siteContext: SiteContext = SiteContext(),
 ) {
+    /**
+     * Where the building is, from whatever was declared. The structured [place] is used while it
+     * still names the same country and region as the typed [country] and [region]; when those were
+     * changed afterwards, they win and only the kind of land is kept from [place]. A country typed
+     * by its English or Spanish name is recognised, so files written before the picker existed
+     * still get the rules of their country.
+     */
+    val declaredPlace: BuildingLocation
+        get() {
+            val structured = place
+            if (structured != null && structured.names(countryName, regionName)) return structured
+            val known = Countries.byName(countryName)
+            return BuildingLocation(
+                countryCode = known?.code,
+                countryName = countryName,
+                division = regionName,
+                setting = structured?.setting ?: GeographicSetting.UNKNOWN,
+                settlement = structured?.settlement ?: SettlementKind.UNKNOWN,
+            )
+        }
+
+    /**
+     * This profile located at [location]. [country] and [region] are written too, so everything
+     * that reads the typed fields keeps working.
+     */
+    fun withPlace(location: BuildingLocation): BuildingProfile {
+        val normalized = location.normalized()
+        return copy(
+            place = normalized.takeUnless { it.isEmpty },
+            country = normalized.countryName,
+            region = normalized.division,
+        )
+    }
+
+    private fun BuildingLocation.names(
+        typedCountry: String?,
+        typedRegion: String?,
+    ): Boolean =
+        typedCountry?.searchKey() == countryName?.searchKey() && typedRegion?.searchKey() == division?.searchKey()
+
     /** The declared country when it reads as a place name; null when unknown, blank or anything else. */
     val countryName: String?
         get() = country?.trim()?.takeIf(::isPlaceName)
