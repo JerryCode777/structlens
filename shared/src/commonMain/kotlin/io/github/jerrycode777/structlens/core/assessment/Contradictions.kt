@@ -7,10 +7,13 @@ import io.github.jerrycode777.structlens.core.domain.DrawingKind
 import io.github.jerrycode777.structlens.core.domain.ElementType
 import io.github.jerrycode777.structlens.core.domain.InformationSource
 import io.github.jerrycode777.structlens.core.domain.Language
+import io.github.jerrycode777.structlens.core.domain.PlanQuestionSubject
 import io.github.jerrycode777.structlens.core.domain.PlanScale
 import io.github.jerrycode777.structlens.core.domain.ProfileField
+import io.github.jerrycode777.structlens.core.domain.RoofShape
 import io.github.jerrycode777.structlens.core.domain.StructuralIndicator
 import io.github.jerrycode777.structlens.core.domain.StructuralObservation
+import io.github.jerrycode777.structlens.core.domain.planAnswerConflicts
 import io.github.jerrycode777.structlens.core.domain.text
 import kotlinx.serialization.Serializable
 
@@ -226,8 +229,84 @@ fun detectContradictions(
                     ),
             )
         },
-    )
+    ) + planAnswerContradictions(assessment, language)
 }
+
+/**
+ * One contradiction for each answer about the drawing that says something else than the profile
+ * about the same fact (see [planAnswerConflicts]). The profile keeps what was declared first; this
+ * is how the difference is asked about instead of being settled silently.
+ */
+private fun planAnswerContradictions(
+    assessment: BuildingAssessment,
+    language: Language,
+): List<Contradiction> {
+    val interview = assessment.confirmedPlan?.takeIf { it.isUsable }?.interview
+    return assessment.profile.planAnswerConflicts(interview).distinctBy { it.subject }.map { conflict ->
+        when (conflict.subject) {
+            PlanQuestionSubject.STOREYS -> {
+                Contradiction(
+                    id = "$PLAN_ANSWER_DISAGREES_ID:storeys",
+                    kind = ContradictionKind.OWNER_STATEMENTS_DISAGREE,
+                    description =
+                        language.text(
+                            english =
+                                "The building is declared to have ${conflict.declared} storeys, and a question " +
+                                    "about the drawing was answered with ${conflict.answered}.",
+                            spanish =
+                                "Se declaró que el edificio tiene ${conflict.declared} pisos, y una pregunta " +
+                                    "sobre el dibujo se respondió con ${conflict.answered}.",
+                        ),
+                    suggestedQuestion =
+                        language.text(
+                            english = "How many storeys does the building have today, counting the ground floor?",
+                            spanish = "¿Cuántos pisos tiene hoy el edificio, contando el primero?",
+                        ),
+                    profileFields = setOf(ProfileField.STOREYS),
+                )
+            }
+
+            PlanQuestionSubject.ROOF_SHAPE -> {
+                Contradiction(
+                    id = "$PLAN_ANSWER_DISAGREES_ID:roof-shape",
+                    kind = ContradictionKind.OWNER_STATEMENTS_DISAGREE,
+                    description =
+                        language.text(
+                            english =
+                                "The roof is declared as ${roofWord(conflict.declared, language)}, and a question " +
+                                    "about the drawing was answered with ${roofWord(conflict.answered, language)}.",
+                            spanish =
+                                "Se declaró que el techo es ${roofWord(conflict.declared, language)}, y una " +
+                                    "pregunta sobre el dibujo se respondió con ${roofWord(
+                                        conflict.answered,
+                                        language,
+                                    )}.",
+                        ),
+                    suggestedQuestion =
+                        language.text(
+                            english = "Is the roof flat, or does it slope?",
+                            spanish = "¿El techo es plano, o es inclinado?",
+                        ),
+                    profileFields = setOf(ProfileField.ROOF_SHAPE),
+                )
+            }
+        }
+    }
+}
+
+/** A stored roof shape in the words of [language], in lower case: "flat", "sloped". */
+internal fun roofWord(
+    shape: String,
+    language: Language,
+): String =
+    when (shape) {
+        RoofShape.FLAT.name -> language.text(english = "flat", spanish = "plano")
+        RoofShape.SLOPED.name -> language.text(english = "sloped", spanish = "inclinado")
+        else -> shape
+    }
+
+/** The start of the id of a contradiction between the profile and an answer about the drawing. */
+const val PLAN_ANSWER_DISAGREES_ID = "plan-answer-disagrees"
 
 /** The id of the contradiction between two declared lengths of the confirmed plan. */
 const val DECLARED_LENGTHS_DISAGREE_ID = "plan-declared-lengths-disagree"

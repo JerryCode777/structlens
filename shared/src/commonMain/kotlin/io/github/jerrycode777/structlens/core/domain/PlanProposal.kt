@@ -47,6 +47,12 @@ data class PlanProposal(
     val walls: List<ProposedWall> = emptyList(),
     val openings: List<ProposedOpening> = emptyList(),
     val columns: List<PlanPoint> = emptyList(),
+    /**
+     * Where the stairs are, one point per flight, inside the outline or on it. A point says that
+     * stairs are there and nothing else: not which way they climb, not their size, not what they
+     * are made of. Plans made before stairs were part of a plan have none.
+     */
+    val stairs: List<PlanPoint> = emptyList(),
     /** The storey the drawing shows, counted from 1 at the ground, or null when it was not said. */
     val storey: Int? = null,
     /** True when the drawing could not be read as a plan. Nothing else is then proposed. */
@@ -54,8 +60,8 @@ data class PlanProposal(
 ) {
     /**
      * Checks this proposal against everything a plan must satisfy and says every way it fails:
-     * a closed outline that does not cross itself, every point within 0..1, walls and columns inside
-     * the outline or on it, openings on a wall that exists, counts within the limits. A proposal is
+     * a closed outline that does not cross itself, every point within 0..1, walls, columns and stairs
+     * inside the outline or on it, openings on a wall that exists, counts within the limits. A proposal is
      * never corrected here: it is accepted whole or refused with the reasons.
      */
     fun validated(): PlanValidation {
@@ -75,6 +81,9 @@ data class PlanProposal(
 
         /** Most columns a proposal may have. */
         const val MAX_COLUMNS = 200
+
+        /** Most flights of stairs a proposal may have. */
+        const val MAX_STAIRS = 20
     }
 }
 
@@ -102,6 +111,9 @@ enum class PlanFailureKind {
     /** A column is outside the outline. */
     COLUMN_OUTSIDE_OUTLINE,
 
+    /** A flight of stairs is outside the outline. */
+    STAIRS_OUTSIDE_OUTLINE,
+
     /** An opening names a wall that does not exist. */
     OPENING_WITHOUT_WALL,
 
@@ -111,7 +123,7 @@ enum class PlanFailureKind {
     /** The storey is not one a building can have here. */
     STOREY_OUT_OF_RANGE,
 
-    /** More corners, walls, openings or columns than a proposal may have. */
+    /** More corners, walls, openings, columns or stairs than a proposal may have. */
     TOO_MANY_ITEMS,
 }
 

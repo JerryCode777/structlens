@@ -114,19 +114,22 @@ internal fun planFailuresOf(proposal: PlanProposal): List<PlanFailure> {
         failures += PlanFailure(kind, index)
     }
     with(proposal) {
-        val hasContent = outline.isNotEmpty() || walls.isNotEmpty() || openings.isNotEmpty() || columns.isNotEmpty()
+        val hasContent =
+            outline.isNotEmpty() || walls.isNotEmpty() || openings.isNotEmpty() || columns.isNotEmpty() ||
+                stairs.isNotEmpty()
         if (unreadable) {
             if (hasContent || storey != null) fail(PlanFailureKind.UNREADABLE_WITH_CONTENT)
             return failures
         }
         if (outline.size > PlanProposal.MAX_OUTLINE_POINTS || walls.size > PlanProposal.MAX_WALLS ||
-            openings.size > PlanProposal.MAX_OPENINGS || columns.size > PlanProposal.MAX_COLUMNS
+            openings.size > PlanProposal.MAX_OPENINGS || columns.size > PlanProposal.MAX_COLUMNS ||
+            stairs.size > PlanProposal.MAX_STAIRS
         ) {
             // Nothing else is looked at: checking an oversized proposal is work a refusal does not need.
             fail(PlanFailureKind.TOO_MANY_ITEMS)
             return failures
         }
-        val points = outline + walls.flatMap { listOf(it.a, it.b) } + columns
+        val points = outline + walls.flatMap { listOf(it.a, it.b) } + columns + stairs
         if (points.any { !it.isNormalised() }) {
             fail(PlanFailureKind.POINT_OUT_OF_RANGE)
             return failures
@@ -145,6 +148,9 @@ internal fun planFailuresOf(proposal: PlanProposal): List<PlanFailure> {
         if (simple) {
             columns.forEachIndexed { index, column ->
                 if (!insideOrOn(column, outline)) fail(PlanFailureKind.COLUMN_OUTSIDE_OUTLINE, index)
+            }
+            stairs.forEachIndexed { index, flight ->
+                if (!insideOrOn(flight, outline)) fail(PlanFailureKind.STAIRS_OUTSIDE_OUTLINE, index)
             }
         }
         openings.forEachIndexed { index, opening ->

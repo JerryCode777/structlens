@@ -21,6 +21,32 @@ enum class PlanQuestionKind {
     FREE_TEXT,
 }
 
+/**
+ * A fact about the building that a question about the drawing may settle, when the model asks it on
+ * purpose. The list is short and closed: an answer to any other question is a record and changes
+ * nothing. Each subject fixes the kind of question that may carry it, so the owner's reply is typed
+ * and nothing is read out of free words.
+ */
+@Serializable
+enum class PlanQuestionSubject(
+    /** The profile answer this subject is. */
+    val field: ProfileField,
+    /** The only kind of question that may ask about it. */
+    val kind: PlanQuestionKind,
+) {
+    /** How many storeys the building has: a count within [BuildingProfile.STOREYS_RANGE]. */
+    STOREYS(ProfileField.STOREYS, PlanQuestionKind.COUNT),
+
+    /** Whether the roof is flat or sloped: a choice between [ROOF_SHAPE_CHOICES], shown in the owner's language. */
+    ROOF_SHAPE(ProfileField.ROOF_SHAPE, PlanQuestionKind.CHOICE),
+    ;
+
+    companion object {
+        /** The two choices of a question about the roof, as they are stored: the names of [RoofShape]. */
+        val ROOF_SHAPE_CHOICES: List<String> = listOf(RoofShape.FLAT.name, RoofShape.SLOPED.name)
+    }
+}
+
 /** A straight stretch of the plan from [a] to [b], in the plan's normalised coordinates. */
 @Serializable
 data class PlanSegment(
@@ -50,6 +76,9 @@ data class PlanSegment(
  * answered for a question with a [wallIndex] becomes a declared length of the confirmed plan (see
  * [declaredLengthsOf]); without one, the answer is kept as an answer and declares no length.
  *
+ * [answers] says that the reply is also an answer of the building's profile: see
+ * [PlanQuestionSubject] and [withPlanAnswers]. Without it a reply is only a record.
+ *
  * The question is the model's; only the answer is information about the building.
  */
 @Serializable
@@ -60,12 +89,15 @@ data class PlanQuestion(
     val choices: List<String> = emptyList(),
     val wallIndex: Int? = null,
     val wall: PlanSegment? = null,
+    val answers: PlanQuestionSubject? = null,
 ) {
     /**
      * True when the question can be put to the owner: a short id without spaces, one line of text
      * within [MAX_TEXT_LENGTH], between two and [MAX_CHOICES] distinct choices for a [PlanQuestionKind.CHOICE]
      * and none for any other kind, a wall index that is not negative, and a [wall] that
-     * can be shown (see [PlanSegment.isDrawable]).
+     * can be shown (see [PlanSegment.isDrawable]). A question that [answers] a subject must be of
+     * that subject's kind, and one about the roof must offer exactly
+     * [PlanQuestionSubject.ROOF_SHAPE_CHOICES].
      */
     val isAskable: Boolean
         get() =
@@ -75,6 +107,8 @@ data class PlanQuestion(
                 text.isOneLineWithin(MAX_TEXT_LENGTH) &&
                 (wallIndex == null || wallIndex >= 0) &&
                 (wall == null || wall.isDrawable) &&
+                (answers == null || answers.kind == kind) &&
+                (answers != PlanQuestionSubject.ROOF_SHAPE || choices == PlanQuestionSubject.ROOF_SHAPE_CHOICES) &&
                 if (kind == PlanQuestionKind.CHOICE) {
                     choices.size in 2..MAX_CHOICES &&
                         choices.distinct().size == choices.size &&
@@ -90,7 +124,8 @@ data class PlanQuestion(
      *
      * A count is a whole number from 0 to [MAX_COUNT]; a length is read by
      * [PlanDimension.parseMetres]; yes or no is [PlanAnswer.YES] or [PlanAnswer.NO]; a choice is one
-     * of [choices], exactly; free text is one line of at most [MAX_FREE_TEXT_LENGTH] characters.
+     * of [choices], exactly; free text is one line of at most [MAX_FREE_TEXT_LENGTH] characters. A
+     * question that [answers] the number of storeys takes only a count a building can have.
      */
     fun answerOf(raw: String?): PlanAnswer? {
         if (raw == null) return PlanAnswer(id, null)
@@ -102,6 +137,7 @@ data class PlanQuestion(
                         .takeIf { it.length in 1..COUNT_DIGITS && it.all(Char::isDigit) }
                         ?.toIntOrNull()
                         ?.takeIf { it <= MAX_COUNT }
+                        ?.takeIf { answers != PlanQuestionSubject.STOREYS || BuildingProfile.isValidStoreys(it) }
                         ?.toString()
                 }
 
