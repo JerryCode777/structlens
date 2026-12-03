@@ -164,6 +164,12 @@ class AssessmentTransfer(
                     planDrawing = source.planDrawing?.normalized()?.takeUnless { it.isEmpty },
                     confirmedPlan = source.confirmedPlan?.takeIf { it.isUsable }?.normalized(),
                     planInterview = source.planInterview?.normalized()?.takeIf { it.exchanges.isNotEmpty() },
+                    // Colours taken from a photo follow the photo to its new id.
+                    appearance =
+                        source.appearance
+                            ?.withEvidenceIds(newEvidenceIds)
+                            ?.normalized(evidence.mapTo(mutableSetOf()) { it.id })
+                            ?.takeUnless { it.isEmpty },
                 )
             BundleImportResult.Imported(imported, notRestored)
         } catch (cancellation: CancellationException) {

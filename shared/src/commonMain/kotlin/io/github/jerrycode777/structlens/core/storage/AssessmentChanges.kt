@@ -1,5 +1,6 @@
 package io.github.jerrycode777.structlens.core.storage
 
+import io.github.jerrycode777.structlens.core.domain.BuildingAppearance
 import io.github.jerrycode777.structlens.core.domain.BuildingAssessment
 import io.github.jerrycode777.structlens.core.domain.BuildingProfile
 
@@ -12,6 +13,11 @@ import io.github.jerrycode777.structlens.core.domain.BuildingProfile
  * something else may have been saved. Writing the whole [after] would erase that; this carries over
  * just the differences: changed profile fields, new or changed observations, interview entries and
  * evidence records. Evidence that no longer exists in [latest] is not brought back.
+ *
+ * The freehand drawing, the plan interview and the confirmed plan are each one thing: whichever of
+ * them the writer changed replaces the stored one whole. The appearance is carried slot by slot, so
+ * a colour proposed from a photo does not undo one the owner picked meanwhile, and nothing taken
+ * from a photo that is gone from [latest] is brought back.
  */
 internal fun applyChanges(
     before: BuildingAssessment,
@@ -37,7 +43,43 @@ internal fun applyChanges(
             },
         observations = merged(before.observations, after.observations, latest.observations) { it.id },
         interview = merged(before.interview, after.interview, latest.interview) { it.id },
+        planDrawing = if (after.planDrawing != before.planDrawing) after.planDrawing else latest.planDrawing,
+        planInterview = if (after.planInterview != before.planInterview) after.planInterview else latest.planInterview,
+        confirmedPlan = if (after.confirmedPlan != before.confirmedPlan) after.confirmedPlan else latest.confirmedPlan,
+        appearance =
+            carriedAppearance(before.appearance, after.appearance, latest.appearance)
+                .normalized(latest.evidence.mapTo(mutableSetOf()) { it.id })
+                .takeUnless { it.isEmpty },
     )
+
+/** [latest] with the slots of the appearance that differ between [before] and [after]. */
+private fun carriedAppearance(
+    before: BuildingAppearance?,
+    after: BuildingAppearance?,
+    latest: BuildingAppearance?,
+): BuildingAppearance {
+    val was = before ?: BuildingAppearance()
+    val now = after ?: BuildingAppearance()
+    val stored = latest ?: BuildingAppearance()
+
+    fun <T> pick(read: (BuildingAppearance) -> T): T = if (read(now) != read(was)) read(now) else read(stored)
+
+    fun <T> pickEach(read: (BuildingAppearance) -> Map<Int, T>): Map<Int, T> {
+        val changed = (read(was).keys + read(now).keys).filter { read(was)[it] != read(now)[it] }
+        val merged = read(stored).toMutableMap()
+        for (storey in changed) read(now)[storey]?.let { merged[storey] = it } ?: merged.remove(storey)
+        return merged
+    }
+    return BuildingAppearance(
+        wallColour = pick { it.wallColour },
+        roofColour = pick { it.roofColour },
+        doorColour = pick { it.doorColour },
+        windowFrameColour = pick { it.windowFrameColour },
+        wallFinish = pick { it.wallFinish },
+        storeyWallColours = pickEach { it.storeyWallColours },
+        storeyWallFinishes = pickEach { it.storeyWallFinishes },
+    )
+}
 
 /** [latest] with every item of [after] that is new or different from [before], replaced in place or appended. */
 private fun <T> merged(
@@ -142,13 +184,15 @@ internal fun applyProfileForm(
  * keep saying that a sign was seen in a photograph that no longer exists. An observation that
  * also rests on other photographs stays, without the removed one and without the places it was
  * marked in it. Observations without any photograph, such as the owner's own statements, were
- * never about a photograph and are kept. The interview log is a record of what was asked and
+ * never about a photograph and are kept. Colours and finishes of the appearance that a model took
+ * from that photograph go with it; the ones the owner picked stay. The interview log is a record of what was asked and
  * answered, and is not rewritten.
  */
 fun BuildingAssessment.withoutEvidence(evidenceId: String): BuildingAssessment {
     if (evidence.none { it.id == evidenceId }) return this
     return copy(
         evidence = evidence.filterNot { it.id == evidenceId },
+        appearance = appearance?.withoutEvidence(evidenceId)?.takeUnless { it.isEmpty },
         observations =
             observations.mapNotNull { observation ->
                 when {
