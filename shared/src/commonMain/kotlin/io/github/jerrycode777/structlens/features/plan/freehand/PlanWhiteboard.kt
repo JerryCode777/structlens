@@ -64,6 +64,7 @@ import io.github.jerrycode777.structlens.resources.Res
 import io.github.jerrycode777.structlens.resources.board_clear
 import io.github.jerrycode777.structlens.resources.board_description
 import io.github.jerrycode777.structlens.resources.board_fit
+import io.github.jerrycode777.structlens.resources.board_full
 import io.github.jerrycode777.structlens.resources.board_hint
 import io.github.jerrycode777.structlens.resources.board_label_add
 import io.github.jerrycode777.structlens.resources.board_label_cancel
@@ -127,7 +128,9 @@ fun PlanWhiteboard(
             label = scheme.onSurface,
         )
     var tool by rememberSaveable { mutableStateOf(initialTool) }
-    var view by remember { mutableStateOf(CanvasView()) }
+    // One canvas unit is one density-independent pixel while nothing is magnified.
+    val unit = LocalDensity.current.density
+    var view by remember(unit) { mutableStateOf(CanvasView(scale = unit)) }
     var size by remember { mutableStateOf(IntSize.Zero) }
     val history = remember { InkHistory() }
     // Read on every frame so the buttons follow the history, which is not observable state.
@@ -136,6 +139,7 @@ fun PlanWhiteboard(
     var eraserAt by remember { mutableStateOf<InkPoint?>(null) }
     var labelAt by remember { mutableStateOf<InkPoint?>(null) }
     var labelText by remember { mutableStateOf("") }
+    var full by remember { mutableStateOf(false) }
     val current by rememberUpdatedState(drawing)
     val change by rememberUpdatedState(onDrawingChange)
     val textMeasurer = rememberTextMeasurer()
@@ -144,12 +148,21 @@ fun PlanWhiteboard(
     val street = stringResource(Res.string.board_street)
     val fitMargin = with(LocalDensity.current) { FIT_MARGIN.toPx() }
 
-    /** Hands over a finished action, remembering what was there before so it can be undone. */
+    /**
+     * Hands over a finished action, remembering what was there before so it can be undone. An
+     * action that would not fit in what can be stored is not taken, and the board says it is full:
+     * ink is never dropped silently.
+     */
     fun commit(
         next: InkDrawing,
         before: InkDrawing = current,
     ) {
         if (next == before) return
+        if (next.strokes.size + next.labels.size > before.strokes.size + before.labels.size && !next.fitsThePage()) {
+            full = true
+            return
+        }
+        full = false
         history.record(before)
         historyTick++
         change(next)
@@ -163,7 +176,7 @@ fun PlanWhiteboard(
                 .onSizeChanged { size = it }
                 .testTag(BOARD_TAG)
                 .semantics { contentDescription = description }
-                .pointerInput(enabled) {
+                .pointerInput(enabled, unit) {
                     if (!enabled) return@pointerInput
                     // The wheel of a mouse zooms about the pointer.
                     awaitPointerEventScope {
@@ -172,11 +185,11 @@ fun PlanWhiteboard(
                             if (event.type != PointerEventType.Scroll) continue
                             val wheel = event.changes.first()
                             val factor = if (wheel.scrollDelta.y > 0) 1 / WHEEL_ZOOM else WHEEL_ZOOM
-                            view = view.zoomedBy(factor, wheel.position.x, wheel.position.y)
+                            view = view.zoomedBy(factor, wheel.position.x, wheel.position.y, unit)
                             wheel.consume()
                         }
                     }
-                }.pointerInput(enabled, tool) {
+                }.pointerInput(enabled, tool, unit) {
                     if (!enabled) return@pointerInput
                     val eraserRadius = ERASER_RADIUS.toPx()
                     awaitEachGesture {
@@ -211,7 +224,14 @@ fun PlanWhiteboard(
                                 eraserAt = null
                                 val centre = event.calculateCentroid(useCurrent = true)
                                 val pan = event.calculatePan()
-                                view = view.zoomedBy(event.calculateZoom(), centre.x, centre.y).pannedBy(pan.x, pan.y)
+                                view =
+                                    view
+                                        .zoomedBy(
+                                            event.calculateZoom(),
+                                            centre.x,
+                                            centre.y,
+                                            unit,
+                                        ).pannedBy(pan.x, pan.y)
                                 event.changes.forEach { if (it.positionChanged()) it.consume() }
                                 continue
                             }
@@ -303,10 +323,10 @@ fun PlanWhiteboard(
                 },
         ) {
             drawDotGrid(view, colors.dot, DOT_RADIUS.toPx(), DOT_MIN_GAP.toPx())
-            val width = (INK_WIDTH.toPx() * view.scale).coerceAtLeast(MIN_INK_WIDTH.toPx())
+            val width = (INK_WIDTH * view.scale).coerceAtLeast(MIN_INK_WIDTH.toPx())
             drawing.strokes.forEach { drawInkStroke(it, view, colors.ink, width) }
             inProgress?.let { drawInkStroke(it, view, colors.ink, width) }
-            drawing.labels.forEach { drawWord(it.text, it.at, view, textMeasurer, labelStyle, colors.label) }
+            drawing.labels.forEach { drawWord(it.text, it.at, view, unit, textMeasurer, labelStyle, colors.label) }
             drawing.front?.let { drawStreetMarker(it, view, street, textMeasurer, streetStyle, colors.accent) }
             overlay?.invoke(this, view)
             eraserAt?.let {
@@ -339,6 +359,14 @@ fun PlanWhiteboard(
                         labelAt = null
                     },
                     onCancel = { labelAt = null },
+                )
+            }
+            if (full) {
+                Text(
+                    text = stringResource(Res.string.board_full),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = scheme.error,
+                    modifier = Modifier.widthIn(max = 420.dp),
                 )
             }
             // Keyed on the tick so the buttons are read again after every step of the history.
@@ -376,7 +404,11 @@ fun PlanWhiteboard(
                         val width = size.width.toFloat()
                         val height = size.height.toFloat()
                         view =
-                            if (bounds == null) CanvasView() else CanvasView.fitting(bounds, width, height, fitMargin)
+                            if (bounds == null) {
+                                CanvasView(scale = unit)
+                            } else {
+                                CanvasView.fitting(bounds, width, height, fitMargin, unit)
+                            }
                     },
                 )
             }
@@ -475,13 +507,14 @@ private fun DrawScope.drawWord(
     text: String,
     at: InkPoint,
     view: CanvasView,
+    unit: Float,
     measurer: TextMeasurer,
     style: TextStyle,
     color: Color,
 ) {
     val layout = measurer.measure(text, style.copy(color = color))
     val on = view.toScreen(at)
-    scale(view.scale, pivot = Offset(on.x, on.y)) {
+    scale(view.scale / unit, pivot = Offset(on.x, on.y)) {
         drawText(layout, topLeft = Offset(on.x - layout.size.width / 2f, on.y - layout.size.height / 2f))
     }
 }
@@ -563,7 +596,8 @@ private fun DrawScope.drawToolIcon(
     }
 }
 
-private val INK_WIDTH = 2.6.dp
+/** Width of the ink in canvas units, so it grows with the drawing when magnified. */
+private const val INK_WIDTH = 2.6f
 private val MIN_INK_WIDTH = 1.2.dp
 private val DOT_RADIUS = 1.dp
 private val DOT_MIN_GAP = 14.dp

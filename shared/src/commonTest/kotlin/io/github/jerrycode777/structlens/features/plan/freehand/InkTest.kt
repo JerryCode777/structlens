@@ -248,8 +248,10 @@ class InkTest {
         val back = zoomed.toCanvas(on.x, on.y)
         assertEquals(place.x, back.x, 0.01f)
         assertEquals(place.y, back.y, 0.01f)
-        assertEquals(CanvasView.MAX_SCALE, view.zoomedBy(100f, 0f, 0f).scale)
-        assertEquals(CanvasView.MIN_SCALE, view.zoomedBy(0.001f, 0f, 0f).scale)
+        assertEquals(CanvasView.MAX_ZOOM, view.zoomedBy(100f, 0f, 0f).scale)
+        assertEquals(CanvasView.MIN_ZOOM, view.zoomedBy(0.001f, 0f, 0f).scale)
+        // On a dense screen the natural size is that many pixels per unit, and the limits follow it.
+        assertEquals(CanvasView.MAX_ZOOM * 3f, CanvasView(scale = 3f).zoomedBy(100f, 0f, 0f, unit = 3f).scale)
         // No edges: the canvas can be moved as far as wanted.
         assertEquals(-99_960f, view.pannedBy(-100_000f, 0f).offsetX)
     }

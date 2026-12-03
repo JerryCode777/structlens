@@ -85,13 +85,18 @@ data class CanvasView(
         screenY: Float,
     ) = InkPoint((screenX - offsetX) / scale, (screenY - offsetY) / scale)
 
-    /** Magnified by [factor] around the screen point ([focusX], [focusY]), which stays where it is. */
+    /**
+     * Magnified by [factor] around the screen point ([focusX], [focusY]), which stays where it is.
+     * [unit] is the scale at which the drawing is shown at its natural size (the screen's density);
+     * the magnification stays between [MIN_ZOOM] and [MAX_ZOOM] times that.
+     */
     fun zoomedBy(
         factor: Float,
         focusX: Float,
         focusY: Float,
+        unit: Float = 1f,
     ): CanvasView {
-        val next = (scale * factor).coerceIn(MIN_SCALE, MAX_SCALE)
+        val next = (scale * factor).coerceIn(MIN_ZOOM * unit, MAX_ZOOM * unit)
         val applied = next / scale
         return CanvasView(next, focusX - (focusX - offsetX) * applied, focusY - (focusY - offsetY) * applied)
     }
@@ -102,25 +107,29 @@ data class CanvasView(
     ) = copy(offsetX = offsetX + dx, offsetY = offsetY + dy)
 
     companion object {
-        const val MIN_SCALE = 0.25f
-        const val MAX_SCALE = 6f
+        const val MIN_ZOOM = 0.25f
+        const val MAX_ZOOM = 6f
 
-        /** The view that shows [bounds] whole and centred in an area of [width] by [height] with [margin] around it. */
+        /**
+         * The view that shows [bounds] whole and centred in an area of [width] by [height] with
+         * [margin] around it, where [unit] is the scale of the natural size.
+         */
         fun fitting(
             bounds: InkBounds,
             width: Float,
             height: Float,
             margin: Float,
+            unit: Float = 1f,
         ): CanvasView {
             val scale =
                 minOf(
                     (width - 2 * margin) / bounds.width.coerceAtLeast(1f),
                     (height - 2 * margin) / bounds.height.coerceAtLeast(1f),
-                ).coerceIn(MIN_SCALE, FIT_MAX_SCALE)
+                ).coerceIn(MIN_ZOOM * unit, FIT_MAX_ZOOM * unit)
             return CanvasView(scale, width / 2 - bounds.centre.x * scale, height / 2 - bounds.centre.y * scale)
         }
 
         /** Fitting a tiny drawing does not blow it up beyond this. */
-        private const val FIT_MAX_SCALE = 2f
+        private const val FIT_MAX_ZOOM = 2f
     }
 }

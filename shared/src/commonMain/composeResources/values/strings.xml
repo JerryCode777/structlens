@@ -640,6 +640,7 @@
     <string name="board_redo">Redo</string>
     <string name="board_clear">Clear</string>
     <string name="board_fit">Fit</string>
+    <string name="board_full">The page is full: that last stroke was not added. Erase something or clear the page to keep drawing.</string>
     <string name="board_label_field">Word, such as kitchen</string>
     <string name="board_label_add">Add</string>
     <string name="board_label_cancel">Cancel</string>
