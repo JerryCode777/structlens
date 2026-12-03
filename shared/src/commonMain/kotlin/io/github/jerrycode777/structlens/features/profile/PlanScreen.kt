@@ -18,6 +18,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import io.github.jerrycode777.structlens.core.domain.BuildingProfile
 import io.github.jerrycode777.structlens.core.domain.ConfirmedPlan
 import io.github.jerrycode777.structlens.core.domain.PlanDrawing
 import io.github.jerrycode777.structlens.core.domain.PlanInterview
@@ -65,6 +66,7 @@ import org.jetbrains.compose.resources.stringResource
  * @param enabled false while an analysis of this assessment is running, and for an example.
  * @param isExample true for a built-in example, which is shown and never changed.
  * @param oldGrid the plan drawn on the old grid of squares, shown read-only while nothing is drawn by hand.
+ * @param profile what the owner already declared, so the review can say when an answer disagrees with it.
  * @param startReading true to have the AI read the drawing at once on entry, once; see [FreehandPlan].
  * @param showBar false where something above this screen already shows the way back and its name:
  *   the top row is then left out, and only the line that says how the drawing is kept stays, small.
@@ -88,6 +90,7 @@ fun PlanBoardScreen(
     oldGrid: PlanSketch? = null,
     startReading: Boolean = false,
     showBar: Boolean = true,
+    profile: BuildingProfile? = null,
 ) {
     // A plan from before the whiteboard stays on screen until the owner chooses to draw it again.
     var drawingAgain by rememberSaveable { mutableStateOf(false) }
@@ -152,6 +155,7 @@ fun PlanBoardScreen(
             sendsToProvider = sendsToProvider,
             enabled = enabled,
             startReading = startReading,
+            profile = profile,
             modifier = Modifier.weight(1f).fillMaxWidth(),
         )
     }

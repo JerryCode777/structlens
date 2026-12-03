@@ -683,6 +683,10 @@
     <string name="free_start_over">Preguntar desde el inicio</string>
     <string name="free_reading_answers">Leyendo tus respuestas…</string>
     <string name="free_lengths_disagree">Dos de las longitudes que diste no encajan con las proporciones de este dibujo. Revisa los números o el dibujo; la aplicación no elige una.</string>
+    <string name="ask_roof_flat">Plano</string>
+    <string name="ask_roof_sloped">Inclinado</string>
+    <string name="free_conflict_storeys">Aquí respondiste %1$s pisos, pero tus datos dicen %2$s. Tus datos no se cambiaron; la aplicación preguntará cuál es el correcto.</string>
+    <string name="free_conflict_roof">Aquí respondiste techo %1$s, pero tus datos dicen %2$s. Tus datos no se cambiaron; la aplicación preguntará cuál es el correcto.</string>
     <string name="free_consent">Tu dibujo se enviará al proveedor de IA que configuraste.</string>
     <string name="free_reading">Leyendo el dibujo…</string>
     <string name="free_unreadable">El dibujo no se pudo leer como un plano de planta. Dibuja el contorno de la vivienda como una sola figura cerrada e inténtalo otra vez.</string>
@@ -703,7 +707,7 @@
     <string name="free_problem_cut_off">La respuesta de la IA era demasiado larga y se cortó antes de terminar, así que no se pudo usar. Tu dibujo se conserva; inténtalo de nuevo, o simplifica un dibujo muy detallado con menos muros.</string>
     <string name="free_by_ai">Propuesto por la IA a partir de tu dibujo. Revísalo antes de que cuente.</string>
     <string name="free_by_tidy">Ordenado por la aplicación a partir de tu dibujo, sin IA. Revísalo antes de que cuente.</string>
-    <string name="free_review_hint">Toca un muro, un vano o una columna para cambiarlo o quitarlo. Arrastra los extremos de un muro seleccionado, o una esquina del contorno.</string>
+    <string name="free_review_hint">Toca un muro, un vano, una columna o una escalera para cambiarlo o quitarlo. Arrastra los extremos de un muro seleccionado, o una esquina del contorno.</string>
     <string name="free_review_description">Plano propuesto sobre tu dibujo. %1$s</string>
     <plurals name="free_count_corners">
         <item quantity="one">%1$d esquina</item>
@@ -739,6 +743,13 @@
     <string name="free_add_column">Agregar una columna</string>
     <string name="free_add_wall_hint">Arrastra desde donde empieza el muro hasta donde termina.</string>
     <string name="free_add_column_hint">Toca donde está la columna.</string>
+    <string name="free_add_stairs">Agregar escalera</string>
+    <string name="free_add_stairs_hint">Toca donde está la escalera.</string>
+    <string name="free_stairs">Escalera</string>
+    <plurals name="free_count_stairs">
+        <item quantity="one">%1$d escalera</item>
+        <item quantity="other">%1$d escaleras</item>
+    </plurals>
     <string name="free_edit_confirmed">Editar el plano confirmado</string>
     <string name="free_editing">Tu plano confirmado. Cambia lo que no esté bien y confírmalo otra vez.</string>
     <string name="free_add_opening">Agregar un vano aquí</string>

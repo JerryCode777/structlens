@@ -2,6 +2,7 @@ package io.github.jerrycode777.structlens.core.agent
 
 import io.github.jerrycode777.structlens.core.domain.ElementType
 import io.github.jerrycode777.structlens.core.domain.PlanInterview
+import io.github.jerrycode777.structlens.core.domain.PlanQuestionSubject
 import kotlinx.serialization.json.JsonObject
 
 /**
@@ -57,6 +58,11 @@ data class PlanInterpretationRequest(
      * asked again and told that only a tool call counts.
      */
     val remindToUseTools: Boolean = false,
+    /**
+     * What the owner's details already say about the facts a question can settle (see
+     * `knownPlanSubjects`). The model is told them so that it does not ask them again.
+     */
+    val profileKnows: Map<PlanQuestionSubject, String> = emptyMap(),
 )
 
 /** Everything a model needs for one step of looking at a sheet of drawings. [sheet] is the stored image. */

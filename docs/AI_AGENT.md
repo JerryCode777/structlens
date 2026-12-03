@@ -251,7 +251,8 @@ tell it, through one typed tool, `ask_about_plan`:
 
 - a call carries at most 4 questions (`PlanQuestionLimits.MAX_PER_ROUND`); each is a `text`, a `kind`
   from a closed list (`COUNT`, `LENGTH_METRES`, `YES_NO`, `CHOICE`, `FREE_TEXT`), `choices` for a
-  choice and only for it, and optionally `wall`, the stretch of the drawing it is about (two points);
+  choice and only for it, optionally `wall`, the stretch of the drawing it is about (two points), and
+  optionally `answers`, for the two questions whose answer is also a fact of the building (below);
 - any other field is refused (`UNKNOWN_ARGUMENT`): there is no field for an answer, a count or a
   length, and the app names every question itself (`r<round>-q<number>`);
 - a question whose text states a length (a number with a unit) or reads as a conclusion about the
@@ -274,6 +275,20 @@ tell it, through one typed tool, `ask_about_plan`:
   (`PlanReadOutcome.DrawingChanged`); and a proposal is confirmed only against the fingerprint it was
   read from (`Proposed.readFrom`), so a plan read from other ink never passes as the plan of this ink.
 
+**Answers that settle a fact.** Two questions can carry `answers`: `STOREYS` (kind `COUNT`, a number a
+building can have) and `ROOF_SHAPE` (kind `CHOICE`). For the roof the app, not the model, gives the
+two choices (`PlanQuestionSubject.ROOF_SHAPE_CHOICES`, flat or sloped, shown in the owner's language
+and stored as the names the profile takes); whatever the model listed is ignored. A subject with the
+wrong kind, a subject asked twice, and a subject the owner already declared are refused, the last one
+telling the model what was declared. Each request says which of the two facts are known
+(`PlanInterpretationRequest.profileKnows`), and the instructions say to ask the unknown ones.
+
+Nothing is written when the question is answered. When the owner confirms the plan, in the same
+update, `BuildingProfile.withPlanAnswers` fills the profile only where it did not know yet. An
+earlier declaration is never overwritten from here: an answer that disagrees is kept in the
+interview, the review says so before confirming, and `detectContradictions` asks about it later.
+"I don't know" settles nothing.
+
 The owner answers one question at a time over the drawing, with the stretch a question is about
 marked: a stepper for a count, a number field for metres, buttons for yes or no and for a choice, a
 line of text, and always "I don't know". `PlanQuestion.answerOf` decides what is an answer.
@@ -291,7 +306,8 @@ In the model's turn:
   there, and these two are refused in every other turn. A proposal is not taken while questions wait;
 - its fields are `unreadable` (true or false), `outline` (points), `walls` (`a`, `b`, `kind`:
   `EXTERIOR` or `INTERIOR`), `openings` (`wall_index`, `from`, `to`, `kind`: `DOOR`, `WINDOW`,
-  `WIDE_OPENING`, `UNKNOWN`), `columns` (points) and an optional `storey`; every value is a number, a
+  `WIDE_OPENING`, `UNKNOWN`), `columns` (points), an optional `stairs` (points, one per flight, inside
+  the outline; a call without it proposes none) and an optional `storey`; every value is a number, a
   true or false, or one of those names;
 - any other field is refused at every level (`UNKNOWN_ARGUMENT`), inside a wall, an opening or a
   point as much as at the top, so there is nowhere to put a length in metres, an area, a remark or
@@ -309,7 +325,7 @@ The owner then sees the proposal drawn over the ink and corrects it (the kind of
 opening, removing a wall, an opening or a column, dragging the end of a wall, adding an opening on a
 wall where the ink showed none and making it wider, which is how an open front is marked, adding a
 wall by dragging from point to point, adding a column with a tap, dragging a corner of the outline
-with the walls on it), asks again, or goes back to drawing. A correction that would break the plan is
+with the walls on it, adding stairs with a tap and removing them), asks again, or goes back to drawing. A correction that would break the plan is
 not made. Confirming calls `confirmedPlanOf` with the interview, which records who proposed the plan
 (`AI_INFERENCE`, or `OWNER_EDIT` when the owner corrected it first), what was asked and answered, and
 the declared lengths; the interview in progress is then cleared. (`LOCAL_TIDY` remains only so that
@@ -447,6 +463,11 @@ records them through `update_profile_answer`, with one `ProfileField` per answer
 as a shop, a garage or parking) is recorded the same way. It is a main answer with no follow-up and
 no note, it is listed in the status, and a "yes" lets the rule engine produce its `open-ground-floor`
 finding. The model records what the owner says; it is not an observation from a photo.
+
+`ROOF_SHAPE` (`BuildingProfile.roofShape`: `FLAT` or `SLOPED`) is recorded the same way, as the owner
+describes the roof, and is listed in the status. It shapes the sketch of the home and is the same fact
+a question about the drawing can settle (see "Answers that settle a fact"); whichever comes first
+stays, and a later answer that disagrees is reported as a contradiction, not written over it.
 
 - These are profile answers, so the turn-scope rule applies: they are accepted only in an
   interview turn that carries an owner answer, never from a photo.

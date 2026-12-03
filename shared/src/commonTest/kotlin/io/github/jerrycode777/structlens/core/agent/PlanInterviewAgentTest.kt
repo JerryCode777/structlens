@@ -1,5 +1,6 @@
 package io.github.jerrycode777.structlens.core.agent
 
+import io.github.jerrycode777.structlens.core.agent.openrouter.planRoundNote
 import io.github.jerrycode777.structlens.core.domain.BuildingAssessment
 import io.github.jerrycode777.structlens.core.domain.DeclaredLengthSource
 import io.github.jerrycode777.structlens.core.domain.PlanDimension
@@ -9,11 +10,13 @@ import io.github.jerrycode777.structlens.core.domain.PlanPoint
 import io.github.jerrycode777.structlens.core.domain.PlanProposal
 import io.github.jerrycode777.structlens.core.domain.PlanProposer
 import io.github.jerrycode777.structlens.core.domain.PlanQuestionKind
+import io.github.jerrycode777.structlens.core.domain.PlanQuestionSubject
 import io.github.jerrycode777.structlens.core.domain.PlanSegment
 import io.github.jerrycode777.structlens.core.domain.PlanStroke
 import io.github.jerrycode777.structlens.core.domain.PlanSymbol
 import io.github.jerrycode777.structlens.core.domain.PlanSymbolKind
 import io.github.jerrycode777.structlens.core.domain.ProposedWall
+import io.github.jerrycode777.structlens.core.domain.RoofShape
 import io.github.jerrycode777.structlens.core.domain.WallKind
 import io.github.jerrycode777.structlens.core.domain.confirmedPlanOf
 import kotlinx.coroutines.test.runTest
@@ -633,8 +636,152 @@ class PlanInterviewAgentTest {
         val withId = howManyColumns.with("id", JsonPrimitive("q-columns"))
         val execution = toolbox.execute(ask(withId), assessment, TurnScope.PlanInterpretation)
         val detail = assertIs<ToolOutcome.Rejected>(execution.outcome).detail
-        assertTrue("'id'" in detail && "text, kind, choices and wall" in detail, detail)
+        assertTrue("'id'" in detail && "text, kind, choices, wall and answers" in detail, detail)
     }
+
+    // endregion
+
+    // region stairs and answers that settle a fact
+
+    @Test
+    fun stairsAreProposedAsPointsInsideTheBuildingAndACallWithoutThemProposesNone() =
+        runTest {
+            val withStairs = proposal.copy(stairs = listOf(p(0.25, 0.75), p(0.8, 0.2)))
+
+            val taken =
+                toolbox.execute(
+                    propose(ScriptedVisionAgent.planArguments(withStairs)).toolCalls.single(),
+                    assessment,
+                    TurnScope.PlanInterpretation,
+                )
+            assertEquals(withStairs, taken.planProposal)
+            // A model that does not know about stairs sends none, and that is a plan too.
+            assertEquals(
+                emptyList(),
+                toolbox
+                    .execute(
+                        propose().toolCalls.single(),
+                        assessment,
+                        TurnScope.PlanInterpretation,
+                    ).planProposal
+                    ?.stairs,
+            )
+
+            // Outside the outline, or in percentages: refused, with the reason and the expected range.
+            val outside =
+                ScriptedVisionAgent
+                    .planArguments(proposal.copy(stairs = listOf(p(0.5, 0.5))))
+                    .with(
+                        "outline",
+                        ScriptedVisionAgent
+                            .planArguments(
+                                proposal.copy(
+                                    outline = listOf(p(0.0, 0.0), p(0.4, 0.0), p(0.4, 0.4), p(0.0, 0.4)),
+                                    walls = emptyList(),
+                                    columns = emptyList(),
+                                ),
+                            ).getValue("outline"),
+                    ).with("walls", JsonArray(emptyList()))
+                    .with("columns", JsonArray(emptyList()))
+            val refused = toolbox.execute(propose(outside).toolCalls.single(), assessment, TurnScope.PlanInterpretation)
+            assertTrue("STAIRS_OUTSIDE_OUTLINE" in assertIs<ToolOutcome.Rejected>(refused.outcome).detail)
+            val far =
+                JsonObject(
+                    ScriptedVisionAgent.planArguments(proposal) +
+                        (
+                            "stairs" to
+                                JsonArray(listOf(JsonObject(mapOf("x" to JsonPrimitive(50), "y" to JsonPrimitive(50)))))
+                        ),
+                )
+            val told =
+                assertIs<ToolOutcome.Rejected>(
+                    toolbox.execute(propose(far).toolCalls.single(), assessment, TurnScope.PlanInterpretation).outcome,
+                )
+            assertTrue("fraction from 0 to 1" in told.detail && "up to 50" in told.detail, told.detail)
+            val notAList = JsonObject(ScriptedVisionAgent.planArguments(proposal) + ("stairs" to JsonPrimitive("two")))
+            assertRejected(ToolRejection.INVALID_VALUE, propose(notAList).toolCalls.single())
+        }
+
+    private val storeys =
+        ScriptedVisionAgent
+            .planQuestion(
+                "How many storeys does the home have?",
+                PlanQuestionKind.COUNT,
+            ).with("answers", JsonPrimitive("STOREYS"))
+    private val roofShape =
+        ScriptedVisionAgent
+            .planQuestion(
+                "Is the roof flat or sloped?",
+                PlanQuestionKind.CHOICE,
+                choices = listOf("Gable", "Hip", "Flat slab"),
+            ).with("answers", JsonPrimitive("ROOF_SHAPE"))
+
+    @Test
+    fun aQuestionCanSettleTheStoreysOrTheRoofAndTheAppNotTheModelGivesTheRoofItsChoices() {
+        val execution = toolbox.execute(ask(storeys, roofShape), assessment, TurnScope.PlanInterpretation)
+
+        assertIs<ToolOutcome.Accepted>(execution.outcome)
+        val (first, second) = assertNotNull(execution.assessment.planInterview).pending
+        assertEquals(PlanQuestionSubject.STOREYS, first.answers)
+        assertEquals(PlanQuestionSubject.ROOF_SHAPE, second.answers)
+        assertEquals(
+            PlanQuestionSubject.ROOF_SHAPE_CHOICES,
+            second.choices,
+            "Whatever the model listed, the owner is offered flat or sloped",
+        )
+        // Without choices at all it is the same question.
+        val bare = JsonObject(roofShape - "choices")
+        val again = toolbox.execute(ask(bare), assessment, TurnScope.PlanInterpretation)
+        assertEquals(
+            PlanQuestionSubject.ROOF_SHAPE_CHOICES,
+            again.assessment.planInterview
+                ?.pending
+                ?.single()
+                ?.choices,
+        )
+        // The profile is not touched by asking.
+        assertEquals(assessment.profile, execution.assessment.profile)
+    }
+
+    @Test
+    fun aFactIsAskedWithItsOwnKindOnlyOnceAndNeverWhenTheOwnerAlreadyDeclaredIt() {
+        // The storeys are a count, the roof a choice, and the subject is from a closed list.
+        assertRejected(ToolRejection.INVALID_VALUE, ask(storeys.with("kind", JsonPrimitive("FREE_TEXT"))))
+        assertRejected(ToolRejection.INVALID_VALUE, ask(howManyColumns.with("answers", JsonPrimitive("ROOF_SHAPE"))))
+        assertRejected(ToolRejection.INVALID_VALUE, ask(howManyColumns.with("answers", JsonPrimitive("FOUNDATION"))))
+        assertRejected(
+            ToolRejection.INVALID_VALUE,
+            ask(storeys, storeys.with("text", JsonPrimitive("And how many floors?"))),
+        )
+
+        // Already declared: the model is told what the owner said, and the question never reaches the owner.
+        val declared = assessment.copy(profile = assessment.profile.copy(storeys = 2, roofShape = RoofShape.SLOPED))
+        val execution = toolbox.execute(ask(storeys), declared, TurnScope.PlanInterpretation)
+        val detail = assertIs<ToolOutcome.Rejected>(execution.outcome).detail
+        assertTrue("STOREYS" in detail && "already declared (2)" in detail, detail)
+        assertEquals(declared, execution.assessment)
+        assertRejected(ToolRejection.INVALID_VALUE, ask(roofShape), on = declared)
+        // A question that settles nothing is still taken.
+        assertIs<ToolOutcome.Accepted>(
+            toolbox.execute(ask(howManyColumns), declared, TurnScope.PlanInterpretation).outcome,
+        )
+    }
+
+    @Test
+    fun theModelIsToldWhichFactsAreKnownSoThatItDoesNotAskThemAgain() =
+        runTest {
+            val agent = ScriptedVisionAgent.proposingPlan(proposal)
+            val halfKnown = assessment.copy(profile = assessment.profile.copy(storeys = 3))
+
+            assistant(agent).interpretPlan(halfKnown)
+
+            val request = agent.planRequests.first()
+            assertEquals(mapOf(PlanQuestionSubject.STOREYS to "3"), request.profileKnows)
+            val note = planRoundNote(request)
+            assertTrue("STOREYS: the owner already declared 3, do not ask" in note, note)
+            assertTrue("ROOF_SHAPE: not known, worth asking with \"answers\"" in note, note)
+            assertTrue("answers STOREYS" in AgentInstructions.PLAN_INTERPRETATION)
+        }
 
     // endregion
 }

@@ -1,11 +1,14 @@
 package io.github.jerrycode777.structlens.core.agent
 
+import io.github.jerrycode777.structlens.core.domain.BuildingProfile
 import io.github.jerrycode777.structlens.core.domain.PlanInterview
 import io.github.jerrycode777.structlens.core.domain.PlanPoint
 import io.github.jerrycode777.structlens.core.domain.PlanProposal
 import io.github.jerrycode777.structlens.core.domain.PlanQuestion
 import io.github.jerrycode777.structlens.core.domain.PlanQuestionKind
+import io.github.jerrycode777.structlens.core.domain.PlanQuestionSubject
 import io.github.jerrycode777.structlens.core.domain.PlanSegment
+import io.github.jerrycode777.structlens.core.domain.RoofShape
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
@@ -79,7 +82,10 @@ private fun roundOf(id: String): Int =
  * A question is only a question. One that states a length, or reads as a conclusion about the
  * building, is refused: lengths and counts come from the owner's answer, never from the model.
  */
-internal fun PlanInterview.asking(arguments: JsonObject): PlanInterview {
+internal fun PlanInterview.asking(
+    arguments: JsonObject,
+    profileKnows: Map<PlanQuestionSubject, String> = emptyMap(),
+): PlanInterview {
     val items =
         arguments["questions"] as? JsonArray
             ?: reject(ToolRejection.MISSING_ARGUMENT, "Missing argument 'questions', a list.")
@@ -101,6 +107,17 @@ internal fun PlanInterview.asking(arguments: JsonObject): PlanInterview {
     var interview = this
     items.forEachIndexed { index, element ->
         val question = question(element, id = "r$round-q${open.size + index + 1}", where = "questions[$index]")
+        val subject = question.answers
+        if (subject != null && subject in profileKnows) {
+            reject(
+                ToolRejection.INVALID_VALUE,
+                "questions[$index] asks for ${subject.name}, which the owner already declared " +
+                    "(${profileKnows.getValue(subject)}). Do not ask it again.",
+            )
+        }
+        if (subject != null && interview.exchanges.any { it.question.answers == subject }) {
+            reject(ToolRejection.INVALID_VALUE, "questions[$index] asks for ${subject.name}, which was already asked.")
+        }
         if (interview.exchanges.any { it.question.text.equals(question.text, ignoreCase = true) }) {
             reject(ToolRejection.INVALID_VALUE, "questions[$index] was already asked. Use the answer you were given.")
         }
@@ -121,12 +138,28 @@ private fun question(
             ToolRejection.UNKNOWN_ARGUMENT,
             "Unknown field '${extra.take(
                 MAX_NAME_ECHO,
-            )}' in '$where'. A question takes text, kind, choices and wall only.",
+            )}' in '$where'. A question takes text, kind, choices, wall and answers.",
         )
     }
     val text = fields.string("text", where).trim()
     val kind = enumValue<PlanQuestionKind>("$where.kind", fields.string("kind", where))
-    val choices =
+    val answers =
+        when (val given = fields["answers"]) {
+            null, JsonNull -> {
+                null
+            }
+
+            else -> {
+                val name =
+                    (given as? JsonPrimitive)?.takeIf(JsonPrimitive::isString)?.content
+                        ?: reject(ToolRejection.INVALID_VALUE, "'$where.answers' must be one of the listed names.")
+                enumValue<PlanQuestionSubject>("$where.answers", name)
+            }
+        }
+    if (answers != null && answers.kind != kind) {
+        reject(ToolRejection.INVALID_VALUE, "'$where.answers' ${answers.name} goes with kind ${answers.kind.name}.")
+    }
+    val listed =
         when (val given = fields["choices"]) {
             null, JsonNull -> {
                 emptyList()
@@ -143,6 +176,9 @@ private fun question(
                 reject(ToolRejection.INVALID_VALUE, "'$where.choices' must be a list of strings.")
             }
         }
+    // The roof is flat or sloped: the app offers those two, in the owner's language, whatever the
+    // model listed. Their stored form is what the profile takes.
+    val choices = if (answers == PlanQuestionSubject.ROOF_SHAPE) PlanQuestionSubject.ROOF_SHAPE_CHOICES else listed
     if ((kind == PlanQuestionKind.CHOICE) != choices.isNotEmpty()) {
         reject(ToolRejection.INVALID_VALUE, "'$where.choices' goes with kind CHOICE, and only with it.")
     }
@@ -160,7 +196,7 @@ private fun question(
     if (VerdictLanguage.containsVerdict(text)) {
         reject(ToolRejection.INVALID_VALUE, "'$where.text' reads as a conclusion about the building. Ask a question.")
     }
-    return PlanQuestion(id = id, text = text, kind = kind, choices = choices, wall = wall)
+    return PlanQuestion(id = id, text = text, kind = kind, choices = choices, wall = wall, answers = answers)
 }
 
 private fun segment(
@@ -281,7 +317,7 @@ fun PlanInterview.briefForModel(): JsonArray =
         }
     }
 
-private val QUESTION_FIELDS = setOf("text", "kind", "choices", "wall")
+private val QUESTION_FIELDS = setOf("text", "kind", "choices", "wall", "answers")
 private const val MAX_NAME_ECHO = 40
 
 /**
@@ -311,3 +347,14 @@ private val STATED_LENGTH =
         """\d+(?:[.,]\d+)?\s*(?:m|mt|mts|cm|mm|metres?|meters?|metros?|cent[ií]metros?|feet|ft|pies)\b""",
         RegexOption.IGNORE_CASE,
     )
+
+/**
+ * What the owner's details already say about the facts a question about the drawing can settle, in
+ * the form an answer is compared in. A model is told these so that it does not ask them again, and
+ * a question that asks one anyway is refused.
+ */
+fun BuildingProfile.knownPlanSubjects(): Map<PlanQuestionSubject, String> =
+    buildMap {
+        storeys?.let { put(PlanQuestionSubject.STOREYS, it.toString()) }
+        roofShape.takeIf { it != RoofShape.UNKNOWN }?.let { put(PlanQuestionSubject.ROOF_SHAPE, it.name) }
+    }

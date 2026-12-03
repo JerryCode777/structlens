@@ -14,6 +14,7 @@ import io.github.jerrycode777.structlens.core.agent.ToolCall
 import io.github.jerrycode777.structlens.core.agent.ToolDefinition
 import io.github.jerrycode777.structlens.core.agent.VisionAgent
 import io.github.jerrycode777.structlens.core.agent.briefForModel
+import io.github.jerrycode777.structlens.core.domain.PlanQuestionSubject
 import io.ktor.client.HttpClient
 import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.request.header
@@ -438,5 +439,15 @@ internal fun planRoundNote(request: PlanInterpretationRequest): String {
         } else {
             ""
         }
-    return asked + "\n" + next + reminder
+    // The facts a question can settle: what is known is said, so it is not asked again.
+    val facts =
+        PlanQuestionSubject.entries.joinToString("; ") { subject ->
+            val known = request.profileKnows[subject]
+            if (known == null) {
+                "${subject.name}: not known" + if (request.questionsLeft > 0) ", worth asking with \"answers\"" else ""
+            } else {
+                "${subject.name}: the owner already declared $known, do not ask"
+            }
+        }
+    return asked + "\n" + next + reminder + "\nFacts of the building: " + facts + "."
 }

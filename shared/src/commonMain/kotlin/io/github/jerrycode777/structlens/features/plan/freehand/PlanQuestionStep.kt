@@ -36,11 +36,14 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import io.github.jerrycode777.structlens.core.domain.BuildingProfile
 import io.github.jerrycode777.structlens.core.domain.PlanAnswer
 import io.github.jerrycode777.structlens.core.domain.PlanDimension
 import io.github.jerrycode777.structlens.core.domain.PlanDrawing
 import io.github.jerrycode777.structlens.core.domain.PlanQuestion
 import io.github.jerrycode777.structlens.core.domain.PlanQuestionKind
+import io.github.jerrycode777.structlens.core.domain.PlanQuestionSubject
+import io.github.jerrycode777.structlens.core.domain.RoofShape
 import io.github.jerrycode777.structlens.designsystem.Dimens
 import io.github.jerrycode777.structlens.designsystem.NumberStepper
 import io.github.jerrycode777.structlens.designsystem.PrimaryButton
@@ -64,6 +67,8 @@ import io.github.jerrycode777.structlens.resources.ask_no
 import io.github.jerrycode777.structlens.resources.ask_progress
 import io.github.jerrycode777.structlens.resources.ask_recorded
 import io.github.jerrycode777.structlens.resources.ask_recorded_unknown
+import io.github.jerrycode777.structlens.resources.ask_roof_flat
+import io.github.jerrycode777.structlens.resources.ask_roof_sloped
 import io.github.jerrycode777.structlens.resources.ask_unknown
 import io.github.jerrycode777.structlens.resources.ask_wall_marked
 import io.github.jerrycode777.structlens.resources.ask_yes
@@ -219,7 +224,17 @@ private fun shownAnswer(
         question.kind == PlanQuestionKind.YES_NO && value == PlanAnswer.YES -> stringResource(Res.string.ask_yes)
         question.kind == PlanQuestionKind.YES_NO && value == PlanAnswer.NO -> stringResource(Res.string.ask_no)
         question.kind == PlanQuestionKind.LENGTH_METRES -> "$value m"
+        question.answers == PlanQuestionSubject.ROOF_SHAPE -> roofLabel(value)
         else -> value
+    }
+
+/** A roof shape as it is stored, said in the screen's language; anything else is shown as it is. */
+@Composable
+internal fun roofLabel(stored: String): String =
+    when (stored) {
+        RoofShape.FLAT.name -> stringResource(Res.string.ask_roof_flat)
+        RoofShape.SLOPED.name -> stringResource(Res.string.ask_roof_sloped)
+        else -> stored
     }
 
 /** The control that fits the kind of question. Every one of them hands back the reply as text. */
@@ -231,14 +246,23 @@ private fun AnswerControls(
 ) {
     when (question.kind) {
         PlanQuestionKind.COUNT -> {
-            var count by rememberSaveable(question.id) { mutableStateOf(0) }
+            // A building has at least one storey and not more than the details take; anything else counts from none.
+            val range =
+                if (question.answers ==
+                    PlanQuestionSubject.STOREYS
+                ) {
+                    BuildingProfile.STOREYS_RANGE
+                } else {
+                    0..PlanQuestion.MAX_COUNT
+                }
+            var count by rememberSaveable(question.id) { mutableStateOf(range.first) }
             NumberStepper(
                 value = count,
                 unknownLabel = "",
                 decreaseDescription = stringResource(Res.string.ask_fewer),
                 increaseDescription = stringResource(Res.string.ask_more),
-                onDecrease = { count = (count - 1).coerceAtLeast(0) },
-                onIncrease = { count = (count + 1).coerceAtMost(PlanQuestion.MAX_COUNT) },
+                onDecrease = { count = (count - 1).coerceAtLeast(range.first) },
+                onIncrease = { count = (count + 1).coerceAtMost(range.last) },
             )
             PrimaryButton(stringResource(Res.string.ask_confirm), { onAnswer(count.toString()) })
         }
@@ -272,7 +296,11 @@ private fun AnswerControls(
                 horizontalArrangement = Arrangement.spacedBy(Spacing.Sm),
                 verticalArrangement = Arrangement.spacedBy(Spacing.Sm),
             ) {
-                question.choices.forEach { choice -> PrimaryButton(choice, { onAnswer(choice) }) }
+                // The answer goes back as it is stored; the roof's two choices are shown in the owner's language.
+                val isRoof = question.answers == PlanQuestionSubject.ROOF_SHAPE
+                question.choices.forEach { choice ->
+                    PrimaryButton(if (isRoof) roofLabel(choice) else choice, { onAnswer(choice) })
+                }
             }
         }
 

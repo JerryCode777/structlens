@@ -15,6 +15,7 @@ import io.github.jerrycode777.structlens.core.domain.PhotoScopeIssue
 import io.github.jerrycode777.structlens.core.domain.PlanProposal
 import io.github.jerrycode777.structlens.core.domain.PlanQuestion
 import io.github.jerrycode777.structlens.core.domain.PlanQuestionKind
+import io.github.jerrycode777.structlens.core.domain.PlanQuestionSubject
 import io.github.jerrycode777.structlens.core.domain.ProfileField
 import io.github.jerrycode777.structlens.core.domain.RoofShape
 import io.github.jerrycode777.structlens.core.domain.SettlementKind
@@ -243,6 +244,7 @@ internal object ToolSchemas {
                                                     buildJsonObject { put("type", "string") },
                                                 ),
                                             )
+                                            put("answers", answersSchema())
                                             put(
                                                 "wall",
                                                 objectSchema(
@@ -308,6 +310,13 @@ internal object ToolSchemas {
                                 ),
                             ),
                         "columns" to listSchema("Columns, as points inside the outline or on it.", pointSchema()),
+                        "stairs" to
+                            listSchema(
+                                "Optional. Where stairs are, one point per flight, inside the outline or on it, " +
+                                    "only where the drawing or a stairs stamp shows them. At most " +
+                                    "${PlanProposal.MAX_STAIRS}.",
+                                pointSchema(),
+                            ),
                         "storey" to
                             buildJsonObject {
                                 put("type", "integer")
@@ -335,6 +344,20 @@ internal object ToolSchemas {
             }
             put("required", buildJsonArray { listOf("r", "g", "b").forEach { add(JsonPrimitive(it)) } })
             put("additionalProperties", false)
+        }
+
+    /** The fact of the building a question settles, for the two questions whose answer is kept as that fact. */
+    private fun answersSchema(): JsonObject =
+        buildJsonObject {
+            put("type", "string")
+            put("enum", buildJsonArray { PlanQuestionSubject.entries.forEach { add(JsonPrimitive(it.name)) } })
+            put(
+                "description",
+                "Only for a question that asks one of these facts of the building, so the answer is kept as " +
+                    "that fact: STOREYS (kind COUNT, how many storeys the building has) or ROOF_SHAPE (kind " +
+                    "CHOICE; leave choices out, the app offers flat or sloped). Leave it out for every other " +
+                    "question.",
+            )
         }
 
     private fun fractionSchema(): JsonObject =

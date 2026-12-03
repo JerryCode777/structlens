@@ -71,7 +71,7 @@ internal fun DrawScope.drawProposal(
         }
     }
     // What follows the outline appears item by item over the rest of the pass.
-    val items = proposal.walls.size + proposal.openings.size + proposal.columns.size
+    val items = proposal.walls.size + proposal.openings.size + proposal.columns.size + proposal.stairs.size
     var order = 0
 
     fun shown(): Float {
@@ -122,6 +122,22 @@ internal fun DrawScope.drawProposal(
         drawRect(colors.paper, at - Offset(half + 1.5f, half + 1.5f), Size(2 * half + 3f, 2 * half + 3f), alpha = alpha)
         drawRect(color, at - Offset(half, half), Size(2 * half, 2 * half), alpha = alpha)
     }
+    proposal.stairs.forEachIndexed { index, flight ->
+        val alpha = shown()
+        if (alpha <= 0f) return@forEachIndexed
+        // Stairs as plans draw them: a small box of treads.
+        val at = on(flight)
+        val half = STAIRS.toPx() / 2
+        val low = half * STAIRS_DEPTH
+        val color = if (selected == PlanElement.Stairs(index)) colors.accent else colors.ink
+        val line = Stroke(STAIRS_LINE.toPx())
+        drawRect(colors.paper, at - Offset(half, low), Size(2 * half, 2 * low), alpha = alpha)
+        drawRect(color, at - Offset(half, low), Size(2 * half, 2 * low), alpha = alpha, style = line)
+        for (tread in 1 until STAIRS_TREADS) {
+            val x = at.x - half + tread * 2 * half / STAIRS_TREADS
+            drawLine(color, Offset(x, at.y - low), Offset(x, at.y + low), STAIRS_LINE.toPx(), alpha = alpha)
+        }
+    }
     if (showCorners && progress >= 1f) {
         // The corners of the outline can be dragged: each shows a small handle.
         proposal.outline.forEach { corner ->
@@ -157,3 +173,7 @@ private val HANDLE = 7.dp
 private val CORNER = 4.5.dp
 private val TICK = 6.dp
 private val COLUMN = 10.dp
+private val STAIRS = 34.dp
+private val STAIRS_LINE = 2.5.dp
+private const val STAIRS_DEPTH = 0.65f
+private const val STAIRS_TREADS = 4

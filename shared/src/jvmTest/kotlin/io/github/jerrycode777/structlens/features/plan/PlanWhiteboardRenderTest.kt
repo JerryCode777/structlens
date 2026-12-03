@@ -332,5 +332,6 @@ internal fun handDrawnHousePlan(): PlanProposal {
                 ProposedOpening(0, 0.15, 0.3, OpeningKind.WINDOW),
             ),
         columns = listOf(p(inner, half)),
+        stairs = listOf(p(inner / 2, half / 2)),
     )
 }

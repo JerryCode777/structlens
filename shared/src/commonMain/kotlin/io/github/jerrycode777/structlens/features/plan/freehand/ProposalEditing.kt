@@ -24,6 +24,11 @@ sealed interface PlanElement {
         val index: Int,
     ) : PlanElement
 
+    /** A flight of stairs: a point that says stairs are there. */
+    data class Stairs(
+        val index: Int,
+    ) : PlanElement
+
     /** A corner of the outline. It can be moved, not removed. */
     data class Corner(
         val index: Int,
@@ -167,6 +172,15 @@ fun PlanProposal.withWall(
 /** With a new column at [at]. */
 fun PlanProposal.withColumn(at: PlanPoint): PlanProposal? = copy(columns = columns + at).ifValid()
 
+/** With a flight of stairs at [at]. */
+fun PlanProposal.withStairs(at: PlanPoint): PlanProposal? = copy(stairs = stairs + at).ifValid()
+
+/** Without the flight of stairs at [index]. */
+fun PlanProposal.withoutStairs(index: Int): PlanProposal? {
+    if (index !in stairs.indices) return null
+    return copy(stairs = stairs.filterIndexed { at, _ -> at != index }).ifValid()
+}
+
 /**
  * With the corner of the outline at [index] moved to [to]. The ends of walls that stood on that
  * corner move with it, so the walls along the two sides stay on the outline.
@@ -226,7 +240,7 @@ fun PlanProposal.openingEnds(index: Int): Pair<PlanPoint, PlanPoint>? {
 
 /**
  * What of the proposal is at [point], within [reach] (both in the plan's 0 to 1 box). A column
- * comes first, then an opening, then a wall: the smaller thing wins where they overlap.
+ * comes first, then stairs, then an opening, then a wall: the smaller thing wins where they overlap.
  */
 fun PlanProposal.elementAt(
     point: PlanPoint,
@@ -237,6 +251,11 @@ fun PlanProposal.elementAt(
         .filter { (_, column) -> distance(point, column) <= reach }
         .minByOrNull { (_, column) -> distance(point, column) }
         ?.let { return PlanElement.Column(it.index) }
+    stairs
+        .withIndex()
+        .filter { (_, flight) -> distance(point, flight) <= reach }
+        .minByOrNull { (_, flight) -> distance(point, flight) }
+        ?.let { return PlanElement.Stairs(it.index) }
     openings.indices
         .mapNotNull { index -> openingEnds(index)?.let { (from, to) -> index to distanceToSegment(point, from, to) } }
         .filter { (_, away) -> away <= reach }
