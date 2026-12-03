@@ -47,7 +47,7 @@ import io.github.jerrycode777.structlens.designsystem.StructLensShapes
 import io.github.jerrycode777.structlens.designsystem.StructLensTheme
 import io.github.jerrycode777.structlens.designsystem.StructLensType.footnote
 import io.github.jerrycode777.structlens.designsystem.StructLensType.priorityHeadline
-import io.github.jerrycode777.structlens.features.building.BuildingSketch
+import io.github.jerrycode777.structlens.features.building.BuildingModelPicture
 import io.github.jerrycode777.structlens.features.inspection.EvidenceImageLoader
 import io.github.jerrycode777.structlens.features.inspection.EvidencePhoto
 import io.github.jerrycode777.structlens.features.inspection.StagePanels
@@ -174,11 +174,11 @@ private fun CompactFindings(
         // The house leads: each finding is a numbered pin on it, and a pin opens its finding below.
         item {
             StructLensCard(Modifier.fillMaxWidth()) {
-                BuildingSketch(
+                // A picture here: the page scrolls over it, and the list below selects the finding it marks.
+                BuildingModelPicture(
                     assessment = assessment,
                     result = result,
                     selectedFindingId = selectedId,
-                    onFindingClick = onSelect,
                     modifier = Modifier.fillMaxWidth().padding(Spacing.Lg),
                 )
             }
@@ -287,11 +287,10 @@ private fun WideFindings(
             val photo = assessment.photoBehind(selected)
             StagePanels(
                 first = { panel ->
-                    BuildingSketch(
+                    BuildingModelPicture(
                         assessment = assessment,
                         result = result,
                         selectedFindingId = selectedId,
-                        onFindingClick = onSelect,
                         modifier = panel,
                     )
                 },

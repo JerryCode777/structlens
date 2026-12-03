@@ -176,7 +176,8 @@ private fun ViewButton(
                         Modifier.toggleable(value = selected, role = Role.Switch, onValueChange = { onClick() })
                     },
                 ).semantics { if (description != label) contentDescription = description }
-                .padding(horizontal = Spacing.Sm, vertical = Spacing.Xxs),
+                // On a phone six buttons have to fit the width: they stand closer together there.
+                .padding(horizontal = if (roomy) Spacing.Sm else Spacing.Xs, vertical = Spacing.Xxs),
     ) {
         Canvas(Modifier.size(if (roomy) 28.dp else 20.dp)) { drawViewIcon(icon, ink) }
         Text(

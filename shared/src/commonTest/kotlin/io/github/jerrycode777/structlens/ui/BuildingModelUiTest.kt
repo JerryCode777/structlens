@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -35,7 +36,6 @@ import io.github.jerrycode777.structlens.features.building.BUILDING_MODEL_TAG
 import io.github.jerrycode777.structlens.features.building.BuildingModel3d
 import io.github.jerrycode777.structlens.features.building.ModelFixtures
 import io.github.jerrycode777.structlens.features.building.ModelViewState
-import io.github.jerrycode777.structlens.features.building.rememberModelViewState
 import io.github.jerrycode777.structlens.features.building.scene3d.CameraPose
 import io.github.jerrycode777.structlens.features.plan.PlanConfirmedPayoff
 import io.github.jerrycode777.structlens.features.settings.AppLanguage
@@ -83,7 +83,8 @@ class BuildingModelUiTest {
                 BuildingModel3d(
                     assessment = assessment,
                     result = engine.evaluate(assessment),
-                    state = state ?: rememberModelViewState(),
+                    // These tests read the legend: it is opened, as an owner would open it over a placeholder.
+                    state = state ?: remember { ModelViewState().apply { legendChosen = true } },
                     animated = animated,
                     onFullScreenChange = onFullScreenChange,
                     onFindingClick = onFindingClick,
@@ -412,8 +413,8 @@ class BuildingModelUiTest {
 
             onNode(model).performTouchInput { swipe(center, center + Offset(220f, 60f), durationMillis = 200) }
             waitForIdle()
-            assertTrue(state.yaw < CameraPose.DEFAULT_YAW - 0.5f, "the model did not turn: yaw is ${state.yaw}")
-            assertTrue(state.pitch > CameraPose.DEFAULT_PITCH, "the view did not rise: pitch is ${state.pitch}")
+            assertTrue(state.yaw < ModelViewState.DEFAULT_YAW - 0.5f, "the model did not turn: yaw is ${state.yaw}")
+            assertTrue(state.pitch > ModelViewState.DEFAULT_PITCH, "the view did not rise: pitch is ${state.pitch}")
             assertTrue(state.touched)
 
             onNode(model).performTouchInput {
@@ -429,8 +430,8 @@ class BuildingModelUiTest {
 
             onNode(model).performTouchInput { doubleClick(center) }
             waitForIdle()
-            assertEquals(CameraPose.DEFAULT_YAW, state.yaw)
-            assertEquals(CameraPose.DEFAULT_PITCH, state.pitch)
+            assertEquals(ModelViewState.DEFAULT_YAW, state.yaw)
+            assertEquals(ModelViewState.DEFAULT_PITCH, state.pitch)
             assertEquals(1f, state.zoom)
         }
 
@@ -465,7 +466,7 @@ class BuildingModelUiTest {
             await(model)
             assertTrue(!state.touched)
             assertTrue(
-                abs(state.yaw - CameraPose.DEFAULT_YAW) > 0.5f,
+                abs(state.yaw - ModelViewState.DEFAULT_YAW) > 0.5f,
                 "the model did not turn by itself: yaw is ${state.yaw}",
             )
         }
@@ -491,7 +492,7 @@ class BuildingModelUiTest {
 
             onNode(model).performTouchInput { swipe(center, center + Offset(200f, 0f), durationMillis = 200) }
             waitForIdle()
-            assertEquals(CameraPose.DEFAULT_YAW, state.yaw)
+            assertEquals(ModelViewState.DEFAULT_YAW, state.yaw)
             assertEquals(0, count(hasText("Exploded")))
             // A picture in a list keeps only the one line that says what it is; the legend is not on it.
             assertEquals(1, count(hasText("Schematic · not a survey")))

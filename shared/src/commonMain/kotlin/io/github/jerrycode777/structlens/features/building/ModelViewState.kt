@@ -60,9 +60,9 @@ class ModelViewState(
     /** The finding whose pin is selected, or null. */
     var selectedFindingId by mutableStateOf(selectedFindingId)
 
-    internal var yaw by mutableFloatStateOf(CameraPose.DEFAULT_YAW)
+    internal var yaw by mutableFloatStateOf(DEFAULT_YAW)
         private set
-    internal var pitch by mutableFloatStateOf(CameraPose.DEFAULT_PITCH)
+    internal var pitch by mutableFloatStateOf(DEFAULT_PITCH)
         private set
     internal var zoom by mutableFloatStateOf(1f)
         private set
@@ -184,11 +184,11 @@ class ModelViewState(
     internal suspend fun reset(animated: Boolean) =
         moving.mutate {
             if (animated) {
-                val home = CameraPose.nearestTurn(yaw, CameraPose.DEFAULT_YAW)
+                val home = CameraPose.nearestTurn(yaw, DEFAULT_YAW)
                 coroutineScope {
                     launch { animate(yaw, home, animationSpec = CameraSpring) { value, _ -> yaw = value } }
                     launch {
-                        animate(pitch, CameraPose.DEFAULT_PITCH, animationSpec = CameraSpring) { value, _ ->
+                        animate(pitch, DEFAULT_PITCH, animationSpec = CameraSpring) { value, _ ->
                             pitch =
                                 value
                         }
@@ -200,8 +200,8 @@ class ModelViewState(
                 }
             }
             // Exactly home, also after an ease that stopped a hair short of it.
-            yaw = CameraPose.DEFAULT_YAW
-            pitch = CameraPose.DEFAULT_PITCH
+            yaw = DEFAULT_YAW
+            pitch = DEFAULT_PITCH
             zoom = 1f
             panX = 0f
             panY = 0f
@@ -209,6 +209,12 @@ class ModelViewState(
         }
 
     internal companion object {
+        /**
+         * Where the camera starts: off the front corner, so the front and one side are both seen
+         * and the building reads as a solid, and a little above the eyes of someone standing there.
+         */
+        const val DEFAULT_YAW = 0.92f
+        const val DEFAULT_PITCH = 0.36f
         const val ORBIT_PER_PIXEL = 0.0075f
         const val TILT_PER_PIXEL = 0.006f
         const val MIN_ZOOM = 0.6f

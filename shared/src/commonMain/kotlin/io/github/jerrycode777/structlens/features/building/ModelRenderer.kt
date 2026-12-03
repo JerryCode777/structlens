@@ -95,10 +95,19 @@ internal class ModelRenderer(
     private val groundRadius = mesh.horizontalRadius * GROUND_REACH + GROUND_MARGIN
     private val disc = FloatArray(3 * DISC_POINTS)
     private val discBelow = FloatArray(3 * DISC_POINTS)
+
+    /** Rings a little wider than the plate, painted faintly under it so its edge is soft. */
+    private val halo = Array(HALO_RINGS) { FloatArray(3 * DISC_POINTS) }
     private val grid: FloatArray
+
+    /** For each line of the grid, how much of its colour it keeps: less the farther it is from the building. */
+    private val gridFade: FloatArray
+    private var contactStroke = Stroke(1f)
+    private var contactKey = 0f
     private val scratch3 = FloatArray(3 * SCRATCH_POINTS)
     private val scratch2 = FloatArray(2 * (SCRATCH_POINTS + 1))
     private val scratchBelow = FloatArray(2 * (DISC_POINTS + 1))
+    private val scratchHalo = FloatArray(2 * (DISC_POINTS + 1))
     private val sky = FloatArray(SKY_NUMBERS * STARS)
     private var skyBrush: Brush? = null
     private var skyKey = 0L
@@ -119,8 +128,15 @@ internal class ModelRenderer(
             discBelow[3 * index] = disc[3 * index]
             discBelow[3 * index + 1] = -GROUND_THICKNESS
             discBelow[3 * index + 2] = disc[3 * index + 2]
+            for (ring in 0 until HALO_RINGS) {
+                val wider = 1f + HALO_STEP * (ring + 1)
+                halo[ring][3 * index] = disc[3 * index] * wider
+                halo[ring][3 * index + 1] = -GROUND_THICKNESS
+                halo[ring][3 * index + 2] = disc[3 * index + 2] * wider
+            }
         }
         val lines = ArrayList<Float>()
+        val fades = ArrayList<Float>()
         val reach = groundRadius * GRID_REACH
         // Squares of one metre when the owner declared lengths; otherwise a size that means nothing.
         val step = if (mesh.spec.toScale) METRE else GRID_STEP
@@ -130,10 +146,15 @@ internal class ModelRenderer(
             for (sign in if (at == 0f) listOf(1f) else listOf(1f, -1f)) {
                 lines += listOf(at * sign, 0f, -half, at * sign, 0f, half)
                 lines += listOf(-half, 0f, at * sign, half, 0f, at * sign)
+                // Clear near the building, gone before the edge of the plate.
+                val fade = (1f - (at / reach) * (at / reach)).coerceIn(0f, 1f)
+                fades += fade
+                fades += fade
             }
             at += step
         }
         grid = lines.toFloatArray()
+        gridFade = fades.toFloatArray()
         // The same few clouds and stars every time: where they are is made up once, from a fixed seed.
         var seed = SKY_SEED
         for (index in sky.indices) {
@@ -219,7 +240,10 @@ internal class ModelRenderer(
         val laid = (moment.build / GROUND_UNTIL).coerceIn(0f, 1f)
         ground(scope, scenery, dp, laid)
         if (mesh.spec.outlineKnown) {
+            // Only a front the owner marked gets a street: an assumed front is not a fact about the site.
+            if (mesh.spec.frontMarked) street(scope, scenery, laid, dp)
             shadow(scope, scenery, moment)
+            contact(scope, scenery, moment)
             frontMarker(scope, scenery, labels, laid)
         }
         polygons(scope, moment, colors, dp)
@@ -343,6 +367,14 @@ internal class ModelRenderer(
         val above = view.projectClipped(disc, DISC_POINTS, scratch2)
         val below = view.projectClipped(discBelow, DISC_POINTS, scratchBelow)
         if (above < 3) return
+        // A soft edge: wider rings under the plate, each fainter than the one before.
+        for (ring in HALO_RINGS - 1 downTo 0) {
+            val count = view.projectClipped(halo[ring], DISC_POINTS, scratchHalo)
+            if (count < 3) continue
+            path.rewind()
+            trace(scratchHalo, count)
+            scope.drawPath(path, Color(faded(scenery.groundRim, laid * HALO_ALPHA / (ring + 1))))
+        }
         if (above == DISC_POINTS && below == DISC_POINTS) {
             // The rim: the plate below, and the band between its widest points and those of the plate above.
             var left = 0
@@ -364,9 +396,9 @@ internal class ModelRenderer(
         trace(scratch2, above)
         scope.drawPath(path, Color(faded(scenery.ground, laid)))
         scope.drawPath(path, Color(faded(scenery.groundEdge, laid * GROUND_EDGE_ALPHA)), style = rimStroke)
-        val line = Color(faded(scenery.grid, laid))
         for (index in 0 until grid.size / LINE) {
             val from = index * LINE
+            val line = Color(faded(scenery.grid, laid * gridFade[index]))
             val a = view.depth(grid[from], grid[from + 1], grid[from + 2])
             val b = view.depth(grid[from + 3], grid[from + 4], grid[from + 5])
             if (a < Viewpoint.NEAR || b < Viewpoint.NEAR) continue
@@ -425,6 +457,80 @@ internal class ModelRenderer(
             }
             scope.drawPath(path, color)
         }
+    }
+
+    /**
+     * Where the walls meet the ground the light does not reach: a dark line along the foot of the
+     * building, wide and faint, then narrow and darker. It is what makes the building stand on the
+     * ground instead of floating over it.
+     */
+    private fun contact(
+        scope: DrawScope,
+        scenery: ModelScenery,
+        moment: ModelMoment,
+    ) {
+        if (!mesh.spec.wallsKnown || moment.build <= 0f) return
+        val outline = mesh.floorOutline
+        if (outline.size > SCRATCH_POINTS) return
+        for (index in outline.indices) {
+            scratch3[3 * index] = outline[index].x
+            scratch3[3 * index + 1] = SHADOW_HEIGHT
+            scratch3[3 * index + 2] = outline[index].z
+        }
+        val count = view.projectClipped(scratch3, outline.size, scratch2)
+        if (count < 3) return
+        val width = (CONTACT_REACH * view.focal / distance).coerceAtLeast(1f)
+        // The stroke is made again only when the picture is zoomed, not for every frame.
+        if (contactKey != width) {
+            contactKey = width
+            contactStroke = Stroke(width, join = StrokeJoin.Round)
+        }
+        path.rewind()
+        trace(scratch2, count)
+        val strength =
+            moment.build * (1f - SHADOW_EXPLODED * moment.explode) * (1f - SHADOW_STRUCTURE * moment.structure)
+        scope.drawPath(path, Color(faded(scenery.contact, strength)), style = contactStroke)
+        scope.drawPath(path, Color(faded(scenery.contact, strength)), style = rimStroke)
+    }
+
+    /**
+     * The street in front of the side the owner marked: a plain strip across the plate and the line
+     * of its kerb. Nothing stands on it and nothing is beside it: where the street is was declared,
+     * what is on it was not.
+     */
+    private fun street(
+        scope: DrawScope,
+        scenery: ModelScenery,
+        laid: Float,
+        dp: Float,
+    ) {
+        val near = mesh.maxZ + STREET_GAP
+        val far = minOf(near + STREET_WIDTH, groundRadius * STREET_INSIDE)
+        if (far - near < STREET_MIN || near >= groundRadius * STREET_INSIDE) return
+        val reach = groundRadius * STREET_INSIDE
+        val nearHalf = sqrt(reach * reach - near * near)
+        val farHalf = sqrt(reach * reach - far * far)
+        scratch3[0] = -nearHalf
+        scratch3[2] = near
+        scratch3[3] = nearHalf
+        scratch3[5] = near
+        scratch3[6] = farHalf
+        scratch3[8] = far
+        scratch3[9] = -farHalf
+        scratch3[11] = far
+        for (corner in 0 until QUAD) scratch3[3 * corner + 1] = SHADOW_HEIGHT / 2f
+        val count = view.projectClipped(scratch3, QUAD, scratch2)
+        if (count < 3) return
+        path.rewind()
+        trace(scratch2, count)
+        scope.drawPath(path, Color(faded(scenery.street, laid * STREET_ALPHA)))
+        if (view.depth(-nearHalf, 0f, near) < Viewpoint.NEAR || view.depth(nearHalf, 0f, near) < Viewpoint.NEAR) return
+        scope.drawLine(
+            Color(faded(scenery.kerb, laid * KERB_ALPHA)),
+            Offset(view.screenX(-nearHalf, 0f, near), view.screenY(-nearHalf, 0f, near)),
+            Offset(view.screenX(nearHalf, 0f, near), view.screenY(nearHalf, 0f, near)),
+            strokeWidth = KERB_DP * dp,
+        )
     }
 
     /** Adds the floor's outline, moved by ([dx], [dz]) on the ground, to the path. */
@@ -612,7 +718,9 @@ internal class ModelRenderer(
             if (view.depth(pin.x, y, pin.z) < Viewpoint.NEAR) return@forEachIndexed
             val footX = view.screenX(pin.x, y, pin.z)
             val footY = view.screenY(pin.x, y, pin.z)
-            val radius = PIN_RADIUS_DP * dp * if (selected) PIN_SELECTED else 1f
+            // A pin pops in: a little too large for a moment, then its own size.
+            val pop = if (arrived < 1f) popped(arrived) else 1f
+            val radius = PIN_RADIUS_DP * dp * pop * if (selected) PIN_SELECTED else 1f
             // It drops onto its place.
             val headY = footY - PIN_STEM_DP * dp - (1f - arrived) * PIN_DROP_DP * dp
             // A head that would cover another one steps aside; its stem still leads to its own place.
@@ -684,7 +792,26 @@ internal class ModelRenderer(
         return best
     }
 
+    /** From 0 to 1 with a little too much just before the end, as something that pops into place does. */
+    private fun popped(t: Float): Float {
+        val back = t - 1f
+        return 1f + POP_CUBIC * back * back * back + POP_SQUARE * back * back
+    }
+
     private companion object {
+        const val HALO_RINGS = 3
+        const val HALO_STEP = 0.045f
+        const val HALO_ALPHA = 0.5f
+        const val CONTACT_REACH = 0.32f
+        const val STREET_GAP = 1.5f
+        const val STREET_WIDTH = 3.2f
+        const val STREET_MIN = 0.8f
+        const val STREET_INSIDE = 0.97f
+        const val STREET_ALPHA = 0.9f
+        const val KERB_ALPHA = 0.55f
+        const val KERB_DP = 1.4f
+        const val POP_SQUARE = 1.70158f
+        const val POP_CUBIC = 2.70158f
         const val DISC_POINTS = 64
         const val SCRATCH_POINTS = 72
         const val QUAD = 4

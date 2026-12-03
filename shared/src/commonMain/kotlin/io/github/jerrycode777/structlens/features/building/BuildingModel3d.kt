@@ -12,6 +12,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -28,6 +29,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onSizeChanged
@@ -42,6 +44,7 @@ import io.github.jerrycode777.structlens.core.domain.AppearanceColour
 import io.github.jerrycode777.structlens.core.domain.BuildingAppearance
 import io.github.jerrycode777.structlens.core.domain.BuildingAssessment
 import io.github.jerrycode777.structlens.designsystem.Spacing
+import io.github.jerrycode777.structlens.designsystem.StructLensShapes
 import io.github.jerrycode777.structlens.designsystem.StructLensTheme
 import io.github.jerrycode777.structlens.designsystem.onAccent
 import io.github.jerrycode777.structlens.features.building.scene3d.OutlineSource
@@ -322,7 +325,10 @@ fun BuildingModel3d(
         }
         // Open beside the model where there is room, folded into one line on a phone, until the owner
         // chooses. While a finding is being read the legend steps aside unless the owner opened it.
-        val legendOpen = state.legendChosen ?: (wide && state.selectedFindingId == null)
+        // A placeholder has a card to read over it: its legend starts folded too.
+        val legendOpen =
+            state.legendChosen
+                ?: (wide && state.selectedFindingId == null && spec.outlineSource != OutlineSource.PLACEHOLDER)
         val legend: @Composable () -> Unit = {
             when {
                 // A picture inside a list: only the line that says what it is.
@@ -420,3 +426,31 @@ private const val ROOMY_WIDTH_DP = 700f
 private const val ROOMY_PIN_SCALE = 1.3f
 private const val TOOLS_SHARE = 0.55f
 private const val NOTES_HEIGHT_DP = 420f
+
+/**
+ * The model as a still picture for a page that scrolls: it takes no touch, shows no buttons, and
+ * marks the finding [selectedFindingId] by turning its pin towards the viewer. Its width over its
+ * height is fixed, because the model has no size of its own.
+ */
+@Composable
+fun BuildingModelPicture(
+    assessment: BuildingAssessment,
+    result: AssessmentResult,
+    modifier: Modifier = Modifier,
+    selectedFindingId: String? = null,
+) {
+    val state = rememberModelViewState()
+    LaunchedEffect(selectedFindingId) { state.selectedFindingId = selectedFindingId }
+    BuildingModel3d(
+        assessment = assessment,
+        result = result,
+        state = state,
+        animated = false,
+        interactive = false,
+        showControls = false,
+        modifier = modifier.aspectRatio(PICTURE_RATIO).clip(StructLensShapes.Control),
+    )
+}
+
+/** Width over height of the model where it is a picture on a page. */
+private const val PICTURE_RATIO = 4f / 3f

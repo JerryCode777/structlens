@@ -42,7 +42,7 @@ import io.github.jerrycode777.structlens.designsystem.StructLensShapes
 import io.github.jerrycode777.structlens.designsystem.StructLensTheme
 import io.github.jerrycode777.structlens.designsystem.StructLensType.screenTitle
 import io.github.jerrycode777.structlens.designsystem.StructLensType.sectionTitle
-import io.github.jerrycode777.structlens.features.building.BuildingSketch
+import io.github.jerrycode777.structlens.features.building.BuildingModelPicture
 import io.github.jerrycode777.structlens.features.drawings.reportLine
 import io.github.jerrycode777.structlens.features.findings.DemoNotice
 import io.github.jerrycode777.structlens.features.findings.Disclaimer
@@ -451,7 +451,8 @@ private fun ReportSketch(
     result: AssessmentResult,
     modifier: Modifier = Modifier,
 ) {
-    BuildingSketch(assessment = assessment, result = result, animated = false, modifier = modifier.fillMaxWidth())
+    // On screen the report shows the model; the exported page keeps its own drawing of the sketch.
+    BuildingModelPicture(assessment = assessment, result = result, modifier = modifier.fillMaxWidth())
 }
 
 /**
