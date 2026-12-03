@@ -27,6 +27,7 @@ import io.github.jerrycode777.structlens.core.domain.PlanProposer
 import io.github.jerrycode777.structlens.core.domain.PlanQuestion
 import io.github.jerrycode777.structlens.core.domain.PlanQuestionKind
 import io.github.jerrycode777.structlens.core.domain.PlanSegment
+import io.github.jerrycode777.structlens.core.domain.PlanStroke
 import io.github.jerrycode777.structlens.core.domain.confirmedPlanOf
 import io.github.jerrycode777.structlens.designsystem.StructLensTheme
 import io.github.jerrycode777.structlens.features.plan.freehand.PlanFixtures.drawing
@@ -82,8 +83,8 @@ class PlanQuestionsUiTest {
                         stale = false,
                         onDrawingChange = {},
                         interpret = suspend { interpreter.interpretStored("a", ownerAgreedToShare = true) },
-                        onConfirm = { plan, by, interview ->
-                            scope.launch { interpreter.confirm("a", plan, by, interview) }
+                        onConfirm = { plan, by, interview, readFrom ->
+                            scope.launch { interpreter.confirm("a", plan, by, interview, readFrom) }
                         },
                         animated = false,
                         enabled = enabled,
@@ -305,12 +306,8 @@ class PlanQuestionsUiTest {
                             stale = false,
                             onDrawingChange = {},
                             interpret = suspend { reader.interpretStored("a", ownerAgreedToShare = true) },
-                            onConfirm = {
-                                plan,
-                                by,
-                                interview,
-                                ->
-                                scope.launch { reader.confirm("a", plan, by, interview) }
+                            onConfirm = { plan, by, interview, readFrom ->
+                                scope.launch { reader.confirm("a", plan, by, interview, readFrom) }
                             },
                             animated = false,
                             interview = stored.planInterview,
@@ -366,5 +363,48 @@ class PlanQuestionsUiTest {
             waitForIdle()
 
             assertEquals(0, turns)
+        }
+
+    @Test
+    fun aPlanIsNotConfirmedOnceTheDrawingIsNoLongerTheOneThatWasRead() =
+        runComposeUiTest {
+            val quiet = ScriptedVisionAgent.proposingPlan(proposal)
+            val reader =
+                PlanInterpreter(quiet, update = {
+                    _,
+                    change,
+                    ->
+                    change(stored).also { stored = it }
+                }, picture = { null })
+            setContentIn(AppLanguage.ENGLISH) {
+                val scope = rememberCoroutineScope()
+                StructLensTheme {
+                    Box(Modifier.requiredSize(720.dp, 720.dp)) {
+                        FreehandPlan(
+                            drawing = stored.planDrawing,
+                            confirmed = stored.confirmedPlan,
+                            stale = false,
+                            onDrawingChange = {},
+                            interpret = suspend { reader.interpretStored("a", ownerAgreedToShare = true) },
+                            onConfirm = { plan, by, interview, readFrom ->
+                                scope.launch { reader.confirm("a", plan, by, interview, readFrom) }
+                            },
+                            animated = false,
+                        )
+                    }
+                }
+            }
+            press("Interpret my drawing")
+            assertTrue(shown("Proposed by the AI from your drawing. Check it before it counts."))
+
+            // The stored drawing changes under the review, as from another window or a late write.
+            val more = drawing.copy(strokes = drawing.strokes + PlanStroke(listOf(p(120.0, 120.0), p(180.0, 180.0))))
+            stored = stored.copy(planDrawing = more)
+            waitForIdle()
+            press("This is my plan")
+
+            assertNull(stored.confirmedPlan, "Nothing is confirmed for ink the plan was not read from")
+            assertTrue(shown("Your drawing changed since it was read, so nothing was confirmed. Have it read again."))
+            onNode(hasText("Interpret my drawing") and hasClickAction()).assertIsEnabled()
         }
 }

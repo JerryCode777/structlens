@@ -269,6 +269,10 @@ tell it, through one typed tool, `ask_about_plan`:
   the instructions say it stays unknown and is not asked again;
 - a changed drawing drops the questions asked about the old one (`withPlanDrawing`); words written on
   the drawing do not count as a change.
+- a reading is tied to the drawing it was made from, by fingerprint. If the stored drawing changed
+  while the model was working, its questions are not stored and its plan is not handed over
+  (`PlanReadOutcome.DrawingChanged`); and a proposal is confirmed only against the fingerprint it was
+  read from (`Proposed.readFrom`), so a plan read from other ink never passes as the plan of this ink.
 
 The owner answers one question at a time over the drawing, with the stretch a question is about
 marked: a stepper for a count, a number field for metres, buttons for yes or no and for a choice, a

@@ -24,7 +24,18 @@ sealed interface PlanReadOutcome {
         val proposal: PlanProposal,
         val by: PlanProposer,
         val interview: PlanInterview? = null,
+        /**
+         * The fingerprint of the drawing this proposal was read from. Confirming hands it back, so
+         * a plan is never confirmed for a drawing that changed after it was read.
+         */
+        val readFrom: Long? = null,
     ) : PlanReadOutcome
+
+    /**
+     * The drawing changed while it was being read: what came back is about ink that is no longer
+     * there, so it was dropped and nothing was stored. The drawing has to be read again.
+     */
+    data object DrawingChanged : PlanReadOutcome
 
     /** The model needs the owner's answers first. The questions are stored and wait in [interview]. */
     data class Asking(
@@ -134,14 +145,26 @@ class PlanInterpreter(
         val turn = assistant.interpretPlan(assessment, image, ownerAgreedToShare)
         val proposal = turn.planProposal
         val interview = turn.planInterview?.takeIf { it.exchanges.isNotEmpty() }
+        val readFrom = drawing.fingerprint()
         if (interview != null && !interview.isComplete) {
-            // Kept with the assessment, so the questions are still there after leaving the screen.
-            update(assessment.id) { it.copy(planInterview = interview) }
-            return PlanReadOutcome.Asking(interview)
+            // Kept with the assessment, so the questions are still there after leaving the screen:
+            // but only on the drawing they are about. A turn can be slow, and the owner may have
+            // drawn on; questions about the old ink are then dropped, never moved to the new ink.
+            var kept = false
+            update(assessment.id) { latest ->
+                kept = latest.planDrawing?.fingerprint() == readFrom
+                if (kept) latest.copy(planInterview = interview) else latest
+            }
+            return if (kept) PlanReadOutcome.Asking(interview) else PlanReadOutcome.DrawingChanged
+        }
+        if (proposal != null && !proposal.unreadable) {
+            // The same for a plan: one read from ink that has since changed is not handed over.
+            val now = update(assessment.id) { it }?.planDrawing?.fingerprint()
+            if (now != readFrom) return PlanReadOutcome.DrawingChanged
         }
         return when {
             proposal != null && proposal.unreadable -> PlanReadOutcome.Unreadable
-            proposal != null -> PlanReadOutcome.Proposed(proposal, PlanProposer.AI_INFERENCE, interview)
+            proposal != null -> PlanReadOutcome.Proposed(proposal, PlanProposer.AI_INFERENCE, interview, readFrom)
             turn.end is TurnEnd.Failed -> PlanReadOutcome.Failed((turn.end as TurnEnd.Failed).kind)
             else -> PlanReadOutcome.Failed(AgentFailure.INVALID_RESPONSE)
         }
@@ -151,18 +174,26 @@ class PlanInterpreter(
      * Stores [proposal] as the plan the owner confirmed, made from the drawing as it is stored now,
      * together with [interview], what was asked and answered on the way: the lengths the owner gave
      * for a wall become declared lengths of the plan. The interview in progress is then over.
-     * Returns false when there is no drawing any more or the proposal is not a plan; nothing is
-     * stored then.
+     *
+     * [readFrom] is the fingerprint of the drawing the proposal was read from
+     * ([PlanReadOutcome.Proposed.readFrom]). When the stored drawing is no longer that one, nothing
+     * is stored: a plan read from other ink would otherwise pass as the plan of this ink and never
+     * be shown as out of date.
+     *
+     * Returns false when the drawing changed since the reading, when there is no drawing any more,
+     * or when the proposal is not a plan; nothing is stored then.
      */
     suspend fun confirm(
         assessmentId: String,
         proposal: PlanProposal,
         proposedBy: PlanProposer,
         interview: PlanInterview? = null,
+        readFrom: Long? = null,
     ): Boolean {
         var stored = false
         update(assessmentId) { latest ->
-            val plan = latest.planDrawing?.let { confirmedPlanOf(it, proposal, proposedBy, interview) }
+            val drawn = latest.planDrawing?.takeIf { readFrom == null || it.fingerprint() == readFrom }
+            val plan = drawn?.let { confirmedPlanOf(it, proposal, proposedBy, interview) }
             stored = plan != null
             if (plan == null) latest else latest.copy(confirmedPlan = plan, planInterview = null)
         }
