@@ -427,6 +427,9 @@ internal fun PlanBoardDestination(
         startReading = startReading && editable,
         // The step bar above already has the way back and the name.
         showBar = false,
+        // Without an AI the board cannot read the drawing: an example shows a reading step by step.
+        onSeeExample =
+            { state.navigator.openStep(READING_EXAMPLE_ID, PathStepId.FLOOR_PLAN) }.takeUnless { assessment.isDemo },
         // What the owner already declared: the review says when an answer about the drawing disagrees.
         profile = assessment.profile,
         onDrawingChange = { drawn ->

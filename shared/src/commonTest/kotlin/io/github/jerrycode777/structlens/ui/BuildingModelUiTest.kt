@@ -349,7 +349,9 @@ class BuildingModelUiTest {
     fun aTapIsReadOnTheModelThatIsShownNowNotOnTheOneShownBefore() =
         runComposeUiTest {
             var home by mutableStateOf(ModelFixtures.adobeHouse)
-            setContentIn { Model(home, onAppearanceChange = {}) }
+            // With the legend folded the model stands in the middle of the picture.
+            val folded = ModelViewState().apply { legendChosen = false }
+            setContentIn { Model(home, folded, onAppearanceChange = {}) }
             press("Paint")
             await(hasText("Tap the walls, the roof, a door or a window to choose its colour."))
 
@@ -371,8 +373,10 @@ class BuildingModelUiTest {
     fun aTappedSurfaceIsPaintedWithTheChosenColourAndReportedAsTheOwnersChoice() =
         runComposeUiTest {
             var appearance by mutableStateOf<BuildingAppearance?>(null)
+            // With the legend folded the model stands in the middle of the picture.
+            val folded = ModelViewState().apply { legendChosen = false }
             setContentIn {
-                Model(ModelFixtures.adobeHouse.copy(appearance = appearance), onAppearanceChange = {
+                Model(ModelFixtures.adobeHouse.copy(appearance = appearance), folded, onAppearanceChange = {
                     appearance =
                         it
                 })

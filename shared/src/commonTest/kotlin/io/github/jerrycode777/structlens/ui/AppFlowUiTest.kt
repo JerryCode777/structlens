@@ -1141,6 +1141,11 @@ class AppFlowUiTest {
             awaitText("Reading your drawing needs the AI, which is not set up. Your drawing is kept.")
             assertTrue(count(hasText("Open Settings") and hasClickAction()) > 0)
             assertNotNull(runSavedAssessments().single().planDrawing)
+
+            // The board itself offers the example, beside the way to the settings.
+            click("See an example being read")
+            awaitText("The demo case is read-only: its photos and answers are synthetic.")
+            assertNotNull(runSavedAssessments().single().planDrawing)
         }
 
     @Test
