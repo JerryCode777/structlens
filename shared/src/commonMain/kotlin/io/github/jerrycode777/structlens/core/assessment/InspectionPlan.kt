@@ -54,7 +54,9 @@ data class InspectionPlan(
  * Which parts are requested follows the declared material. A building whose walls carry the weight
  * (adobe, or brick without columns) is not asked for columns, beams and beam-column joints it does
  * not rely on; its wall request asks for the corners and the meeting with the roof instead. When
- * the material is unknown everything is requested.
+ * the material is unknown everything is requested. A timber or a steel building is asked for the same
+ * parts as any framed building, but in its own words: posts and their base, connections, braces and
+ * roof timbers for timber; column bases, bolts, welds and braces for steel.
  *
  * [language] chooses the wording of each request; which photographs are requested never depends on it.
  */
@@ -69,10 +71,12 @@ fun inspectionPlanFor(
     val photosBySubject = assessment.evidence.filter { it.showsTheBuilding }.groupBy { it.subject }
     val wallBearing = assessment.profile.isWallBearing
     val subjects = plannedSubjectsFor(assessment.profile)
+    val ownWording = MATERIAL_WORDING[assessment.profile.primaryMaterial].orEmpty()
     val requests =
         PLANNED_SUBJECTS
             .filter { it.subject in subjects }
             .map { if (wallBearing && it.subject == ElementType.WALL) WALL_OF_A_WALL_BEARING_BUILDING else it }
+            .map { ownWording[it.subject] ?: it }
             .mapNotNull { planned ->
                 val photos = photosBySubject[planned.subject].orEmpty()
                 val reason =
@@ -101,7 +105,7 @@ fun plannedSubjectsFor(profile: BuildingProfile): List<ElementType> =
 val BuildingProfile.isWallBearing: Boolean
     get() = primaryMaterial in WALL_BEARING_MATERIALS
 
-private data class PlannedSubject(
+internal data class PlannedSubject(
     val subject: ElementType,
     val purpose: Localized<String>,
     val guidance: Localized<String>,
@@ -113,8 +117,15 @@ private val WALL_BEARING_MATERIALS = setOf(ConstructionMaterial.ADOBE, Construct
 /** Parts of a frame, which a wall-bearing building is not asked to photograph. */
 private val FRAME_SUBJECTS = setOf(ElementType.COLUMN, ElementType.BEAM, ElementType.JOINT)
 
-private const val SAFE_PLACE = "Take it from a safe, accessible place"
-private const val SAFE_PLACE_ES = "Tómala desde un lugar seguro y accesible"
+internal const val SAFE_PLACE = "Take it from a safe, accessible place"
+internal const val SAFE_PLACE_ES = "Tómala desde un lugar seguro y accesible"
+
+/** Requests worded for one material, by the part they replace. Materials not listed use the general wording. */
+private val MATERIAL_WORDING: Map<ConstructionMaterial, Map<ElementType, PlannedSubject>> =
+    mapOf(
+        ConstructionMaterial.TIMBER to TIMBER_SUBJECTS.associateBy { it.subject },
+        ConstructionMaterial.STEEL to STEEL_SUBJECTS.associateBy { it.subject },
+    )
 
 private val PLANNED_SUBJECTS =
     listOf(
