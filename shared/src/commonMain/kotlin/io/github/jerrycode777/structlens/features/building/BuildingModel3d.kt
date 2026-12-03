@@ -397,7 +397,7 @@ private fun partOf(surface: Surface): ModelPart? =
         Surface.WALL, Surface.PARTITION, Surface.GHOST_WALL -> ModelPart.WALLS
         Surface.ROOF, Surface.GHOST_ROOF -> ModelPart.ROOF
         Surface.DOOR -> ModelPart.DOORS
-        Surface.GLASS -> ModelPart.WINDOW_FRAMES
+        Surface.GLASS, Surface.FRAME -> ModelPart.WINDOW_FRAMES
         else -> null
     }
 

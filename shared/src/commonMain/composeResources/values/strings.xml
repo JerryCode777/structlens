@@ -781,6 +781,7 @@
     <string name="model3d_legend_carries">Walls that carry the building, by the declared material</string>
     <string name="model3d_legend_columns">Columns you drew</string>
     <string name="model3d_unknown_roof">Roof: kind not declared</string>
+    <string name="model3d_unknown_foundation">Foundation: not declared, so the band under the walls is dashed</string>
     <string name="model3d_unknown_storeys">Number of storeys: not declared</string>
     <string name="model3d_unknown_other_storeys">Other storeys: outline repeated, walls not known</string>
     <string name="model3d_unknown_material">Wall material: not declared</string>

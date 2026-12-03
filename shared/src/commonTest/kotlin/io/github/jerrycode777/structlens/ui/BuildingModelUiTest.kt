@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.dp
 import io.github.jerrycode777.structlens.core.assessment.PlanSketchRule
 import io.github.jerrycode777.structlens.core.assessment.StructuralRuleEngine
 import io.github.jerrycode777.structlens.core.demo.DemoAssessments
+import io.github.jerrycode777.structlens.core.domain.Answer
 import io.github.jerrycode777.structlens.core.domain.BuildingAppearance
 import io.github.jerrycode777.structlens.core.domain.BuildingAssessment
 import io.github.jerrycode777.structlens.core.domain.InformationSource
@@ -245,6 +246,20 @@ class BuildingModelUiTest {
             assertEquals(0, count(hasText("Other storeys: outline repeated, walls not known", substring = true)))
         }
 
+    @Test
+    fun theDashedBandUnderTheWallsIsExplainedWhileTheFoundationIsNotDeclared() =
+        runComposeUiTest {
+            val home = ModelFixtures.familyHome
+            val unknown = home.copy(profile = home.profile.copy(hasFoundationInformation = Answer.UNKNOWN))
+            var shown by mutableStateOf(unknown)
+            setContentIn { Model(shown) }
+
+            await(hasText("Foundation: not declared", substring = true))
+            shown = home.copy(profile = home.profile.copy(hasFoundationInformation = Answer.YES))
+            waitForIdle()
+            assertEquals(0, count(hasText("Foundation: not declared", substring = true)))
+        }
+
     // Views
 
     @Test
@@ -357,7 +372,7 @@ class BuildingModelUiTest {
             await(hasText("Tap the walls, the roof, a door or a window to choose its colour."))
 
             // High in the picture there is only sky over a house of one storey.
-            onNode(model).performTouchInput { click(Offset(center.x, height * 0.36f)) }
+            onNode(model).performTouchInput { click(Offset(center.x, height * 0.3f)) }
             waitForIdle()
             assertEquals(0, count(hasText("Original")))
 
@@ -366,7 +381,7 @@ class BuildingModelUiTest {
             home = ModelFixtures.overAShop
             waitForIdle()
             mainClock.advanceTimeBy(1_000)
-            onNode(model).performTouchInput { click(Offset(center.x, height * 0.36f)) }
+            onNode(model).performTouchInput { click(Offset(center.x, height * 0.3f)) }
             await(hasText("Original"))
         }
 
