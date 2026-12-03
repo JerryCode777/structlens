@@ -146,7 +146,12 @@ geometry lives in `features/building/scene3d`, which has no Compose in it and is
 3. **Mesh.** `buildModelMesh` raises floors cut to the outline, the walls with windows cut between sill
    and lintel and doors down to the floor, glass and door leaves, columns, a short flight where the plan
    has stairs, and the roof: flat, two slopes over an outline with four corners, or one slope over any
-   other outline. Only the storey the plan shows gets walls, unless the owner said the others are alike. The mesh is built once per description and never changes.
+   other outline. Only the storey the plan shows gets walls, unless the owner said the others are alike.
+   Round what is declared it adds the detail that makes it read as a building (`MeshDetail.kt`): a frame
+   in each window and door, a sill under an outside window, a lintel over a wide opening, a step at a
+   street door, a parapet round a flat roof. Each follows from an opening, its kind, an outside wall or
+   the declared roof; none adds a fact. The band the building stands on is drawn as unknown unless the
+   owner said they know the foundation. The mesh is built once per description and never changes.
 4. **Order.** A canvas has no depth buffer, so what is farther must be painted first. Each layer (a
    floor, or the walls of a storey) has a binary space partition: walking it from the eye's side gives
    the exact order from any viewpoint, and building it cuts polygons that pass through each other, such
@@ -373,5 +378,5 @@ uses `assessment`, `demo` and `domain`; `assessment` uses `knowledge` and `domai
 | 4. Integration | Merge the parallel work, wire inspection with photos and the agent | Done |
 | 5. Draw-first flow | The drawing board as the start, stamps and measure lines, the model's questions about the drawing, the confirmed plan, declared lengths in the report, the six-step path, a drawn plan for nine examples | Done |
 | 6. 3D model view | The model step draws the confirmed plan in 3D: walls with openings, columns, stairs, storeys, a declared roof, the building's colours and painting by the owner, in shared Kotlin with no 3D engine | Done |
-| 7. Verification | Acceptance cases, code review, convention review: done on the earlier flow. Still open: a run on a device beyond install and launch, a live model reading a drawing, a run of the iOS UI tests, which were rewritten for the new start and only compiled, a repeat of the fresh-clone pass, a screen that asks whether the storeys are alike and the legend line for repeated storeys | In progress |
+| 7. Verification | Acceptance cases, code review, convention review: done on the earlier flow. Still open: a run on a device beyond install and launch, a live model reading a drawing, a run of the iOS UI tests, which were rewritten for the new start and only compiled, a repeat of the fresh-clone pass | In progress |
 | 8. Delivery | README, essay, screencast, public repository, submission | Pending |
