@@ -215,7 +215,13 @@ class PlanSketchRuleTest {
         val findings = PlanSketchRule.evaluate(assessment(everything))
 
         assertEquals(
-            listOf(PlanSketchRule.INWARD_CORNERS_ID, PlanSketchRule.WALL_BALANCE_ID, PlanSketchRule.WALL_POSITION_ID),
+            listOf(
+                PlanSketchRule.INWARD_CORNERS_ID,
+                PlanSketchRule.WALL_BALANCE_ID,
+                PlanSketchRule.WALL_POSITION_ID,
+                // Its one wall is on the front: the other sides of the outline have none.
+                PlanSketchRule.OPEN_SIDE_ID,
+            ),
             findings.map { it.id },
         )
         for (finding in findings) {

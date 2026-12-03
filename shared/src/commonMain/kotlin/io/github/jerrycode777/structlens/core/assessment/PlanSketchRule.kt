@@ -3,17 +3,24 @@ package io.github.jerrycode777.structlens.core.assessment
 import io.github.jerrycode777.structlens.core.domain.AssessmentFinding
 import io.github.jerrycode777.structlens.core.domain.BuildingAssessment
 import io.github.jerrycode777.structlens.core.domain.ElementType
+import io.github.jerrycode777.structlens.core.domain.InformationSource
 import io.github.jerrycode777.structlens.core.domain.InspectionPriority
 import io.github.jerrycode777.structlens.core.domain.Language
 import io.github.jerrycode777.structlens.core.domain.Localized
+import io.github.jerrycode777.structlens.core.domain.PlanProposer
 import io.github.jerrycode777.structlens.core.domain.PlanSketch
 import io.github.jerrycode777.structlens.core.domain.text
 import kotlin.math.roundToInt
 
 /**
- * Three things worth a professional's look that can be read from the plan the owner drew: a plan
- * with a large inward corner, far fewer walls in one direction than in the other, and walls
- * gathered on one side.
+ * Four things worth a professional's look that can be read from the plan the owner drew: a plan
+ * with a large inward corner, far fewer walls in one direction than in the other, walls gathered on
+ * one side, and a side of the outline that is mostly without wall.
+ *
+ * The plan is the one the owner confirmed from a freehand drawing when there is one, and otherwise
+ * the grid sketch. Both are reduced to the same [PlanMeasures], counts and shares that do not depend
+ * on how large the plan was drawn, and the rule looks only at those: the same shape gives the same
+ * findings whichever way it was drawn.
  *
  * The thresholds below are StructLens's own screening heuristics. They are round numbers chosen to
  * catch only clear cases; they are not taken from any building code, they have not been validated
@@ -33,9 +40,13 @@ object PlanSketchRule : AssessmentRule {
     /** Walls are gathered on one side when their average position is this share of the plan off its middle. */
     const val WALL_OFFSET = 0.2
 
+    /** A side is mostly open when at least this share of its outline has no wall. */
+    const val OPEN_SIDE_SHARE = 0.5
+
     const val INWARD_CORNERS_ID = "plan-sketch:inward-corners"
     const val WALL_BALANCE_ID = "plan-sketch:wall-balance"
     const val WALL_POSITION_ID = "plan-sketch:wall-position"
+    const val OPEN_SIDE_ID = "plan-sketch:open-side"
 
     private const val TOLERANCE = 1e-9
 
@@ -43,29 +54,42 @@ object PlanSketchRule : AssessmentRule {
         assessment: BuildingAssessment,
         language: Language,
     ): List<AssessmentFinding> {
-        val sketch = assessment.planSketch ?: return emptyList()
-        val reading = readPlan(sketch)
-        if (reading.shape == PlanShape.EMPTY || reading.shape == PlanShape.IN_SEVERAL_PARTS) return emptyList()
+        val plan = planFactsOf(assessment, language) ?: return emptyList()
         return listOfNotNull(
-            inwardCorners(reading, language),
-            wallBalance(reading, language),
-            wallPosition(reading, language),
+            inwardCorners(plan, language),
+            wallBalance(plan, language),
+            wallPosition(plan, language),
+            openSide(plan, language),
         )
     }
 
     private fun inwardCorners(
-        reading: PlanReading,
+        plan: PlanFacts,
         language: Language,
     ): AssessmentFinding? {
-        val notch =
-            reading.notches.firstOrNull { it.widthShare >= NOTCH_SHARE && it.heightShare >= NOTCH_SHARE } ?: return null
-        val width = PlanLength(notch.columns, reading.unit?.let { notch.columns * it }).worded(language)
-        val depth = PlanLength(notch.rows, reading.unit?.let { notch.rows * it }).worded(language)
-        val widthShare = percent(notch.widthShare)
-        val depthShare = percent(notch.heightShare)
+        val measures = plan.measures
+        val index =
+            measures.missingParts
+                .indexOfFirst { it.widthShare >= NOTCH_SHARE - TOLERANCE && it.depthShare >= NOTCH_SHARE - TOLERANCE }
+                .takeIf { it >= 0 } ?: return null
+        val part = measures.missingParts[index]
+        val widthShare = percent(part.widthShare)
+        val depthShare = percent(part.depthShare)
+        // A grid sketch also knows the size of the part, in squares or metres; a freehand plan has no scale.
+        val size =
+            plan.grid?.let { reading ->
+                val notch = reading.notches[index]
+                val width = PlanLength(notch.columns, reading.unit?.let { notch.columns * it }).worded(language)
+                val depth = PlanLength(notch.rows, reading.unit?.let { notch.rows * it }).worded(language)
+                language.text(
+                    english = "A part measuring $width along the front by $depth from front to back is missing",
+                    spanish =
+                        "A su contorno le falta una parte de $width a lo largo del frente por $depth de frente a fondo",
+                )
+            }
         return finding(
             id = INWARD_CORNERS_ID,
-            reading = reading,
+            plan = plan,
             language = language,
             title =
                 language.text(
@@ -75,15 +99,15 @@ object PlanSketchRule : AssessmentRule {
             description =
                 language.text(
                     english =
-                        "The plan the owner drew is not a full rectangle. A part measuring $width along the " +
-                            "front by $depth from front to back is missing from its outline: $widthShare% of " +
+                        "The plan the owner drew is not a full rectangle. " +
+                            "${size ?: "A part is missing"} from its outline: $widthShare% of " +
                             "the width and $depthShare% of the depth of the plan. The outline has " +
-                            "${reading.inwardCorners} inward corner(s).",
+                            "${measures.inwardCorners} inward corner(s).",
                     spanish =
-                        "La planta que dibujó el propietario no es un rectángulo completo. A su contorno le " +
-                            "falta una parte de $width a lo largo del frente por $depth de frente a fondo: " +
+                        "La planta que dibujó el propietario no es un rectángulo completo. " +
+                            "${size ?: "A su contorno le falta una parte"}: " +
                             "$widthShare % del ancho y $depthShare % del fondo de la planta. El contorno tiene " +
-                            "${reading.inwardCorners} esquina(s) entrante(s).",
+                            "${measures.inwardCorners} esquina(s) entrante(s).",
                 ),
             technicalBasis =
                 language.text(
@@ -123,16 +147,35 @@ object PlanSketchRule : AssessmentRule {
     }
 
     private fun wallBalance(
-        reading: PlanReading,
+        plan: PlanFacts,
         language: Language,
     ): AssessmentFinding? {
-        val balance = reading.wallBalance?.takeIf { it < WALL_BALANCE } ?: return null
-        val along = reading.wallsAlongFront.worded(language)
-        val across = reading.wallsFrontToBack.worded(language)
+        val balance = plan.measures.wallBalance?.takeIf { it < WALL_BALANCE - TOLERANCE } ?: return null
         val share = percent(balance)
+        // A grid sketch can say how much wall there is each way; a freehand plan only which way has less.
+        val amounts =
+            plan.grid?.let { reading ->
+                val along = reading.wallsAlongFront.worded(language)
+                val across = reading.wallsFrontToBack.worded(language)
+                language.text(
+                    english = "The sketch has $along of wall along the front and $across of wall from front to back.",
+                    spanish =
+                        "El croquis tiene $along de muro a lo largo del frente y $across de muro de frente a fondo.",
+                )
+            } ?: if (plan.measures.lessWallAlongFront == true) {
+                language.text(
+                    english = "The plan has less wall along the front than from front to back.",
+                    spanish = "La planta tiene menos muro a lo largo del frente que de frente a fondo.",
+                )
+            } else {
+                language.text(
+                    english = "The plan has less wall from front to back than along the front.",
+                    spanish = "La planta tiene menos muro de frente a fondo que a lo largo del frente.",
+                )
+            }
         return finding(
             id = WALL_BALANCE_ID,
-            reading = reading,
+            plan = plan,
             language = language,
             title =
                 language.text(
@@ -141,12 +184,8 @@ object PlanSketchRule : AssessmentRule {
                 ),
             description =
                 language.text(
-                    english =
-                        "The sketch has $along of wall along the front and $across of wall from front to " +
-                            "back. The direction with less has $share% of the length of the other.",
-                    spanish =
-                        "El croquis tiene $along de muro a lo largo del frente y $across de muro de frente a " +
-                            "fondo. La dirección con menos tiene $share % de la longitud de la otra.",
+                    english = "$amounts The direction with less has $share% of the length of the other.",
+                    spanish = "$amounts La dirección con menos tiene $share % de la longitud de la otra.",
                 ),
             technicalBasis =
                 language.text(
@@ -189,11 +228,11 @@ object PlanSketchRule : AssessmentRule {
     }
 
     private fun wallPosition(
-        reading: PlanReading,
+        plan: PlanFacts,
         language: Language,
     ): AssessmentFinding? {
-        val along = reading.offsetOfWallsAlongFront?.takeIf { it >= WALL_OFFSET - TOLERANCE }
-        val across = reading.offsetOfWallsFrontToBack?.takeIf { it >= WALL_OFFSET - TOLERANCE }
+        val along = plan.measures.offsetOfWallsAlongFront?.takeIf { it >= WALL_OFFSET - TOLERANCE }
+        val across = plan.measures.offsetOfWallsFrontToBack?.takeIf { it >= WALL_OFFSET - TOLERANCE }
         if (along == null && across == null) return null
         val sentences =
             listOfNotNull(
@@ -220,7 +259,7 @@ object PlanSketchRule : AssessmentRule {
             )
         return finding(
             id = WALL_POSITION_ID,
-            reading = reading,
+            plan = plan,
             language = language,
             title =
                 language.text(
@@ -266,9 +305,83 @@ object PlanSketchRule : AssessmentRule {
         )
     }
 
+    private fun openSide(
+        plan: PlanFacts,
+        language: Language,
+    ): AssessmentFinding? {
+        val open =
+            PlanFacing.entries.mapNotNull { facing ->
+                plan.measures.openShare[facing]
+                    ?.takeIf { it >= OPEN_SIDE_SHARE - TOLERANCE }
+                    ?.let { facing to it }
+            }
+        if (open.isEmpty()) return null
+        val sentences =
+            open.map { (facing, share) ->
+                language.text(
+                    english = "On ${facing.named(Language.ENGLISH)}, ${percent(share)}% of the outline has no wall.",
+                    spanish =
+                        "En ${facing.named(Language.SPANISH)}, el ${percent(share)} % del contorno no tiene muro.",
+                )
+            }
+        return finding(
+            id = OPEN_SIDE_ID,
+            plan = plan,
+            language = language,
+            title =
+                language.text(
+                    english = "A side that is mostly open, as drawn",
+                    spanish = "Un lado mayormente abierto, según el croquis",
+                ),
+            description = sentences.joinToString(" "),
+            technicalBasis =
+                language.text(
+                    english =
+                        "A side of a building with little wall has less to resist sideways movement along " +
+                            "that side, as with a shop front, a garage door or a row of wide windows. " +
+                            "Whether columns and beams frame the opening, and whether wall continues below " +
+                            "or above it, cannot be read from a plan. StructLens points this out when at " +
+                            "least half of a side of the outline has no wall. That figure is this app's own " +
+                            "screening threshold, not a limit taken from a building code.",
+                    spanish =
+                        "Un lado de un edificio con poco muro tiene menos con qué resistir el movimiento " +
+                            "lateral a lo largo de ese lado, como en el frente de una tienda, una puerta de " +
+                            "cochera o una fila de ventanas anchas. Si hay columnas y vigas que enmarcan el " +
+                            "vano, y si el muro continúa debajo o encima de él, no se puede leer en una " +
+                            "planta. StructLens lo señala cuando al menos la mitad de un lado del contorno " +
+                            "no tiene muro. Esa cifra es un umbral de revisión propio de esta aplicación, no " +
+                            "un límite tomado de una norma de construcción.",
+                ),
+            hypotheses =
+                language.text(
+                    english =
+                        listOf(
+                            "Columns and beams that the plan does not show may frame the open side.",
+                            "Wall may continue below or above the openings, or may simply not have been drawn.",
+                            "The building may have less to resist sideways movement on that side and tend to twist.",
+                        ),
+                    spanish =
+                        listOf(
+                            "Columnas y vigas que la planta no muestra pueden enmarcar el lado abierto.",
+                            "El muro puede continuar debajo o encima de los vanos, o simplemente no haberse dibujado.",
+                            "El edificio puede tener menos con qué resistir el movimiento lateral en ese lado y " +
+                                "tender a torcerse.",
+                        ),
+                ),
+        )
+    }
+
+    private fun PlanFacing.named(language: Language): String =
+        when (this) {
+            PlanFacing.FRONT -> language.text(english = "the front", spanish = "el frente")
+            PlanFacing.BACK -> language.text(english = "the back", spanish = "el fondo")
+            PlanFacing.LEFT -> language.text(english = "the left side", spanish = "el lado izquierdo")
+            PlanFacing.RIGHT -> language.text(english = "the right side", spanish = "el lado derecho")
+        }
+
     private fun finding(
         id: String,
-        reading: PlanReading,
+        plan: PlanFacts,
         language: Language,
         title: String,
         description: String,
@@ -281,11 +394,11 @@ object PlanSketchRule : AssessmentRule {
         description = description,
         priority = InspectionPriority.FURTHER_INVESTIGATION_REQUIRED,
         element = ElementType.WHOLE_BUILDING,
-        sources = DECLARED_SOURCES,
+        sources = plan.sources,
         technicalBasis = technicalBasis,
         hypotheses = hypotheses,
-        limitations = listOf(SKETCH_LIMITATION[language], ONE_STOREY_LIMITATION[language]),
-        missingInformation = planSketchUnknowns(reading, language),
+        limitations = listOf(plan.limitation, ONE_STOREY_LIMITATION[language]),
+        missingInformation = plan.unknowns,
         recommendedVerification = SKETCH_VERIFICATION[language],
     )
 
@@ -296,6 +409,115 @@ object PlanSketchRule : AssessmentRule {
 
     private const val PERCENT = 100
 }
+
+/** The plan the rule reads, reduced to what it needs, with what to say about where it came from. */
+internal class PlanFacts(
+    val measures: PlanMeasures,
+    /** The reading of the grid sketch when the plan is one: it also knows sizes in squares or metres. */
+    val grid: PlanReading?,
+    val sources: Set<InformationSource>,
+    val limitation: String,
+    val unknowns: List<String>,
+)
+
+/**
+ * The plan of [assessment] as the rule reads it: the confirmed freehand plan when there is a usable
+ * one, otherwise the grid sketch; null when there is neither, or nothing to read in it.
+ */
+internal fun planFactsOf(
+    assessment: BuildingAssessment,
+    language: Language,
+): PlanFacts? {
+    val confirmed = assessment.confirmedPlan
+    val read = confirmed?.let(::readConfirmedPlan)
+    if (confirmed != null && read != null) {
+        val byModel = confirmed.proposedBy == PlanProposer.AI_INFERENCE
+        return PlanFacts(
+            measures = read.measures,
+            grid = null,
+            // The drawing and its confirmation are the owner's; a model's reading of it is named as such.
+            sources = if (byModel) DECLARED_SOURCES + InformationSource.AI_INFERENCE else DECLARED_SOURCES,
+            limitation = drawnPlanLimitation(confirmed.proposedBy, language),
+            unknowns = confirmedPlanUnknowns(read, language),
+        )
+    }
+    val sketch = assessment.planSketch ?: return null
+    val reading = readPlan(sketch)
+    val measures = reading.measures() ?: return null
+    return PlanFacts(
+        measures = measures,
+        grid = reading,
+        sources = DECLARED_SOURCES,
+        limitation = SKETCH_LIMITATION[language],
+        unknowns = planSketchUnknowns(reading, language),
+    )
+}
+
+private fun drawnPlanLimitation(
+    proposedBy: PlanProposer,
+    language: Language,
+): String {
+    val reader =
+        when (proposedBy) {
+            PlanProposer.AI_INFERENCE -> {
+                language.text(
+                    english = "An AI model read the drawing into an outline, walls and openings",
+                    spanish = "Un modelo de IA leyó el dibujo como un contorno, muros y vanos",
+                )
+            }
+
+            PlanProposer.LOCAL_TIDY -> {
+                language.text(
+                    english = "The app straightened the drawing into an outline, walls and openings, without any AI",
+                    spanish = "La aplicación enderezó el dibujo como un contorno, muros y vanos, sin ninguna IA",
+                )
+            }
+
+            PlanProposer.OWNER_EDIT -> {
+                language.text(
+                    english = "The owner corrected the outline, walls and openings read from the drawing",
+                    spanish = "El propietario corrigió el contorno, los muros y los vanos leídos del dibujo",
+                )
+            }
+        }
+    return language.text(
+        english =
+            "The plan was drawn freehand by the owner, from memory. $reader, and the owner confirmed that " +
+                "reading. It is not a survey: it has no scale, and walls have no thickness or material.",
+        spanish =
+            "La planta la dibujó el propietario a mano alzada, de memoria. $reader, y el propietario confirmó " +
+                "esa lectura. No es un levantamiento: no tiene escala, y los muros no tienen espesor ni material.",
+    )
+}
+
+/** What a confirmed plan still does not say. */
+internal fun confirmedPlanUnknowns(
+    read: ConfirmedPlanReading,
+    language: Language,
+): List<String> =
+    listOfNotNull(
+        language
+            .text(
+                english =
+                    "Which side of the drawn plan faces the street: the bottom of the drawing was taken as " +
+                        "the front.",
+                spanish =
+                    "Qué lado de la planta dibujada da a la calle: se tomó la parte de abajo del dibujo como " +
+                        "el frente.",
+            ).takeIf { !read.frontMarked },
+        language
+            .text(
+                english = "Where the walls are: the drawn plan has an outline and no wall.",
+                spanish = "Dónde están los muros: la planta dibujada tiene un contorno y ningún muro.",
+            ).takeIf { !read.hasWalls },
+        language
+            .text(
+                english = "Which sides of the drawn plan have walls on the outside: none is marked on its outline.",
+                spanish =
+                    "Qué lados de la planta dibujada tienen muros exteriores: no hay ninguno marcado en su " +
+                        "contorno.",
+            ).takeIf { read.hasWalls && !read.hasExteriorWalls },
+    )
 
 internal val SKETCH_LIMITATION =
     Localized(
@@ -342,7 +564,20 @@ internal fun planSketchUnknowns(
     language: Language,
 ): List<String> = if (sketch == null || sketch.isEmpty) emptyList() else planSketchUnknowns(readPlan(sketch), language)
 
-private fun planSketchUnknowns(
+/**
+ * What the plan of [assessment] still does not say, for the report: of the confirmed freehand plan
+ * when the rule reads that one, otherwise of the grid sketch.
+ */
+internal fun planUnknowns(
+    assessment: BuildingAssessment,
+    language: Language,
+): List<String> {
+    val read = assessment.confirmedPlan?.let(::readConfirmedPlan)
+    if (read != null) return confirmedPlanUnknowns(read, language)
+    return planSketchUnknowns(assessment.planSketch, language)
+}
+
+internal fun planSketchUnknowns(
     reading: PlanReading,
     language: Language,
 ): List<String> =
