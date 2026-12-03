@@ -1,5 +1,6 @@
 package io.github.jerrycode777.structlens.features.building
 
+import io.github.jerrycode777.structlens.core.demo.DemoAssessments
 import io.github.jerrycode777.structlens.core.domain.AppearanceColour
 import io.github.jerrycode777.structlens.core.domain.AppearanceFinish
 import io.github.jerrycode777.structlens.core.domain.BuildingAppearance
@@ -69,6 +70,45 @@ class ModelColorsTest {
         // What has no colour of its own in the appearance keeps the model's.
         assertEquals(fills(mesh, plain, Surface.COLUMN), fills(mesh, painted, Surface.COLUMN))
         assertEquals(fills(mesh, plain, Surface.FLOOR), fills(mesh, painted, Surface.FLOOR))
+    }
+
+    @Test
+    fun aRoofWithoutAColourIsNeutralAndNeverLooksLikeTiles() {
+        // A flat roof and a sloped one, both declared, neither given a colour.
+        for (id in listOf("demo-grown-in-stages", "demo-removed-wall")) {
+            val home = DemoAssessments.all.first { it.id == id }
+            val mesh = meshOf(home)
+            val asDeclared = home.appearance?.copy(roofColour = null)
+            val plain = fills(mesh, ModelColors(mesh, day, asDeclared), Surface.ROOF)
+            val neutral =
+                fills(
+                    mesh,
+                    ModelColors(
+                        mesh,
+                        day,
+                        (asDeclared ?: BuildingAppearance()).copy(
+                            roofColour = AppearanceColour.chosenByOwner(NEUTRAL_ROOF_COLOUR),
+                        ),
+                    ),
+                    Surface.ROOF,
+                )
+            val tiles =
+                fills(
+                    mesh,
+                    ModelColors(
+                        mesh,
+                        day,
+                        (asDeclared ?: BuildingAppearance()).copy(
+                            roofColour = AppearanceColour.chosenByOwner(0xB4583F),
+                        ),
+                    ),
+                    Surface.ROOF,
+                )
+
+            assertTrue(plain.isNotEmpty(), id)
+            assertEquals(neutral, plain, id)
+            assertNotEquals(tiles, plain, id)
+        }
     }
 
     @Test

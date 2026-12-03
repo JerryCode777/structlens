@@ -300,6 +300,15 @@ cosmetic and nothing else: no rule, finding, inspection plan or report reads it,
 case to the same output with and without it, and a finish such as "exposed brick" names a look, not a
 material or a condition. What a model sees of the structure is still reported as an observation.
 
+The shape of the roof is kept the same way (`BuildingProfile.roofShape`: flat, sloped or unknown). Only
+the owner's word sets it; it is unknown until they say, and the model then shows a translucent lid
+instead of a roof. It is not derived from the material, from a photograph or from the answer about a
+heavy roof on earthen walls, which is about weight and is the one a rule reads. A sloped roof is drawn
+with two slopes over an outline with four corners; over any other outline its slopes are not drawn and
+the model says so, and it is never drawn flat. A roof nobody gave a colour to is drawn in a neutral
+colour. No rule, finding, inspection plan or report reads the shape, and a test holds every demo case to
+the same output for each shape.
+
 ## Safety behaviour
 
 - **Possible immediate danger.** If any observation reports leaning, partial collapse or rapidly growing

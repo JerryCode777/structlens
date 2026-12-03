@@ -59,6 +59,7 @@ internal fun inspectionStatus(assessment: BuildingAssessment): JsonObject =
             val place = profile.declaredPlace
             put("GEOGRAPHIC_SETTING", place.setting.name)
             put("SETTLEMENT_KIND", place.settlement.name)
+            put("ROOF_SHAPE", profile.roofShape.name)
         }
         put("place", placeStatus(assessment.profile))
         putJsonArray("evidence") {

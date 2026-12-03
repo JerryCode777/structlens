@@ -16,6 +16,7 @@ import io.github.jerrycode777.structlens.core.domain.PlanProposal
 import io.github.jerrycode777.structlens.core.domain.PlanQuestion
 import io.github.jerrycode777.structlens.core.domain.PlanQuestionKind
 import io.github.jerrycode777.structlens.core.domain.ProfileField
+import io.github.jerrycode777.structlens.core.domain.RoofShape
 import io.github.jerrycode777.structlens.core.domain.SettlementKind
 import io.github.jerrycode777.structlens.core.domain.StructuralIndicator
 import io.github.jerrycode777.structlens.core.domain.WallFinish
@@ -109,6 +110,8 @@ internal object ToolSchemas {
                                     "GEOGRAPHIC_SETTING: ${names<GeographicSetting>()}, as the owner describes " +
                                     "the land, never inferred from the name of a place. " +
                                     "SETTLEMENT_KIND: ${names<SettlementKind>()}. " +
+                                    "ROOF_SHAPE: ${names<RoofShape>()}, as the owner describes the roof; it " +
+                                    "only shapes the drawing of the home. " +
                                     "DAMAGE_NOTE, REMOVAL_NOTE: the owner's own words about what happened, at most " +
                                     "$MAX_NOTE characters. Every other field: YES or NO. Any field: UNKNOWN.",
                             ),

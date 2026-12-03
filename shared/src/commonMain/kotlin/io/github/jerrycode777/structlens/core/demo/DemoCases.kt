@@ -14,6 +14,7 @@ import io.github.jerrycode777.structlens.core.domain.Interviewer
 import io.github.jerrycode777.structlens.core.domain.Language
 import io.github.jerrycode777.structlens.core.domain.PhotoRegion
 import io.github.jerrycode777.structlens.core.domain.ProfileField
+import io.github.jerrycode777.structlens.core.domain.RoofShape
 import io.github.jerrycode777.structlens.core.domain.SettlementKind
 import io.github.jerrycode777.structlens.core.domain.SiteContext
 import io.github.jerrycode777.structlens.core.domain.StructuralIndicator
@@ -52,6 +53,7 @@ internal fun adobeHeavyRoofIn(language: Language) =
                 storeys = 1,
                 approximateAgeYears = 45,
                 primaryMaterial = ConstructionMaterial.ADOBE,
+                roofShape = RoofShape.SLOPED,
                 use = BuildingUse.RESIDENTIAL,
                 hasVerticalExpansion = Answer.NO,
                 hasStructuralDrawings = Answer.NO,
@@ -282,6 +284,7 @@ internal fun removedWallIn(language: Language) =
                 storeys = 2,
                 approximateAgeYears = 35,
                 primaryMaterial = ConstructionMaterial.UNREINFORCED_MASONRY,
+                roofShape = RoofShape.SLOPED,
                 siteContext = SiteContext(floodsOrIsNearWater = Answer.YES),
                 use = BuildingUse.RESIDENTIAL,
                 hasVerticalExpansion = Answer.NO,

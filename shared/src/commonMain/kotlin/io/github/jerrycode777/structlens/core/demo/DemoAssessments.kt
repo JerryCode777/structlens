@@ -17,6 +17,7 @@ import io.github.jerrycode777.structlens.core.domain.Language
 import io.github.jerrycode777.structlens.core.domain.ObservationLocation
 import io.github.jerrycode777.structlens.core.domain.PhotoRegion
 import io.github.jerrycode777.structlens.core.domain.ProfileField
+import io.github.jerrycode777.structlens.core.domain.RoofShape
 import io.github.jerrycode777.structlens.core.domain.SettlementKind
 import io.github.jerrycode777.structlens.core.domain.StructuralIndicator
 import io.github.jerrycode777.structlens.core.domain.StructuralObservation
@@ -89,6 +90,7 @@ object DemoAssessments {
                     storeys = 2,
                     approximateAgeYears = 15,
                     primaryMaterial = ConstructionMaterial.CONFINED_MASONRY,
+                    roofShape = RoofShape.FLAT,
                     use = BuildingUse.RESIDENTIAL,
                     hasVerticalExpansion = Answer.YES,
                     expansionAssessedByEngineer = Answer.NO,

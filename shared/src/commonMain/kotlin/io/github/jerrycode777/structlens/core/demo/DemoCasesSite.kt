@@ -13,6 +13,7 @@ import io.github.jerrycode777.structlens.core.domain.Interviewer
 import io.github.jerrycode777.structlens.core.domain.Language
 import io.github.jerrycode777.structlens.core.domain.PhotoRegion
 import io.github.jerrycode777.structlens.core.domain.ProfileField
+import io.github.jerrycode777.structlens.core.domain.RoofShape
 import io.github.jerrycode777.structlens.core.domain.SettlementKind
 import io.github.jerrycode777.structlens.core.domain.SiteContext
 import io.github.jerrycode777.structlens.core.domain.StructuralIndicator
@@ -38,6 +39,7 @@ internal fun slopeAndTankIn(language: Language) =
                 storeys = 3,
                 approximateAgeYears = 12,
                 primaryMaterial = ConstructionMaterial.REINFORCED_CONCRETE,
+                roofShape = RoofShape.FLAT,
                 use = BuildingUse.RESIDENTIAL,
                 hasVerticalExpansion = Answer.NO,
                 hasStructuralDrawings = Answer.YES,
@@ -166,6 +168,7 @@ internal fun wellDocumentedIn(language: Language) =
                 storeys = 2,
                 approximateAgeYears = 8,
                 primaryMaterial = ConstructionMaterial.REINFORCED_CONCRETE,
+                roofShape = RoofShape.FLAT,
                 siteContext = SiteContext(floodsOrIsNearWater = Answer.NO),
                 use = BuildingUse.RESIDENTIAL,
                 hasVerticalExpansion = Answer.NO,

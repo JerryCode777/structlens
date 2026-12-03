@@ -22,6 +22,14 @@ enum class ConstructionMaterial {
 @Serializable
 enum class BuildingUse { RESIDENTIAL, MIXED_USE, COMMERCIAL, OTHER, UNKNOWN }
 
+/**
+ * The shape of the roof as the owner describes it. [SLOPED] covers one slope or two; [UNKNOWN] is a
+ * valid, lasting answer. It is a look, for the model of the home: it says nothing about what the roof
+ * is made of or how heavy it is, and no rule reads it.
+ */
+@Serializable
+enum class RoofShape { FLAT, SLOPED, UNKNOWN }
+
 /** What the owner declared about the building. Every field can stay unknown. */
 @Serializable
 data class BuildingProfile(
@@ -52,6 +60,12 @@ data class BuildingProfile(
     val place: BuildingLocation? = null,
     /** What the owner answered about water, decay and weight at the site. Everything unknown by default. */
     val siteContext: SiteContext = SiteContext(),
+    /**
+     * Whether the roof is flat or sloped, for drawing the model. Cosmetic: the weight of a roof is
+     * asked separately where it matters (see [SiteContext.heavyRoofOnEarthenWalls]) and this answers
+     * none of it.
+     */
+    val roofShape: RoofShape = RoofShape.UNKNOWN,
 ) {
     /**
      * Where the building is, from whatever was declared. The structured [place] is used while it

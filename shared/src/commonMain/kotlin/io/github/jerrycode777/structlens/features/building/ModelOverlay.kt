@@ -44,6 +44,7 @@ import io.github.jerrycode777.structlens.features.building.scene3d.BuildingModel
 import io.github.jerrycode777.structlens.features.building.scene3d.ModelPins
 import io.github.jerrycode777.structlens.features.building.scene3d.OutlineSource
 import io.github.jerrycode777.structlens.features.building.scene3d.RoofKind
+import io.github.jerrycode777.structlens.features.building.scene3d.slopedRoofNotDrawn
 import io.github.jerrycode777.structlens.resources.Res
 import io.github.jerrycode777.structlens.resources.model3d_close
 import io.github.jerrycode777.structlens.resources.model3d_demo
@@ -64,6 +65,7 @@ import io.github.jerrycode777.structlens.resources.model3d_paint_swatch
 import io.github.jerrycode777.structlens.resources.model3d_paint_walls
 import io.github.jerrycode777.structlens.resources.model3d_pin
 import io.github.jerrycode777.structlens.resources.model3d_reset
+import io.github.jerrycode777.structlens.resources.model3d_sloped_roof_not_drawn
 import io.github.jerrycode777.structlens.resources.model3d_storey
 import io.github.jerrycode777.structlens.resources.model3d_unknown_bearing
 import io.github.jerrycode777.structlens.resources.model3d_unknown_material
@@ -386,6 +388,7 @@ internal fun ModelLegend(
             Res.string.model3d_unknown_storeys.takeIf { !spec.storeysDeclared },
             Res.string.model3d_unknown_other_storeys.takeIf { spec.wallsKnown && spec.storeys > 1 },
             Res.string.model3d_unknown_roof.takeIf { spec.roof == RoofKind.UNDECLARED },
+            Res.string.model3d_sloped_roof_not_drawn.takeIf { spec.slopedRoofNotDrawn },
             Res.string.model3d_unknown_material.takeIf { spec.material == ConstructionMaterial.UNKNOWN },
             Res.string.model3d_unknown_bearing.takeIf { structureOnly && spec.wallsKnown && !spec.wallBearing },
         ).distinct()

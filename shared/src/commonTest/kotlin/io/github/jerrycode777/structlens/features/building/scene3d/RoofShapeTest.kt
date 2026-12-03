@@ -1,0 +1,155 @@
+package io.github.jerrycode777.structlens.features.building.scene3d
+
+import io.github.jerrycode777.structlens.core.agent.InspectionToolbox
+import io.github.jerrycode777.structlens.core.agent.ToolCall
+import io.github.jerrycode777.structlens.core.agent.ToolOutcome
+import io.github.jerrycode777.structlens.core.agent.TurnScope
+import io.github.jerrycode777.structlens.core.agent.inspectionStatus
+import io.github.jerrycode777.structlens.core.assessment.StructuralRuleEngine
+import io.github.jerrycode777.structlens.core.assessment.buildAssessmentReport
+import io.github.jerrycode777.structlens.core.assessment.detectContradictions
+import io.github.jerrycode777.structlens.core.assessment.inspectionPlanFor
+import io.github.jerrycode777.structlens.core.demo.DemoAssessments
+import io.github.jerrycode777.structlens.core.domain.Answer
+import io.github.jerrycode777.structlens.core.domain.BuildingAssessment
+import io.github.jerrycode777.structlens.core.domain.BuildingProfile
+import io.github.jerrycode777.structlens.core.domain.ConstructionMaterial
+import io.github.jerrycode777.structlens.core.domain.Language
+import io.github.jerrycode777.structlens.core.domain.RoofShape
+import io.github.jerrycode777.structlens.core.domain.SiteContext
+import io.github.jerrycode777.structlens.core.storage.AssessmentCodec
+import io.github.jerrycode777.structlens.core.storage.applyChanges
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertIs
+import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
+
+/** The shape of the roof: declared by the owner, unknown until then, and used by the model alone. */
+class RoofShapeTest {
+    private val engine = StructuralRuleEngine()
+
+    private fun home(profile: BuildingProfile = BuildingProfile()) =
+        BuildingAssessment(id = "a", title = "Home", profile = profile)
+
+    private fun demo(id: String) = DemoAssessments.all.first { it.id == id }
+
+    private fun surfacesOf(assessment: BuildingAssessment) =
+        modelLayers(modelSpecOf(assessment)).flatMap { layer -> layer.polys.map { it.surface } }
+
+    @Test
+    fun theRoofIsUnknownUntilTheOwnerSaysAndOldFilesLoadWithoutIt() {
+        assertEquals(RoofShape.UNKNOWN, BuildingProfile().roofShape)
+        assertEquals(RoofKind.UNDECLARED, roofKindOf(home()))
+
+        val stored = home(BuildingProfile(roofShape = RoofShape.SLOPED))
+        val text = AssessmentCodec.encode(stored)
+        assertEquals(stored, AssessmentCodec.decodeOrNull(text))
+        val old = text.replace(Regex(""",\s*"roofShape"\s*:\s*"SLOPED""""), "")
+        assertFalse("roofShape" in old)
+        assertEquals(RoofShape.UNKNOWN, assertNotNull(AssessmentCodec.decodeOrNull(old)).profile.roofShape)
+    }
+
+    @Test
+    fun onlyTheDeclaredShapeDecidesTheRoofOfTheModel() {
+        assertEquals(RoofKind.FLAT, roofKindOf(home(BuildingProfile(roofShape = RoofShape.FLAT))))
+        assertEquals(RoofKind.GABLE, roofKindOf(home(BuildingProfile(roofShape = RoofShape.SLOPED))))
+        // A heavy roof on adobe walls is an answer about weight: it does not say what the roof looks like.
+        val heavy =
+            BuildingProfile(
+                primaryMaterial = ConstructionMaterial.ADOBE,
+                siteContext = SiteContext(heavyRoofOnEarthenWalls = Answer.YES),
+            )
+        assertEquals(RoofKind.UNDECLARED, roofKindOf(home(heavy)))
+        assertEquals(RoofKind.UNDECLARED, modelSpecOf(home(heavy)).roof)
+        assertEquals(RoofKind.FLAT, modelSpecOf(home(BuildingProfile(roofShape = RoofShape.FLAT))).roof)
+    }
+
+    @Test
+    fun aSlopedRoofIsDrawnWithSlopesOverFourCornersAndLeftAsALidOverAnyOtherOutline() {
+        // The brick home is a rectangle: two slopes, and nothing drawn as unknown above it.
+        val brick = demo("demo-removed-wall")
+        assertEquals(RoofShape.SLOPED, brick.profile.roofShape)
+        assertFalse(modelSpecOf(brick).slopedRoofNotDrawn)
+        assertTrue(modelLayers(modelSpecOf(brick)).any { it.kind == LayerKind.ROOF })
+        assertTrue(surfacesOf(brick).none { it == Surface.GHOST_ROOF })
+
+        // The adobe home has a kitchen sticking out: its slopes are not drawn, and it is never drawn flat.
+        val adobe = demo("demo-adobe-heavy-roof")
+        assertEquals(RoofShape.SLOPED, adobe.profile.roofShape)
+        assertTrue(modelSpecOf(adobe).slopedRoofNotDrawn)
+        assertTrue(surfacesOf(adobe).any { it == Surface.GHOST_ROOF })
+        assertTrue(surfacesOf(adobe).none { it == Surface.ROOF })
+
+        // A flat roof is drawn flat over any outline, and an undeclared one is a lid.
+        val narrow = demo("demo-grown-in-stages")
+        assertEquals(RoofShape.FLAT, narrow.profile.roofShape)
+        assertTrue(surfacesOf(narrow).any { it == Surface.ROOF })
+        val shop = demo("demo-open-ground-floor")
+        assertEquals(RoofShape.UNKNOWN, shop.profile.roofShape)
+        assertTrue(surfacesOf(shop).any { it == Surface.GHOST_ROOF })
+        assertTrue(surfacesOf(shop).none { it == Surface.ROOF })
+    }
+
+    @Test
+    fun aModelRecordsTheShapeOnlyFromTheOwnersWordsThroughTheProfileTool() {
+        val toolbox = InspectionToolbox(newId = { "obs-1" })
+
+        fun answer(value: String) =
+            toolbox.execute(
+                ToolCall(
+                    "call-1",
+                    InspectionToolbox.UPDATE_PROFILE_ANSWER,
+                    JsonObject(mapOf("field" to JsonPrimitive("ROOF_SHAPE"), "value" to JsonPrimitive(value))),
+                ),
+                home(),
+                TurnScope.Interview(hasOwnerAnswer = true),
+            )
+
+        val sloped = answer("SLOPED")
+        assertIs<ToolOutcome.Accepted>(sloped.outcome)
+        assertEquals(RoofShape.SLOPED, sloped.assessment.profile.roofShape)
+        assertEquals(RoofShape.UNKNOWN, answer("UNKNOWN").assessment.profile.roofShape)
+        // Not one of the listed shapes: refused, nothing recorded.
+        val refused = answer("TILES")
+        assertIs<ToolOutcome.Rejected>(refused.outcome)
+        assertEquals(RoofShape.UNKNOWN, refused.assessment.profile.roofShape)
+
+        val status = inspectionStatus(sloped.assessment).getValue("profile").jsonObject
+        assertEquals("SLOPED", status.getValue("ROOF_SHAPE").jsonPrimitive.content)
+    }
+
+    @Test
+    fun aLateWriterCarriesTheShapeItChangedAndLeavesItAloneOtherwise() {
+        val before = home()
+        val declared = before.copy(profile = BuildingProfile(roofShape = RoofShape.FLAT))
+
+        assertEquals(RoofShape.FLAT, applyChanges(before, declared, before.copy(title = "Renamed")).profile.roofShape)
+        assertEquals(RoofShape.FLAT, applyChanges(before, before.copy(title = "Renamed"), declared).profile.roofShape)
+    }
+
+    @Test
+    fun nothingTheEngineSaysDependsOnTheShapeOfTheRoof() {
+        for (language in Language.entries) {
+            for (case in DemoAssessments.all(language)) {
+                val results =
+                    RoofShape.entries.map { shape ->
+                        val shaped = case.copy(profile = case.profile.copy(roofShape = shape))
+                        val result = engine.evaluate(shaped, language)
+                        listOf(
+                            result,
+                            detectContradictions(shaped, language),
+                            inspectionPlanFor(shaped, language),
+                            buildAssessmentReport(shaped, result, language),
+                        )
+                    }
+                assertEquals(1, results.toSet().size, case.id)
+            }
+        }
+    }
+}

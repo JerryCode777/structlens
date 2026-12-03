@@ -775,4 +775,8 @@
     <string name="model3d_paint_original">Color original</string>
     <string name="model3d_paint_swatch">Color %1$d</string>
     <string name="model3d_demo">DEMO SINTÉTICA</string>
+
+    <!-- The shape of the roof, recorded for the model of the home -->
+    <string name="field_roof_shape">si el techo es plano o inclinado</string>
+    <string name="model3d_sloped_roof_not_drawn">Techo: inclinado, como se declaró · sus aguas no se dibujan para esta forma</string>
 </resources>
