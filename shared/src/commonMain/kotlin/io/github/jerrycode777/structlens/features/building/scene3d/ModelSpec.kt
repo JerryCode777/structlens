@@ -1,0 +1,234 @@
+package io.github.jerrycode777.structlens.features.building.scene3d
+
+import io.github.jerrycode777.structlens.core.assessment.Extent
+import io.github.jerrycode777.structlens.core.assessment.isWallBearing
+import io.github.jerrycode777.structlens.core.domain.BuildingAssessment
+import io.github.jerrycode777.structlens.core.domain.ConfirmedPlan
+import io.github.jerrycode777.structlens.core.domain.ConstructionMaterial
+import io.github.jerrycode777.structlens.core.domain.OpeningKind
+import io.github.jerrycode777.structlens.core.domain.PlanPoint
+import io.github.jerrycode777.structlens.core.domain.PlanScale
+import io.github.jerrycode777.structlens.core.domain.PlanSide
+import io.github.jerrycode777.structlens.core.domain.WallKind
+import io.github.jerrycode777.structlens.features.building.Footprint
+import io.github.jerrycode777.structlens.features.building.FootprintCell
+import io.github.jerrycode777.structlens.features.building.footprintFor
+import io.github.jerrycode777.structlens.features.building.footprintOf
+
+/** The kind of roof the model raises. Nothing in the owner's answers declares one yet. */
+enum class RoofKind {
+    /** Not declared: drawn as a translucent lid, never as a roof. */
+    UNDECLARED,
+
+    /** A flat slab. */
+    FLAT,
+
+    /** Two slopes meeting at a ridge along the longer side. Used for an outline with four corners; otherwise flat. */
+    GABLE,
+}
+
+/** Where the outline of the model comes from. */
+enum class OutlineSource {
+    /** The plan the owner confirmed from their drawing. */
+    CONFIRMED_PLAN,
+
+    /** The plan the owner drew on the grid: an outline, without the walls. */
+    GRID_SKETCH,
+
+    /** Nothing was drawn: a placeholder rectangle that claims nothing about the real shape. */
+    PLACEHOLDER,
+}
+
+/**
+ * What the model is built from: only what the owner drew and declared, and a flag for everything
+ * they did not. A description, not a drawing, so it can be tested without a screen.
+ *
+ * Lengths are in world units. With [toScale] they are metres along the ground; otherwise the longer
+ * side of the plan is [SCHEMATIC_SPAN] units and nothing can be measured on the model. Heights are
+ * never to scale: no answer declares one.
+ */
+internal data class BuildingModelSpec(
+    /** The outline on the ground, positive, centred on the origin, with the front towards +z. */
+    val outline: List<P2>,
+    val outlineSource: OutlineSource,
+    /** The walls the plan shows, for the storey at [planStorey]. Empty when no plan shows walls. */
+    val walls: List<WallLine>,
+    val columns: List<P2>,
+    /** Storeys drawn: the declared number, or one when it is not declared. */
+    val storeys: Int,
+    val storeysDeclared: Boolean,
+    /** The storey the plan shows, counted from 0. The others repeat its outline and nothing else. */
+    val planStorey: Int,
+    val material: ConstructionMaterial,
+    /** True when the declared material is one in which the walls carry the building. */
+    val wallBearing: Boolean,
+    val roof: RoofKind,
+    /** True when the owner marked the street side on the drawing. */
+    val frontMarked: Boolean,
+    /** True when the owner declared lengths, so the ground plan is in metres. */
+    val toScale: Boolean,
+) {
+    /** True when the walls of the plan's storey are known. */
+    val wallsKnown: Boolean get() = walls.isNotEmpty()
+
+    /** True when the building's outline is the owner's and not a placeholder. */
+    val outlineKnown: Boolean get() = outlineSource != OutlineSource.PLACEHOLDER
+}
+
+/** The longer side of a plan without declared lengths, in world units. */
+internal const val SCHEMATIC_SPAN = 10f
+
+/** The sizes of the longer side, in metres, that the model is drawn at when they are declared. */
+private val DRAWABLE_SPAN_METRES = 3.0..60.0
+
+/**
+ * The model of [assessment]: its confirmed plan when there is a usable one, else the outline of
+ * the grid sketch, else a placeholder. The plan is drawn in metres when the lengths its owner
+ * declared agree on a size, and to no scale otherwise.
+ */
+internal fun modelSpecOf(
+    assessment: BuildingAssessment,
+    roof: RoofKind = RoofKind.UNDECLARED,
+): BuildingModelSpec {
+    val profile = assessment.profile
+    val declaredStoreys = profile.storeys?.takeIf { it >= 1 }
+    val storeys = declaredStoreys ?: 1
+    val plan = assessment.confirmedPlan?.takeIf { it.isUsable }
+    val base =
+        BuildingModelSpec(
+            outline = emptyList(),
+            outlineSource = OutlineSource.PLACEHOLDER,
+            walls = emptyList(),
+            columns = emptyList(),
+            storeys = storeys,
+            storeysDeclared = declaredStoreys != null,
+            planStorey = 0,
+            material = profile.primaryMaterial,
+            wallBearing = profile.isWallBearing,
+            roof = roof,
+            frontMarked = false,
+            toScale = false,
+        )
+    if (plan != null) return base.withPlan(plan, (plan.scale() as? PlanScale.Declared)?.metresPerUnit)
+    val drawn = footprintOf(assessment.planSketch)
+    return base.copy(
+        outline = outlineOf(drawn ?: footprintFor(assessment)),
+        outlineSource = if (drawn != null) OutlineSource.GRID_SKETCH else OutlineSource.PLACEHOLDER,
+        // The grid is drawn with the front below, and its owner chooses which side that is.
+        frontMarked = drawn != null,
+    )
+}
+
+private fun BuildingModelSpec.withPlan(
+    plan: ConfirmedPlan,
+    metresPerUnit: Double?,
+): BuildingModelSpec {
+    val proposal = plan.proposal
+    val turn = turnToFront(plan)
+    val turned = proposal.outline.map(turn)
+    val extent = Extent.of(turned)
+    val span = maxOf(extent.width, extent.height)
+    // A declared size the model cannot be raised at, such as a home one metre wide, is not used.
+    val metres = metresPerUnit?.takeIf { it * span in DRAWABLE_SPAN_METRES }
+    val scale = metres?.toFloat() ?: (SCHEMATIC_SPAN / span.toFloat())
+    val centreX = (extent.minX + extent.maxX) / 2
+    val centreY = (extent.minY + extent.maxY) / 2
+
+    fun world(point: PlanPoint): P2 {
+        val at = turn(point)
+        return P2(((at.x - centreX) * scale).toFloat(), ((at.y - centreY) * scale).toFloat())
+    }
+    val walls =
+        proposal.walls.mapIndexed { index, wall ->
+            val a = world(wall.a)
+            val b = world(wall.b)
+            val length = (b - a).length
+            WallLine(
+                a = a,
+                b = b,
+                exterior = wall.kind == WallKind.EXTERIOR,
+                openings =
+                    proposal.openings.filter { it.wallIndex == index }.map {
+                        WallGap((it.from * length).toFloat(), (it.to * length).toFloat(), it.kind.style)
+                    },
+            )
+        }
+    return copy(
+        outline = simplified(positive(proposal.outline.map(::world))),
+        outlineSource = OutlineSource.CONFIRMED_PLAN,
+        walls = walls,
+        columns = proposal.columns.map(::world),
+        planStorey = ((proposal.storey ?: 1) - 1).coerceIn(0, storeys - 1),
+        frontMarked = plan.front != null,
+        toScale = metres != null,
+    )
+}
+
+private val OpeningKind.style: OpeningStyle
+    get() =
+        when (this) {
+            OpeningKind.DOOR -> OpeningStyle.DOOR
+            OpeningKind.WINDOW -> OpeningStyle.WINDOW
+            OpeningKind.WIDE_OPENING -> OpeningStyle.WIDE
+            OpeningKind.UNKNOWN -> OpeningStyle.UNKNOWN
+        }
+
+/**
+ * How to turn the points of [plan] so that its front is where y is largest, exactly as the rule
+ * engine reads it: the side nearest the owner's street-side mark, or the bottom of the drawing.
+ * Turned, never mirrored.
+ */
+private fun turnToFront(plan: ConfirmedPlan): (PlanPoint) -> PlanPoint {
+    val front = plan.front?.let(Extent.of(plan.proposal.outline)::nearestSide) ?: PlanSide.BOTTOM
+    return { point ->
+        when (front) {
+            PlanSide.BOTTOM -> point
+            PlanSide.TOP -> PlanPoint(-point.x, -point.y)
+            PlanSide.RIGHT -> PlanPoint(-point.y, point.x)
+            PlanSide.LEFT -> PlanPoint(point.y, -point.x)
+        }
+    }
+}
+
+/**
+ * The outer outline of [footprint], positive and centred on the origin, with its longer side
+ * [SCHEMATIC_SPAN] units long. A courtyard inside it is not followed.
+ */
+internal fun outlineOf(footprint: Footprint): List<P2> {
+    val cells = footprint.cells
+    val next = HashMap<Pair<Int, Int>, MutableList<Pair<Int, Int>>>()
+
+    fun edge(
+        fromX: Int,
+        fromZ: Int,
+        toX: Int,
+        toZ: Int,
+        neighbour: FootprintCell,
+    ) {
+        if (neighbour !in cells) next.getOrPut(fromX to fromZ) { ArrayList() } += toX to toZ
+    }
+    for (cell in cells) {
+        val x = cell.x
+        val z = cell.z
+        edge(x, z, x + 1, z, FootprintCell(x, z - 1))
+        edge(x + 1, z, x + 1, z + 1, FootprintCell(x + 1, z))
+        edge(x + 1, z + 1, x, z + 1, FootprintCell(x, z + 1))
+        edge(x, z + 1, x, z, FootprintCell(x - 1, z))
+    }
+    val start = next.keys.minWith(compareBy({ it.second }, { it.first }))
+    val corners = ArrayList<Pair<Int, Int>>()
+    var at = start
+    var guard = next.size * 4 + 4
+    do {
+        corners += at
+        val choices = next[at] ?: break
+        // Where two squares touch only at a corner, the first way on is taken and the rest is left out.
+        at = choices.removeAt(0)
+    } while (at != start && guard-- > 0)
+    val width = footprint.maxX - footprint.minX + 1
+    val depth = footprint.maxZ - footprint.minZ + 1
+    val unit = SCHEMATIC_SPAN / maxOf(width, depth)
+    val centreX = footprint.minX + width / 2f
+    val centreZ = footprint.minZ + depth / 2f
+    return simplified(positive(corners.map { (x, z) -> P2((x - centreX) * unit, (z - centreZ) * unit) }))
+}

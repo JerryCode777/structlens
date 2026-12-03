@@ -135,12 +135,15 @@ In the app:
   is and what it shows, never a value from it. PDF files are not accepted yet.
 - A sketch of what is known about the home, drawn as a small 3D scene that can be turned: a crisp line
   was seen in a photo, a dotted one was declared, a dashed one is unknown, and each finding is pinned on
-  it. It takes its outline from the plan the owner confirmed, when there is one; the walls, openings and
-  columns inside the plan are not drawn in it yet. It is not a survey or a structural model, and says so.
+  it. It takes its outline from the plan the owner confirmed, when there is one. It is not a survey or a
+  structural model, and says so.
+- A 3D model of the home raised from the confirmed plan: walls with their doors and windows, columns and
+  storeys, drawn by a small 3D pipeline written in shared Kotlin on a Compose canvas. It can be turned,
+  zoomed, lifted apart, cut away and reduced to its structure. Whatever was not drawn or declared is
+  translucent and named as unknown; the model is not a survey and says so.
 - What the building looks like: optional colours for walls, roof, door and window frames and a wall
   finish, picked by the owner or proposed by a model from one photo, each with its source. It is
-  stored and travels with the assessment; no rule or report reads it, and the sketch does not use it
-  yet.
+  stored and travels with the assessment and colours the 3D model; no rule or report reads it.
 - Photos can be imported and viewed. Location and other metadata are stripped in pure Kotlin before a
   photo is stored. JPEG, PNG and WebP are accepted.
 - The inspection plan shows which photographs are still needed and which need a retake.
