@@ -6,6 +6,8 @@ import io.github.jerrycode777.structlens.core.demo.DemoAssessments
 import io.github.jerrycode777.structlens.core.domain.Answer
 import io.github.jerrycode777.structlens.core.domain.BuildingAssessment
 import io.github.jerrycode777.structlens.core.domain.BuildingProfile
+import io.github.jerrycode777.structlens.core.domain.DrawingKind
+import io.github.jerrycode777.structlens.core.domain.DrawingSheet
 import io.github.jerrycode777.structlens.core.domain.ElementType
 import io.github.jerrycode777.structlens.core.domain.Evidence
 import io.github.jerrycode777.structlens.core.domain.EvidenceConfidence
@@ -170,5 +172,26 @@ class ReportHtmlTest {
         const val DISCLAIMER =
             "StructLens provides preliminary structural screening and educational guidance. It does not certify " +
                 "structural safety or replace an on-site assessment by a qualified structural engineer."
+    }
+
+    @Test
+    fun attachedDrawingsAreListedWithTheNoteThatNothingWasCheckedAgainstThem() {
+        val assessment =
+            BuildingAssessment(
+                id = "a-1",
+                title = "Home",
+                drawings = listOf(DrawingSheet(id = "s1", uri = "a-1/s1.jpg", kind = DrawingKind.STRUCTURAL)),
+            )
+        val result = StructuralRuleEngine().evaluate(assessment)
+        val report = buildAssessmentReport(assessment, result)
+        val withDrawings =
+            labels.copy(drawings = "Drawings", drawingLines = listOf("Structural (Owner declared) · “<b>plan</b>”"))
+
+        val html = renderReportHtml(report, result.findings, "", withDrawings)
+
+        assertTrue(html.contains("Drawings"))
+        assertTrue(html.contains("Structural (Owner declared) · “&lt;b&gt;plan&lt;/b&gt;”"))
+        assertTrue(html.contains("does not compare the building with them"))
+        assertFalse(renderReportHtml(report, result.findings, "", labels).contains("does not compare the building"))
     }
 }

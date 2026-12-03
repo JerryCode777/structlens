@@ -9,6 +9,7 @@ import io.github.jerrycode777.structlens.core.evidence.EvidencePhotoStore
 import io.github.jerrycode777.structlens.core.evidence.ThumbnailLoader
 import io.github.jerrycode777.structlens.core.storage.AssessmentStore
 import io.github.jerrycode777.structlens.core.storage.FileAssessmentRepository
+import io.github.jerrycode777.structlens.features.drawings.DrawingsController
 import io.github.jerrycode777.structlens.features.inspection.EvidenceImageLoader
 import io.github.jerrycode777.structlens.features.inspection.FramedPhotoLoader
 import io.github.jerrycode777.structlens.features.inspection.InspectionController
@@ -81,6 +82,14 @@ internal class AppServices(
      */
     fun inspectionController(hasKey: Boolean): InspectionController =
         InspectionController(
+            agent = agentOverride ?: if (hasKey) liveAgent else null,
+            photoStore = photoStore,
+            update = store::update,
+        )
+
+    /** The drawings use cases for the current configuration. Without a key, sheets are kept without an AI reading. */
+    fun drawingsController(hasKey: Boolean): DrawingsController =
+        DrawingsController(
             agent = agentOverride ?: if (hasKey) liveAgent else null,
             photoStore = photoStore,
             update = store::update,

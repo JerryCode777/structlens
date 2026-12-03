@@ -110,6 +110,13 @@ internal fun ProfileDestination(
         // The form's unsaved answers stay in its working copy while the plan is drawn.
         onOpenPlan = { navigator.open(Screen.Plan(draft.id)) }.takeIf { form.opened != null },
         hasPlan = state.store.find(draft.id)?.planSketch != null,
+        // The demo case is read-only: it has no drawings to attach.
+        onOpenDrawings = { navigator.open(Screen.Drawings(draft.id)) }.takeIf { form.opened != null && !draft.isDemo },
+        drawingSheets =
+            state.store
+                .find(draft.id)
+                ?.drawings
+                ?.size ?: 0,
         onBack = { form.leave(navigator::back) },
         onSave = { saved ->
             state.scope.launch {

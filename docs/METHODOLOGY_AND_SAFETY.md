@@ -160,6 +160,31 @@ it may change once the photographs are retaken. Separately, the evidence quality
 The alternative, dropping the finding, would let a blurred photograph of exposed reinforcement end in a
 quieter result than a sharp one.
 
+### Drawings of the building
+
+The owner can attach the building's drawings as photographs or images of each sheet, and say what kind
+each one is (architectural, structural, another kind, or not sure). PDF files are not accepted yet:
+showing one needs a renderer on every platform.
+
+**What a sheet is.** A document about the building. It is kept apart from the photographs: it is not
+evidence, no observation rests on it, and it does not count as a photograph of any part of the building.
+
+**What StructLens does with it.** It keeps the sheets for the professional who reviews the building and
+lists them in the report with their kind and who said so. If the owner asks, an AI model looks at a
+sheet and records only what kind of sheet it appears to be, whether the image can be read, and which of
+a fixed list of things it shows. That reading is labelled as AI visual analysis.
+
+**What StructLens does not do.** It does not read sizes, dimensions, reinforcement or any other value
+off a sheet, it does not judge the design, and it never compares the building with its drawings. A
+building often differs from its drawings.
+
+| Rule | Reacts to | Priority | What it does **not** conclude |
+| --- | --- | --- | --- |
+| Drawings not seen | The owner declares structural drawings and no structural sheet is attached; or the structural sheets attached could not be read | Insufficient information | Anything about the building or about the design. Readable sheets produce no finding and no statement that the building follows them. |
+
+Declaring that there are no structural drawings while a sheet marked or read as structural is attached is
+treated as a contradiction for the interview to ask about; neither side is taken as right.
+
 ### The plan sketch
 
 The owner can draw the plan of the home on a grid of 12 by 12 squares: which squares the building

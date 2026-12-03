@@ -6,15 +6,21 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import io.github.jerrycode777.structlens.core.assessment.ImmediateDangerRule
 import io.github.jerrycode777.structlens.core.assessment.inspectionPlanFor
 import io.github.jerrycode777.structlens.core.domain.AssessmentFinding
 import io.github.jerrycode777.structlens.core.domain.BuildingAssessment
+import io.github.jerrycode777.structlens.core.domain.DrawingSheet
 import io.github.jerrycode777.structlens.core.domain.ElementType
 import io.github.jerrycode777.structlens.core.domain.Language
 import io.github.jerrycode777.structlens.core.domain.PlanSketch
+import io.github.jerrycode777.structlens.core.evidence.rememberPhotoPicker
+import io.github.jerrycode777.structlens.features.drawings.DrawingsActions
+import io.github.jerrycode777.structlens.features.drawings.DrawingsNotice
+import io.github.jerrycode777.structlens.features.drawings.DrawingsScreen
 import io.github.jerrycode777.structlens.features.findings.FindingsScreen
 import io.github.jerrycode777.structlens.features.inspection.CaptureMode
 import io.github.jerrycode777.structlens.features.inspection.EvidenceScreen
@@ -268,6 +274,80 @@ internal fun ReportDestination(
 
 /** How long the drawing rests before it is written: a drag reports every square it crosses. */
 private const val PLAN_SAVE_DELAY_MILLIS = 600L
+
+/**
+ * The drawings of [assessment]. Every action is saved at once through the controller, one field of
+ * one sheet at a time. Adding and removing run in the app scope so they finish even if the screen is
+ * left; a reading by the AI belongs to the screen and stops with it, saving nothing. The demo case
+ * has no drawings.
+ */
+@Composable
+internal fun DrawingsDestination(
+    shown: Shown,
+    assessment: BuildingAssessment,
+) {
+    val state = shown.state
+    if (assessment.isDemo) {
+        LeaveIfGone(state)
+        return
+    }
+    val controller = remember(state.services, shown.hasKey) { state.services.drawingsController(shown.hasKey) }
+    val screenScope = rememberCoroutineScope()
+    var notice by remember(assessment.id) { mutableStateOf<DrawingsNotice?>(null) }
+    var pickerFailed by remember(assessment.id) { mutableStateOf(false) }
+    var readingSheetId by remember(assessment.id) { mutableStateOf<String?>(null) }
+    val latest by rememberUpdatedState(assessment)
+
+    fun saving(action: suspend () -> DrawingsNotice?) {
+        pickerFailed = false
+        state.scope.launch { state.storage.guarded { notice = action() } }
+    }
+    val picker =
+        rememberPhotoPicker(onFailure = { pickerFailed = true }) { photo -> saving { controller.add(latest, photo) } }
+    val actions =
+        DrawingsActions(
+            onKind = { sheet, kind -> saving { controller.setKind(assessment.id, sheet.id, kind).let { null } } },
+            onNote = { sheet, note -> saving { controller.setNote(assessment.id, sheet.id, note).let { null } } },
+            onRemove = { sheet -> saving { controller.remove(assessment.id, sheet).let { null } } },
+            onRead =
+                { sheet: DrawingSheet ->
+                    readingSheetId = sheet.id
+                    notice = null
+                    screenScope.launch {
+                        try {
+                            // Pressing the button on this sheet is the owner's agreement to send this sheet.
+                            state.storage.guarded {
+                                notice =
+                                    controller.read(
+                                        latest,
+                                        sheet.id,
+                                        ownerAgreedToSend = true,
+                                    )
+                            }
+                        } finally {
+                            readingSheetId = null
+                        }
+                    }
+                    Unit
+                }.takeIf { controller.hasAssistant },
+        )
+    DrawingsScreen(
+        title = assessment.title.ifBlank { stringResource(Res.string.assessment_untitled) },
+        sheets = assessment.drawings,
+        picker = picker,
+        actions = actions,
+        thumbnailLoader = state.services.thumbnailImages(assessment.id),
+        framedLoader = state.services.framedPhotos(assessment.id),
+        showBack = !shown.wide,
+        onBack = state.navigator::back,
+        wide = shown.wide,
+        notice = notice,
+        pickerFailed = pickerFailed,
+        readingSheetId = readingSheetId,
+        sendsToProvider = controller.requiresConsent,
+        enabled = !state.inspectionMemories.isBusy(assessment.id),
+    )
+}
 
 /**
  * The floor plan sketch of [assessment]. The drawing is kept here while it is edited and written

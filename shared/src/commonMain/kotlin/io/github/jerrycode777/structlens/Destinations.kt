@@ -43,6 +43,7 @@ internal fun Destination(shown: Shown) {
         is Screen.FindingQuestions -> assessment.orLeave(shown) { FindingQuestionsDestination(shown, it, current) }
         is Screen.Report -> assessment.orLeave(shown) { ReportDestination(shown, it) }
         is Screen.Plan -> assessment.orLeave(shown) { PlanDestination(shown, it) }
+        is Screen.Drawings -> assessment.orLeave(shown) { DrawingsDestination(shown, it) }
     }
 }
 

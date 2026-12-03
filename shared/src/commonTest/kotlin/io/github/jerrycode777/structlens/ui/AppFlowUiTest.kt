@@ -36,6 +36,8 @@ import io.github.jerrycode777.structlens.core.domain.Answer
 import io.github.jerrycode777.structlens.core.domain.BuildingAssessment
 import io.github.jerrycode777.structlens.core.domain.BuildingProfile
 import io.github.jerrycode777.structlens.core.domain.ConstructionMaterial
+import io.github.jerrycode777.structlens.core.domain.DrawingKind
+import io.github.jerrycode777.structlens.core.domain.DrawingSheet
 import io.github.jerrycode777.structlens.core.domain.ElementType
 import io.github.jerrycode777.structlens.core.domain.Evidence
 import io.github.jerrycode777.structlens.core.domain.EvidenceConfidence
@@ -278,6 +280,40 @@ class AppFlowUiTest {
             awaitText("STEP 2 OF 3 · INSPECTION")
             awaitText("A plan is drawn.")
             awaitText("Edit the plan")
+        }
+
+    @Test
+    fun theDrawingsOfTheBuildingHaveTheirOwnScreenAndAreListedInTheReport() =
+        runComposeUiTest {
+            val sheet = DrawingSheet(id = "sheet-1", uri = "drawn-house/sheet-1.jpg", kind = DrawingKind.STRUCTURAL)
+            saveBeforeLaunch(BuildingAssessment(id = "drawn-house", title = "Drawn house", drawings = listOf(sheet)))
+            saveBeforeLaunch(BuildingAssessment(id = "bare-house", title = "Bare house"))
+            launchApp()
+            awaitText(WELCOME_TITLE)
+            click("My assessments")
+
+            // A house without drawings: the profile offers to add them, and the screen says how.
+            click("Bare house")
+            awaitText("OVERALL REVIEW PRIORITY")
+            click("Profile")
+            scrollToText("Drawings of the building (optional)")
+            click("Add drawings")
+            awaitText("DRAWINGS")
+            awaitText("No sheets yet.")
+            awaitText("PDF files cannot be added yet.")
+
+            // A house with one sheet: it is counted on the profile, shown on its screen and listed in the report.
+            click("Assessments")
+            click("Drawn house")
+            awaitText("OVERALL REVIEW PRIORITY")
+            click("Profile")
+            scrollToText("1 sheet is attached.")
+            click("See the drawings")
+            awaitText("Sheet 1")
+            awaitText("What kind of sheet is it?")
+            click("Report")
+            scrollToText("Structural (Your answers)")
+            scrollToText("does not compare the building with them")
         }
 
     @Test

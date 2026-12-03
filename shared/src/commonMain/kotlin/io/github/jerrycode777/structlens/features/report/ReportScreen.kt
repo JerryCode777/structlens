@@ -43,6 +43,7 @@ import io.github.jerrycode777.structlens.designsystem.StructLensTheme
 import io.github.jerrycode777.structlens.designsystem.StructLensType.screenTitle
 import io.github.jerrycode777.structlens.designsystem.StructLensType.sectionTitle
 import io.github.jerrycode777.structlens.features.building.BuildingSketch
+import io.github.jerrycode777.structlens.features.drawings.reportLine
 import io.github.jerrycode777.structlens.features.findings.DemoNotice
 import io.github.jerrycode777.structlens.features.findings.Disclaimer
 import io.github.jerrycode777.structlens.features.findings.UnclearPhotoMarker
@@ -69,6 +70,7 @@ import io.github.jerrycode777.structlens.resources.finding_unclear_photo
 import io.github.jerrycode777.structlens.resources.finding_unknown
 import io.github.jerrycode777.structlens.resources.finding_why
 import io.github.jerrycode777.structlens.resources.report_age
+import io.github.jerrycode777.structlens.resources.report_drawings
 import io.github.jerrycode777.structlens.resources.report_export
 import io.github.jerrycode777.structlens.resources.report_export_note
 import io.github.jerrycode777.structlens.resources.report_findings_heading
@@ -241,6 +243,10 @@ private fun ReportBody(
         }
     }
 
+    if (report.drawings.isNotEmpty()) {
+        val lines = report.drawings.map { reportLine(it) } + listOfNotNull(report.drawingsNote)
+        DashedPanel(stringResource(Res.string.report_drawings), lines, marker = null)
+    }
     if (report.unknowns.isNotEmpty()) {
         DashedPanel(stringResource(Res.string.report_unknowns), report.unknowns, marker = "?")
     }
@@ -358,7 +364,11 @@ private fun ExportSection(
     onUnclearPhotos: Set<String>,
     declaredFacts: String,
 ) {
-    val labels = reportHtmlLabels()
+    val labels =
+        reportHtmlLabels().copy(
+            drawings = stringResource(Res.string.report_drawings),
+            drawingLines = report.drawings.map { reportLine(it) },
+        )
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.Sm), modifier = Modifier.widthIn(max = 480.dp)) {
         PrimaryButton(
             text = stringResource(Res.string.report_export),

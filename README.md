@@ -76,7 +76,7 @@ In the app:
 
 - Welcome screen, list of assessments, and the four-step flow above, in a phone layout and a wide layout
   with a navigation rail.
-- A deterministic rule engine with 24 rules. Each finding has a review priority, competing hypotheses,
+- A deterministic rule engine with 25 rules. Each finding has a review priority, competing hypotheses,
   limitations, what is still missing, and a trace of where it came from.
 - Four of those rules work from what the owner knows and a photo does not show, asked in an optional
   section of the profile: damage that is new or followed an event, a wall or support that was removed,
@@ -86,6 +86,9 @@ In the app:
   direction and where the walls sit, with three screening findings whose thresholds are StructLens's own
   and unvalidated. The editor and the rule are built and tested; the editor is not yet reachable from
   the app's navigation.
+- The building's drawings, attached as photos of each sheet and kept apart from the evidence photos. The
+  report lists them for the professional; an optional AI reading says only what kind of sheet each one
+  is and what it shows, never a value from it. PDF files are not accepted yet.
 - A sketch of what is known about the home, drawn as a small 3D scene that can be turned: a crisp line
   was seen in a photo, a dotted one was declared, a dashed one is unknown, and each finding is pinned on
   it. It takes its outline from the plan the owner drew, when there is one. It is not a survey or a
