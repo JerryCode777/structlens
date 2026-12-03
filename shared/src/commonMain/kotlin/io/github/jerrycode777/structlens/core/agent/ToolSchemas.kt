@@ -13,6 +13,8 @@ import io.github.jerrycode777.structlens.core.domain.GeographicSetting
 import io.github.jerrycode777.structlens.core.domain.OpeningKind
 import io.github.jerrycode777.structlens.core.domain.PhotoScopeIssue
 import io.github.jerrycode777.structlens.core.domain.PlanProposal
+import io.github.jerrycode777.structlens.core.domain.PlanQuestion
+import io.github.jerrycode777.structlens.core.domain.PlanQuestionKind
 import io.github.jerrycode777.structlens.core.domain.ProfileField
 import io.github.jerrycode777.structlens.core.domain.SettlementKind
 import io.github.jerrycode777.structlens.core.domain.StructuralIndicator
@@ -167,9 +169,60 @@ internal object ToolSchemas {
             ),
         )
 
-    /** The only tool offered while a model reads the plan the owner drew freehand. */
+    /** The tools offered while a model reads the plan the owner drew freehand: ask the owner, then propose. */
     val PLAN: List<ToolDefinition> =
         listOf(
+            ToolDefinition(
+                name = InspectionToolbox.ASK_ABOUT_PLAN,
+                description =
+                    "Ask the owner what you need to know about their drawing before you propose the plan: " +
+                        "how many of something there are, how long a wall is, whether something is so, which " +
+                        "of a few things something is. At most ${PlanQuestionLimits.MAX_PER_ROUND} short questions " +
+                        "at a time, in the owner's language. Never state a length or a count yourself: ask, and " +
+                        "the owner answers or says they do not know. After calling this, stop: you are asked " +
+                        "again with the answers.",
+                parameters =
+                    objectSchema(
+                        required = listOf("questions"),
+                        "questions" to
+                            listSchema(
+                                "The questions, each one plain line.",
+                                buildJsonObject {
+                                    put("type", "object")
+                                    put(
+                                        "properties",
+                                        buildJsonObject {
+                                            put(
+                                                "text",
+                                                stringSchema("The question, one short line, no numbers with units."),
+                                            )
+                                            put("kind", enumSchema<PlanQuestionKind>())
+                                            put(
+                                                "choices",
+                                                listSchema(
+                                                    "Only for kind CHOICE: two to ${PlanQuestion.MAX_CHOICES} short answers.",
+                                                    buildJsonObject { put("type", "string") },
+                                                ),
+                                            )
+                                            put(
+                                                "wall",
+                                                objectSchema(
+                                                    required = listOf("a", "b"),
+                                                    "a" to pointSchema(),
+                                                    "b" to pointSchema(),
+                                                ),
+                                            )
+                                        },
+                                    )
+                                    put(
+                                        "required",
+                                        buildJsonArray { listOf("text", "kind").forEach { add(JsonPrimitive(it)) } },
+                                    )
+                                    put("additionalProperties", false)
+                                },
+                            ),
+                    ),
+            ),
             ToolDefinition(
                 name = InspectionToolbox.PROPOSE_PLAN_FROM_DRAWING,
                 description =

@@ -1,5 +1,6 @@
 package io.github.jerrycode777.structlens.core.agent
 
+import io.github.jerrycode777.structlens.core.assessment.tidy
 import io.github.jerrycode777.structlens.core.domain.BuildingAssessment
 import io.github.jerrycode777.structlens.core.domain.OpeningKind
 import io.github.jerrycode777.structlens.core.domain.PlanDrawing
@@ -335,7 +336,7 @@ class PlanInterpretationTest {
     }
 
     @Test
-    fun thePlanToolIsTheOnlyOneInAPlanTurnAndIsRefusedEverywhereElse() {
+    fun thePlanToolsAreTheOnlyOnesInAPlanTurnAndAreRefusedEverywhereElse() {
         for (scope in listOf(
             TurnScope.PhotoAnalysis("photo-1"),
             TurnScope.Interview(true),
@@ -365,11 +366,11 @@ class PlanInterpretationTest {
                 ),
             )
         for (other in others) assertRejected(ToolRejection.NOT_ALLOWED_IN_THIS_TURN, other)
-        assertEquals(listOf("propose_plan_from_drawing"), toolbox.planDefinitions.map { it.name })
+        assertEquals(listOf("ask_about_plan", "propose_plan_from_drawing"), toolbox.planDefinitions.map { it.name })
         assertFalse(InspectionToolbox.PROPOSE_PLAN_FROM_DRAWING in toolbox.definitions.map { it.name })
         val fields =
             toolbox.planDefinitions
-                .single()
+                .single { it.name == InspectionToolbox.PROPOSE_PLAN_FROM_DRAWING }
                 .parameters
                 .getValue("properties")
                 .jsonObject.keys
@@ -392,9 +393,10 @@ class PlanInterpretationTest {
             assertEquals(TurnEnd.Completed, turn.end)
             assertNull(turn.message)
             val request = agent.planRequests.first()
-            assertEquals(drawing.briefForModel(), request.brief)
+            // The numbers of the drawing, plus the app's own fallible guess of the outline.
+            assertEquals(drawing.briefForModel(tidy(drawing).outline), request.brief)
             assertNull(request.picture)
-            assertEquals(listOf("propose_plan_from_drawing"), request.tools.map { it.name })
+            assertEquals(listOf("ask_about_plan", "propose_plan_from_drawing"), request.tools.map { it.name })
         }
 
     @Test

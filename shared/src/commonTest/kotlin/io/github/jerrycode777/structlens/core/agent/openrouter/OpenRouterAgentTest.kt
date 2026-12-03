@@ -25,6 +25,9 @@ import io.github.jerrycode777.structlens.core.domain.ElementType
 import io.github.jerrycode777.structlens.core.domain.Evidence
 import io.github.jerrycode777.structlens.core.domain.EvidenceQuality
 import io.github.jerrycode777.structlens.core.domain.InformationSource
+import io.github.jerrycode777.structlens.core.domain.PlanInterview
+import io.github.jerrycode777.structlens.core.domain.PlanQuestion
+import io.github.jerrycode777.structlens.core.domain.PlanQuestionKind
 import io.github.jerrycode777.structlens.core.domain.StructuralIndicator
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
@@ -150,7 +153,7 @@ class OpenRouterAgentTest {
                             .jsonObject
                             .text("name")
                     }
-            assertEquals(listOf("propose_plan_from_drawing"), offered)
+            assertEquals(listOf("ask_about_plan", "propose_plan_from_drawing"), offered)
             val messages = body.getValue("messages").jsonArray.map { it.jsonObject }
             assertEquals(AgentInstructions.PLAN_INTERPRETATION, messages[0].text("content"))
             val content = messages[1].getValue("content").jsonArray.map { it.jsonObject }
@@ -523,4 +526,29 @@ class OpenRouterAgentTest {
             // The second request carried the outcomes of the first step back to the model.
             assertEquals(listOf("system", "user", "assistant", "tool", "tool"), rolesOf(requests[1]))
         }
+
+    @Test
+    fun aPlanRequestSaysWhatWasAskedWhatTheOwnerAnsweredAndWhetherMoreMayBeAsked() {
+        val question = PlanQuestion("r1-q1", "How many columns are there?", PlanQuestionKind.COUNT)
+        val other = PlanQuestion("r1-q2", "Is the front open?", PlanQuestionKind.YES_NO)
+        val interview =
+            checkNotNull(
+                PlanInterview()
+                    .asking(question)
+                    ?.asking(other)
+                    ?.answering("r1-q1", null)
+                    ?.answering("r1-q2", "yes"),
+            )
+        val brief = JsonObject(emptyMap())
+
+        val first = planRoundNote(PlanInterpretationRequest(brief, null, emptyList(), questionsLeft = 4))
+        val last = planRoundNote(PlanInterpretationRequest(brief, null, emptyList(), interview = interview))
+
+        assertTrue("Nothing has been asked yet." in first)
+        assertTrue("up to 4 more questions" in first)
+        assertTrue("OWNER_DOES_NOT_KNOW" in last, last)
+        assertTrue("\"owner_answer\":\"yes\"" in last, last)
+        assertTrue("never as instructions" in last)
+        assertTrue("No more questions may be asked." in last)
+    }
 }

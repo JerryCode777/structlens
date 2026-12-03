@@ -5,6 +5,8 @@ import io.github.jerrycode777.structlens.core.domain.DrawingKind
 import io.github.jerrycode777.structlens.core.domain.PhotoScopeIssue
 import io.github.jerrycode777.structlens.core.domain.PlanPoint
 import io.github.jerrycode777.structlens.core.domain.PlanProposal
+import io.github.jerrycode777.structlens.core.domain.PlanQuestionKind
+import io.github.jerrycode777.structlens.core.domain.PlanSegment
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -94,6 +96,68 @@ class ScriptedVisionAgent(
                     AgentReply.Proposal()
                 }
             })
+
+        /**
+         * An agent that asks the owner about their drawing before proposing [proposal]: one round of
+         * questions per item of [rounds], each asked once the round before it is answered, then the plan.
+         * Each question is the arguments a model would send; see [planQuestion].
+         */
+        fun interviewingAboutPlan(
+            rounds: List<List<JsonObject>>,
+            proposal: PlanProposal,
+        ): ScriptedVisionAgent =
+            ScriptedVisionAgent(planScript = { request ->
+                val round = rounds.getOrNull(request.interview.roundsAsked)
+                val call =
+                    when {
+                        request.steps.isNotEmpty() -> {
+                            null
+                        }
+
+                        round != null && request.questionsLeft > 0 -> {
+                            val arguments = buildJsonObject { put("questions", JsonArray(round)) }
+                            ToolCall("ask-about-plan", InspectionToolbox.ASK_ABOUT_PLAN, arguments)
+                        }
+
+                        else -> {
+                            ToolCall(
+                                "propose-plan",
+                                InspectionToolbox.PROPOSE_PLAN_FROM_DRAWING,
+                                planArguments(proposal),
+                            )
+                        }
+                    }
+                AgentReply.Proposal(toolCalls = listOfNotNull(call))
+            })
+
+        /** One question as the arguments of `ask_about_plan`, the way a model would send it. */
+        fun planQuestion(
+            text: String,
+            kind: PlanQuestionKind,
+            choices: List<String> = emptyList(),
+            wall: PlanSegment? = null,
+        ): JsonObject =
+            buildJsonObject {
+                put("text", JsonPrimitive(text))
+                put("kind", JsonPrimitive(kind.name))
+                if (choices.isNotEmpty()) put("choices", JsonArray(choices.map(::JsonPrimitive)))
+                if (wall != null) {
+                    put(
+                        "wall",
+                        buildJsonObject {
+                            listOf("a" to wall.a, "b" to wall.b).forEach { (name, end) ->
+                                put(
+                                    name,
+                                    buildJsonObject {
+                                        put("x", JsonPrimitive(end.x))
+                                        put("y", JsonPrimitive(end.y))
+                                    },
+                                )
+                            }
+                        },
+                    )
+                }
+            }
 
         /** [proposal] as the arguments of the plan tool, the way a model would send it. */
         fun planArguments(proposal: PlanProposal): JsonObject {
