@@ -346,7 +346,9 @@ the finish of the walls; with `storey`, the wall colour and finish of that store
   refused in every other kind of turn and for a photo reported as not showing a home. Reporting a
   photo as out of scope removes whatever was taken from it.
 - A slot the owner picked (`OWNER_DECLARED`) is never replaced; the model is told which ones were
-  kept. A value from an earlier photo may be replaced by a later one.
+  kept. A value from an earlier photo may be replaced by a later one. The same holds when the turn is
+  stored: a colour the owner picked while the photo was being analysed is not undone by the analysis
+  (`applyChanges`, checked through `InspectionController`).
 - It is cosmetic. No rule, finding, inspection plan or report reads the appearance
   (`BuildingAppearanceToolTest` checks that the engine's result is the same with and without it), and
   the instructions say that a stain, a crack or damaged masonry is an observation, never a look.

@@ -1,8 +1,11 @@
 package io.github.jerrycode777.structlens.core.storage
 
+import io.github.jerrycode777.structlens.core.domain.AppearanceColour
+import io.github.jerrycode777.structlens.core.domain.AppearanceFinish
 import io.github.jerrycode777.structlens.core.domain.BuildingAppearance
 import io.github.jerrycode777.structlens.core.domain.BuildingAssessment
 import io.github.jerrycode777.structlens.core.domain.BuildingProfile
+import io.github.jerrycode777.structlens.core.domain.InformationSource
 
 /**
  * Companion of [AssessmentStore.update]: what a late writer may carry onto the latest stored state.
@@ -52,7 +55,11 @@ internal fun applyChanges(
                 .takeUnless { it.isEmpty },
     )
 
-/** [latest] with the slots of the appearance that differ between [before] and [after]. */
+/**
+ * [latest] with the slots of the appearance that differ between [before] and [after]. One thing is
+ * never carried: a value that is not the owner's over a slot the owner picked in the meantime. A
+ * model that was looking at a photo while the owner chose a colour does not undo that choice.
+ */
 private fun carriedAppearance(
     before: BuildingAppearance?,
     after: BuildingAppearance?,
@@ -62,12 +69,26 @@ private fun carriedAppearance(
     val now = after ?: BuildingAppearance()
     val stored = latest ?: BuildingAppearance()
 
-    fun <T> pick(read: (BuildingAppearance) -> T): T = if (read(now) != read(was)) read(now) else read(stored)
+    /** The slot as the writer left it, unless it did not touch it or the owner's own choice is stored there. */
+    fun <T> carried(
+        was: T?,
+        now: T?,
+        stored: T?,
+    ): T? {
+        if (now == was) return stored
+        val byOwner = now.isOwners() || (now == null && was.isOwners())
+        return if (stored.isOwners() && !byOwner) stored else now
+    }
+
+    fun <T> pick(read: (BuildingAppearance) -> T?): T? = carried(read(was), read(now), read(stored))
 
     fun <T> pickEach(read: (BuildingAppearance) -> Map<Int, T>): Map<Int, T> {
         val changed = (read(was).keys + read(now).keys).filter { read(was)[it] != read(now)[it] }
         val merged = read(stored).toMutableMap()
-        for (storey in changed) read(now)[storey]?.let { merged[storey] = it } ?: merged.remove(storey)
+        for (storey in changed) {
+            val value = carried(read(was)[storey], read(now)[storey], read(stored)[storey])
+            if (value == null) merged.remove(storey) else merged[storey] = value
+        }
         return merged
     }
     return BuildingAppearance(
@@ -80,6 +101,14 @@ private fun carriedAppearance(
         storeyWallFinishes = pickEach { it.storeyWallFinishes },
     )
 }
+
+/** True for a colour or a finish the owner picked. */
+private fun Any?.isOwners(): Boolean =
+    when (this) {
+        is AppearanceColour -> source == InformationSource.OWNER_DECLARED
+        is AppearanceFinish -> source == InformationSource.OWNER_DECLARED
+        else -> false
+    }
 
 /** [latest] with every item of [after] that is new or different from [before], replaced in place or appended. */
 private fun <T> merged(
