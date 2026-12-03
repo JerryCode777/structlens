@@ -432,7 +432,7 @@
     <string name="plan_entry_see">Ver la planta</string>
     <string name="plan_board_title">Planta</string>
     <string name="plan_board_saved">Se guarda mientras dibujas.</string>
-    <string name="plan_old_grid">Este plano se dibujó en la cuadrícula antigua. Se conserva y se sigue usando, pero aquí ya no se puede cambiar.</string>
+    <string name="plan_old_grid">Esta planta se dibujó en la cuadrícula antigua. Se conserva y se sigue usando, pero aquí ya no se puede cambiar.</string>
     <string name="plan_old_grid_again">Dibujarlo otra vez a mano</string>
     <string name="path_reason_plan_started">Dibujo empezado · aún sin interpretar</string>
     <string name="plan_entry_drawn">Hay una planta dibujada.</string>
@@ -543,7 +543,7 @@
     <string name="path_reason_model_coloured">Coloreado con tus fotos</string>
     <string name="model_title">Tu casa, hasta donde se sabe</string>
     <string name="model_body">Hecho con tu dibujo y tus respuestas. Gíralo, sepáralo, míralo por dentro. Es un esquema, no un levantamiento ni un modelo estructural.</string>
-    <string name="model_placeholder">Esta forma es solo provisional: todavía no se ha leído ningún plano de un dibujo.</string>
+    <string name="model_placeholder">Esta forma es solo provisional: todavía no se ha leído la planta de ningún dibujo.</string>
     <string name="photos_model_note">Tus fotos le dieron sus colores al modelo.</string>
     <string name="photos_model_action">Ver tu modelo con estos colores</string>
     <string name="draw_start_title">Dibuja tu casa</string>
@@ -603,12 +603,12 @@
         <item quantity="other">%1$d cosas por revisar</item>
     </plurals>
     <!-- Freehand floor plan whiteboard (features/plan/freehand). -->
-    <string name="board_description">Pizarra para el plano de planta. %1$d trazos y %2$d palabras dibujados.</string>
-    <string name="board_hint">Dibuja con un dedo el contorno de tu vivienda y luego sus muros. Con dos dedos mueves y acercas la hoja.</string>
+    <string name="board_description">Pizarra para dibujar la planta. %1$d trazos y %2$d palabras dibujados.</string>
+    <string name="board_hint">Dibuja con un dedo el contorno de tu casa y luego sus muros. Con dos dedos mueves y acercas la hoja.</string>
     <string name="board_tool_pen">Lápiz: dibuja a mano alzada. Mantén quieto al final para enderezar un trazo.</string>
     <string name="board_tool_line">Línea recta, para un muro</string>
     <string name="board_tool_rect">Rectángulo, para un ambiente</string>
-    <string name="board_tool_eraser">Borrador: quita los trazos que toca</string>
+    <string name="board_tool_eraser">Goma: quita los trazos que toca</string>
     <string name="board_tool_label">Escribir una palabra en el dibujo</string>
     <string name="board_tool_front">Marcar el lado que da a la calle</string>
     <string name="board_street">calle</string>
@@ -629,7 +629,7 @@
     <string name="board_stamp_window">Ventana</string>
     <string name="board_stamp_column">Columna</string>
     <string name="board_stamp_stairs">Escalera</string>
-    <string name="board_measure_field">Largo en metros, por ejemplo 4.5</string>
+    <string name="board_measure_field">Largo en metros, por ejemplo 4,5</string>
     <string name="board_measure_set">Poner</string>
     <string name="board_measure_skip">Ahora no</string>
     <string name="board_measure_unknown">? m</string>
@@ -679,7 +679,7 @@
     <string name="ask_recorded_unknown">La respuesta dada: no lo sé. Quedó como desconocido.</string>
     <string name="ask_example">EJEMPLO · preguntas y respuestas sintéticas, no es un análisis de IA en vivo</string>
     <string name="free_answer">Responder las preguntas de la IA</string>
-    <string name="free_replay">Ver cómo se leyó este plano</string>
+    <string name="free_replay">Ver cómo se leyó esta planta</string>
     <string name="free_start_over">Preguntar desde el inicio</string>
     <string name="free_reading_answers">Leyendo tus respuestas…</string>
     <string name="free_lengths_disagree">Dos de las longitudes que diste no encajan con las proporciones de este dibujo. Revisa los números o el dibujo; la aplicación no elige una.</string>
@@ -689,7 +689,7 @@
     <string name="free_conflict_roof">Aquí respondiste techo %1$s, pero tus datos dicen %2$s. Tus datos no se cambiaron; la aplicación preguntará cuál es el correcto.</string>
     <string name="free_consent">Tu dibujo se enviará al proveedor de IA que configuraste.</string>
     <string name="free_reading">Leyendo el dibujo…</string>
-    <string name="free_unreadable">El dibujo no se pudo leer como un plano de planta. Dibuja el contorno de la vivienda como una sola figura cerrada e inténtalo otra vez.</string>
+    <string name="free_unreadable">El dibujo no se pudo leer como una planta. Dibuja el contorno de la casa como una sola figura cerrada e inténtalo otra vez.</string>
     <string name="free_drawing_changed">Tu dibujo cambió desde que se leyó, así que no se confirmó nada. Haz que se lea de nuevo.</string>
     <string name="free_nothing">Todavía no hay nada dibujado.</string>
     <string name="free_copy_details">Copiar detalles</string>
@@ -708,7 +708,7 @@
     <string name="free_by_ai">Propuesto por la IA a partir de tu dibujo. Revísalo antes de que cuente.</string>
     <string name="free_by_tidy">Ordenado por la aplicación a partir de tu dibujo, sin IA. Revísalo antes de que cuente.</string>
     <string name="free_review_hint">Toca un muro, un vano, una columna o una escalera para cambiarlo o quitarlo. Arrastra los extremos de un muro seleccionado, o una esquina del contorno.</string>
-    <string name="free_review_description">Plano propuesto sobre tu dibujo. %1$s</string>
+    <string name="free_review_description">Planta propuesta sobre tu dibujo. %1$s</string>
     <plurals name="free_count_corners">
         <item quantity="one">%1$d esquina</item>
         <item quantity="other">%1$d esquinas</item>
@@ -725,7 +725,7 @@
         <item quantity="one">%1$d columna</item>
         <item quantity="other">%1$d columnas</item>
     </plurals>
-    <string name="free_confirm">Este es mi plano</string>
+    <string name="free_confirm">Esta es mi planta</string>
     <string name="free_retry">No está bien, intentar otra vez</string>
     <string name="free_back">Volver a mi dibujo</string>
     <string name="free_remove">Quitarlo</string>
@@ -736,8 +736,8 @@
     <string name="free_opening_wide">Vano amplio</string>
     <string name="free_opening_unknown">Vano, no sé cuál</string>
     <string name="free_column">Columna</string>
-    <string name="free_edit_refused">Ese cambio dejaría el plano roto, así que no se hizo.</string>
-    <string name="free_confirmed">Plano confirmado. Los hallazgos ya lo usan.</string>
+    <string name="free_edit_refused">Ese cambio dejaría la planta rota, así que no se hizo.</string>
+    <string name="free_confirmed">Planta confirmada. Los hallazgos ya la usan.</string>
     <string name="free_stale">El dibujo cambió desde que se interpretó. ¿Interpretarlo otra vez?</string>
     <string name="free_add_wall">Agregar un muro</string>
     <string name="free_add_column">Agregar una columna</string>
@@ -750,23 +750,23 @@
         <item quantity="one">%1$d escalera</item>
         <item quantity="other">%1$d escaleras</item>
     </plurals>
-    <string name="free_edit_confirmed">Editar el plano confirmado</string>
-    <string name="free_editing">Tu plano confirmado. Cambia lo que no esté bien y confírmalo otra vez.</string>
+    <string name="free_edit_confirmed">Editar la planta confirmada</string>
+    <string name="free_editing">Tu planta confirmada. Cambia lo que no esté bien y confírmala otra vez.</string>
     <string name="free_add_opening">Agregar un vano aquí</string>
     <string name="free_wider">Más ancho</string>
     <string name="free_narrower">Más angosto</string>
-    <string name="free_no_street">Sugerencia: marca el lado de la calle con la última herramienta, para saber cuál es el frente de la vivienda.</string>
-    <string name="free_payoff_title">Tu vivienda ya tiene la forma que dibujaste</string>
-    <string name="free_payoff_body">Este croquis se arma con el plano que confirmaste. Los hallazgos también lo usan.</string>
+    <string name="free_no_street">Sugerencia: marca el lado de la calle con la última herramienta, para saber cuál es el frente de la casa.</string>
+    <string name="free_payoff_title">Tu casa ya tiene la forma que dibujaste</string>
+    <string name="free_payoff_body">Este modelo se arma con la planta que confirmaste. Los hallazgos también la usan.</string>
     <string name="free_payoff_continue">Continuar</string>
 
     <!-- Report: what was asked about the drawn plan and the lengths the owner declared -->
-    <string name="report_plan_title">El plano dibujado: preguntas y longitudes declaradas</string>
+    <string name="report_plan_title">La planta dibujada: preguntas y longitudes declaradas</string>
     <string name="report_plan_lengths">LONGITUDES QUE DECLARÓ EL PROPIETARIO</string>
     <string name="model3d_caption_schematic">Modelo esquemático armado con tu dibujo y tus respuestas. No es un levantamiento y no está a escala.</string>
     <string name="model3d_caption_scaled">Modelo esquemático armado con tu dibujo y tus respuestas. No es un levantamiento. La planta sigue las medidas que declaraste, y los cuadros del suelo miden 1 m. Las alturas no están a escala.</string>
-    <string name="model3d_caption_placeholder">Aún no se dibujó ningún plano: esta forma es provisional, no es tu vivienda. No es un levantamiento y no está a escala.</string>
-    <string name="model3d_a11y">Modelo 3D de la edificación. %1$s</string>
+    <string name="model3d_caption_placeholder">Aún no se dibujó ninguna planta: esta forma es provisional, no es tu casa. No es un levantamiento y no está a escala.</string>
+    <string name="model3d_a11y">Modelo 3D del edificio. %1$s</string>
     <string name="model3d_view_exploded">Separado</string>
     <string name="model3d_view_cutaway">Corte</string>
     <string name="model3d_view_structure">Estructura</string>
@@ -778,23 +778,23 @@
     <string name="model3d_storey">Piso %1$d</string>
     <string name="model3d_legend_declared">Dibujado o declarado por ti</string>
     <string name="model3d_legend_unknown">No declarado · desconocido</string>
-    <string name="model3d_legend_carries">Muros que sostienen la edificación, según el material declarado</string>
+    <string name="model3d_legend_carries">Muros que sostienen el edificio, según el material declarado</string>
     <string name="model3d_legend_columns">Columnas que dibujaste</string>
     <string name="model3d_unknown_roof">Techo: tipo no declarado</string>
     <string name="model3d_unknown_foundation">Cimentación: no declarada, por eso la franja bajo los muros va punteada</string>
     <string name="model3d_unknown_storeys">Número de pisos: no declarado</string>
     <string name="model3d_unknown_other_storeys">Otros pisos: se repite el contorno, muros desconocidos</string>
     <string name="model3d_unknown_material">Material de los muros: no declarado</string>
-    <string name="model3d_unknown_shape">Forma de la edificación: no dibujada</string>
+    <string name="model3d_unknown_shape">Forma del edificio: no dibujada</string>
     <string name="model3d_unknown_walls">Muros: no dibujados</string>
-    <string name="model3d_unknown_bearing">Qué muros sostienen la edificación: no se sabe</string>
+    <string name="model3d_unknown_bearing">Qué muros sostienen el edificio: no se sabe</string>
     <string name="model3d_front">FRENTE</string>
     <string name="model3d_front_assumed">FRENTE · parte de abajo del dibujo</string>
     <string name="model3d_pin">Hallazgo %1$d: %2$s</string>
     <string name="model3d_open_finding">Abrir el hallazgo</string>
     <string name="model3d_close">Cerrar</string>
     <string name="model3d_short_schematic">Esquema · no es un levantamiento</string>
-    <string name="model3d_short_placeholder">Provisional · no es tu vivienda</string>
+    <string name="model3d_short_placeholder">Provisional · no es tu casa</string>
     <string name="model3d_legend_show">¿Qué estoy viendo?</string>
     <string name="model3d_legend_hide">Ocultar</string>
     <string name="model3d_short_reset">Inicio</string>
@@ -803,7 +803,7 @@
     <string name="roof_question">¿Cómo es el techo?</string>
     <string name="roof_flat">Plano</string>
     <string name="roof_sloped">Inclinado</string>
-    <string name="roof_unknown">No estoy seguro</string>
+    <string name="roof_unknown">No lo sé</string>
     <string name="roof_note">Solo da forma al modelo. Nada más lo usa.</string>
     <string name="storeys_alike_question">¿Los otros pisos tienen los mismos muros que el que dibujaste?</string>
     <string name="model_see_example">Ver un ejemplo</string>
@@ -826,14 +826,14 @@
     <string name="field_storeys_alike">si los otros pisos tienen los mismos muros que el dibujado</string>
     <string name="model3d_other_storeys_repeat">Otros pisos: se repite el dibujado, porque dijiste que tienen los mismos muros</string>
     <string name="free_conflict_storeys_alike">Aquí respondiste %1$s a si los otros pisos tienen los mismos muros, pero tus datos dicen %2$s. Tus datos no se cambiaron; la aplicación preguntará cuál es el correcto.</string>
-    <string name="free_missing_add_stairs">Agregarlas</string>
-    <string name="free_missing_add_columns">Agregarlas al plano</string>
+    <string name="free_missing_add_stairs">Agregar</string>
+    <string name="free_missing_add_columns">Agregar a la planta</string>
     <plurals name="free_missing_stairs">
-        <item quantity="one">Tu dibujo tiene una escalera aquí que el plano no muestra.</item>
-        <item quantity="other">Tu dibujo tiene escaleras en %1$d lugares que el plano no muestra.</item>
+        <item quantity="one">Tu dibujo tiene una escalera aquí que la planta no muestra.</item>
+        <item quantity="other">Tu dibujo tiene escaleras en %1$d lugares que la planta no muestra.</item>
     </plurals>
     <plurals name="free_missing_columns">
-        <item quantity="one">Tu dibujo tiene una columna aquí que el plano no muestra.</item>
-        <item quantity="other">Tu dibujo tiene %1$d columnas que el plano no muestra.</item>
+        <item quantity="one">Tu dibujo tiene una columna aquí que la planta no muestra.</item>
+        <item quantity="other">Tu dibujo tiene %1$d columnas que la planta no muestra.</item>
     </plurals>
 </resources>

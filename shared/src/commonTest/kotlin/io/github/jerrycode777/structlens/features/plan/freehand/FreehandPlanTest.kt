@@ -511,10 +511,10 @@ class FreehandPlanTest {
             assertTrue(shown("6 esquinas · 7 muros · 1 vano · 1 columna"))
             tapPlan(p(0.5, 0.25))
             onNode(hasText("Muro interior") and hasClickAction()).assertIsSelected()
-            press("Este es mi plano")
+            press("Esta es mi planta")
 
             assertEquals(1, confirmations.size)
-            assertTrue(shown("Plano confirmado. Los hallazgos ya lo usan."))
+            assertTrue(shown("Planta confirmada. Los hallazgos ya la usan."))
         }
 
     private companion object {
