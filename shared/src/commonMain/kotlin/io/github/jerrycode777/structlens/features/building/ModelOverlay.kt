@@ -79,6 +79,7 @@ import io.github.jerrycode777.structlens.resources.model3d_short_reset
 import io.github.jerrycode777.structlens.resources.model3d_sloped_roof_not_drawn
 import io.github.jerrycode777.structlens.resources.model3d_storey
 import io.github.jerrycode777.structlens.resources.model3d_unknown_bearing
+import io.github.jerrycode777.structlens.resources.model3d_unknown_foundation
 import io.github.jerrycode777.structlens.resources.model3d_unknown_material
 import io.github.jerrycode777.structlens.resources.model3d_unknown_other_storeys
 import io.github.jerrycode777.structlens.resources.model3d_unknown_roof
@@ -176,7 +177,8 @@ private fun ViewButton(
                         Modifier.toggleable(value = selected, role = Role.Switch, onValueChange = { onClick() })
                     },
                 ).semantics { if (description != label) contentDescription = description }
-                .padding(horizontal = Spacing.Sm, vertical = Spacing.Xxs),
+                // On a phone six buttons have to fit the width: they stand closer together there.
+                .padding(horizontal = if (roomy) Spacing.Sm else Spacing.Xs, vertical = Spacing.Xxs),
     ) {
         Canvas(Modifier.size(if (roomy) 28.dp else 20.dp)) { drawViewIcon(icon, ink) }
         Text(
@@ -582,6 +584,8 @@ internal fun ModelLegend(
                 else -> Res.string.model3d_unknown_other_storeys
             },
             Res.string.model3d_unknown_roof.takeIf { spec.roof == RoofKind.UNDECLARED },
+            // Only for a building that was drawn: a placeholder has no band to explain.
+            Res.string.model3d_unknown_foundation.takeIf { !spec.foundationKnown && spec.outlineKnown },
             Res.string.model3d_sloped_roof_not_drawn.takeIf { spec.slopedRoofNotDrawn },
             Res.string.model3d_unknown_material.takeIf { spec.material == ConstructionMaterial.UNKNOWN },
             Res.string.model3d_unknown_bearing.takeIf { structureOnly && spec.wallsKnown && !spec.wallBearing },

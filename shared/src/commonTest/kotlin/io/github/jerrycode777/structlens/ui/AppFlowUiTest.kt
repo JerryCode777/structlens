@@ -16,6 +16,7 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.isNotEnabled
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
@@ -547,15 +548,17 @@ class AppFlowUiTest {
         }
 
     @Test
-    fun aPinOnTheHouseSelectsTheSameFindingAsTheList() =
+    fun theFindingsShowTheModelAsAPictureAndTheListSelectsTheFinding() =
         runComposeUiTest {
             openDemoFromWelcome()
-            awaitText(SKETCH_CAPTION)
+            // The model is a picture here: it says what it is and takes no touch.
+            awaitText("Schematic · not a survey")
+            onAllNodesWithTag("building-model-3d").onFirst().assertExists()
             // The first finding is open: its code is on its row, on its title and in its trace.
             assertEquals(3, count(hasText("F-01")))
             assertEquals(1, count(hasText("F-02")))
 
-            onAllNodes(hasContentDescription("Finding 2:", substring = true)).onFirst().performClick()
+            click("Visible deterioration in a column")
 
             waitUntil("the second finding to be open", TIMEOUT_MILLIS) { count(hasText("F-02")) == 3 }
             assertEquals(1, count(hasText("F-01")))

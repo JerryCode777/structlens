@@ -12,6 +12,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -28,6 +29,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onSizeChanged
@@ -42,6 +44,7 @@ import io.github.jerrycode777.structlens.core.domain.AppearanceColour
 import io.github.jerrycode777.structlens.core.domain.BuildingAppearance
 import io.github.jerrycode777.structlens.core.domain.BuildingAssessment
 import io.github.jerrycode777.structlens.designsystem.Spacing
+import io.github.jerrycode777.structlens.designsystem.StructLensShapes
 import io.github.jerrycode777.structlens.designsystem.StructLensTheme
 import io.github.jerrycode777.structlens.designsystem.onAccent
 import io.github.jerrycode777.structlens.features.building.scene3d.OutlineSource
@@ -207,6 +210,9 @@ fun BuildingModel3d(
     var barHeight by remember { mutableIntStateOf(0) }
     var legendHeight by remember { mutableIntStateOf(0) }
     var sideLegendWidth by remember { mutableIntStateOf(0) }
+    var toolsHeight by remember { mutableIntStateOf(0) }
+    var sideLegendHeight by remember { mutableIntStateOf(0) }
+    var landscape by remember { mutableStateOf(true) }
     var wide by remember { mutableStateOf(false) }
     var tall by remember { mutableStateOf(true) }
     val selectedNumber = pins.pins.firstOrNull { it.findingId == state.selectedFindingId }?.number ?: -1
@@ -223,6 +229,7 @@ fun BuildingModel3d(
             .onSizeChanged {
                 wide = it.width >= COMPACT_WIDTH_DP * density
                 roomy = it.width >= ROOMY_WIDTH_DP * density
+                landscape = it.width > it.height
                 tall = it.height >= NOTES_HEIGHT_DP * density
             },
     ) {
@@ -280,9 +287,17 @@ fun BuildingModel3d(
             moment.pinScale = if (roomy) ROOMY_PIN_SCALE else 1f
             // On a narrow screen the legend spans the width, and the model sits above it.
             moment.insetTop = barHeight.toFloat()
-            moment.insetBottom = if (wide) 0f else legendHeight.toFloat()
-            // Beside the model the open legend takes width, not height.
-            moment.insetSide = if (wide) sideLegendWidth.toFloat() else 0f
+            // Beside a legend the row of findings still lies along the bottom.
+            // In a picture that is wider than tall the open legend is beside the model and takes width;
+            // in a tall one it is under the model, and takes height.
+            val beside = wide && landscape
+            moment.insetBottom =
+                when {
+                    !wide -> legendHeight.toFloat()
+                    beside -> toolsHeight.toFloat()
+                    else -> maxOf(toolsHeight, sideLegendHeight).toFloat()
+                }
+            moment.insetSide = if (beside) sideLegendWidth.toFloat() else 0f
             renderer.draw(this, moment, colors, scenery, labels)
         }
         if (showControls && interactive) {
@@ -322,7 +337,10 @@ fun BuildingModel3d(
         }
         // Open beside the model where there is room, folded into one line on a phone, until the owner
         // chooses. While a finding is being read the legend steps aside unless the owner opened it.
-        val legendOpen = state.legendChosen ?: (wide && state.selectedFindingId == null)
+        // A placeholder has a card to read over it: its legend starts folded too.
+        val legendOpen =
+            state.legendChosen
+                ?: (wide && state.selectedFindingId == null && spec.outlineSource != OutlineSource.PLACEHOLDER)
         val legend: @Composable () -> Unit = {
             when {
                 // A picture inside a list: only the line that says what it is.
@@ -352,14 +370,22 @@ fun BuildingModel3d(
             // With room to spare the legend goes to the far corner, clear of the front of the building.
             Column(
                 verticalArrangement = Arrangement.spacedBy(Spacing.Xs),
-                modifier = Modifier.align(Alignment.BottomStart).fillMaxWidth(TOOLS_SHARE).padding(Spacing.Sm),
+                modifier =
+                    Modifier
+                        .align(Alignment.BottomStart)
+                        .fillMaxWidth(TOOLS_SHARE)
+                        .onSizeChanged { toolsHeight = it.height }
+                        .padding(Spacing.Sm),
             ) { tools() }
             Box(
                 Modifier
                     .align(Alignment.BottomEnd)
                     // Only the open legend is wide enough to matter; the folded line is not.
-                    .onSizeChanged { sideLegendWidth = if (legendOpen && interactive && showControls) it.width else 0 }
-                    .padding(Spacing.Sm),
+                    .onSizeChanged {
+                        val open = legendOpen && interactive && showControls
+                        sideLegendWidth = if (open) it.width else 0
+                        sideLegendHeight = if (open) it.height else 0
+                    }.padding(Spacing.Sm),
             ) { legend() }
         } else {
             Column(
@@ -384,7 +410,7 @@ private fun partOf(surface: Surface): ModelPart? =
         Surface.WALL, Surface.PARTITION, Surface.GHOST_WALL -> ModelPart.WALLS
         Surface.ROOF, Surface.GHOST_ROOF -> ModelPart.ROOF
         Surface.DOOR -> ModelPart.DOORS
-        Surface.GLASS -> ModelPart.WINDOW_FRAMES
+        Surface.GLASS, Surface.FRAME -> ModelPart.WINDOW_FRAMES
         else -> null
     }
 
@@ -420,3 +446,31 @@ private const val ROOMY_WIDTH_DP = 700f
 private const val ROOMY_PIN_SCALE = 1.3f
 private const val TOOLS_SHARE = 0.55f
 private const val NOTES_HEIGHT_DP = 420f
+
+/**
+ * The model as a still picture for a page that scrolls: it takes no touch, shows no buttons, and
+ * marks the finding [selectedFindingId] by turning its pin towards the viewer. Its width over its
+ * height is fixed, because the model has no size of its own.
+ */
+@Composable
+fun BuildingModelPicture(
+    assessment: BuildingAssessment,
+    result: AssessmentResult,
+    modifier: Modifier = Modifier,
+    selectedFindingId: String? = null,
+) {
+    val state = rememberModelViewState()
+    LaunchedEffect(selectedFindingId) { state.selectedFindingId = selectedFindingId }
+    BuildingModel3d(
+        assessment = assessment,
+        result = result,
+        state = state,
+        animated = false,
+        interactive = false,
+        showControls = false,
+        modifier = modifier.aspectRatio(PICTURE_RATIO).clip(StructLensShapes.Control),
+    )
+}
+
+/** Width over height of the model where it is a picture on a page. */
+private const val PICTURE_RATIO = 4f / 3f

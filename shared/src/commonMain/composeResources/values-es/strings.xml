@@ -781,6 +781,7 @@
     <string name="model3d_legend_carries">Muros que sostienen la edificación, según el material declarado</string>
     <string name="model3d_legend_columns">Columnas que dibujaste</string>
     <string name="model3d_unknown_roof">Techo: tipo no declarado</string>
+    <string name="model3d_unknown_foundation">Cimentación: no declarada, por eso la franja bajo los muros va punteada</string>
     <string name="model3d_unknown_storeys">Número de pisos: no declarado</string>
     <string name="model3d_unknown_other_storeys">Otros pisos: se repite el contorno, muros desconocidos</string>
     <string name="model3d_unknown_material">Material de los muros: no declarado</string>

@@ -28,7 +28,14 @@ internal class ModelScenery(
     val groundRim = if (dark) 0xFF18243B.toInt() else 0xFFCFC8BA.toInt()
     val groundEdge = if (dark) 0xFF3A4D70.toInt() else 0xFFFFFFFF.toInt()
     val grid = if (dark) 0x30A9C0EA else 0x24384A6B
-    val shadow = if (dark) 0x1C000000 else 0x111B2A4A
+    val shadow = if (dark) 0x1F000000 else 0x131B2A4A
+
+    /** The dark line where the walls meet the ground. */
+    val contact = if (dark) 0x30000000 else 0x1E1B2A4A
+
+    /** The strip in front of the side the owner marked as facing the street, and its kerb. */
+    val street = if (dark) 0xFF1A2740.toInt() else 0xFFDAD4C8.toInt()
+    val kerb = if (dark) 0xFF4A5E84.toInt() else 0xFFFFFFFF.toInt()
     val ghostFill = if (dark) 0xFF9DB6E8.toInt() else 0xFF6F8FC7.toInt()
     val ghostEdge = if (dark) 0xFFA9BCE0.toInt() else 0xFF5F7CAE.toInt()
     val structure = if (dark) 0xFF8FB0FF.toInt() else 0xFF2456D6.toInt()
@@ -135,8 +142,23 @@ internal class ModelColors(
                 Surface.UNKNOWN_OPENING -> GHOST_SLAB_ALPHA
                 else -> 1f
             }
-        // Glass keeps its own brightness: it is the sky in it, or the lamp behind it.
-        val lit = if (surface == Surface.GLASS) base else lit(base, light, scenery)
+        // Pieces of the same wall differ a little, as courses and boards do; the same piece is always
+        // the same, so nothing flickers. A colour somebody chose is still that colour.
+        val varied =
+            if (surface == Surface.WALL || surface == Surface.PARTITION || surface == Surface.ROOF) {
+                val step = ((poly * 7 + index * 3) % VARIATION_STEPS) - VARIATION_STEPS / 2
+                scale(base, 1f + step * PIECE_VARIATION / (VARIATION_STEPS / 2))
+            } else {
+                base
+            }
+        // Glass keeps its own brightness, a little brighter where it faces the sky or the sun: it is
+        // the sky in it by day, or the lamp behind it by night.
+        val lit =
+            if (surface == Surface.GLASS) {
+                scale(base, GLASS_BASE_LIGHT + (1f - GLASS_BASE_LIGHT) * (light - AMBIENT).coerceIn(0f, 1f) * 2f)
+            } else {
+                lit(varied, light, scenery)
+            }
         fill[index][poly] = withAlpha(lit, alpha)
         edge[index][poly] =
             when {
@@ -187,7 +209,8 @@ internal class ModelColors(
         const val FRAME = 0xFFFFFF
         const val PLASTER = 0xF3EEE5
         const val PARTITION_PLASTER = 0.72f
-        const val GLASS_ALPHA = 0.55f
+        const val GLASS_ALPHA = 0.62f
+        const val GLASS_BASE_LIGHT = 0.86f
         const val GLASS_LIT_ALPHA = 0.85f
         const val GHOST_WALL_ALPHA = 0.13f
         const val GHOST_SLAB_ALPHA = 0.2f
@@ -232,7 +255,7 @@ internal const val NEUTRAL_ROOF_COLOUR = 0xCFCBC3
 private const val BRICK = 0xCB7A5B
 private const val PLASTERED = 0xEFE8DC
 
-/** How much light a face with this unit normal gets from the sun and the sky: about 0.6 in shade, 1 on top. */
+/** How much light a face with this unit normal gets from the sun and the sky: about 0.5 in shade, a little over 1 on top. */
 internal fun lightOn(
     nx: Float,
     ny: Float,
@@ -294,8 +317,15 @@ private val SUN_LENGTH = sqrt(0.35f * 0.35f + 0.8f * 0.8f + 0.6f * 0.6f)
 internal val SUN_X = -0.35f / SUN_LENGTH
 internal val SUN_Y = 0.8f / SUN_LENGTH
 internal val SUN_Z = 0.6f / SUN_LENGTH
-private const val AMBIENT = 0.6f
-private const val SUN = 0.4f
-private const val SKY = 0.06f
-private const val BOUNCE = 0.06f
-private const val SHADE_TINT = 0.38f
+
+// Three tones a box can be told apart by: the top and the sunlit side bright, the side the light
+// comes back to from the ground in between, the far side clearly in shade.
+internal const val AMBIENT = 0.5f
+private const val SUN = 0.5f
+private const val SKY = 0.08f
+private const val BOUNCE = 0.12f
+private const val SHADE_TINT = 0.46f
+
+/** How much the pieces of a wall differ from each other, so a wall is not one flat sheet of colour. */
+private const val PIECE_VARIATION = 0.035f
+private const val VARIATION_STEPS = 5
