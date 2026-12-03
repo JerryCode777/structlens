@@ -188,7 +188,10 @@ class AppFlowUiTest {
     private fun ComposeUiTest.openDemoFromWelcome(width: Dp = WIDE_WIDTH) {
         launchApp(width)
         awaitText(WELCOME_TITLE)
-        click("Explore the demo case")
+        // "See examples" opens the list on its row of examples; the first of them is the two-storey home.
+        click("See examples")
+        scrollToText(DEMO_TITLE)
+        click(DEMO_TITLE)
         click("Findings")
         awaitText("OVERALL REVIEW PRIORITY")
     }
@@ -731,6 +734,23 @@ class AppFlowUiTest {
         }
 
     @Test
+    fun anExamplesDetailsAreShownInTheAppLanguage() =
+        runComposeUiTest {
+            launchApp()
+            awaitText(WELCOME_TITLE)
+            click("ES")
+            click("Ver ejemplos")
+            scrollToText("Casa familiar de dos pisos (demo sintética)")
+            click("Casa familiar de dos pisos (demo sintética)")
+            click("Detalles")
+
+            awaitText("Cuéntanos sobre el edificio")
+            // The name in the form is the example's Spanish name, not the English one it is stored under.
+            assertTrue(count(hasText("Casa familiar de dos pisos (demo sintética)")) > 0)
+            assertEquals(0, count(hasText(DEMO_TITLE)))
+        }
+
+    @Test
     fun spanishIsKeptWhenMovingToAnotherScreen() =
         runComposeUiTest {
             launchApp()
@@ -1094,7 +1114,9 @@ class AppFlowUiTest {
 
             click("OK")
             awaitNoText(STORAGE_BANNER)
-            click("Explore the demo case")
+            click("See examples")
+            scrollToText(DEMO_TITLE)
+            click(DEMO_TITLE)
             click("Findings")
             awaitText("OVERALL REVIEW PRIORITY")
         }

@@ -3,6 +3,7 @@ package io.github.jerrycode777.structlens.designsystem
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -57,11 +58,12 @@ fun StructLensTheme(
         LocalStructLensPalette provides if (darkTheme) DarkPalette else LightPalette,
         LocalDarkTheme provides darkTheme,
     ) {
-        MaterialTheme(
-            colorScheme = if (darkTheme) DarkColors else LightColors,
-            typography = structLensTypography(),
-            content = content,
-        )
+        val colors = if (darkTheme) DarkColors else LightColors
+        MaterialTheme(colorScheme = colors, typography = structLensTypography()) {
+            // Text that names no color takes the page's own. Without this it stays black, which
+            // cannot be read on the dark theme.
+            CompositionLocalProvider(LocalContentColor provides colors.onBackground, content = content)
+        }
     }
 }
 

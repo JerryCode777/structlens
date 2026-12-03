@@ -18,7 +18,7 @@
     <string name="demo_data">DATOS DE DEMOSTRACIÓN</string>
     <string name="demo_notice">Datos de demostración. Este caso es sintético y no proviene de un análisis de IA en vivo.</string>
     <string name="welcome_title">Una primera mirada a la estructura de tu casa</string>
-    <string name="welcome_demo">Ver el caso de demostración</string>
+    <string name="welcome_demo">Ver ejemplos</string>
     <string name="welcome_sketch_caption">BOCETO DEL CASO SINTÉTICO DE DEMOSTRACIÓN</string>
     <string name="assessments_title">Tus evaluaciones</string>
     <string name="assessments_subtitle">Una primera mirada a tu casa o edificio pequeño, con fotos y una conversación breve.</string>
@@ -602,7 +602,7 @@
     <string name="quick_place_choose">Elegir el lugar</string>
     <string name="quick_place_hide">Cerrar el lugar</string>
     <string name="report_location">Ubicación y contexto</string>
-    <string name="example_timber_one">Un piso, madera sobre postes</string>
+    <string name="example_timber_one">Un piso, estructura de madera</string>
     <string name="path_reason_no_sheets">sin láminas de planos</string>
     <string name="path_reason_drawings_declared">Dijiste que hay planos: adjúntalos aquí</string>
     <string name="path_documents_intro">Dos cosas que solo tú puedes agregar, ambas opcionales: cómo se ve el edificio desde arriba, y sus planos si los tienes.</string>

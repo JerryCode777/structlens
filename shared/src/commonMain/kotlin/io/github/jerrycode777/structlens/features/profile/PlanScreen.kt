@@ -45,7 +45,6 @@ import org.jetbrains.compose.resources.stringResource
  */
 @Composable
 fun PlanScreen(
-    title: String,
     sketch: PlanSketch,
     onSketchChange: (PlanSketch) -> Unit,
     showBack: Boolean,
@@ -69,7 +68,6 @@ fun PlanScreen(
         ) {
             ScreenHeader(
                 overline = stringResource(Res.string.plan_screen_overline),
-                title = title,
                 backDescription = stringResource(Res.string.back),
                 onBack = onBack.takeIf { showBack },
             )
