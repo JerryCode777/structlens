@@ -3,18 +3,32 @@ package io.github.jerrycode777.structlens.features.plan
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Density
+import io.github.jerrycode777.structlens.core.domain.ConfirmedPlan
+import io.github.jerrycode777.structlens.core.domain.OpeningKind
+import io.github.jerrycode777.structlens.core.domain.PlanDrawing
+import io.github.jerrycode777.structlens.core.domain.PlanPoint
+import io.github.jerrycode777.structlens.core.domain.PlanProposal
+import io.github.jerrycode777.structlens.core.domain.PlanProposer
+import io.github.jerrycode777.structlens.core.domain.ProposedOpening
+import io.github.jerrycode777.structlens.core.domain.ProposedWall
+import io.github.jerrycode777.structlens.core.domain.WallKind
+import io.github.jerrycode777.structlens.core.domain.confirmedPlanOf
 import io.github.jerrycode777.structlens.designsystem.StructLensTheme
+import io.github.jerrycode777.structlens.features.plan.freehand.FreehandPlan
 import io.github.jerrycode777.structlens.features.plan.freehand.InkDrawing
 import io.github.jerrycode777.structlens.features.plan.freehand.InkLabel
 import io.github.jerrycode777.structlens.features.plan.freehand.InkPoint
 import io.github.jerrycode777.structlens.features.plan.freehand.InkStroke
+import io.github.jerrycode777.structlens.features.plan.freehand.PlanReadOutcome
 import io.github.jerrycode777.structlens.features.plan.freehand.PlanWhiteboard
 import io.github.jerrycode777.structlens.features.plan.freehand.StrokeBuilder
 import io.github.jerrycode777.structlens.features.plan.freehand.rectangle
 import io.github.jerrycode777.structlens.features.plan.freehand.straightLine
+import io.github.jerrycode777.structlens.features.plan.freehand.toPlanDrawing
 import io.github.jerrycode777.structlens.features.settings.AppLanguage
 import io.github.jerrycode777.structlens.features.settings.LocalizedContent
 import java.io.File
@@ -33,30 +47,69 @@ class PlanWhiteboardRenderTest {
         folder.mkdirs()
         for ((width, height) in listOf(800 to 1280, 1280 to 800)) {
             for (dark in listOf(false, true)) {
-                val theme = if (dark) "dark" else "light"
+                val name = "board-${width}x$height-${if (dark) "dark" else "light"}"
                 val house = handDrawnHouse(offsetX = (width - 520) / 2f, offsetY = (height - 420) / 2f)
+                val stored = house.toPlanDrawing()
+                val proposal = handDrawnHousePlan()
+                val confirmed = checkNotNull(confirmedPlanOf(stored, proposal, PlanProposer.AI_INFERENCE))
+                File(folder, "$name-empty.png").writeBytes(render(width, height, dark) { Board(InkDrawing()) })
+                File(folder, "$name-house.png").writeBytes(render(width, height, dark) { Board(house) })
+                File(folder, "$name-proposal.png").writeBytes(
+                    render(
+                        width,
+                        height,
+                        dark,
+                    ) { Plan(stored, null, PlanReadOutcome.Proposed(proposal, PlanProposer.AI_INFERENCE)) },
+                )
                 File(
                     folder,
-                    "board-${width}x$height-$theme-empty.png",
-                ).writeBytes(render(width, height, dark, InkDrawing()))
-                File(folder, "board-${width}x$height-$theme-house.png").writeBytes(render(width, height, dark, house))
+                    "$name-confirmed.png",
+                ).writeBytes(render(width, height, dark) { Plan(stored, confirmed, null) })
             }
         }
+    }
+
+    @Composable
+    private fun Board(drawing: InkDrawing) {
+        PlanWhiteboard(drawing = drawing, onDrawingChange = {}, modifier = Modifier.fillMaxSize())
+    }
+
+    @Composable
+    private fun Plan(
+        drawing: PlanDrawing,
+        confirmed: ConfirmedPlan?,
+        proposed: PlanReadOutcome.Proposed?,
+    ) {
+        FreehandPlan(
+            drawing = drawing,
+            confirmed = confirmed,
+            stale = false,
+            onDrawingChange = {},
+            interpret = suspend { PlanReadOutcome.Unreadable },
+            tidy = { PlanReadOutcome.Unreadable },
+            onConfirm = { _, _ -> },
+            modifier = Modifier.fillMaxSize(),
+            sendsToProvider = true,
+            animated = false,
+            startWith = proposed,
+        )
     }
 
     private fun render(
         width: Int,
         height: Int,
         dark: Boolean,
-        drawing: InkDrawing,
+        content: @Composable () -> Unit,
     ): ByteArray {
         val scene =
             ImageComposeScene(width * SCALE, height * SCALE, Density(SCALE.toFloat())) {
                 LocalizedContent(AppLanguage.ENGLISH) {
                     StructLensTheme(darkTheme = dark) {
-                        Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) {
-                            PlanWhiteboard(drawing = drawing, onDrawingChange = {}, modifier = Modifier.fillMaxSize())
-                        }
+                        Surface(
+                            color = MaterialTheme.colorScheme.background,
+                            modifier = Modifier.fillMaxSize(),
+                            content = content,
+                        )
                     }
                 }
             }
@@ -124,5 +177,34 @@ internal fun handDrawnHouse(
             ),
         labels = listOf(InkLabel("kitchen", p(420, 95)), InkLabel("living room", p(150, 110))),
         front = p(150, 470),
+    )
+}
+
+/** What the hand-drawn house shows, as a model or the tidy would propose it: the L, its walls, a door and a column. */
+internal fun handDrawnHousePlan(): PlanProposal {
+    fun p(
+        x: Double,
+        y: Double,
+    ) = PlanPoint(x, y)
+    // The house is 520 wide and 420 deep, so the box is 520 on a side and the depth runs to 0.81.
+    val depth = 420.0 / 520.0
+    val half = 210.0 / 520.0
+    val inner = 300.0 / 520.0
+    val outline = listOf(p(0.0, 0.0), p(1.0, 0.0), p(1.0, half), p(inner, half), p(inner, depth), p(0.0, depth))
+    return PlanProposal(
+        outline = outline,
+        walls =
+            (outline + outline.first()).zipWithNext { a, b -> ProposedWall(a, b, WallKind.EXTERIOR) } +
+                listOf(
+                    ProposedWall(p(inner, 0.0), p(inner, half), WallKind.INTERIOR),
+                    ProposedWall(p(0.0, half), p(inner, half), WallKind.INTERIOR),
+                    ProposedWall(p(150.0 / 520.0, half), p(150.0 / 520.0, depth), WallKind.INTERIOR),
+                ),
+        openings =
+            listOf(
+                ProposedOpening(4, 0.35, 0.6, OpeningKind.DOOR),
+                ProposedOpening(0, 0.15, 0.3, OpeningKind.WINDOW),
+            ),
+        columns = listOf(p(inner, half)),
     )
 }

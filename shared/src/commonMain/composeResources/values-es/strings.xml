@@ -644,4 +644,31 @@
     <string name="board_label_field">Palabra, por ejemplo cocina</string>
     <string name="board_label_add">Agregar</string>
     <string name="board_label_cancel">Cancelar</string>
+    <!-- Freehand floor plan: interpretation and confirmation (features/plan/freehand). -->
+    <string name="free_interpret">Interpretar mi dibujo</string>
+    <string name="free_tidy">Ordenar mi dibujo</string>
+    <string name="free_consent">Tu dibujo se enviará al proveedor de IA que configuraste.</string>
+    <string name="free_reading">Leyendo el dibujo…</string>
+    <string name="free_unreadable">El dibujo no se pudo leer como un plano de planta. Dibuja el contorno de la vivienda como una sola figura cerrada e inténtalo otra vez.</string>
+    <string name="free_nothing">Todavía no hay nada dibujado.</string>
+    <string name="free_failed">No se pudo consultar a la IA. «Ordenar mi dibujo» no necesita IA.</string>
+    <string name="free_by_ai">Propuesto por la IA a partir de tu dibujo. Revísalo antes de que cuente.</string>
+    <string name="free_by_tidy">Ordenado por la aplicación a partir de tu dibujo, sin IA. Revísalo antes de que cuente.</string>
+    <string name="free_review_hint">Toca un muro, un vano o una columna para cambiarlo o quitarlo. Arrastra los extremos de un muro seleccionado.</string>
+    <string name="free_review_description">Plano propuesto sobre tu dibujo. %1$s</string>
+    <string name="free_counts">%1$d esquinas · %2$d muros · %3$d vanos · %4$d columnas</string>
+    <string name="free_confirm">Este es mi plano</string>
+    <string name="free_retry">No está bien, intentar otra vez</string>
+    <string name="free_back">Volver a mi dibujo</string>
+    <string name="free_remove">Quitarlo</string>
+    <string name="free_wall_exterior">Muro exterior</string>
+    <string name="free_wall_interior">Muro interior</string>
+    <string name="free_opening_door">Puerta</string>
+    <string name="free_opening_window">Ventana</string>
+    <string name="free_opening_wide">Vano amplio</string>
+    <string name="free_opening_unknown">Vano, no sé cuál</string>
+    <string name="free_column">Columna</string>
+    <string name="free_edit_refused">Ese cambio dejaría el plano roto, así que no se hizo.</string>
+    <string name="free_confirmed">Plano confirmado. Los hallazgos ya lo usan.</string>
+    <string name="free_stale">El dibujo cambió desde que se interpretó. ¿Interpretarlo otra vez?</string>
 </resources>
