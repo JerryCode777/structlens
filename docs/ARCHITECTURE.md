@@ -251,6 +251,10 @@ Core, with no user interface:
   a timeline of solved states and breaks (`simulate`), the game's words in two languages, and the
   player's progress in a file of its own. Pure Kotlin with game values only; it reads nothing of an
   assessment. See "The building game" in [METHODOLOGY_AND_SAFETY.md](METHODOLOGY_AND_SAFETY.md).
+- `core/coach` — the game's optional AI coach. It sits outside `core/game`, which knows nothing of
+  the app, and outside `core/agent`, whose assessment turns do not name the game; it borrows only the
+  transport of a tool turn. Its hints and its one proposed change are held against the test's record
+  and the level's rules. See "The coach of the building game" in [AI_AGENT.md](AI_AGENT.md).
 
 Shared user interface:
 

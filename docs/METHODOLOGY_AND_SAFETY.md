@@ -474,7 +474,12 @@ person finds them fair; that has not been tried.
 The verdict of a test is data: which part broke first, how, at which step, and how it ended. The plain
 sentences that tell it, in English and Spanish, are built from that data alone; an AI coach, where one
 is set up, may explain a test and suggest a change, but its suggestion is an ordinary change checked by
-the same rules as the player's, and it invents neither levels nor results.
+the same rules as the player's, and it invents neither levels nor results. What it says is held against
+the test's record: it may name only parts of this structure, call broken only what broke, and state no
+number and nothing about a real building. It applies no change and tests nothing; the player makes the
+change, or not, and the next test decides. The checks make a hint be about this test; they do not make
+it good advice. No live coaching call has been made. See "The coach of the building game" in
+[AI_AGENT.md](AI_AGENT.md).
 
 ## Limitations
 
