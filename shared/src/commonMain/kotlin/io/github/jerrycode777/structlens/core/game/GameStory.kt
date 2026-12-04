@@ -1,0 +1,562 @@
+package io.github.jerrycode777.structlens.core.game
+
+import io.github.jerrycode777.structlens.core.domain.Language
+import io.github.jerrycode777.structlens.core.domain.text
+
+/*
+ * The story of the game: the player is a young structural engineer on their first days at a small,
+ * made-up firm, and every level is a commission from a made-up client. The firm, its people and its
+ * clients are invented; none stands for a real company, person or place. The story is words around
+ * the levels and changes nothing in them: what a client asks for is what the level already is, and a
+ * test holds each to that.
+ */
+
+/** The made-up firm the player works for. The same name in both languages. */
+const val FIRM_NAME = "Viga & Vaivén"
+
+/** The part of the story a level belongs to. */
+enum class Chapter(
+    /** The levels of the chapter, by number. */
+    val levels: IntRange,
+) {
+    FIRST_JOBS(1..4),
+    TALLER_BUILDINGS(5..8),
+    WALLS(9..12),
+}
+
+/** What a client asks for that makes a level what it is. Each is checked against the level (see [holdsFor]). */
+enum class ClientDemand {
+    /** Only the weight: the ground does not shake in this level. */
+    WEIGHT_ONLY,
+
+    /** The ground shakes. */
+    SHAKING,
+
+    /** The building may sway only so far. */
+    LITTLE_SWAY,
+
+    /** Part of the building must stay open. */
+    KEEP_OPEN,
+
+    /** Something heavy stands up high. */
+    HEAVY_ON_TOP,
+
+    /** The first storey is taller than the ones above. */
+    TALL_FIRST_STOREY,
+
+    /** The ground steps up on one side. */
+    STEPPED_GROUND,
+
+    /** No heavy columns. */
+    NO_HEAVY_COLUMNS,
+
+    /** Not enough money for the heaviest parts everywhere. */
+    TIGHT_BUDGET,
+    ;
+
+    /** True when [level] is what this demand says it is. */
+    fun holdsFor(level: GameLevel): Boolean =
+        when (this) {
+            WEIGHT_ONLY -> {
+                level.shake == 0.0
+            }
+
+            SHAKING -> {
+                level.shake > 0.0
+            }
+
+            LITTLE_SWAY -> {
+                level.swayLimit != null
+            }
+
+            KEEP_OPEN -> {
+                level.keepOpen.isNotEmpty()
+            }
+
+            HEAVY_ON_TOP -> {
+                level.pointLoads.isNotEmpty()
+            }
+
+            TALL_FIRST_STOREY -> {
+                val heights =
+                    level.floors
+                        .map { it.y }
+                        .distinct()
+                        .sorted()
+                heights.size >= 2 && heights[0] > heights[1] - heights[0]
+            }
+
+            STEPPED_GROUND -> {
+                level.foundations.any { it.y > 0 }
+            }
+
+            NO_HEAVY_COLUMNS -> {
+                PartType.HEAVY_COLUMN !in level.allowed
+            }
+
+            // Heavy columns from every foundation to the top floor and heavy beams under every floor cost more than the budget.
+            TIGHT_BUDGET -> {
+                val top = level.floors.maxOfOrNull { it.y } ?: 0
+                val columns = level.foundations.sumOf { (top - it.y).coerceAtLeast(0) }
+                val beams = level.floors.sumOf { it.toX - it.fromX }
+                level.budget < columns * PartType.HEAVY_COLUMN.costPerUnit + beams * PartType.HEAVY_BEAM.costPerUnit
+            }
+        }
+}
+
+/** The ranks of the player at the firm, earned by stars across the levels. */
+enum class Rank(
+    /** The stars it takes, in all. */
+    val stars: Int,
+) {
+    JUNIOR(0),
+    ENGINEER(10),
+    SENIOR(22),
+    PARTNER(33),
+    ;
+
+    companion object {
+        /** The rank that [stars] earn. */
+        fun of(stars: Int): Rank = entries.last { stars >= it.stars }
+    }
+}
+
+/** One commission: a client, what they want, the demand that makes the level, and what they say after a test. */
+data class Commission(
+    val levelId: String,
+    val chapter: Chapter,
+    val demands: Set<ClientDemand>,
+    private val words: CommissionWords,
+) {
+    /** The words of this commission in [language], with [playerName] where the player is named. */
+    fun text(
+        language: Language,
+        playerName: String?,
+    ): CommissionText {
+        fun say(pair: Pair<String, String>) = named(language.text(pair.first, pair.second), language, playerName)
+        return CommissionText(
+            client = say(words.client),
+            clientNote = say(words.clientNote),
+            request = say(words.request),
+            demand = say(words.demand),
+            afterWin = say(words.afterWin),
+            afterCollapse = say(words.afterCollapse),
+        )
+    }
+}
+
+/** A commission's words in one language. Every one is a sentence or two, to be read in a few seconds. */
+data class CommissionText(
+    /** Who the client is: a name. */
+    val client: String,
+    /** One line about them. */
+    val clientNote: String,
+    /** What they want built, and why. */
+    val request: String,
+    /** The one thing they insist on: the level's lesson, from their side. */
+    val demand: String,
+    /** What they say when it stands. */
+    val afterWin: String,
+    /** What they say when it falls. */
+    val afterCollapse: String,
+)
+
+/** The words of a commission, each as English and Spanish. */
+class CommissionWords(
+    val client: Pair<String, String>,
+    val clientNote: Pair<String, String>,
+    val request: Pair<String, String>,
+    val demand: Pair<String, String>,
+    val afterWin: Pair<String, String>,
+    val afterCollapse: Pair<String, String>,
+)
+
+/** A chapter card and the first day at the firm, in one language. */
+data class StoryCard(
+    val title: String,
+    val line: String,
+)
+
+/** The campaign: the first day, the chapters and a commission for every level. */
+object GameStory {
+    /** Where the player's name goes in the story's words. */
+    const val NAME = "{name}"
+
+    /** The first day at the firm, which is the tutorial. */
+    fun firstDay(
+        language: Language,
+        playerName: String?,
+    ): StoryCard =
+        StoryCard(
+            title = named(language.text("Your first day", "Tu primer día"), language, playerName),
+            line =
+                named(
+                    language.text(
+                        english =
+                            "Welcome to $FIRM_NAME, {name}! Before any client walks in, let's see you hold up " +
+                                "one floor. Just the one.",
+                        spanish =
+                            "¡Te damos la bienvenida a $FIRM_NAME, {name}! Antes de que llegue algún cliente, " +
+                                "veamos cómo sostienes un piso. Solo uno.",
+                    ),
+                    language,
+                    playerName,
+                ),
+        )
+
+    /** The card that opens [chapter]. */
+    fun chapterCard(
+        chapter: Chapter,
+        language: Language,
+    ): StoryCard =
+        when (chapter) {
+            Chapter.FIRST_JOBS -> {
+                StoryCard(
+                    language.text("First jobs", "Primeros encargos"),
+                    language.text(
+                        "Small buildings, big opinions. Every client thinks theirs is the easy one.",
+                        "Edificios pequeños, opiniones grandes. Cada cliente cree que el suyo es el fácil.",
+                    ),
+                )
+            }
+
+            Chapter.TALLER_BUILDINGS -> {
+                StoryCard(
+                    language.text("Taller buildings", "Edificios más altos"),
+                    language.text(
+                        "Word got around. Now the clients want more storeys, and the ground keeps shaking.",
+                        "Se corrió la voz. Ahora los clientes quieren más pisos, y el suelo sigue temblando.",
+                    ),
+                )
+            }
+
+            Chapter.WALLS -> {
+                StoryCard(
+                    language.text("Walls", "Muros"),
+                    language.text(
+                        "The firm's new favourite tool: a good wall in the right place. Not just anywhere.",
+                        "La nueva herramienta favorita del estudio: un buen muro en el lugar justo. No en cualquiera.",
+                    ),
+                )
+            }
+        }
+
+    /** The commission of the level with [levelId], or null for a level without one (the training site, a free site). */
+    fun commission(levelId: String): Commission? = commissions.firstOrNull { it.levelId == levelId }
+
+    /** The rank of a player with [progress]. */
+    fun rankOf(progress: GameProgress): Rank = Rank.of(progress.totalStars)
+
+    /** [rank] as the title of the player, in [language]. */
+    fun rankTitle(
+        rank: Rank,
+        language: Language,
+    ): String =
+        when (rank) {
+            Rank.JUNIOR -> language.text("Junior engineer", "Ingeniería junior")
+            Rank.ENGINEER -> language.text("Engineer", "Ingeniería")
+            Rank.SENIOR -> language.text("Senior engineer", "Ingeniería sénior")
+            Rank.PARTNER -> language.text("Partner of the firm", "Socia o socio del estudio")
+        }
+
+    val commissions: List<Commission> =
+        listOf(
+            Commission(
+                "first-beam",
+                Chapter.FIRST_JOBS,
+                setOf(ClientDemand.WEIGHT_ONLY),
+                CommissionWords(
+                    client = "Doña Petronila" to "Doña Petronila",
+                    clientNote =
+                        "Retired librarian. Owns too many books." to "Bibliotecaria jubilada. Tiene demasiados libros.",
+                    request =
+                        "A reading room over my garden, {name}. One floor, wall to wall with books." to
+                            "Una sala de lectura sobre mi jardín, {name}. Un piso, lleno de libros de pared a pared.",
+                    demand =
+                        "The ground here never shakes. The books, though, are very heavy." to
+                            "Aquí el suelo nunca tiembla. Los libros, en cambio, pesan muchísimo.",
+                    afterWin =
+                        "Not a single page has moved. I shall dedicate a shelf to you." to
+                            "No se ha movido ni una página. Te dedicaré un estante.",
+                    afterCollapse =
+                        "My encyclopaedias are in the garden now. Shall we try again?" to
+                            "Mis enciclopedias están ahora en el jardín. ¿Lo intentamos otra vez?",
+                ),
+            ),
+            Commission(
+                "two-storeys",
+                Chapter.FIRST_JOBS,
+                setOf(ClientDemand.WEIGHT_ONLY),
+                CommissionWords(
+                    client = "The Quispe twins" to "Los mellizos Quispe",
+                    clientNote =
+                        "Two pianists who never practise at the same time." to
+                            "Dos pianistas que nunca ensayan a la vez.",
+                    request =
+                        "Two floors, one piano each. We have tried sharing; it did not go well." to
+                            "Dos pisos, un piano cada uno. Probamos compartir; no salió bien.",
+                    demand =
+                        "Everything upstairs rests on what is downstairs, pianos included." to
+                            "Todo lo de arriba descansa en lo de abajo, pianos incluidos.",
+                    afterWin =
+                        "Both floors, both pianos, no wobble. A duet in your honour, {name}." to
+                            "Dos pisos, dos pianos, nada se mueve. Un dúo en tu honor, {name}.",
+                    afterCollapse =
+                        "That was not the chord we were hoping for." to "Ese no era el acorde que esperábamos.",
+                ),
+            ),
+            Commission(
+                "first-shake",
+                Chapter.FIRST_JOBS,
+                setOf(ClientDemand.SHAKING),
+                CommissionWords(
+                    client = "Don Anselmo" to "Don Anselmo",
+                    clientNote =
+                        "Sells newspapers and opinions, both at full volume." to
+                            "Vende periódicos y opiniones, las dos cosas a todo volumen.",
+                    request =
+                        "A little kiosk with a roof I can stand on and shout the headlines from." to
+                            "Un quiosco pequeño con un techo donde pararme a gritar los titulares.",
+                    demand =
+                        "The ground in this town shakes now and then. My kiosk must not." to
+                            "En este pueblo el suelo tiembla de vez en cuando. Mi quiosco no debe.",
+                    afterWin =
+                        "It shook, I shouted, nothing fell. Front page news, {name}!" to
+                            "Tembló, grité, nada se cayó. ¡Noticia de primera plana, {name}!",
+                    afterCollapse =
+                        "Extra, extra: kiosk lies down. Not the headline I wanted." to
+                            "Última hora: el quiosco se acostó. No era el titular que quería.",
+                ),
+            ),
+            Commission(
+                "too-much-sway",
+                Chapter.FIRST_JOBS,
+                setOf(ClientDemand.SHAKING, ClientDemand.LITTLE_SWAY),
+                CommissionWords(
+                    client = "Madame Ticotac" to "Madame Ticotac",
+                    clientNote = "Mends clocks. Hears every second go by." to "Repara relojes. Oye pasar cada segundo.",
+                    request =
+                        "A two-storey workshop, {name}. Upstairs the clocks, downstairs the customers." to
+                            "Un taller de dos pisos, {name}. Arriba los relojes, abajo los clientes.",
+                    demand =
+                        "Standing is not enough. If it sways, my pendulums lose their minds." to
+                            "No basta con que aguante. Si se mece, mis péndulos pierden la cabeza.",
+                    afterWin =
+                        "Not one pendulum out of step. You have perfect timing, {name}." to
+                            "Ni un péndulo fuera de compás. Tienes un sentido del tiempo perfecto, {name}.",
+                    afterCollapse =
+                        "It held, but every clock is now telling a different time." to
+                            "Aguantó, pero ahora cada reloj marca una hora distinta.",
+                ),
+            ),
+            Commission(
+                "soft-storey",
+                Chapter.TALLER_BUILDINGS,
+                setOf(ClientDemand.SHAKING, ClientDemand.KEEP_OPEN),
+                CommissionWords(
+                    client = "Señora Migas" to "Señora Migas",
+                    clientNote =
+                        "Bakes before dawn. Never stops smiling, never stops kneading." to
+                            "Hornea antes del amanecer. Nunca deja de sonreír ni de amasar.",
+                    request =
+                        "Three storeys: my family upstairs, my bakery on the ground floor." to
+                            "Tres pisos: mi familia arriba, mi panadería en el primero.",
+                    demand =
+                        "The ground floor must stay open: it will be my bakery, and people need to see the bread." to
+                            "El primer piso debe quedar abierto: será mi panadería, y la gente tiene que ver el pan.",
+                    afterWin =
+                        "The bread is out, the building is up. First loaf is yours, {name}." to
+                            "El pan está listo y el edificio en pie. El primer pan es tuyo, {name}.",
+                    afterCollapse =
+                        "Everything upstairs ended up in the bakery. That is not a recipe." to
+                            "Todo lo de arriba terminó en la panadería. Esa no es una receta.",
+                ),
+            ),
+            Commission(
+                "heavy-top",
+                Chapter.TALLER_BUILDINGS,
+                setOf(ClientDemand.SHAKING, ClientDemand.HEAVY_ON_TOP),
+                CommissionWords(
+                    client = "Mister Burbuja" to "Míster Burbuja",
+                    clientNote =
+                        "Takes very long showers and is not sorry." to
+                            "Se da duchas larguísimas y no se arrepiente.",
+                    request =
+                        "Two storeys and a big water tank on the roof. A very big one." to
+                            "Dos pisos y un tanque de agua en el techo. Uno muy grande.",
+                    demand =
+                        "The tank goes up top, full. I am not negotiating on water pressure." to
+                            "El tanque va arriba, lleno. La presión del agua no se negocia.",
+                    afterWin =
+                        "Full tank, steady house, hot shower. You saved my mornings, {name}." to
+                            "Tanque lleno, casa firme, ducha caliente. Me salvaste las mañanas, {name}.",
+                    afterCollapse =
+                        "I wanted a strong shower, not a waterfall through the living room." to
+                            "Quería una ducha fuerte, no una cascada por la sala.",
+                ),
+            ),
+            Commission(
+                "tall-first-storey",
+                Chapter.TALLER_BUILDINGS,
+                setOf(ClientDemand.SHAKING, ClientDemand.TALL_FIRST_STOREY, ClientDemand.KEEP_OPEN),
+                CommissionWords(
+                    client = "Captain Llanta" to "Capitana Llanta",
+                    clientNote =
+                        "Drives the tallest bus in the valley. Proud of it." to
+                            "Maneja el bus más alto del valle. Y presume de ello.",
+                    request =
+                        "A garage tall enough for my bus, and a flat above it for me." to
+                            "Un garaje con altura para mi bus, y un departamento encima para mí.",
+                    demand =
+                        "The ground floor is tall, and the bus door on the left stays clear." to
+                            "El primer piso es alto, y la puerta del bus, a la izquierda, queda libre.",
+                    afterWin =
+                        "Bus in, me up, nothing swaying. Hop on any time, {name}." to
+                            "El bus adentro, yo arriba, nada se mece. Súbete cuando quieras, {name}.",
+                    afterCollapse =
+                        "The bus is fine. Everything on top of it, less so." to
+                            "El bus está bien. Todo lo que tenía encima, no tanto.",
+                ),
+            ),
+            Commission(
+                "short-column",
+                Chapter.TALLER_BUILDINGS,
+                setOf(ClientDemand.SHAKING, ClientDemand.STEPPED_GROUND),
+                CommissionWords(
+                    client = "Don Cabrero" to "Don Cabrero",
+                    clientNote = "Keeps goats. The goats keep him." to "Cría cabras. Las cabras lo crían a él.",
+                    request =
+                        "A shed on my hillside, one floor, level, for the goats and their hay." to
+                            "Un cobertizo en mi ladera, un piso, nivelado, para las cabras y su heno.",
+                    demand =
+                        "The ground climbs on the right. The floor must not." to
+                            "El terreno sube por la derecha. El piso no debe.",
+                    afterWin =
+                        "Level floor, happy goats. They have asked me to thank you, {name}." to
+                            "Piso nivelado, cabras felices. Me pidieron que te diera las gracias, {name}.",
+                    afterCollapse =
+                        "The goats are fine. They are goats. The shed is not." to
+                            "Las cabras están bien. Son cabras. El cobertizo no.",
+                ),
+            ),
+            Commission(
+                "first-wall",
+                Chapter.WALLS,
+                setOf(ClientDemand.SHAKING, ClientDemand.NO_HEAVY_COLUMNS),
+                CommissionWords(
+                    client = "Maestra Loto" to "Maestra Loto",
+                    clientNote =
+                        "Teaches yoga. Breathes very calmly about everything." to
+                            "Enseña yoga. Respira con mucha calma ante todo.",
+                    request =
+                        "A two-storey studio where nothing gets in the way of a good stretch." to
+                            "Un estudio de dos pisos donde nada estorbe un buen estiramiento.",
+                    demand =
+                        "No chunky columns, please. They block the light and the energy." to
+                            "Nada de columnas gruesas, por favor. Tapan la luz y la energía.",
+                    afterWin =
+                        "Calm walls, calm floors, calm me. Namaste, {name}." to
+                            "Muros en calma, pisos en calma, yo en calma. Namasté, {name}.",
+                    afterCollapse =
+                        "Let us breathe in, breathe out, and build it again." to
+                            "Inhalemos, exhalemos, y volvamos a construirlo.",
+                ),
+            ),
+            Commission(
+                "walls-to-the-ground",
+                Chapter.WALLS,
+                setOf(ClientDemand.SHAKING, ClientDemand.KEEP_OPEN),
+                CommissionWords(
+                    client = "The Vitrina sisters" to "Las hermanas Vitrina",
+                    clientNote =
+                        "Run a shoe shop and a hat shop, side by side, in friendly war." to
+                            "Tienen una zapatería y una sombrerería, lado a lado, en guerra amistosa.",
+                    request =
+                        "Three storeys over our two shops. Flats above, shop windows below." to
+                            "Tres pisos sobre nuestras dos tiendas. Departamentos arriba, vitrinas abajo.",
+                    demand =
+                        "Both shop fronts stay open to the street. Only the corner bay can be closed." to
+                            "Las dos vitrinas quedan abiertas a la calle. Solo el vano de la esquina puede cerrarse.",
+                    afterWin =
+                        "Shoes, hats and a building that stays put. A matching set, {name}." to
+                            "Zapatos, sombreros y un edificio que no se mueve. Un conjunto perfecto, {name}.",
+                    afterCollapse =
+                        "We agree on something at last: that was a disaster." to
+                            "Por fin estamos de acuerdo en algo: eso fue un desastre.",
+                ),
+            ),
+            Commission(
+                "walls-and-frame",
+                Chapter.WALLS,
+                setOf(ClientDemand.SHAKING, ClientDemand.KEEP_OPEN, ClientDemand.HEAVY_ON_TOP),
+                CommissionWords(
+                    client = "Maestro Telón" to "Maestro Telón",
+                    clientNote =
+                        "Runs a puppet theatre. Dramatic about everything." to
+                            "Dirige un teatro de títeres. Dramático con todo.",
+                    request =
+                        "A theatre with a hall open from floor to roof, and a water tank for the rain scenes." to
+                            "Un teatro con una sala abierta del suelo al techo, y un tanque para las escenas de lluvia.",
+                    demand =
+                        "The middle stays open on every floor. The audience must see everything." to
+                            "El centro queda abierto en todos los pisos. El público debe verlo todo.",
+                    afterWin =
+                        "Bravo! The house stands, the curtain rises. Take a bow, {name}." to
+                            "¡Bravo! La sala aguanta y sube el telón. Haz una reverencia, {name}.",
+                    afterCollapse =
+                        "A tragedy in one act. Not the kind I had in mind." to
+                            "Una tragedia en un acto. No del tipo que yo tenía en mente.",
+                ),
+            ),
+            Commission(
+                "four-storeys",
+                Chapter.WALLS,
+                setOf(ClientDemand.SHAKING, ClientDemand.KEEP_OPEN, ClientDemand.TIGHT_BUDGET),
+                CommissionWords(
+                    client = "Cooperativa Ahorro Feliz" to "Cooperativa Ahorro Feliz",
+                    clientNote =
+                        "Twelve neighbours, one bank account, many opinions." to
+                            "Doce vecinos, una cuenta, muchas opiniones.",
+                    request =
+                        "Four storeys of flats for all of us, and a gate to the courtyard downstairs." to
+                            "Cuatro pisos de departamentos para todos, y un portón al patio abajo.",
+                    demand =
+                        "We voted, and the money is what it is. Spend it where it counts." to
+                            "Votamos, y el dinero es el que es. Gástalo donde importa.",
+                    afterWin =
+                        "Twelve votes in favour, none against. A first for us. Thank you, {name}." to
+                            "Doce votos a favor, ninguno en contra. Es la primera vez. Gracias, {name}.",
+                    afterCollapse =
+                        "We are calling an emergency meeting. Bring a new plan." to
+                            "Convocamos una asamblea de emergencia. Trae un plan nuevo.",
+                ),
+            ),
+        )
+}
+
+/** [text] with the player's name where [GameStory.NAME] is, or a word for a colleague when there is none. */
+private fun named(
+    text: String,
+    language: Language,
+    playerName: String?,
+): String =
+    text.replace(
+        GameStory.NAME,
+        playerName?.takeIf { it.isNotBlank() } ?: language.text(english = "colleague", spanish = "colega"),
+    )
+
+/**
+ * [raw] as a name the game can keep and show: one line, trimmed, at most [MAX_PLAYER_NAME] characters,
+ * or null when nothing is left. It is kept on this device only and never sent anywhere.
+ */
+fun playerNameOf(raw: String?): String? =
+    raw
+        ?.filterNot { it.isISOControl() }
+        ?.replace(Regex("\\s+"), " ")
+        ?.trim()
+        ?.take(MAX_PLAYER_NAME)
+        ?.trim()
+        ?.takeIf { it.isNotEmpty() }
+
+/** The longest name a player may give. */
+const val MAX_PLAYER_NAME = 24
