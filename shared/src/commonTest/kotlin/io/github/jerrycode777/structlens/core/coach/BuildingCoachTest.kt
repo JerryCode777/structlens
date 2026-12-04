@@ -207,6 +207,8 @@ class BuildingCoachTest {
             assertEquals(listOf(GameCoachTools.GIVE_GAME_HINTS), request.tools.map { it.name })
             assertTrue("\"x_lines\"" in request.data)
             assertTrue("whole building" in GameCoachInstructions.TEXT)
+            assertTrue("never that the twist was tested, counted or penalised" in GameCoachInstructions.TEXT)
+            assertTrue("the game does not simulate twisting" in GameCoachInstructions.TEXT)
             // A build that was not tested sends nothing.
             val empty = BuildingBuild()
             val untested = simulateBuilding(heavy, empty)
