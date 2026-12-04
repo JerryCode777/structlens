@@ -783,6 +783,14 @@
     <string name="model3d_legend_unknown">No declarado · desconocido</string>
     <string name="model3d_legend_carries">Muros que sostienen el edificio, según el material declarado</string>
     <string name="model3d_legend_columns">Columnas que dibujaste</string>
+    <string name="model3d_legend_beams">Vigas de tu planta</string>
+    <string name="model3d_member_columns">columnas</string>
+    <string name="model3d_member_beams">vigas</string>
+    <string name="model3d_member_walls">muros</string>
+    <string name="model3d_structure_unknown">Qué lo sostiene: no declarado.</string>
+    <string name="model3d_structure_declared">Qué lo sostiene, según dijiste: %1$s.</string>
+    <string name="model3d_sizes_declared">Con el grosor que declaraste: %1$s.</string>
+    <string name="model3d_sizes_schematic">Con un grosor esquemático, no real: %1$s.</string>
     <string name="model3d_unknown_roof">Techo: tipo no declarado</string>
     <string name="model3d_unknown_foundation">Cimentación: no declarada, por eso la franja bajo los muros va punteada</string>
     <string name="model3d_unknown_storeys">Número de pisos: no declarado</string>

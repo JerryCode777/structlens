@@ -42,7 +42,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import io.github.jerrycode777.structlens.core.assessment.structuralSystemWord
 import io.github.jerrycode777.structlens.core.domain.ConstructionMaterial
+import io.github.jerrycode777.structlens.core.domain.StructuralSystem
 import io.github.jerrycode777.structlens.designsystem.Spacing
 import io.github.jerrycode777.structlens.designsystem.StructLensShapes
 import io.github.jerrycode777.structlens.designsystem.StructLensTheme
@@ -52,11 +54,13 @@ import io.github.jerrycode777.structlens.features.building.scene3d.ModelPins
 import io.github.jerrycode777.structlens.features.building.scene3d.OutlineSource
 import io.github.jerrycode777.structlens.features.building.scene3d.RoofKind
 import io.github.jerrycode777.structlens.features.building.scene3d.slopedRoofNotDrawn
+import io.github.jerrycode777.structlens.features.settings.LocalAppLanguage
 import io.github.jerrycode777.structlens.resources.Res
 import io.github.jerrycode777.structlens.resources.model3d_close
 import io.github.jerrycode777.structlens.resources.model3d_demo
 import io.github.jerrycode777.structlens.resources.model3d_exit_full_screen
 import io.github.jerrycode777.structlens.resources.model3d_full_screen
+import io.github.jerrycode777.structlens.resources.model3d_legend_beams
 import io.github.jerrycode777.structlens.resources.model3d_legend_carries
 import io.github.jerrycode777.structlens.resources.model3d_legend_columns
 import io.github.jerrycode777.structlens.resources.model3d_legend_declared
@@ -64,6 +68,9 @@ import io.github.jerrycode777.structlens.resources.model3d_legend_hide
 import io.github.jerrycode777.structlens.resources.model3d_legend_show
 import io.github.jerrycode777.structlens.resources.model3d_legend_unknown
 import io.github.jerrycode777.structlens.resources.model3d_look_into
+import io.github.jerrycode777.structlens.resources.model3d_member_beams
+import io.github.jerrycode777.structlens.resources.model3d_member_columns
+import io.github.jerrycode777.structlens.resources.model3d_member_walls
 import io.github.jerrycode777.structlens.resources.model3d_open_finding
 import io.github.jerrycode777.structlens.resources.model3d_other_storeys_repeat
 import io.github.jerrycode777.structlens.resources.model3d_paint_door
@@ -78,8 +85,12 @@ import io.github.jerrycode777.structlens.resources.model3d_reset
 import io.github.jerrycode777.structlens.resources.model3d_see_findings
 import io.github.jerrycode777.structlens.resources.model3d_short_full_screen
 import io.github.jerrycode777.structlens.resources.model3d_short_reset
+import io.github.jerrycode777.structlens.resources.model3d_sizes_declared
+import io.github.jerrycode777.structlens.resources.model3d_sizes_schematic
 import io.github.jerrycode777.structlens.resources.model3d_sloped_roof_not_drawn
 import io.github.jerrycode777.structlens.resources.model3d_storey
+import io.github.jerrycode777.structlens.resources.model3d_structure_declared
+import io.github.jerrycode777.structlens.resources.model3d_structure_unknown
 import io.github.jerrycode777.structlens.resources.model3d_unknown_bearing
 import io.github.jerrycode777.structlens.resources.model3d_unknown_foundation
 import io.github.jerrycode777.structlens.resources.model3d_unknown_material
@@ -608,6 +619,7 @@ internal fun ModelLegend(
             Res.string.model3d_unknown_material.takeIf { spec.material == ConstructionMaterial.UNKNOWN },
             Res.string.model3d_unknown_bearing.takeIf { structureOnly && spec.wallsKnown && !spec.wallBearing },
         ).distinct()
+    val structure = structureNotes(spec)
     Column(
         verticalArrangement = Arrangement.spacedBy(Spacing.Xxs),
         modifier = modifier.widthIn(max = 400.dp).floating().padding(horizontal = Spacing.Md, vertical = Spacing.Sm),
@@ -644,6 +656,7 @@ internal fun ModelLegend(
             val carrying =
                 listOfNotNull(
                     Res.string.model3d_legend_columns.takeIf { structureOnly && spec.columns.isNotEmpty() },
+                    Res.string.model3d_legend_beams.takeIf { structureOnly && spec.beams.isNotEmpty() },
                     Res.string.model3d_legend_carries.takeIf { structureOnly && spec.wallBearing && spec.wallsKnown },
                 )
             for (entry in carrying) {
@@ -653,9 +666,9 @@ internal fun ModelLegend(
             }
         }
         if (showNotes) {
-            for (unknown in unknowns) {
+            for (note in structure + unknowns.map { stringResource(it) }) {
                 Text(
-                    text = "· " + stringResource(unknown),
+                    text = "· $note",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -666,6 +679,42 @@ internal fun ModelLegend(
             ModelChip(stringResource(Res.string.model3d_legend_hide), onHide, Modifier.align(Alignment.End))
         }
     }
+}
+
+/**
+ * What the model says about the structure of a building that was drawn: what holds it up in the
+ * owner's words, and which of its columns, beams and walls are as thick as the owner declared and
+ * which are only a schematic thickness. It tells where a size comes from and nothing about whether
+ * a size is enough.
+ */
+@Composable
+private fun structureNotes(spec: BuildingModelSpec): List<String> {
+    if (!spec.outlineKnown) return emptyList()
+    val language = LocalAppLanguage.current.content
+    val drawn =
+        listOfNotNull(
+            (Res.string.model3d_member_columns to spec.sizes.columnDeclared).takeIf { spec.columns.isNotEmpty() },
+            (Res.string.model3d_member_beams to spec.sizes.beamDeclared).takeIf { spec.beams.isNotEmpty() },
+            (Res.string.model3d_member_walls to spec.sizes.wallDeclared).takeIf { spec.wallsKnown },
+        )
+    val declared = drawn.filter { it.second }.map { stringResource(it.first) }
+    val schematic = drawn.filterNot { it.second }.map { stringResource(it.first) }
+    return listOfNotNull(
+        if (spec.structuralSystem == StructuralSystem.UNKNOWN) {
+            stringResource(Res.string.model3d_structure_unknown)
+        } else {
+            stringResource(
+                Res.string.model3d_structure_declared,
+                structuralSystemWord(spec.structuralSystem.name, language),
+            )
+        },
+        declared.takeIf { it.isNotEmpty() }?.let {
+            stringResource(Res.string.model3d_sizes_declared, it.joinToString(", "))
+        },
+        schematic.takeIf { it.isNotEmpty() }?.let {
+            stringResource(Res.string.model3d_sizes_schematic, it.joinToString(", "))
+        },
+    )
 }
 
 /**

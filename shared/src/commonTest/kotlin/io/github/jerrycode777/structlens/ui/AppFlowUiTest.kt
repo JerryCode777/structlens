@@ -9,6 +9,7 @@ import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
@@ -56,6 +57,7 @@ import io.github.jerrycode777.structlens.core.domain.EvidenceQuality
 import io.github.jerrycode777.structlens.core.domain.GeographicSetting
 import io.github.jerrycode777.structlens.core.domain.InformationSource
 import io.github.jerrycode777.structlens.core.domain.Language
+import io.github.jerrycode777.structlens.core.domain.MemberSizes
 import io.github.jerrycode777.structlens.core.domain.PhotoScopeIssue
 import io.github.jerrycode777.structlens.core.domain.PlanCell
 import io.github.jerrycode777.structlens.core.domain.PlanDrawing
@@ -66,8 +68,10 @@ import io.github.jerrycode777.structlens.core.domain.PlanSegment
 import io.github.jerrycode777.structlens.core.domain.PlanSketch
 import io.github.jerrycode777.structlens.core.domain.PlanStroke
 import io.github.jerrycode777.structlens.core.domain.RoofShape
+import io.github.jerrycode777.structlens.core.domain.SectionCm
 import io.github.jerrycode777.structlens.core.domain.StructuralIndicator
 import io.github.jerrycode777.structlens.core.domain.StructuralObservation
+import io.github.jerrycode777.structlens.core.domain.StructuralSystem
 import io.github.jerrycode777.structlens.core.domain.confirmedPlanOf
 import io.github.jerrycode777.structlens.core.evidence.EvidencePhotoStore
 import io.github.jerrycode777.structlens.core.evidence.PhotoImportResult
@@ -1289,6 +1293,34 @@ class AppFlowUiTest {
             click("Place and details")
             scrollToText("What is the roof like?")
             scrollToText("It only shapes the model. Nothing else reads it.")
+        }
+
+    @Test
+    fun theDetailsAskWhatHoldsTheBuildingUpAndItsSizesAndKeepUnknownWhatIsNotASize() =
+        runComposeUiTest {
+            saveBeforeLaunch(BuildingAssessment(id = "sized", title = "Sized house"))
+            launchApp()
+            awaitText(WELCOME_TITLE)
+            click("My assessments")
+            click("Sized house")
+            click("Place and details")
+
+            scrollToText("What holds the house up: columns and beams, or the walls themselves?")
+            click("Columns and beams")
+            scrollToText("Typical sizes of columns, beams and walls, if you know them")
+            // Nothing is shown as the owner's before the owner types it.
+            onNodeWithTag("member-size-BEAM").performScrollTo().assertTextContains("")
+            onNodeWithTag("member-size-BEAM").performTextInput("25 por 40")
+            // Metres typed for centimetres are not a size: said on the spot, and nothing is recorded.
+            onNodeWithTag("member-size-COLUMN").performScrollTo().performTextInput("0.25")
+            scrollToText("Not recorded: write two whole numbers from 5 to 200 cm, like 25x40.")
+
+            click("Save and continue")
+            waitUntil("the structure to be saved", TIMEOUT_MILLIS) {
+                runSavedAssessments().single().profile.structuralSystem == StructuralSystem.COLUMNS_AND_BEAMS
+            }
+            val sizes = runSavedAssessments().single().profile.memberSizes
+            assertEquals(MemberSizes(beam = SectionCm(25, 40)), sizes)
         }
 
     @Test
