@@ -52,7 +52,7 @@ object BuildingLevels {
                 keepOpen = listOf(OpenBay(X1, 0, 0), OpenBay(X1, 1, 0)),
                 allowed = WALLED,
                 slabs = setOf(SlabType.THIN_SLAB),
-                budget = 2_300,
+                budget = 2_100,
                 shake = 0.12,
                 shakeAlong = listOf(Axis.X, Axis.Y),
                 stars = StarRule(thriftyCost = 2_050, calmUse = 0.82),

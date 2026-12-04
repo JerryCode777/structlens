@@ -155,3 +155,42 @@ class BuildingLevelsTest {
         )
     }
 }
+
+/** The building levels played by a small search: no single move from the plain frame wins, and buying the heaviest frame does not either. */
+class BuildingSearchTest {
+    @Test
+    fun noSingleMoveFromThePlainFrameWinsABuildingLevelExceptTheMoveItTeaches() {
+        for (level in BuildingLevels.all) {
+            val tries = BuildingSearch.oneMoveFrom(level)
+            assertTrue(tries.size >= 10, "${level.id}: only ${tries.size} moves were tried")
+            val wins =
+                tries.filter { attempt ->
+                    val run = simulateBuilding(level, attempt.build)
+                    assertTrue(run.gaps.isEmpty(), "${level.id}, ${attempt.name}: ${run.gaps}")
+                    run.outcome == RunOutcome.STANDS
+                }
+            if (level.id == "two-rooms") {
+                // Its lesson is one move: the line between the rooms carries both, so a heavier part
+                // there may win it, and nothing anywhere else may.
+                assertTrue(wins.isNotEmpty(), "two-rooms is won by a heavier part on line B")
+                for (win in wins) {
+                    assertTrue(
+                        win.name.startsWith("heavier ") && "-B-" in win.name,
+                        "two-rooms: ${win.name}",
+                    )
+                }
+            } else {
+                assertEquals(emptyList(), wins.map { it.name }, "${level.id}: one move wins it")
+            }
+        }
+    }
+
+    @Test
+    fun theHeaviestFrameDoesNotWinALevelWhoseLessonIsWhereThingsGo() {
+        // Each level costs less than its heaviest frame everywhere, or that frame still falls.
+        for (level in BuildingLevels.all) {
+            val run = simulateBuilding(level, BuildingSearch.heaviestFrame(level))
+            assertTrue(run.outcome != RunOutcome.STANDS, "${level.id}: the heaviest frame stands")
+        }
+    }
+}
