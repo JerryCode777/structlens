@@ -27,11 +27,15 @@ import io.github.jerrycode777.structlens.core.agent.ScriptedVisionAgent
 import io.github.jerrycode777.structlens.core.domain.BuildingAssessment
 import io.github.jerrycode777.structlens.core.domain.MemberKind
 import io.github.jerrycode777.structlens.core.domain.MemberSizes
+import io.github.jerrycode777.structlens.core.domain.PlanInterview
 import io.github.jerrycode777.structlens.core.domain.PlanPoint
 import io.github.jerrycode777.structlens.core.domain.PlanProposal
 import io.github.jerrycode777.structlens.core.domain.PlanProposer
+import io.github.jerrycode777.structlens.core.domain.PlanQuestion
+import io.github.jerrycode777.structlens.core.domain.PlanQuestionKind
 import io.github.jerrycode777.structlens.core.domain.ProposedBeam
 import io.github.jerrycode777.structlens.core.domain.SectionCm
+import io.github.jerrycode777.structlens.core.domain.confirmedPlanOf
 import io.github.jerrycode777.structlens.designsystem.StructLensTheme
 import io.github.jerrycode777.structlens.features.plan.freehand.PlanFixtures.INSIDE_WALL
 import io.github.jerrycode777.structlens.features.plan.freehand.PlanFixtures.drawing
@@ -295,6 +299,42 @@ class PlanStructureUiTest {
             )
             assertEquals(PlanProposer.OWNER_EDIT, stored.confirmedPlan?.proposedBy)
             assertEquals(proposal.walls, stored.confirmedPlan?.proposal?.walls, "The walls were not touched")
+        }
+
+    @Test
+    fun theReplayOfAConfirmedPlanShowsTheSizesTheAppAskedAfterTheModelsQuestions() =
+        runComposeUiTest {
+            val asked =
+                assertNotNull(
+                    PlanInterview()
+                        .asking(PlanQuestion("r1-q1", "How many columns are there?", PlanQuestionKind.COUNT))
+                        ?.answering("r1-q1", "1")
+                        ?.answeringSize(MemberKind.COLUMN, "25x30")
+                        ?.answeringSize(MemberKind.WALL, null),
+                )
+            val plan = assertNotNull(confirmedPlanOf(drawing, proposal, PlanProposer.AI_INFERENCE, asked))
+            stored = stored.copy(confirmedPlan = plan)
+            show(proposal)
+
+            press("See how this plan was read")
+            assertTrue(shown("Question 1 of 1"))
+            assertTrue(shown("The answer given: 1"))
+            press("Next")
+            // Then the app's own questions, said to be the app's, with what was replied and nothing to type.
+            assertTrue(shown("Size 1 of 2"))
+            assertTrue(shown("The app asks, to draw your home closer to the real one:"))
+            assertTrue(shown("The answer given: 25 × 30 cm"))
+            assertEquals(0, onAllNodes(hasSetTextAction()).fetchSemanticsNodes().size)
+            press("Next")
+            assertTrue(shown("Size 2 of 2"))
+            assertTrue(shown("The answer given: I don't know. It stayed unknown."))
+            press("Back")
+            assertTrue(shown("Size 1 of 2"))
+            press("Next")
+            press("Next")
+            // The replay is over and nothing changed.
+            assertTrue(shown("Plan confirmed. The findings use it now."))
+            assertEquals(plan, stored.confirmedPlan)
         }
 }
 

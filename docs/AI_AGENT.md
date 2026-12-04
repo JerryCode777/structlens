@@ -450,8 +450,13 @@ it, and it only shapes the sketch of the home.
 
 Limits: the cards are asked once, before the first review of a reading. A beam or a column added by
 hand in the review, or a plan opened again to be corrected, does not bring them back; the details
-form is where a size is declared later. The replay of how a plan was read shows the model's
-questions, not the sizes, which the report lists.
+form is where a size is declared later. The replay of how a plan was read goes through the model's
+questions and then the sizes the app asked, each with what was replied and nothing to type.
+
+Once a plan is confirmed and the drawing has not changed since, the board says that and offers to
+correct the plan; it does not ask for the AI to be set up, because nothing there waits for it, and
+with a model reading the drawing again is offered as a secondary action. When the drawing changes
+after the plan, reading it again is what applies, and the board asks for the AI as before.
 
 ### How the building looks
 
