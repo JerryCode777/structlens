@@ -425,10 +425,10 @@ screen of the game, and it is meant literally:
   does not know what an assessment, a confirmed plan or a profile is, the rule engine does not know
   the game exists, and a test checks both on the source files. A player's progress is kept in a file
   of its own.
-- **Every number is a game value.** The stiffness, the strength, the weight, the shaking and the price
-  of everything in the game are in game units and were chosen so that each level shows its idea. None
-  is a property of a real material, none is taken from a building code, and none was checked by an
-  engineer. They are named constants in `PartType` and `GameLevels`.
+- **Every number is a game value.** The stiffness, the strength, the weight, the people, the wind, the
+  shaking and the price of everything in the game are in game units and were chosen so that each level
+  shows its idea. None is a property of a real material, none is taken from a building code, and none
+  was checked by an engineer. They are named constants in `PartType` and `GameLevels`.
 - **Passing a level proves nothing about a design.** Three stars mean that a made-up frame held a
   made-up load in a simplified calculation. It is not a check of any real structure, and the game
   never says a building is safe.
@@ -448,7 +448,9 @@ that cannot stand, which are refused instead of solved.
 | --- | --- |
 | Linear and elastic: a part is as stiff under a large load as under a small one, and breaks all at once | Yielding, cracking and the gradual loss of stiffness before failure |
 | Small movements, first order | The extra bending when weight moves sideways with the building |
-| The shaking is a sideways push that grows step by step, one way and then the other, as a share of every weight | A building's own way of swinging, and everything that depends on time |
+| A test is up to four phases: the dead load, the people, the wind, the shaking. The dead load and the people stay to the end; the wind drops before the ground shakes, so the two sideways loads are tested one after the other and never together, and the people are in during the shaking. Each is a game value; nothing is multiplied by a load factor or combined as a standard would | Load factors, combinations and the chance of each load, as a code of practice sets them |
+| The wind is a steady push from the left, at each floor, for the height of the side that floor gathers. It blows across the picture, so what is built in the picture does not catch more of it | Pressure that varies with height, gusts, the shape of the building, suction on the far side, wind from any direction |
+| The shaking is a sideways push that grows step by step, one way and then the other, as a share of the weight present (furniture and people) | A building's own way of swinging, and everything that depends on time |
 | A part breaks when the force along it and its bending together, the force across it, or Euler buckling over its length between joints passes its strength; the hardest-worked part is removed and the frame is solved again | How real members and their joints fail, redistribute and fall |
 | A structure whose joints would move more than a cell is taken to be falling, and nothing more is calculated | The fall itself. What the screen shows falling is an animation, not a calculation |
 | One flat frame seen from the front | The third direction: a building twisting because its walls are not balanced in plan cannot be shown, and no level pretends to |
@@ -463,13 +465,21 @@ value.
 they build the plain frame a first player builds (a light column on every foundation, a light beam
 under every floor), every build one move away from it (one brace, one wall, one part made heavier) and
 the frame made of the heaviest parts everywhere, and they hold each level to this: the plain frame is
-lost, and still lost with 15% less shaking; where the lesson is about arrangement, neither the heaviest
+lost, and still lost with 15% less wind and shaking; where the lesson is about arrangement, neither the heaviest
 frame nor a single heavier part wins it; a stored first answer passes, still passes with 3% more
 shaking; a stored build takes three stars, at a higher price than a first answer from the fourth level
 on (the first three give three stars for the one move they teach); and in every stored answer each wall
 stands on foundations or on a wall below it. This
 says the levels behave as designed inside the game's model. It does not say they are fun, or that a
 person finds them fair; that has not been tried.
+
+**The story around the levels.** The player is a young engineer at an invented firm, and each level
+is a commission from an invented client with one demand, which is the level's lesson. The story is
+words only: it changes nothing in a level, and a test holds every client's demand to what the level
+really is (a client who wants the ground floor open has a level that keeps it open). The player's
+name is kept on the device for the story's words and is never part of what is sent to an AI
+provider; a test checks the coach's request for it. The story says nothing about real buildings or
+about whether a home is safe, and another test looks for such words in it.
 
 The verdict of a test is data: which part broke first, how, at which step, and how it ended. The plain
 sentences that tell it, in English and Spanish, are built from that data alone; an AI coach, where one
