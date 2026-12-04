@@ -31,8 +31,8 @@ enum class PlanQuestionKind {
  */
 @Serializable
 enum class PlanQuestionSubject(
-    /** The profile answer this subject is. */
-    val field: ProfileField,
+    /** The profile answer this subject is, or null for an answer that only tells how to read the drawing. */
+    val field: ProfileField?,
     /** The only kind of question that may ask about it. */
     val kind: PlanQuestionKind,
 ) {
@@ -44,9 +44,47 @@ enum class PlanQuestionSubject(
 
     /** Whether the other storeys have the same walls as the one drawn: yes or no. */
     STOREYS_ALIKE(ProfileField.STOREYS_ALIKE, PlanQuestionKind.YES_NO),
+
+    /**
+     * What holds the building up: a choice between [STRUCTURAL_SYSTEM_CHOICES], shown to the owner in
+     * plain words of their language.
+     */
+    STRUCTURAL_SYSTEM(ProfileField.STRUCTURAL_SYSTEM, PlanQuestionKind.CHOICE),
+
+    /**
+     * What the pairs of lines drawn side by side in the sketch are: a choice between
+     * [DOUBLE_LINE_CHOICES]. It is not a fact of the profile ([field] is null): the answer tells the
+     * reader of the drawing whether those lines are walls, beams, or walls with a beam on top, and so
+     * what goes into [PlanProposal.walls] and [PlanProposal.beams].
+     */
+    DOUBLE_LINES(null, PlanQuestionKind.CHOICE),
     ;
 
+    /**
+     * The choices a question about this subject offers, as they are stored: language-free names
+     * that the app shows in the owner's words. Empty for a subject that is not a choice.
+     */
+    val choices: List<String>
+        get() =
+            when (this) {
+                ROOF_SHAPE -> ROOF_SHAPE_CHOICES
+                STRUCTURAL_SYSTEM -> STRUCTURAL_SYSTEM_CHOICES
+                DOUBLE_LINES -> DOUBLE_LINE_CHOICES
+                STOREYS, STOREYS_ALIKE -> emptyList()
+            }
+
     companion object {
+        /** The choices of a question about what holds the building up: the names of [StructuralSystem] but unknown. */
+        val STRUCTURAL_SYSTEM_CHOICES: List<String> =
+            listOf(
+                StructuralSystem.COLUMNS_AND_BEAMS.name,
+                StructuralSystem.BEARING_WALLS.name,
+                StructuralSystem.BOTH.name,
+            )
+
+        /** The choices of a question about the double lines of a sketch: the names of [DoubleLineMeaning]. */
+        val DOUBLE_LINE_CHOICES: List<String> = DoubleLineMeaning.entries.map { it.name }
+
         /** The two choices of a question about the roof, as they are stored: the names of [RoofShape]. */
         val ROOF_SHAPE_CHOICES: List<String> = listOf(RoofShape.FLAT.name, RoofShape.SLOPED.name)
     }
@@ -101,8 +139,8 @@ data class PlanQuestion(
      * within [MAX_TEXT_LENGTH], between two and [MAX_CHOICES] distinct choices for a [PlanQuestionKind.CHOICE]
      * and none for any other kind, a wall index that is not negative, and a [wall] that
      * can be shown (see [PlanSegment.isDrawable]). A question that [answers] a subject must be of
-     * that subject's kind, and one about the roof must offer exactly
-     * [PlanQuestionSubject.ROOF_SHAPE_CHOICES].
+     * that subject's kind, and one whose subject is a choice must offer exactly that subject's
+     * [PlanQuestionSubject.choices].
      */
     val isAskable: Boolean
         get() =
@@ -113,7 +151,7 @@ data class PlanQuestion(
                 (wallIndex == null || wallIndex >= 0) &&
                 (wall == null || wall.isDrawable) &&
                 (answers == null || answers.kind == kind) &&
-                (answers != PlanQuestionSubject.ROOF_SHAPE || choices == PlanQuestionSubject.ROOF_SHAPE_CHOICES) &&
+                (answers == null || answers.choices.isEmpty() || choices == answers.choices) &&
                 if (kind == PlanQuestionKind.CHOICE) {
                     choices.size in 2..MAX_CHOICES &&
                         choices.distinct().size == choices.size &&
@@ -245,6 +283,9 @@ data class PlanExchange(
                 else -> null
             }
 
+    /** The answered choice, or null when the question is not a choice, waits, or was answered "I don't know". */
+    val choice: String? get() = valueOf(PlanQuestionKind.CHOICE)?.takeIf { it in question.choices }
+
     private fun valueOf(kind: PlanQuestionKind): String? = answer?.value?.takeIf { question.kind == kind }
 }
 
@@ -255,10 +296,14 @@ data class PlanExchange(
  *
  * The questions come from a model and the answers from the owner. Like the interview log, it is a
  * record: the rule engine does not read it.
+ *
+ * [sizes] are the typical sizes of columns, beams and walls, which the app asks itself after the
+ * model's questions (see [MemberSizeAnswer]). They do not count among the [exchanges].
  */
 @Serializable
 data class PlanInterview(
     val exchanges: List<PlanExchange> = emptyList(),
+    val sizes: List<MemberSizeAnswer> = emptyList(),
 ) {
     /** The questions the owner has not replied to yet. "I don't know" is a reply. */
     val pending: List<PlanQuestion> get() = exchanges.filter { it.answer == null }.map { it.question }
@@ -293,9 +338,37 @@ data class PlanInterview(
     }
 
     /**
+     * What the owner said the double lines of the sketch are, or null when it was not asked, still
+     * waits or was answered "I don't know". See [PlanQuestionSubject.DOUBLE_LINES].
+     */
+    val doubleLines: DoubleLineMeaning?
+        get() =
+            exchanges
+                .firstOrNull { it.question.answers == PlanQuestionSubject.DOUBLE_LINES && it.question.isAskable }
+                ?.choice
+                ?.let { stored -> DoubleLineMeaning.entries.firstOrNull { it.name == stored } }
+
+    /** What the owner replied about the size of [member], or null while the app has not had a reply. */
+    fun sizeOf(member: MemberKind): MemberSizeAnswer? = sizes.firstOrNull { it.member == member }
+
+    /**
+     * This interview with the reply [raw] about the typical size of [member], or null when [raw] is
+     * not a size that member can have (see [MemberSizes.canonical]). A null [raw] records "I don't
+     * know". A member may be answered again; the last reply is the one kept.
+     */
+    fun answeringSize(
+        member: MemberKind,
+        raw: String?,
+    ): PlanInterview? {
+        val value = raw?.let { MemberSizes.canonical(member, it) ?: return null }
+        return copy(sizes = sizes.filter { it.member != member } + MemberSizeAnswer(member, value))
+    }
+
+    /**
      * This interview with nothing that could not have been asked or answered here: questions that
      * are not askable or repeat an id are dropped, at most [MAX_EXCHANGES] are kept, and an answer
-     * its question does not take is removed, which leaves that question waiting.
+     * its question does not take is removed, which leaves that question waiting. Of the sizes, one
+     * reply is kept for each kind of member, and one that is not a size is dropped.
      */
     fun normalized(): PlanInterview {
         val seen = mutableSetOf<String>()
@@ -314,7 +387,13 @@ data class PlanInterview(
                         }
                     exchange.copy(answer = answer)
                 }.toList()
-        return PlanInterview(kept)
+        val members = mutableSetOf<MemberKind>()
+        val sized =
+            sizes.filter { reply ->
+                (reply.value == null || MemberSizes.canonical(reply.member, reply.value) == reply.value) &&
+                    members.add(reply.member)
+            }
+        return PlanInterview(kept, sized)
     }
 
     companion object {

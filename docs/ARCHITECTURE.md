@@ -150,7 +150,9 @@ geometry lives in `features/building/scene3d`, which has no Compose in it and is
    Round what is declared it adds the detail that makes it read as a building (`MeshDetail.kt`): a frame
    in each window and door, a sill under an outside window, a lintel over a wide opening, a step at a
    street door, a parapet round a flat roof. Each follows from an opening, its kind, an outside wall or
-   the declared roof; none adds a fact. The band the building stands on is drawn as unknown unless the
+   the declared roof; none adds a fact. The beams of the plan hang under the floor above, and columns,
+   beams and walls are drawn at the size the owner declared when there is one (`ModelSizes`, which
+   says for each kind whether its size is declared or schematic). The band the building stands on is drawn as unknown unless the
    owner said they know the foundation. The mesh is built once per description and never changes.
 4. **Order.** A canvas has no depth buffer, so what is farther must be painted first. Each layer (a
    floor, or the walls of a storey) has a binary space partition: walking it from the eye's side gives
@@ -364,6 +366,15 @@ uses `assessment`, `demo` and `domain`; `assessment` uses `knowledge` and `domai
     are alike. The list is closed and short, the reply is typed, and it fills only what the profile
     does not know. A reply that differs from an earlier declaration is not written; the difference is
     raised as a contradiction.
+20. **Beams, the structural system and member sizes are declared, drawn and printed, and never judged.**
+    A plan may show beams; the owner may say in plain words what holds the building up
+    (`StructuralSystem`) and give one typical size for columns, beams and walls (`MemberSizes`). The
+    sizes are asked by the app with fixed words after the model's questions, so a model never states
+    one. The structural system is kept beside the declared material and neither is derived from the
+    other. None of the three reaches a rule: no size is compared with a requirement, and a test holds
+    the engine, the contradictions, the inspection plan and the report to the same output across all
+    of them. The accepted ranges are this app's own limits against slips, documented as such in
+    `METHODOLOGY_AND_SAFETY.md`.
 
 ## SOLID in this codebase
 

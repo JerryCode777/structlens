@@ -25,6 +25,8 @@ import io.github.jerrycode777.structlens.resources.element_slab
 import io.github.jerrycode777.structlens.resources.element_wall
 import io.github.jerrycode777.structlens.resources.element_whole_building
 import io.github.jerrycode777.structlens.resources.field_age
+import io.github.jerrycode777.structlens.resources.field_beam_section
+import io.github.jerrycode777.structlens.resources.field_column_section
 import io.github.jerrycode777.structlens.resources.field_context_earth_base
 import io.github.jerrycode777.structlens.resources.field_context_flooding
 import io.github.jerrycode777.structlens.resources.field_context_heavy_roof
@@ -53,8 +55,10 @@ import io.github.jerrycode777.structlens.resources.field_settlement
 import io.github.jerrycode777.structlens.resources.field_site
 import io.github.jerrycode777.structlens.resources.field_storeys
 import io.github.jerrycode777.structlens.resources.field_storeys_alike
+import io.github.jerrycode777.structlens.resources.field_structural_system
 import io.github.jerrycode777.structlens.resources.field_supervision
 import io.github.jerrycode777.structlens.resources.field_use
+import io.github.jerrycode777.structlens.resources.field_wall_thickness
 import io.github.jerrycode777.structlens.resources.photo_not_a_home
 import io.github.jerrycode777.structlens.resources.quality_insufficient
 import io.github.jerrycode777.structlens.resources.quality_not_reviewed
@@ -164,6 +168,10 @@ internal fun ProfileField.label(): String =
             ProfileField.RUST_NEAR_THE_SEA -> Res.string.field_context_rust
             ProfileField.ROOF_SHAPE -> Res.string.field_roof_shape
             ProfileField.STOREYS_ALIKE -> Res.string.field_storeys_alike
+            ProfileField.STRUCTURAL_SYSTEM -> Res.string.field_structural_system
+            ProfileField.COLUMN_SECTION -> Res.string.field_column_section
+            ProfileField.BEAM_SECTION -> Res.string.field_beam_section
+            ProfileField.WALL_THICKNESS -> Res.string.field_wall_thickness
         },
     )
 

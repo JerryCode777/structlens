@@ -1,7 +1,9 @@
 package io.github.jerrycode777.structlens.core.demo
 
+import io.github.jerrycode777.structlens.core.assessment.structuralSystemQuestion
 import io.github.jerrycode777.structlens.core.domain.ConfirmedPlan
 import io.github.jerrycode777.structlens.core.domain.Language
+import io.github.jerrycode777.structlens.core.domain.MemberKind
 import io.github.jerrycode777.structlens.core.domain.OpeningKind
 import io.github.jerrycode777.structlens.core.domain.PlanAnswer
 import io.github.jerrycode777.structlens.core.domain.PlanDimension
@@ -11,12 +13,15 @@ import io.github.jerrycode777.structlens.core.domain.PlanPoint
 import io.github.jerrycode777.structlens.core.domain.PlanProposal
 import io.github.jerrycode777.structlens.core.domain.PlanQuestion
 import io.github.jerrycode777.structlens.core.domain.PlanQuestionKind
+import io.github.jerrycode777.structlens.core.domain.PlanQuestionSubject
 import io.github.jerrycode777.structlens.core.domain.PlanStroke
 import io.github.jerrycode777.structlens.core.domain.PlanStrokeTool
 import io.github.jerrycode777.structlens.core.domain.PlanSymbol
 import io.github.jerrycode777.structlens.core.domain.PlanSymbolKind
+import io.github.jerrycode777.structlens.core.domain.ProposedBeam
 import io.github.jerrycode777.structlens.core.domain.ProposedOpening
 import io.github.jerrycode777.structlens.core.domain.ProposedWall
+import io.github.jerrycode777.structlens.core.domain.StructuralSystem
 import io.github.jerrycode777.structlens.core.domain.text
 import kotlin.math.abs
 import kotlin.math.hypot
@@ -77,6 +82,7 @@ internal fun shopConfirmedPlan(language: Language): ConfirmedPlan =
                 .withTheStampedColumns(drawing)
                 .withOpeningsAtTheStamps(drawing)
                 .withStairsAtTheStamps(drawing)
+                .withBeamsBetweenTheColumns()
                 // The story is about the ground floor, the shop.
                 .copy(storey = 1)
         },
@@ -112,9 +118,29 @@ internal fun shopConfirmedPlan(language: Language): ConfirmedPlan =
                     wallIndex = side,
                     wall = stretch,
                 ) to "6",
-            )
+                PlanQuestion(
+                    id = "what-holds-it-up",
+                    text = structuralSystemQuestion(language),
+                    kind = PlanQuestionKind.CHOICE,
+                    choices = PlanQuestionSubject.STRUCTURAL_SYSTEM_CHOICES,
+                    answers = PlanQuestionSubject.STRUCTURAL_SYSTEM,
+                ) to StructuralSystem.BOTH.name,
+            ).withTheSizes(SHOP_SIZES)
         },
     )
+
+/**
+ * The sizes the imagined owner of the shop gave when the app asked: the columns and the beam over
+ * the front as they measured them, and the walls not known. Synthetic, like everything in a demo.
+ */
+internal val SHOP_SIZES: List<Pair<MemberKind, String?>> =
+    listOf(MemberKind.COLUMN to "25x25", MemberKind.BEAM to "25x40", MemberKind.WALL to null)
+
+/** This plan with a beam from each column to the next one along the front. */
+private fun PlanProposal.withBeamsBetweenTheColumns(): PlanProposal {
+    val alongTheFront = columns.sortedBy { it.x }
+    return copy(beams = alongTheFront.zipWithNext { from, to -> ProposedBeam(from, to) })
+}
 
 /** This plan with one wide opening along most of the side that is lowest on the drawing. */
 private fun PlanProposal.withAnOpenFront(): PlanProposal {

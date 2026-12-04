@@ -524,6 +524,12 @@ class AppFlowUiTest {
             awaitText("LENGTHS THE OWNER DECLARED")
             awaitText("8 m · typed on a measure line of the drawing")
             awaitText("6 m · answered for a wall of the plan")
+            // The beams of the plan and the sizes the owner gave, with the one not known kept as that.
+            awaitText("The plan shows 3 beams.")
+            awaitText("TYPICAL SIZES, AS THE OWNER DECLARED THEM")
+            awaitText("Columns: 25 × 25 cm")
+            awaitText("Beams: 25 × 40 cm")
+            awaitText("? Walls: I don't know")
             awaitText("An AI model asked these questions about the owner's drawing.")
         }
 
@@ -745,7 +751,7 @@ class AppFlowUiTest {
 
             awaitText("EXAMPLE · synthetic questions and answers, not a live AI analysis")
             awaitText("In this example the AI asked:")
-            awaitText("Question 1 of 3")
+            awaitText("Question 1 of 4")
             awaitText("Is the front of the shop open from side to side, with no wall?")
             awaitText("The answer given: Yes")
             assertEquals(0, count(hasText("I don't know")), "An example is only looked at")
@@ -753,7 +759,11 @@ class AppFlowUiTest {
             awaitText("How many columns stand along that open front?")
             awaitText("The answer given: 4")
             click("Next")
-            awaitText("Question 3 of 3")
+            awaitText("Question 3 of 4")
+            click("Next")
+            // What holds the house up is asked in plain words, and the stored choice is shown as words.
+            awaitText("What holds the house up: columns and beams, or the walls themselves?")
+            awaitText("The answer given: Both")
             click("Next")
 
             // Back on the drawing, with the plan those answers led to.

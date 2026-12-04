@@ -53,15 +53,31 @@ data class PlanProposal(
      * are made of. Plans made before stairs were part of a plan have none.
      */
     val stairs: List<PlanPoint> = emptyList(),
+    /**
+     * The beams the drawing shows, each a straight stretch at the top of the storey, inside the
+     * outline or on it. A beam says that there is one there and nothing else: not its size (see
+     * [MemberSizes]) and not what it is made of. A beam may run where a wall also runs, which is a
+     * wall with a beam along its top. Plans made before beams were part of a plan have none.
+     */
+    val beams: List<ProposedBeam> = emptyList(),
     /** The storey the drawing shows, counted from 1 at the ground, or null when it was not said. */
     val storey: Int? = null,
     /** True when the drawing could not be read as a plan. Nothing else is then proposed. */
     val unreadable: Boolean = false,
 ) {
+    /** The kinds of member this plan shows, which are the ones a typical size is worth asking for. */
+    val memberKinds: Set<MemberKind>
+        get() =
+            buildSet {
+                if (columns.isNotEmpty()) add(MemberKind.COLUMN)
+                if (beams.isNotEmpty()) add(MemberKind.BEAM)
+                if (walls.isNotEmpty()) add(MemberKind.WALL)
+            }
+
     /**
      * Checks this proposal against everything a plan must satisfy and says every way it fails:
-     * a closed outline that does not cross itself, every point within 0..1, walls, columns and stairs
-     * inside the outline or on it, openings on a wall that exists, counts within the limits. A proposal is
+     * a closed outline that does not cross itself, every point within 0..1, walls, beams, columns and
+     * stairs inside the outline or on it, openings on a wall that exists, counts within the limits. A proposal is
      * never corrected here: it is accepted whole or refused with the reasons.
      */
     fun validated(): PlanValidation {
@@ -84,6 +100,9 @@ data class PlanProposal(
 
         /** Most flights of stairs a proposal may have. */
         const val MAX_STAIRS = 20
+
+        /** Most beams a proposal may have. */
+        const val MAX_BEAMS = 200
     }
 }
 
@@ -114,6 +133,12 @@ enum class PlanFailureKind {
     /** A flight of stairs is outside the outline. */
     STAIRS_OUTSIDE_OUTLINE,
 
+    /** A beam has no length. */
+    BEAM_WITHOUT_LENGTH,
+
+    /** A beam leaves the outline. */
+    BEAM_OUTSIDE_OUTLINE,
+
     /** An opening names a wall that does not exist. */
     OPENING_WITHOUT_WALL,
 
@@ -123,7 +148,7 @@ enum class PlanFailureKind {
     /** The storey is not one a building can have here. */
     STOREY_OUT_OF_RANGE,
 
-    /** More corners, walls, openings, columns or stairs than a proposal may have. */
+    /** More corners, walls, openings, columns, stairs or beams than a proposal may have. */
     TOO_MANY_ITEMS,
 }
 
@@ -200,7 +225,7 @@ data class ConfirmedPlan(
      */
     fun normalized(): ConfirmedPlan =
         copy(
-            interview = interview?.normalized()?.takeIf { it.exchanges.isNotEmpty() },
+            interview = interview?.normalized()?.takeIf { it.exchanges.isNotEmpty() || it.sizes.isNotEmpty() },
             declaredLengths = declaredLengths.filter { it.isAcceptable }.take(MAX_DECLARED_LENGTHS),
         )
 

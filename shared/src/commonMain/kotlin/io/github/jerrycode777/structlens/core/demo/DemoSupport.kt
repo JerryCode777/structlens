@@ -13,6 +13,7 @@ import io.github.jerrycode777.structlens.core.domain.InformationSource
 import io.github.jerrycode777.structlens.core.domain.InterviewEntry
 import io.github.jerrycode777.structlens.core.domain.Interviewer
 import io.github.jerrycode777.structlens.core.domain.Language
+import io.github.jerrycode777.structlens.core.domain.MemberKind
 import io.github.jerrycode777.structlens.core.domain.ObservationLocation
 import io.github.jerrycode777.structlens.core.domain.PhotoRegion
 import io.github.jerrycode777.structlens.core.domain.PlanCell
@@ -222,6 +223,12 @@ internal fun demoPlanInterview(vararg exchanges: Pair<PlanQuestion, String?>): P
         checkNotNull(interview.asking(question)?.answering(question.id, answer)) {
             "A demo question must be one the app could ask, with an answer it takes: ${question.id}"
         }
+    }
+
+/** This demo interview with the replies in [sizes] to the app's questions about typical sizes; null is "I don't know". */
+internal fun PlanInterview.withTheSizes(sizes: List<Pair<MemberKind, String?>>): PlanInterview =
+    sizes.fold(this) { interview, (member, size) ->
+        checkNotNull(interview.answeringSize(member, size)) { "A demo size must be one the app takes: $member" }
     }
 
 /** The index of the wall of [proposal] on the given side of its outline, with the stretch it covers. */

@@ -61,6 +61,10 @@ internal fun inspectionStatus(assessment: BuildingAssessment): JsonObject =
             put("SETTLEMENT_KIND", place.settlement.name)
             put("ROOF_SHAPE", profile.roofShape.name)
             put("STOREYS_ALIKE", profile.storeysAlike.name)
+            put("STRUCTURAL_SYSTEM", profile.structuralSystem.name)
+            put("COLUMN_SECTION", profile.memberSizes.column?.stored() ?: InspectionToolbox.UNKNOWN)
+            put("BEAM_SECTION", profile.memberSizes.beam?.stored() ?: InspectionToolbox.UNKNOWN)
+            put("WALL_THICKNESS", profile.memberSizes.wallThicknessCm?.toString() ?: InspectionToolbox.UNKNOWN)
         }
         put("place", placeStatus(assessment.profile))
         putJsonArray("evidence") {

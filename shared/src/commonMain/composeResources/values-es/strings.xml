@@ -839,4 +839,15 @@
         <item quantity="one">Tu dibujo tiene una columna aquí que la planta no muestra.</item>
         <item quantity="other">Tu dibujo tiene %1$d columnas que la planta no muestra.</item>
     </plurals>
+    <string name="field_structural_system">qué sostiene el edificio: columnas y vigas, o los propios muros</string>
+    <string name="field_column_section">el tamaño típico de las columnas</string>
+    <string name="field_beam_section">el tamaño típico de las vigas</string>
+    <string name="field_wall_thickness">el grosor típico de los muros</string>
+    <string name="ask_structure_columns_and_beams">Columnas y vigas</string>
+    <string name="ask_structure_bearing_walls">Los propios muros</string>
+    <string name="ask_structure_both">Ambos</string>
+    <string name="ask_double_line_wall">Muros</string>
+    <string name="ask_double_line_beam">Vigas</string>
+    <string name="ask_double_line_wall_with_beam">Muros con una viga encima</string>
+    <string name="free_conflict_structural_system">Aquí respondiste que lo que sostiene la casa es: %1$s. Tus datos dicen: %2$s. Tus datos no se cambiaron; la aplicación preguntará cuál es el correcto.</string>
 </resources>

@@ -10,6 +10,7 @@ import io.github.jerrycode777.structlens.core.domain.PlanQuestionKind
 import io.github.jerrycode777.structlens.core.domain.PlanQuestionSubject
 import io.github.jerrycode777.structlens.core.domain.PlanSegment
 import io.github.jerrycode777.structlens.core.domain.RoofShape
+import io.github.jerrycode777.structlens.core.domain.StructuralSystem
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
@@ -186,7 +187,7 @@ private fun question(
         }
     // The roof is flat or sloped: the app offers those two, in the owner's language, whatever the
     // model listed. Their stored form is what the profile takes.
-    val choices = if (answers == PlanQuestionSubject.ROOF_SHAPE) PlanQuestionSubject.ROOF_SHAPE_CHOICES else listed
+    val choices = answers?.choices?.takeIf { it.isNotEmpty() } ?: listed
     if ((kind == PlanQuestionKind.CHOICE) != choices.isNotEmpty()) {
         reject(ToolRejection.INVALID_VALUE, "'$where.choices' goes with kind CHOICE, and only with it.")
     }
@@ -366,6 +367,9 @@ fun BuildingProfile.knownPlanSubjects(): Map<PlanQuestionSubject, String> =
         storeys?.let { put(PlanQuestionSubject.STOREYS, it.toString()) }
         roofShape.takeIf { it != RoofShape.UNKNOWN }?.let { put(PlanQuestionSubject.ROOF_SHAPE, it.name) }
         storeysAlike.takeIf { it != Answer.UNKNOWN }?.let { put(PlanQuestionSubject.STOREYS_ALIKE, it.name) }
+        structuralSystem
+            .takeIf { it != StructuralSystem.UNKNOWN }
+            ?.let { put(PlanQuestionSubject.STRUCTURAL_SYSTEM, it.name) }
     }
 
 /**

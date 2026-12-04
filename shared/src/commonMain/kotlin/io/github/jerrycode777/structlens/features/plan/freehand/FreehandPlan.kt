@@ -96,6 +96,7 @@ import io.github.jerrycode777.structlens.resources.free_confirmed
 import io.github.jerrycode777.structlens.resources.free_conflict_roof
 import io.github.jerrycode777.structlens.resources.free_conflict_storeys
 import io.github.jerrycode777.structlens.resources.free_conflict_storeys_alike
+import io.github.jerrycode777.structlens.resources.free_conflict_structural_system
 import io.github.jerrycode777.structlens.resources.free_consent
 import io.github.jerrycode777.structlens.resources.free_copy_details
 import io.github.jerrycode777.structlens.resources.free_count_columns
@@ -884,6 +885,19 @@ private fun ProposalReview(
                                     yesNoLabel(conflict.answered),
                                     yesNoLabel(conflict.declared),
                                 )
+                            }
+
+                            PlanQuestionSubject.STRUCTURAL_SYSTEM -> {
+                                stringResource(
+                                    Res.string.free_conflict_structural_system,
+                                    choiceLabel(conflict.subject, conflict.answered),
+                                    choiceLabel(conflict.subject, conflict.declared),
+                                )
+                            }
+
+                            // What the double lines are is no fact of the details, so it never differs from them.
+                            PlanQuestionSubject.DOUBLE_LINES -> {
+                                ""
                             }
                         },
                     style = MaterialTheme.typography.bodySmall,

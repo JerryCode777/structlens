@@ -59,6 +59,16 @@ enum class ProfileField {
 
     // [BuildingProfile.storeysAlike]: yes, no or unknown. Only the model of the home uses it.
     STOREYS_ALIKE,
+
+    // [BuildingProfile.structuralSystem], a choice from a short list. The model of the home and the
+    // report show it; no rule reads it.
+    STRUCTURAL_SYSTEM,
+
+    // The typical sizes of [BuildingProfile.memberSizes], in centimetres: two numbers for a section,
+    // one for the thickness of a wall. Shown, never judged.
+    COLUMN_SECTION,
+    BEAM_SECTION,
+    WALL_THICKNESS,
 }
 
 /**

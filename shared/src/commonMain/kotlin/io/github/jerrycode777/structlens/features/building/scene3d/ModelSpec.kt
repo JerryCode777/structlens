@@ -6,11 +6,13 @@ import io.github.jerrycode777.structlens.core.domain.Answer
 import io.github.jerrycode777.structlens.core.domain.BuildingAssessment
 import io.github.jerrycode777.structlens.core.domain.ConfirmedPlan
 import io.github.jerrycode777.structlens.core.domain.ConstructionMaterial
+import io.github.jerrycode777.structlens.core.domain.MemberSizes
 import io.github.jerrycode777.structlens.core.domain.OpeningKind
 import io.github.jerrycode777.structlens.core.domain.PlanPoint
 import io.github.jerrycode777.structlens.core.domain.PlanScale
 import io.github.jerrycode777.structlens.core.domain.PlanSide
 import io.github.jerrycode777.structlens.core.domain.RoofShape
+import io.github.jerrycode777.structlens.core.domain.StructuralSystem
 import io.github.jerrycode777.structlens.core.domain.WallKind
 import io.github.jerrycode777.structlens.features.building.Footprint
 import io.github.jerrycode777.structlens.features.building.FootprintCell
@@ -85,6 +87,12 @@ internal data class BuildingModelSpec(
     val frontMarked: Boolean,
     /** True when the owner declared lengths, so the ground plan is in metres. */
     val toScale: Boolean,
+    /** The beams the plan shows, at the top of the storey at [planStorey]. */
+    val beams: List<BeamLine> = emptyList(),
+    /** How thick the members are drawn, and which of those sizes the owner declared. */
+    val sizes: ModelSizes = ModelSizes(),
+    /** What the owner says holds the building up. Shown in the legend; it changes nothing in the mesh. */
+    val structuralSystem: StructuralSystem = StructuralSystem.UNKNOWN,
 ) {
     /** True when the walls of the plan's storey are known. */
     val wallsKnown: Boolean get() = walls.isNotEmpty()
@@ -92,6 +100,75 @@ internal data class BuildingModelSpec(
     /** True when the building's outline is the owner's and not a placeholder. */
     val outlineKnown: Boolean get() = outlineSource != OutlineSource.PLACEHOLDER
 }
+
+/** A beam as the model draws it: a straight run from [a] to [b] under the floor above. */
+internal data class BeamLine(
+    val a: P2,
+    val b: P2,
+)
+
+/**
+ * How thick columns, beams and walls are drawn, in world units, and whether each is the size the
+ * owner declared or a schematic one. A declared size is taken as metres; it is true to the plan only
+ * when the plan is to scale ([BuildingModelSpec.toScale]), and otherwise only to the height of a
+ * storey. A schematic size is a proportion chosen to read well and claims nothing.
+ *
+ * A declared size outside what the model can draw is drawn at the nearest size it can
+ * (see [modelSizesOf]) and still counts as declared.
+ */
+internal data class ModelSizes(
+    /** The side of a column across the front of the building. */
+    val columnWidth: Float = 2 * ModelMesh.COLUMN_HALF,
+    /** The side of a column from front to back. */
+    val columnDepth: Float = 2 * ModelMesh.COLUMN_HALF,
+    val columnDeclared: Boolean = false,
+    val beamWidth: Float = SCHEMATIC_BEAM_WIDTH,
+    /** How far a beam hangs below the floor above. */
+    val beamDepth: Float = SCHEMATIC_BEAM_DEPTH,
+    val beamDeclared: Boolean = false,
+    /** Half the thickness of an outside wall. */
+    val exteriorHalf: Float = ModelMesh.EXTERIOR_HALF,
+    /** Half the thickness of an inside wall. One declared thickness stands for both kinds. */
+    val interiorHalf: Float = ModelMesh.INTERIOR_HALF,
+    val wallDeclared: Boolean = false,
+)
+
+/** The sizes to draw for what the owner declared in [declared]; whatever is not declared stays schematic. */
+internal fun modelSizesOf(declared: MemberSizes): ModelSizes {
+    val sizes = declared.normalized()
+    var drawn = ModelSizes()
+    sizes.column?.let {
+        drawn =
+            drawn.copy(
+                columnWidth = (it.widthCm / CM).coerceIn(DRAWABLE_SIDE),
+                columnDepth = (it.depthCm / CM).coerceIn(DRAWABLE_SIDE),
+                columnDeclared = true,
+            )
+    }
+    sizes.beam?.let {
+        drawn =
+            drawn.copy(
+                beamWidth = (it.widthCm / CM).coerceIn(DRAWABLE_SIDE),
+                beamDepth = (it.depthCm / CM).coerceIn(DRAWABLE_SIDE),
+                beamDeclared = true,
+            )
+    }
+    sizes.wallThicknessCm?.let {
+        val half = (it / CM / 2).coerceIn(DRAWABLE_WALL_HALF)
+        drawn = drawn.copy(exteriorHalf = half, interiorHalf = half, wallDeclared = true)
+    }
+    return drawn
+}
+
+private const val CM = 100f
+internal const val SCHEMATIC_BEAM_WIDTH = 0.25f
+internal const val SCHEMATIC_BEAM_DEPTH = 0.4f
+
+/** The sides of a column or a beam the model can draw, in world units: thinner disappears, thicker fills a room. */
+private val DRAWABLE_SIDE = 0.08f..1.2f
+
+/** Half the thickness of a wall the model can draw, in world units. */
+private val DRAWABLE_WALL_HALF = 0.04f..0.4f
 
 /**
  * A flight of stairs as the model draws it: a straight run from [foot] to [head]. The plan gives only
@@ -137,6 +214,8 @@ internal fun modelSpecOf(
             frontMarked = false,
             toScale = false,
             foundationKnown = profile.hasFoundationInformation == Answer.YES,
+            sizes = modelSizesOf(profile.memberSizes),
+            structuralSystem = profile.structuralSystem,
         )
     if (plan != null) {
         // Only a yes repeats the drawn storey; a no and an unknown both leave the others unknown.
@@ -209,6 +288,7 @@ private fun BuildingModelSpec.withPlan(
         walls = walls,
         columns = proposal.columns.map(::world),
         stairs = proposal.stairs.map { flightAt(world(it), walls, outline) },
+        beams = proposal.beams.map { BeamLine(world(it.a), world(it.b)) },
         otherStoreysRepeat = repeatsOnOtherStoreys && walls.isNotEmpty(),
         planStorey = ((proposal.storey ?: 1) - 1).coerceIn(0, storeys - 1),
         frontMarked = plan.front != null,
