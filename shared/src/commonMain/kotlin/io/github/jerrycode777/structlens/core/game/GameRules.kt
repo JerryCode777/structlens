@@ -157,7 +157,7 @@ enum class BuildGapKind {
 @Serializable
 data class BuildGap(
     val kind: BuildGapKind,
-    /** For a floor: the left end of the cell that is not carried, at the floor's height. For a load: where it stands. */
+    /** For a floor: the left end of the cell that is not carried, at the floor's height. For a load: where it is. */
     val at: GridPoint? = null,
     /** For a refused part: its id and why. */
     val partId: String? = null,

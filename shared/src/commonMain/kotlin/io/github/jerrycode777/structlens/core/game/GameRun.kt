@@ -65,7 +65,7 @@ data class RunStep(
     /** 0 while only the weight acts, then 1, 2, … as the shaking grows. Several steps can share one. */
     val loadStep: Int,
     val phase: RunPhase,
-    /** The sideways push as a share of the weight: positive to the right, negative to the left, zero under weight alone. */
+    /** The sideways push as a share of the weight: to the right when positive, to the left when negative. */
     val shake: Double,
     /** Where every joint of the structure has moved to. */
     val shifts: List<JointShift>,

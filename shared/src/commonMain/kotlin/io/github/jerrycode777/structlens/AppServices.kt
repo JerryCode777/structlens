@@ -7,6 +7,7 @@ import io.github.jerrycode777.structlens.core.agent.settings.createSecretStore
 import io.github.jerrycode777.structlens.core.bundle.AssessmentTransfer
 import io.github.jerrycode777.structlens.core.evidence.EvidencePhotoStore
 import io.github.jerrycode777.structlens.core.evidence.ThumbnailLoader
+import io.github.jerrycode777.structlens.core.game.GameProgressStore
 import io.github.jerrycode777.structlens.core.storage.AssessmentStore
 import io.github.jerrycode777.structlens.core.storage.FileAssessmentRepository
 import io.github.jerrycode777.structlens.features.drawings.DrawingsController
@@ -70,6 +71,10 @@ internal class AppServices(
     /** Holds a file being exported while the save dialog is open. Beside the assessments, never inside them. */
     val exportStaging =
         ExportStaging(Path(assessmentsDirectory.parent ?: assessmentsDirectory, ExportStaging.FILE_NAME))
+
+    /** How far the player has come in the building game. In a file of its own, beside the assessments and apart from them. */
+    val gameProgress =
+        GameProgressStore(Path(assessmentsDirectory.parent ?: assessmentsDirectory, GameProgressStore.FILE_NAME))
 
     /** The user's provider key, model and data policy. Kept beside the assessments, never inside them. */
     val agentSettings =

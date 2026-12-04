@@ -22,7 +22,7 @@ object GameNotice {
     const val SPANISH = "Un juego con física simplificada. No dice nada sobre un edificio real."
 }
 
-/** A point of the grid: [x] cells to the right and [y] cells up from the lowest ground. It is also the id of a joint. */
+/** A point of the grid: [x] cells to the right, [y] cells up from the lowest ground. It is also the id of a joint. */
 @Serializable
 data class GridPoint(
     val x: Int,
