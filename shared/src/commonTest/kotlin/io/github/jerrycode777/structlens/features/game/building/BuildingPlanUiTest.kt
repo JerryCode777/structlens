@@ -14,22 +14,27 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
+import io.github.jerrycode777.structlens.core.domain.Language
 import io.github.jerrycode777.structlens.core.game.BuildingBuild
 import io.github.jerrycode777.structlens.core.game.BuildingEdit
 import io.github.jerrycode777.structlens.core.game.GameNotice
 import io.github.jerrycode777.structlens.core.game.PartType
 import io.github.jerrycode777.structlens.core.game.PlanBay
 import io.github.jerrycode777.structlens.core.game.PlanNode
+import io.github.jerrycode777.structlens.core.game.RunOutcome
 import io.github.jerrycode777.structlens.core.game.SlabType
+import io.github.jerrycode777.structlens.core.game.buildingGapSentence
 import io.github.jerrycode777.structlens.core.game.buildingGapsOf
+import io.github.jerrycode777.structlens.core.game.buildingRunSentence
+import io.github.jerrycode777.structlens.core.game.simulateBuilding
 import io.github.jerrycode777.structlens.features.game.GAME_TEST_TAG
 import io.github.jerrycode777.structlens.features.game.cell
 import io.github.jerrycode777.structlens.features.settings.AppLanguage
 import io.github.jerrycode777.structlens.ui.setContentIn
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
-import kotlin.test.assertTrue
 
 @OptIn(ExperimentalTestApi::class)
 class BuildingPlanUiTest {
@@ -173,34 +178,50 @@ class BuildingPlanUiTest {
         }
 
     @Test
-    fun aTestOfAnUnfinishedBuildingSaysWhatIsMissingAndNeverGivesAResult() =
+    fun aTestOfAnUnfinishedBuildingSaysInCoresWordsWhatIsMissingAndGivesNoResult() =
         runComposeUiTest {
             show()
             onNode(hasTestTag(GAME_TEST_TAG)).performClick()
             waitForIdle()
-            assertEquals(1, count("still keep it from a test"))
-            onNode(hasTestTag(BUILDING_NOT_READY_TAG)).assertDoesNotExist()
-            assertEquals(0, count("It stands") + count("It fell"))
+            val first = buildingGapsOf(site, BuildingBuild()).first()
+            assertEquals(1, count(buildingGapSentence(first, site, BuildingBuild(), Language.ENGLISH)))
+            onNode(hasTestTag(BUILDING_RESULT_TAG)).assertDoesNotExist()
         }
 
     @Test
-    fun aCompleteBuildingIsToldTheTestIsNotInThisVersionYet() =
+    fun aCompleteBuildingIsTestedAndItsOutcomeToldInCoresWords() =
         runComposeUiTest {
-            show(complete())
+            val build = complete()
+            val run = simulateBuilding(site, build)
+            assertNotEquals(RunOutcome.NOT_READY, run.outcome)
+            show(build)
             onNode(hasTestTag(GAME_TEST_TAG)).performClick()
             waitForIdle()
-            onNode(hasTestTag(BUILDING_NOT_READY_TAG)).assertExists()
-            assertEquals(1, count("not in this version of the game yet"))
-            assertEquals(0, count("It stands") + count("It fell"))
+            onNode(hasTestTag(BUILDING_RESULT_TAG)).assertExists()
+            assertEquals(1, count(buildingRunSentence(site, build, run, Language.ENGLISH)))
             assertEquals(1, count(GameNotice.ENGLISH))
+            // Back to building: the card goes, the build stays.
+            onNode(hasText("Keep building")).performClick()
+            waitForIdle()
+            onNode(hasTestTag(BUILDING_RESULT_TAG)).assertDoesNotExist()
+            planSays(build.parts.count { it.isOnStorey(0) })
         }
 
     @Test
-    fun theNoteThatTheTestIsNotHereYetIsInSpanishToo() =
+    fun theOutcomeIsToldInSpanishToo() =
         runComposeUiTest {
-            show(complete(), AppLanguage.SPANISH)
+            val build = complete()
+            show(build, AppLanguage.SPANISH)
             onNode(hasTestTag(GAME_TEST_TAG)).performClick()
             waitForIdle()
-            assertTrue(count("aún no está en esta versión del juego") == 1)
+            assertEquals(1, count(buildingRunSentence(site, build, simulateBuilding(site, build), Language.SPANISH)))
+        }
+
+    @Test
+    fun theLinesAreNamedAsOnADrawing() =
+        runComposeUiTest {
+            show()
+            // Core's labels, not the ids: the plan's description still counts parts, and no id is written.
+            assertEquals(0, count("X0") + count("Y1"))
         }
 }

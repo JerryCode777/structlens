@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -27,6 +28,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.StrokeCap
@@ -42,17 +44,23 @@ import io.github.jerrycode777.structlens.core.game.BuildingBuild
 import io.github.jerrycode777.structlens.core.game.BuildingEdit
 import io.github.jerrycode777.structlens.core.game.BuildingGap
 import io.github.jerrycode777.structlens.core.game.BuildingLevel
+import io.github.jerrycode777.structlens.core.game.BuildingRun
 import io.github.jerrycode777.structlens.core.game.EditRefusal
 import io.github.jerrycode777.structlens.core.game.PartKind
 import io.github.jerrycode777.structlens.core.game.PartType
 import io.github.jerrycode777.structlens.core.game.PlanNode
 import io.github.jerrycode777.structlens.core.game.RunOutcome
 import io.github.jerrycode777.structlens.core.game.SlabType
+import io.github.jerrycode777.structlens.core.game.buildingGapSentence
 import io.github.jerrycode777.structlens.core.game.buildingGapsOf
+import io.github.jerrycode777.structlens.core.game.buildingRunSentence
 import io.github.jerrycode777.structlens.core.game.costIn
 import io.github.jerrycode777.structlens.core.game.simulateBuilding
+import io.github.jerrycode777.structlens.core.game.twistSentence
 import io.github.jerrycode777.structlens.designsystem.Spacing
 import io.github.jerrycode777.structlens.features.game.ButtonShape
+import io.github.jerrycode777.structlens.features.game.GameButton
+import io.github.jerrycode777.structlens.features.game.GameButtonKind
 import io.github.jerrycode777.structlens.features.game.GameColors
 import io.github.jerrycode777.structlens.features.game.GameIcon
 import io.github.jerrycode777.structlens.features.game.GameIconButton
@@ -67,13 +75,12 @@ import io.github.jerrycode777.structlens.features.game.label
 import io.github.jerrycode777.structlens.features.game.partSign
 import io.github.jerrycode777.structlens.features.game.sentence
 import io.github.jerrycode777.structlens.features.game.signboard
+import io.github.jerrycode777.structlens.features.settings.LocalAppLanguage
 import io.github.jerrycode777.structlens.resources.Res
 import io.github.jerrycode777.structlens.resources.board_redo
 import io.github.jerrycode777.structlens.resources.board_undo
 import io.github.jerrycode777.structlens.resources.game_back
 import io.github.jerrycode777.structlens.resources.game_building_beam_from
-import io.github.jerrycode777.structlens.resources.game_building_gaps
-import io.github.jerrycode777.structlens.resources.game_building_not_ready
 import io.github.jerrycode777.structlens.resources.game_building_plan_description
 import io.github.jerrycode777.structlens.resources.game_building_plan_hint
 import io.github.jerrycode777.structlens.resources.game_building_slab_thick
@@ -81,7 +88,11 @@ import io.github.jerrycode777.structlens.resources.game_building_slab_thin
 import io.github.jerrycode777.structlens.resources.game_building_storey
 import io.github.jerrycode777.structlens.resources.game_building_storey_ground
 import io.github.jerrycode777.structlens.resources.game_building_storeys
+import io.github.jerrycode777.structlens.resources.game_keep_building
 import io.github.jerrycode777.structlens.resources.game_price
+import io.github.jerrycode777.structlens.resources.game_result_collapses
+import io.github.jerrycode777.structlens.resources.game_result_stands
+import io.github.jerrycode777.structlens.resources.game_result_sways
 import io.github.jerrycode777.structlens.resources.game_test
 import io.github.jerrycode777.structlens.resources.game_tool_build
 import io.github.jerrycode777.structlens.resources.game_tool_remove
@@ -89,7 +100,7 @@ import org.jetbrains.compose.resources.stringResource
 
 internal const val BUILDING_STATUS_TAG = "building-status"
 internal const val BUILDING_STOREY_TAG = "building-storey-"
-internal const val BUILDING_NOT_READY_TAG = "building-not-ready"
+internal const val BUILDING_RESULT_TAG = "building-result"
 
 /**
  * A building level seen in plan, one storey at a time: the storey picker at the side, the tray of
@@ -117,13 +128,14 @@ internal fun BuildingPlanScreen(
     var refusal by remember(level.id) { mutableStateOf<EditRefusal?>(null) }
     // The marks of what is missing show once the player has asked for a test, and follow the build after.
     var asked by remember(level.id) { mutableStateOf(false) }
-    var notReady by remember(level.id) { mutableStateOf(false) }
+    var run by remember(level.id) { mutableStateOf<BuildingRun?>(null) }
+    val language = LocalAppLanguage.current.content
 
     fun commit(next: BuildingBuild) {
         undone = undone + build
         redone = emptyList()
         build = next
-        notReady = false
+        run = null
     }
 
     fun tryEdits(edits: List<BuildingEdit>) {
@@ -201,95 +213,108 @@ internal fun BuildingPlanScreen(
                         }, redone.isNotEmpty())
                     }
                 }
-                // The plan, with the storeys beside it.
-                Row(Modifier.weight(1f).fillMaxWidth()) {
-                    PlanStage(
-                        level = level,
-                        parts = parts,
-                        storey = storey,
-                        tool = tool,
-                        places = places,
-                        anchor = anchor,
-                        beamEnds = ends,
-                        selected = selected,
-                        gaps = gaps,
-                        description =
-                            stringResource(
-                                Res.string.game_building_plan_description,
-                                storeyName,
-                                parts.count { it.isOnStorey(storey) },
-                            ),
-                        still = reducedMotion,
-                        onTap = { target ->
-                            val there = partAt(parts, target, storey)
-                            when {
-                                tool == PlanTool.Remove -> {
-                                    if (there != null) {
-                                        tryEdits(listOf(BuildingEdit.Remove(there.id)))
-                                        if (refusal == null && selected == there.id) selected = null
+                // The plan, with the storeys beside it, and the outcome of a test over it until the player builds on.
+                Box(Modifier.weight(1f).fillMaxWidth()) {
+                    Row(Modifier.fillMaxSize()) {
+                        PlanStage(
+                            level = level,
+                            parts = parts,
+                            storey = storey,
+                            tool = tool,
+                            places = places,
+                            anchor = anchor,
+                            beamEnds = ends,
+                            selected = selected,
+                            gaps = gaps,
+                            description =
+                                stringResource(
+                                    Res.string.game_building_plan_description,
+                                    storeyName,
+                                    parts.count { it.isOnStorey(storey) },
+                                ),
+                            still = reducedMotion,
+                            onTap = { target ->
+                                val there = partAt(parts, target, storey)
+                                when {
+                                    tool == PlanTool.Remove -> {
+                                        if (there != null) {
+                                            tryEdits(listOf(BuildingEdit.Remove(there.id)))
+                                            if (refusal == null && selected == there.id) selected = null
+                                        }
                                     }
-                                }
 
-                                tool is PlanTool.Beam && target is PlanTarget.Node -> {
-                                    val start = anchor
-                                    when {
-                                        start == null -> {
-                                            anchor = target.at
-                                            refusal = null
-                                        }
-
-                                        start == target.at -> {
-                                            anchor = null
-                                        }
-
-                                        else -> {
-                                            val beams =
-                                                beamsBetween(
-                                                    start,
-                                                    target.at,
-                                                    ceilingOf(storey),
-                                                    (tool as PlanTool.Beam).type,
-                                                )
-                                            if (beams.isEmpty()) {
+                                    tool is PlanTool.Beam && target is PlanTarget.Node -> {
+                                        val start = anchor
+                                        when {
+                                            start == null -> {
                                                 anchor = target.at
-                                            } else {
-                                                tryEdits(beams.map { BuildingEdit.Add(it) })
-                                                if (refusal == null) anchor = null
+                                                refusal = null
+                                            }
+
+                                            start == target.at -> {
+                                                anchor = null
+                                            }
+
+                                            else -> {
+                                                val beams =
+                                                    beamsBetween(
+                                                        start,
+                                                        target.at,
+                                                        ceilingOf(storey),
+                                                        (tool as PlanTool.Beam).type,
+                                                    )
+                                                if (beams.isEmpty()) {
+                                                    anchor = target.at
+                                                } else {
+                                                    tryEdits(beams.map { BuildingEdit.Add(it) })
+                                                    if (refusal == null) anchor = null
+                                                }
                                             }
                                         }
                                     }
-                                }
 
-                                // A part already there is chosen, not built over.
-                                there != null &&
-                                    partFor(tool, target, storey)?.let { it::class == there::class } == true -> {
-                                    selected = if (selected == there.id) null else there.id
-                                    refusal = null
-                                }
+                                    // A part already there is chosen, not built over.
+                                    there != null &&
+                                        partFor(tool, target, storey)?.let { it::class == there::class } == true -> {
+                                        selected = if (selected == there.id) null else there.id
+                                        refusal = null
+                                    }
 
-                                else -> {
-                                    partFor(tool, target, storey)?.let { tryEdits(listOf(BuildingEdit.Add(it))) }
+                                    else -> {
+                                        partFor(tool, target, storey)?.let { tryEdits(listOf(BuildingEdit.Add(it))) }
+                                    }
                                 }
-                            }
-                        },
-                        onBeam = { a, b ->
-                            val type = (tool as? PlanTool.Beam)?.type ?: return@PlanStage
-                            tryEdits(beamsBetween(a, b, ceilingOf(storey), type).map { BuildingEdit.Add(it) })
-                            anchor = null
-                        },
-                        modifier = Modifier.weight(1f).fillMaxHeight(),
-                        colors = colors,
-                    )
-                    StoreyPicker(
-                        storeys = level.grid.levels,
-                        storey = storey,
-                        onStorey = {
-                            storey = it
-                            anchor = null
-                            selected = null
-                        },
-                        modifier = Modifier.align(Alignment.CenterVertically).padding(Spacing.Sm),
-                    )
+                            },
+                            onBeam = { a, b ->
+                                val type = (tool as? PlanTool.Beam)?.type ?: return@PlanStage
+                                tryEdits(beamsBetween(a, b, ceilingOf(storey), type).map { BuildingEdit.Add(it) })
+                                anchor = null
+                            },
+                            modifier = Modifier.weight(1f).fillMaxHeight(),
+                            colors = colors,
+                        )
+                        StoreyPicker(
+                            storeys = level.grid.levels,
+                            storey = storey,
+                            onStorey = {
+                                storey = it
+                                anchor = null
+                                selected = null
+                            },
+                            modifier = Modifier.align(Alignment.CenterVertically).padding(Spacing.Sm),
+                        )
+                    }
+                    run?.takeIf { it.outcome != RunOutcome.NOT_READY }?.let { done ->
+                        ResultCard(
+                            run = done,
+                            words = buildingRunSentence(level, build, done, language),
+                            twists = done.twist.map { twistSentence(it, language) },
+                            budget = level.budget,
+                            onKeepBuilding = { run = null },
+                            // Beside the storeys, never over them.
+                            modifier = Modifier.align(Alignment.TopEnd).padding(top = Spacing.Sm, end = PICKER_ROOM),
+                        )
+                    }
                 }
                 // What is going on, the tray, and Test, under the plan and never over it.
                 Row(
@@ -309,8 +334,7 @@ internal fun BuildingPlanScreen(
                         val words =
                             when {
                                 refusal != null -> refusal!!.sentence(kindOf(tool))
-                                notReady -> stringResource(Res.string.game_building_not_ready)
-                                gaps.isNotEmpty() -> stringResource(Res.string.game_building_gaps, gaps.size)
+                                gaps.isNotEmpty() -> buildingGapSentence(gaps.first(), level, build, language)
                                 anchor != null -> stringResource(Res.string.game_building_beam_from)
                                 else -> stringResource(Res.string.game_building_plan_hint)
                             }
@@ -321,7 +345,7 @@ internal fun BuildingPlanScreen(
                             modifier =
                                 Modifier
                                     .widthIn(max = STATUS_WIDTH)
-                                    .testTag(if (notReady) BUILDING_NOT_READY_TAG else BUILDING_STATUS_TAG)
+                                    .testTag(BUILDING_STATUS_TAG)
                                     .signboard()
                                     .padding(horizontal = Spacing.Sm, vertical = Spacing.Xs),
                         )
@@ -337,9 +361,8 @@ internal fun BuildingPlanScreen(
                         onClick = {
                             asked = true
                             refusal = null
-                            val run = simulateBuilding(level, build)
-                            // The engine of whole buildings is still to come: a build with nothing missing gets no result yet.
-                            notReady = run.outcome == RunOutcome.NOT_READY && run.gaps.isEmpty()
+                            // Core's solver runs here, on the press, never while building.
+                            run = simulateBuilding(level, build)
                         },
                         big = !narrow,
                     )
@@ -584,3 +607,64 @@ private val NARROW = 600.dp
 private val TOOL = 82.dp
 private val CHIP = 44.dp
 private val STATUS_WIDTH = 520.dp
+
+/**
+ * The outcome of a test: a banner, core's sentence about how it went, any twist core noticed, the
+ * coins, and the way back to building. No stars on a site that gives none; the playback comes later.
+ */
+@Composable
+private fun ResultCard(
+    run: BuildingRun,
+    words: String,
+    twists: List<String>,
+    budget: Int,
+    onKeepBuilding: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors = gameColors()
+    val won = run.outcome == RunOutcome.STANDS
+    Column(
+        verticalArrangement = Arrangement.spacedBy(Spacing.Sm),
+        modifier =
+            modifier
+                .widthIn(max = RESULT_WIDTH)
+                .testTag(BUILDING_RESULT_TAG)
+                .signboard()
+                .verticalScroll(rememberScrollState())
+                .padding(Spacing.Md),
+    ) {
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .clip(ButtonShape)
+                    .background(if (won) colors.coin else colors.ink)
+                    .padding(vertical = Spacing.Xs),
+        ) {
+            Text(
+                stringResource(
+                    when (run.outcome) {
+                        RunOutcome.STANDS -> Res.string.game_result_stands
+                        RunOutcome.SWAYS_TOO_FAR -> Res.string.game_result_sways
+                        RunOutcome.COLLAPSES, RunOutcome.NOT_READY -> Res.string.game_result_collapses
+                    },
+                ),
+                style = GameType.title(),
+                color = if (won) colors.signText else colors.sign,
+            )
+        }
+        Text(words, style = GameType.body(), color = colors.signText)
+        for (twist in twists) Text(twist, style = GameType.label(), color = colors.signTextSoft)
+        PriceTag("${run.cost} / $budget", color = colors.signTextSoft)
+        GameButton(
+            stringResource(Res.string.game_keep_building),
+            onKeepBuilding,
+            Modifier.fillMaxWidth(),
+            GameButtonKind.ACTION,
+        )
+    }
+}
+
+private val RESULT_WIDTH = 340.dp
+private val PICKER_ROOM = 76.dp

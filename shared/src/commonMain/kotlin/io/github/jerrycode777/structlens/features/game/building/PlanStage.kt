@@ -42,6 +42,7 @@ import io.github.jerrycode777.structlens.core.game.PartType
 import io.github.jerrycode777.structlens.core.game.PlanBay
 import io.github.jerrycode777.structlens.core.game.PlanNode
 import io.github.jerrycode777.structlens.core.game.SlabSpan
+import io.github.jerrycode777.structlens.core.game.lineLabel
 import io.github.jerrycode777.structlens.features.game.GameColors
 import io.github.jerrycode777.structlens.features.game.GameType
 import io.github.jerrycode777.structlens.features.game.cell
@@ -388,8 +389,8 @@ private fun DrawScope.drawLineNames(
         )
         drawText(laid, topLeft = Offset(centre.x - laid.size.width / 2, centre.y - laid.size.height / 2))
     }
-    grid.ys.forEachIndexed { j, y -> sign(FrameLine(Axis.X, j).id, view.cell(-NAME_OUT, y.toFloat())) }
-    grid.xs.forEachIndexed { i, x -> sign(FrameLine(Axis.Y, i).id, view.cell(x.toFloat(), -NAME_OUT)) }
+    grid.ys.forEachIndexed { j, y -> sign(lineLabel(FrameLine(Axis.X, j)), view.cell(-NAME_OUT, y.toFloat())) }
+    grid.xs.forEachIndexed { i, x -> sign(lineLabel(FrameLine(Axis.Y, i)), view.cell(x.toFloat(), -NAME_OUT)) }
 }
 
 /** A column seen from above: a square of its material, lit on one side, outlined. */
