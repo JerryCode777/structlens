@@ -914,7 +914,10 @@
     <string name="game_mode_levels_line">%1$d obras, una tras otra</string>
     <string name="game_mode_free">Obra libre</string>
     <string name="game_mode_free_line">Construye lo que quieras y sacúdelo</string>
-    <string name="game_mode_free_locked">Se abre con %1$d estrellas</string>
+    <plurals name="game_mode_free_locked">
+        <item quantity="one">Se abre con %1$d estrella más</item>
+        <item quantity="other">Se abre con %1$d estrellas más</item>
+    </plurals>
     <string name="game_mode_pro">Modo profesional</string>
     <string name="game_mode_pro_line">Estructura una casa real</string>
     <string name="game_mode_pro_note">Dibuja tu propia casa: una IA lee el plano y una lista dice qué debería revisar un ingeniero. Aquí no hay estrellas ni prueba.</string>
