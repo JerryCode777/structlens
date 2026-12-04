@@ -44,6 +44,12 @@ simulator was used to make them. The same code draws these screens on Android, D
 | ![Findings of a built-in example](docs/images/findings.png) | ![Report of a built-in example](docs/images/report.png) |
 | A review priority, never a safety score, for the same synthetic example, beside its model as a picture. | Counts per priority and the ordered next steps, labelled as demo data. |
 
+Not in these pictures, which were rendered before it existed: the "Place and details" step also asks
+what holds the house up (columns and beams, the walls themselves, both, or "Not sure") and the typical
+sizes of its columns, beams and walls. A size is what the owner declares; a text that is not a size is
+not recorded. The model draws beams, and its legend says which thicknesses are the declared ones and
+which are schematic. Neither the form nor the model judges a size.
+
 ## Why
 
 A homeowner who sees a crack, or who added a storey years ago, usually has two options: ignore it or pay

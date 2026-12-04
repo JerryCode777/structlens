@@ -4,8 +4,10 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -20,6 +22,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import io.github.jerrycode777.structlens.core.assessment.AssessmentReport
 import io.github.jerrycode777.structlens.core.assessment.AssessmentResult
@@ -90,8 +94,6 @@ import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 private val OverviewColumnWidth = 380.dp
-private const val TILES_PER_ROW_WIDE = 4
-private const val TILES_PER_ROW_COMPACT = 2
 
 /**
  * Preliminary screening report. It only lays out what `buildAssessmentReport` produced from the
@@ -206,13 +208,30 @@ private fun ReportBody(
     onUnclearPhotos: Set<String>,
     largeTiles: Boolean,
 ) {
-    // Four across on wide windows, two by two on phones so the labels are never cut.
     val tileGap = if (largeTiles) Spacing.Md else Spacing.Sm
-    val tilesPerRow = if (largeTiles) TILES_PER_ROW_WIDE else TILES_PER_ROW_COMPACT
-    Column(verticalArrangement = Arrangement.spacedBy(tileGap)) {
-        report.findingCounts.entries.chunked(tilesPerRow).forEach { row ->
-            Row(horizontalArrangement = Arrangement.spacedBy(tileGap)) {
-                row.forEach { (priority, count) -> CountTile(priority, count, largeTiles, Modifier.weight(1f)) }
+    val counts = report.findingCounts.entries.toList()
+    val labels = counts.map { it.key.shortLabel() }
+    val labelStyle = MaterialTheme.typography.bodySmall
+    val measurer = rememberTextMeasurer()
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        // The widest word of any label, with the room a tile keeps around it: what one tile needs
+        // so that no label is broken inside a word.
+        val tileNeeds =
+            with(LocalDensity.current) {
+                labels
+                    .flatMap { it.split(' ') }
+                    .maxOf { measurer.measure(it, labelStyle, softWrap = false).size.width }
+                    .toDp()
+            } + (if (largeTiles) Spacing.Lg else 10.dp) * 2 + TILE_SLACK
+        // As many across as fit whole: four on a wide page, two by two or one by one where it is narrow.
+        val perRow = tilesPerRow(maxWidth.value, tileNeeds.value, tileGap.value, counts.size)
+        Column(verticalArrangement = Arrangement.spacedBy(tileGap)) {
+            counts.chunked(perRow).forEach { row ->
+                Row(horizontalArrangement = Arrangement.spacedBy(tileGap)) {
+                    row.forEach { (priority, count) -> CountTile(priority, count, largeTiles, Modifier.weight(1f)) }
+                    // A last row with fewer tiles keeps them the size of the others.
+                    repeat(perRow - row.size) { Spacer(Modifier.weight(1f)) }
+                }
             }
         }
     }
@@ -256,6 +275,23 @@ private fun ReportBody(
     }
     DashedPanel(stringResource(Res.string.report_limits), report.limitations, marker = null)
 }
+
+/**
+ * How many of [count] tiles go side by side in [available] dp when each needs [tileNeeds] dp and
+ * [gap] dp lie between them: all of them, half of them, or one, whichever is the most that fits.
+ */
+internal fun tilesPerRow(
+    available: Float,
+    tileNeeds: Float,
+    gap: Float,
+    count: Int,
+): Int =
+    listOf(count, (count + 1) / 2, 1)
+        .filter { it >= 1 }
+        .firstOrNull { perRow -> perRow * tileNeeds + (perRow - 1) * gap <= available } ?: 1
+
+/** Room for the rounding of a measured width. */
+private val TILE_SLACK = 2.dp
 
 @Composable
 private fun CountTile(

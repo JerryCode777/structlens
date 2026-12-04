@@ -280,7 +280,8 @@ private fun WideFindings(
                     .weight(1f)
                     .fillMaxHeight()
                     .verticalScroll(rememberScrollState())
-                    .padding(horizontal = Spacing.Section, vertical = 28.dp),
+                    // Beside the list alone the stage is narrow, and wide margins would leave the house little.
+                    .padding(horizontal = if (showDetailPane) Spacing.Section else Spacing.Xl, vertical = 28.dp),
         ) {
             // The house and the photo behind the selected finding, side by side where both fit. The
             // list, the pins of the house and the marks on the photo all select the same finding.

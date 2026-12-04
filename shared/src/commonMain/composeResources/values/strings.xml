@@ -426,7 +426,7 @@
     <string name="profile_q_open_ground">Is the ground floor mostly open, like a shop, a garage or columns with few walls between them?</string>
     <string name="nav_floor_plan">Floor plan sketch</string>
     <string name="plan_entry_title">Floor plan sketch (optional)</string>
-    <string name="plan_entry_body">Draw your home from above with your finger, as on a whiteboard. It adds what a photo cannot show.</string>
+    <string name="plan_entry_body">Draw your home from above, as on a whiteboard. It adds what a photo cannot show.</string>
     <string name="plan_entry_open">Draw the floor plan</string>
     <string name="plan_entry_edit">Edit the plan</string>
     <string name="plan_entry_see">See the floor plan</string>
@@ -604,7 +604,7 @@
     </plurals>
     <!-- Freehand floor plan whiteboard (features/plan/freehand). -->
     <string name="board_description">Whiteboard for the floor plan. %1$d strokes and %2$d words drawn.</string>
-    <string name="board_hint">Draw the outline of your home with a finger, then its walls. Two fingers move and zoom the page.</string>
+    <string name="board_hint">Draw the outline of your home, then its walls. Use − and + to zoom the page.</string>
     <string name="board_tool_pen">Pen: draw freehand. Hold still at the end to straighten a stroke.</string>
     <string name="board_tool_line">Straight line, for a wall</string>
     <string name="board_tool_rect">Rectangle, for a room</string>

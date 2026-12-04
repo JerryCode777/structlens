@@ -426,7 +426,7 @@
     <string name="profile_q_open_ground">¿La planta baja es mayormente abierta, como una tienda, una cochera o columnas con pocos muros entre ellas?</string>
     <string name="nav_floor_plan">Boceto de planta</string>
     <string name="plan_entry_title">Boceto de la planta (opcional)</string>
-    <string name="plan_entry_body">Dibuja tu casa vista desde arriba con el dedo, como en una pizarra. Agrega lo que una foto no puede mostrar.</string>
+    <string name="plan_entry_body">Dibuja tu casa vista desde arriba, como en una pizarra. Agrega lo que una foto no puede mostrar.</string>
     <string name="plan_entry_open">Dibujar la planta</string>
     <string name="plan_entry_edit">Editar la planta</string>
     <string name="plan_entry_see">Ver la planta</string>
@@ -604,7 +604,7 @@
     </plurals>
     <!-- Freehand floor plan whiteboard (features/plan/freehand). -->
     <string name="board_description">Pizarra para dibujar la planta. %1$d trazos y %2$d palabras dibujados.</string>
-    <string name="board_hint">Dibuja con un dedo el contorno de tu casa y luego sus muros. Con dos dedos mueves y acercas la hoja.</string>
+    <string name="board_hint">Dibuja el contorno de tu casa y luego sus muros. Con − y + acercas o alejas la hoja.</string>
     <string name="board_tool_pen">Lápiz: dibuja a mano alzada. Mantén quieto al final para enderezar un trazo.</string>
     <string name="board_tool_line">Línea recta, para un muro</string>
     <string name="board_tool_rect">Rectángulo, para un ambiente</string>

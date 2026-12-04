@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -93,6 +94,11 @@ private const val MAX_TITLE_LENGTH = 80
 /** Wide enough for the place picker to put its map and its list side by side on a tablet. */
 private val FormMaxWidth = 680.dp
 
+/** From this width of the form's own area on, the questions stand in two columns. */
+private val TwoColumnMinWidth = 960.dp
+private val TwoColumnMaxWidth = 1240.dp
+private val QuestionGap = 22.dp
+
 /** Below this window height the save button scrolls with the form instead of staying fixed. */
 private val MinHeightForPinnedSave = 480.dp
 
@@ -156,6 +162,8 @@ fun ProfileScreen(
         // In a short window (a phone on its side, or with the keyboard open) a fixed button would
         // take too much of the room left for the questions, so there it ends the form instead.
         val pinSave = maxHeight >= MinHeightForPinnedSave
+        // A wide page gets the questions in two columns, not one phone-wide column in a field of nothing.
+        val twoColumns = wide && maxWidth >= TwoColumnMinWidth
         ProfileLayout(
             pinSave,
             saveBar = {
@@ -169,10 +177,10 @@ fun ProfileScreen(
             },
         ) {
             Column(
-                verticalArrangement = Arrangement.spacedBy(22.dp),
+                verticalArrangement = Arrangement.spacedBy(QuestionGap),
                 modifier =
                     Modifier
-                        .widthIn(max = FormMaxWidth)
+                        .widthIn(max = if (twoColumns) TwoColumnMaxWidth else FormMaxWidth)
                         .fillMaxWidth()
                         .padding(if (wide) Spacing.Section else Spacing.Xl),
             ) {
@@ -198,180 +206,199 @@ fun ProfileScreen(
                     )
                 }
 
-                OutlinedTextField(
-                    value = draft.title,
-                    onValueChange = { onDraftChange(draft.copy(title = it.take(MAX_TITLE_LENGTH))) },
-                    label = { Text(stringResource(Res.string.profile_name)) },
-                    singleLine = true,
-                    shape = StructLensShapes.Control,
-                    modifier = Modifier.fillMaxWidth(),
-                )
+                // What the building is: its name, its place, its storeys, its material and what holds it up.
+                val basics: @Composable ColumnScope.() -> Unit = {
+                    OutlinedTextField(
+                        value = draft.title,
+                        onValueChange = { onDraftChange(draft.copy(title = it.take(MAX_TITLE_LENGTH))) },
+                        label = { Text(stringResource(Res.string.profile_name)) },
+                        singleLine = true,
+                        shape = StructLensShapes.Control,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
 
-                // Where it is comes first: it decides which of the later questions are worth asking.
-                Question(stringResource(Res.string.profile_where)) {
-                    // A guess from the device's region, offered and never recorded until confirmed.
-                    if (suggestedCountry != null && profile.declaredPlace.isEmpty && !readOnly) {
-                        val name = suggestedCountry.nameIn(LocalAppLanguage.current.content)
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(Spacing.Md),
-                        ) {
-                            Text(
-                                text = stringResource(Res.string.location_suggest, name),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurface,
+                    // Where it is comes first: it decides which of the later questions are worth asking.
+                    Question(stringResource(Res.string.profile_where)) {
+                        // A guess from the device's region, offered and never recorded until confirmed.
+                        if (suggestedCountry != null && profile.declaredPlace.isEmpty && !readOnly) {
+                            val name = suggestedCountry.nameIn(LocalAppLanguage.current.content)
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(Spacing.Md),
+                            ) {
+                                Text(
+                                    text = stringResource(Res.string.location_suggest, name),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                )
+                                SecondaryButton(
+                                    text = stringResource(Res.string.location_suggest_yes, name),
+                                    onClick = {
+                                        val place =
+                                            BuildingLocation(countryCode = suggestedCountry.code, countryName = name)
+                                        update { withPlace(place) }
+                                    },
+                                )
+                            }
+                        }
+                        // Closed while nothing is declared, so the form does not open on a list of every
+                        // country; once a place exists the picker shows it on one line by itself.
+                        var choosingPlace by rememberSaveable(
+                            draft.id,
+                        ) { mutableStateOf(!profile.declaredPlace.isEmpty) }
+                        if (choosingPlace || !profile.declaredPlace.isEmpty) {
+                            LocationPicker(
+                                location = profile.declaredPlace,
+                                onLocationChange = { place -> update { withPlace(place) } },
+                                enabled = !readOnly,
                             )
+                        } else if (!readOnly) {
                             SecondaryButton(
-                                text = stringResource(Res.string.location_suggest_yes, name),
-                                onClick = {
-                                    val place =
-                                        BuildingLocation(countryCode = suggestedCountry.code, countryName = name)
-                                    update { withPlace(place) }
-                                },
+                                text = stringResource(Res.string.quick_place_choose),
+                                onClick = { choosingPlace = true },
                             )
                         }
                     }
-                    // Closed while nothing is declared, so the form does not open on a list of every
-                    // country; once a place exists the picker shows it on one line by itself.
-                    var choosingPlace by rememberSaveable(draft.id) { mutableStateOf(!profile.declaredPlace.isEmpty) }
-                    if (choosingPlace || !profile.declaredPlace.isEmpty) {
-                        LocationPicker(
-                            location = profile.declaredPlace,
-                            onLocationChange = { place -> update { withPlace(place) } },
-                            enabled = !readOnly,
-                        )
-                    } else if (!readOnly) {
-                        SecondaryButton(
-                            text = stringResource(Res.string.quick_place_choose),
-                            onClick = { choosingPlace = true },
-                        )
-                    }
-                }
 
-                // A faster way to the facts everything else depends on. Open while they are missing,
-                // and one tap away afterwards; "none of these" closes it, and the questions are next.
-                var showExamples by rememberSaveable(draft.id) { mutableStateOf(profile.lacksDecisiveFacts) }
-                if (!readOnly) {
-                    if (showExamples) {
-                        HomeExampleGallery(
-                            onDeclare = { declared ->
-                                update { declaring(declared) }
-                                showExamples = false
-                            },
-                            onNone = { showExamples = false },
-                        )
-                    } else {
-                        SecondaryButton(
-                            text = stringResource(Res.string.examples_show),
-                            onClick = { showExamples = true },
-                        )
-                    }
-                }
-
-                Question(stringResource(Res.string.profile_q_storeys)) {
-                    StoreysStepper(profile.storeys) { update { copy(storeys = it) } }
-                }
-                Question(stringResource(Res.string.profile_q_material)) {
-                    MaterialChoices(profile.primaryMaterial) { update { copy(primaryMaterial = it) } }
-                }
-                StructuralSystemQuestion(profile.structuralSystem, enabled = !readOnly) {
-                    update { copy(structuralSystem = it) }
-                }
-                MemberSizesQuestion(draft.id, profile.memberSizes, enabled = !readOnly) {
-                    update { copy(memberSizes = it) }
-                }
-                // What the declared kind of land and material call for; none is asked otherwise.
-                contextQuestionsFor(profile).forEach { question ->
-                    Question(question.textIn(LocalAppLanguage.current.content)) {
-                        AnswerSelector(profile.siteContext.answerTo(question)) { answer ->
-                            update { copy(siteContext = siteContext.withAnswer(question, answer)) }
+                    // A faster way to the facts everything else depends on. Open while they are missing,
+                    // and one tap away afterwards; "none of these" closes it, and the questions are next.
+                    var showExamples by rememberSaveable(draft.id) { mutableStateOf(profile.lacksDecisiveFacts) }
+                    if (!readOnly) {
+                        if (showExamples) {
+                            HomeExampleGallery(
+                                onDeclare = { declared ->
+                                    update { declaring(declared) }
+                                    showExamples = false
+                                },
+                                onNone = { showExamples = false },
+                            )
+                        } else {
+                            SecondaryButton(
+                                text = stringResource(Res.string.examples_show),
+                                onClick = { showExamples = true },
+                            )
                         }
                     }
+
+                    Question(stringResource(Res.string.profile_q_storeys)) {
+                        StoreysStepper(profile.storeys) { update { copy(storeys = it) } }
+                    }
+                    Question(stringResource(Res.string.profile_q_material)) {
+                        MaterialChoices(profile.primaryMaterial) { update { copy(primaryMaterial = it) } }
+                    }
+                    StructuralSystemQuestion(profile.structuralSystem, enabled = !readOnly) {
+                        update { copy(structuralSystem = it) }
+                    }
+                    MemberSizesQuestion(draft.id, profile.memberSizes, enabled = !readOnly) {
+                        update { copy(memberSizes = it) }
+                    }
                 }
-                Question(stringResource(Res.string.profile_q_expansion)) {
-                    AnswerSelector(profile.hasVerticalExpansion) { update { copy(hasVerticalExpansion = it) } }
-                }
-                if (profile.hasVerticalExpansion == Answer.YES) {
-                    FollowUps {
-                        Question(stringResource(Res.string.profile_q_engineer)) {
-                            AnswerSelector(profile.expansionAssessedByEngineer) {
-                                update { copy(expansionAssessedByEngineer = it) }
+                // What happened to it and around it, and the way to its drawings.
+                val rest: @Composable ColumnScope.() -> Unit = {
+                    // What the declared kind of land and material call for; none is asked otherwise.
+                    contextQuestionsFor(profile).forEach { question ->
+                        Question(question.textIn(LocalAppLanguage.current.content)) {
+                            AnswerSelector(profile.siteContext.answerTo(question)) { answer ->
+                                update { copy(siteContext = siteContext.withAnswer(question, answer)) }
                             }
                         }
                     }
-                }
-                Question(stringResource(Res.string.profile_q_open_ground)) {
-                    AnswerSelector(profile.hasOpenGroundFloor) { update { copy(hasOpenGroundFloor = it) } }
-                }
-                Question(stringResource(Res.string.profile_q_foundation)) {
-                    AnswerSelector(profile.hasFoundationInformation) { update { copy(hasFoundationInformation = it) } }
-                    if (profile.hasFoundationInformation == Answer.UNKNOWN) {
-                        Text(
-                            text = stringResource(Res.string.profile_foundation_unknown),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
+                    Question(stringResource(Res.string.profile_q_expansion)) {
+                        AnswerSelector(profile.hasVerticalExpansion) { update { copy(hasVerticalExpansion = it) } }
                     }
-                }
+                    if (profile.hasVerticalExpansion == Answer.YES) {
+                        FollowUps {
+                            Question(stringResource(Res.string.profile_q_engineer)) {
+                                AnswerSelector(profile.expansionAssessedByEngineer) {
+                                    update { copy(expansionAssessedByEngineer = it) }
+                                }
+                            }
+                        }
+                    }
+                    Question(stringResource(Res.string.profile_q_open_ground)) {
+                        AnswerSelector(profile.hasOpenGroundFloor) { update { copy(hasOpenGroundFloor = it) } }
+                    }
+                    Question(stringResource(Res.string.profile_q_foundation)) {
+                        AnswerSelector(
+                            profile.hasFoundationInformation,
+                        ) { update { copy(hasFoundationInformation = it) } }
+                        if (profile.hasFoundationInformation == Answer.UNKNOWN) {
+                            Text(
+                                text = stringResource(Res.string.profile_foundation_unknown),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
 
-                // Only a building with more than one storey has other floors to ask about.
-                if ((profile.storeys ?: 1) > 1) {
-                    Question(stringResource(Res.string.storeys_alike_question)) {
-                        AnswerSelector(profile.storeysAlike) { update { copy(storeysAlike = it) } }
+                    // Only a building with more than one storey has other floors to ask about.
+                    if ((profile.storeys ?: 1) > 1) {
+                        Question(stringResource(Res.string.storeys_alike_question)) {
+                            AnswerSelector(profile.storeysAlike) { update { copy(storeysAlike = it) } }
+                            Text(
+                                text = stringResource(Res.string.roof_note),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                    Question(stringResource(Res.string.roof_question)) {
+                        val roofNames =
+                            mapOf(
+                                RoofShape.FLAT to stringResource(Res.string.roof_flat),
+                                RoofShape.SLOPED to stringResource(Res.string.roof_sloped),
+                                RoofShape.UNKNOWN to stringResource(Res.string.roof_unknown),
+                            )
+                        SegmentedAnswer(
+                            options = roofNames.keys.toList(),
+                            selected = profile.roofShape,
+                            labelOf = { roofNames.getValue(it) },
+                            onSelect = { update { copy(roofShape = it) } },
+                        )
                         Text(
                             text = stringResource(Res.string.roof_note),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
-                }
-                Question(stringResource(Res.string.roof_question)) {
-                    val roofNames =
-                        mapOf(
-                            RoofShape.FLAT to stringResource(Res.string.roof_flat),
-                            RoofShape.SLOPED to stringResource(Res.string.roof_sloped),
-                            RoofShape.UNKNOWN to stringResource(Res.string.roof_unknown),
-                        )
-                    SegmentedAnswer(
-                        options = roofNames.keys.toList(),
-                        selected = profile.roofShape,
-                        labelOf = { roofNames.getValue(it) },
-                        onSelect = { update { copy(roofShape = it) } },
-                    )
-                    Text(
-                        text = stringResource(Res.string.roof_note),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
 
-                // Offered only for an assessment that is already stored: the drawing is saved on its own.
-                if (onOpenPlan != null) PlanEntryCard(hasSketch = hasPlan, onOpen = onOpenPlan)
-                if (onOpenDrawings != null) DrawingsEntryCard(sheetCount = drawingSheets, onOpen = onOpenDrawings)
-                OptionalSection(
-                    title = stringResource(Res.string.history_title),
-                    answered = profile.history.answeredQuestions(),
-                    questions = HISTORY_QUESTIONS,
-                    expanded = ProfileSection.HISTORY in openSections,
-                    onToggle = { onToggleSection(ProfileSection.HISTORY) },
-                ) {
-                    HistorySection(profile.history, enabled = !readOnly) { update { copy(history = it) } }
-                }
-                // The one way to remove a single assessment. It asks before anything is removed.
-                if (onDelete != null) {
-                    if (readOnly) {
-                        Text(
-                            text = stringResource(Res.string.assessment_delete_busy),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    // Offered only for an assessment that is already stored: the drawing is saved on its own.
+                    if (onOpenPlan != null) PlanEntryCard(hasSketch = hasPlan, onOpen = onOpenPlan)
+                    if (onOpenDrawings != null) DrawingsEntryCard(sheetCount = drawingSheets, onOpen = onOpenDrawings)
+                    OptionalSection(
+                        title = stringResource(Res.string.history_title),
+                        answered = profile.history.answeredQuestions(),
+                        questions = HISTORY_QUESTIONS,
+                        expanded = ProfileSection.HISTORY in openSections,
+                        onToggle = { onToggleSection(ProfileSection.HISTORY) },
+                    ) {
+                        HistorySection(profile.history, enabled = !readOnly) { update { copy(history = it) } }
+                    }
+                    // The one way to remove a single assessment. It asks before anything is removed.
+                    if (onDelete != null) {
+                        if (readOnly) {
+                            Text(
+                                text = stringResource(Res.string.assessment_delete_busy),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        SecondaryButton(
+                            text = stringResource(Res.string.assessment_delete),
+                            onClick = onDelete,
+                            enabled = !readOnly,
+                            contentColor = MaterialTheme.colorScheme.error,
                         )
                     }
-                    SecondaryButton(
-                        text = stringResource(Res.string.assessment_delete),
-                        onClick = onDelete,
-                        enabled = !readOnly,
-                        contentColor = MaterialTheme.colorScheme.error,
-                    )
+                }
+                if (twoColumns) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.Section)) {
+                        Column(Modifier.weight(1f), Arrangement.spacedBy(QuestionGap), content = basics)
+                        Column(Modifier.weight(1f), Arrangement.spacedBy(QuestionGap), content = rest)
+                    }
+                } else {
+                    basics()
+                    rest()
                 }
             }
         }

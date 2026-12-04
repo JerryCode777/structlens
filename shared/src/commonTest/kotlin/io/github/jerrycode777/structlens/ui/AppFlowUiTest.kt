@@ -624,7 +624,7 @@ class AppFlowUiTest {
             // The first step is the whiteboard itself; the grid of squares is gone.
             click("Your drawing")
             awaitText(
-                "Draw the outline of your home with a finger, then its walls. Two fingers move and zoom the page.",
+                "Draw the outline of your home, then its walls. Use − and + to zoom the page.",
             )
             assertEquals(0, count(hasText("Adjust on a grid")))
             // The sheets of the building's drawings are one quiet line above the board.
@@ -898,7 +898,7 @@ class AppFlowUiTest {
             assertEquals(0, count(hasText("Tidy my drawing")))
 
             click("Draw it again by hand")
-            awaitText("Draw the outline of your home with a finger")
+            awaitText("Draw the outline of your home, then its walls.")
             // Nothing was thrown away: the old plan is still stored, and still read until a new one is confirmed.
             assertEquals(grid, runSavedAssessments().single().planSketch)
         }
@@ -914,7 +914,7 @@ class AppFlowUiTest {
             click("Casa")
             click("Tu dibujo")
             awaitText(
-                "Dibuja con un dedo el contorno de tu casa y luego sus muros. Con dos dedos mueves y acercas la hoja.",
+                "Dibuja el contorno de tu casa y luego sus muros. Con − y + acercas o alejas la hoja.",
             )
             awaitText("¿Tienes los planos del edificio en papel?")
         }
