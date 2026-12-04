@@ -1039,4 +1039,12 @@
     <string name="game_building_plan_hint">Tap a crossing for a column, drag along a line for a beam, tap a bay for a slab.</string>
     <string name="game_building_beam_from">Now tap where the beam ends: the lit points can be reached.</string>
     <string name="game_building_plan_description">Plan of %1$s, %2$d parts</string>
+    <string name="game_building_view_plan">Plan</string>
+    <string name="game_building_view_frame">Frame %1$s</string>
+    <string name="game_building_frames">Frames</string>
+    <string name="game_building_frame_description">Frame %1$s, %2$d parts</string>
+    <string name="game_building_brace_hint">A brace goes in a frame: tap a panel of the frame.</string>
+    <string name="game_building_slab_hint">A slab is laid in the plan: tap a bay of the plan.</string>
+    <string name="game_building_frame_hint">In a frame: tap the upright at a node for a column, between two nodes for a beam, a panel for a wall or a brace.</string>
+    <string name="game_building_view_3d">3D</string>
 </resources>

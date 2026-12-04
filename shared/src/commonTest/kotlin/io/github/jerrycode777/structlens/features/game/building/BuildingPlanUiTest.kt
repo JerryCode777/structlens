@@ -2,8 +2,10 @@ package io.github.jerrycode777.structlens.features.game.building
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.click
@@ -15,10 +17,12 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import io.github.jerrycode777.structlens.core.domain.Language
+import io.github.jerrycode777.structlens.core.game.Axis
 import io.github.jerrycode777.structlens.core.game.BuildingBuild
 import io.github.jerrycode777.structlens.core.game.BuildingEdit
 import io.github.jerrycode777.structlens.core.game.BuildingLevels
 import io.github.jerrycode777.structlens.core.game.BuildingRun
+import io.github.jerrycode777.structlens.core.game.FrameLine
 import io.github.jerrycode777.structlens.core.game.GameNotice
 import io.github.jerrycode777.structlens.core.game.GameStory
 import io.github.jerrycode777.structlens.core.game.PartType
@@ -29,6 +33,7 @@ import io.github.jerrycode777.structlens.core.game.SlabType
 import io.github.jerrycode777.structlens.core.game.buildingGapSentence
 import io.github.jerrycode777.structlens.core.game.buildingGapsOf
 import io.github.jerrycode777.structlens.core.game.buildingRunSentence
+import io.github.jerrycode777.structlens.core.game.lineLabel
 import io.github.jerrycode777.structlens.core.game.simulateBuilding
 import io.github.jerrycode777.structlens.designsystem.QuietButton
 import io.github.jerrycode777.structlens.features.game.CLIENT_DIALOGUE_TAG
@@ -54,9 +59,11 @@ class BuildingPlanUiTest {
         build: BuildingBuild = BuildingBuild(),
         language: AppLanguage = AppLanguage.ENGLISH,
         takeTheJob: Boolean = true,
+        width: Int = 1000,
+        view3d: (@Composable (BuildingBuild, BuildingRun?, String?, (String?) -> Unit, Modifier) -> Unit)? = null,
     ) {
         setContentIn(language) {
-            Box(Modifier.requiredSize(1000.dp, 700.dp)) {
+            Box(Modifier.requiredSize(width.dp, 700.dp)) {
                 BuildingPlanScreen(
                     site,
                     "A corner shop",
@@ -67,6 +74,7 @@ class BuildingPlanUiTest {
                     coach = { _, _, onHighlight -> QuietButton("Light it", { onHighlight(setOf("c-0-0-0")) }) },
                     initialBuild = build,
                     reducedMotion = true,
+                    view3d = view3d,
                 )
             }
         }
@@ -116,7 +124,7 @@ class BuildingPlanUiTest {
             grid.xs.indices.flatMap { i ->
                 grid.ys.indices.map { j ->
                     BuildingEdit.Add(
-                        partFor(PlanTool.Column(PartType.LIGHT_COLUMN), PlanTarget.Node(PlanNode(i, j)), 0)!!,
+                        partFor(BuildingTool.Column(PartType.LIGHT_COLUMN), PlanTarget.Node(PlanNode(i, j)), 0)!!,
                     )
                 }
             }
@@ -124,7 +132,7 @@ class BuildingPlanUiTest {
             grid.xs.indices.flatMap { i ->
                 grid.ys.indices.map { j ->
                     BuildingEdit.Add(
-                        partFor(PlanTool.Column(PartType.LIGHT_COLUMN), PlanTarget.Node(PlanNode(i, j)), 1)!!,
+                        partFor(BuildingTool.Column(PartType.LIGHT_COLUMN), PlanTarget.Node(PlanNode(i, j)), 1)!!,
                     )
                 }
             }
@@ -142,7 +150,7 @@ class BuildingPlanUiTest {
         val slabs =
             (0..1).flatMap { storey ->
                 listOf(PlanBay(0, 0), PlanBay(1, 0)).map {
-                    BuildingEdit.Add(partFor(PlanTool.Slab(SlabType.THIN_SLAB), PlanTarget.Bay(it), storey)!!)
+                    BuildingEdit.Add(partFor(BuildingTool.Slab(SlabType.THIN_SLAB), PlanTarget.Bay(it), storey)!!)
                 }
             }
         val build = assertNotNull(applyAll(site, BuildingBuild(), columns + upper + beams + slabs).first)
@@ -166,7 +174,7 @@ class BuildingPlanUiTest {
         runComposeUiTest {
             val columns =
                 grid.xs.indices.map {
-                    partFor(PlanTool.Column(PartType.LIGHT_COLUMN), PlanTarget.Node(PlanNode(it, 0)), 0)!!
+                    partFor(BuildingTool.Column(PartType.LIGHT_COLUMN), PlanTarget.Node(PlanNode(it, 0)), 0)!!
                 }
             show(BuildingBuild(columns))
             pick("Light beam")
@@ -181,7 +189,7 @@ class BuildingPlanUiTest {
         runComposeUiTest {
             val columns =
                 grid.ys.indices.map {
-                    partFor(PlanTool.Column(PartType.LIGHT_COLUMN), PlanTarget.Node(PlanNode(0, it)), 0)!!
+                    partFor(BuildingTool.Column(PartType.LIGHT_COLUMN), PlanTarget.Node(PlanNode(0, it)), 0)!!
                 }
             show(BuildingBuild(columns))
             pick("Light beam")
@@ -283,7 +291,7 @@ class BuildingPlanUiTest {
             val front = site.keepOpen.first()
             val columns =
                 grid.xs.indices.map {
-                    partFor(PlanTool.Column(PartType.LIGHT_COLUMN), PlanTarget.Node(PlanNode(it, 0)), 0)!!
+                    partFor(BuildingTool.Column(PartType.LIGHT_COLUMN), PlanTarget.Node(PlanNode(it, 0)), 0)!!
                 }
             show(BuildingBuild(columns))
             pick("Wall")
@@ -313,5 +321,109 @@ class BuildingPlanUiTest {
             waitForIdle()
             assertEquals(1, count(words))
             onNode(hasText("Light it")).assertExists()
+        }
+
+    /** Where the point [along] the line and [up] from the ground is on the elevation. */
+    private fun ComposeUiTest.onFrame(
+        along: Float,
+        up: Float,
+    ): Offset =
+        onNode(hasTestTag(ELEVATION_STAGE_TAG))
+            .fetchSemanticsNode()
+            .config[ElevationViewKey]
+            .cell(along, up)
+
+    private fun ComposeUiTest.tapFrame(point: Offset) {
+        onNode(hasTestTag(ELEVATION_STAGE_TAG)).performTouchInput { click(point) }
+        waitForIdle()
+    }
+
+    private fun ComposeUiTest.frameSays(
+        line: FrameLine,
+        parts: Int,
+    ) = onNode(
+        hasTestTag(ELEVATION_STAGE_TAG) and hasContentDescription("Frame ${lineLabel(line)}, $parts parts"),
+    ).assertExists()
+
+    private val front = FrameLine(Axis.X, 0)
+
+    @Test
+    fun aColumnSetInThePlanIsInTheFrameOfItsLineAndOneSetInTheFrameIsInThePlan() =
+        runComposeUiTest {
+            show()
+            frameSays(front, 0)
+            tap(at(PlanNode(0, 0)))
+            frameSays(front, 1)
+            // In the frame of the front line, the upright of its far node through the ground storey.
+            tapFrame(onFrame(grid.xs.last().toFloat(), grid.storeys[0] / 2f))
+            frameSays(front, 2)
+            planSays(2)
+        }
+
+    @Test
+    fun aWallIsBuiltInTheFrameALinesSignOpens() =
+        runComposeUiTest {
+            val back = FrameLine(Axis.X, 1)
+            val columns =
+                grid.xs.indices.map {
+                    partFor(BuildingTool.Column(PartType.LIGHT_COLUMN), PlanTarget.Node(PlanNode(it, 1)), 0)!!
+                }
+            show(BuildingBuild(columns))
+            pick("Wall")
+            // The frame of the back line, chosen by its sign.
+            onNode(hasTestTag(BUILDING_LINE_TAG + back.id)).performClick()
+            waitForIdle()
+            frameSays(back, columns.size)
+            tapFrame(onFrame(grid.xs[1] / 2f, grid.storeys[0] / 2f))
+            frameSays(back, columns.size + 1)
+        }
+
+    @Test
+    fun theFramesAreNamedAsOnADrawingAndChosenByTheirName() =
+        runComposeUiTest {
+            show()
+            val side = FrameLine(Axis.Y, 1)
+            assertEquals("B", lineLabel(side))
+            onNode(hasTestTag(BUILDING_LINE_TAG + side.id)).performClick()
+            waitForIdle()
+            frameSays(side, 0)
+        }
+
+    @Test
+    fun onAPhoneThePlanTheFrameAndThe3dViewAreTabs() =
+        runComposeUiTest {
+            show(width = 420, view3d = { _, _, _, _, m -> Box(m.testTag("fake-3d")) })
+            onNode(hasTestTag(PLAN_STAGE_TAG)).assertExists()
+            onNode(hasTestTag(ELEVATION_STAGE_TAG)).assertDoesNotExist()
+            onNode(hasTestTag(BUILDING_TAB_FRAME_TAG)).performClick()
+            waitForIdle()
+            onNode(hasTestTag(ELEVATION_STAGE_TAG)).assertExists()
+            onNode(hasTestTag(PLAN_STAGE_TAG)).assertDoesNotExist()
+            onNode(hasTestTag(BUILDING_TAB_3D_TAG)).performClick()
+            waitForIdle()
+            onNode(hasTestTag("fake-3d")).assertExists()
+        }
+
+    @Test
+    fun aPartChosenIn3dIsChosenInThePlanAndTheFrame() =
+        runComposeUiTest {
+            val column = partFor(BuildingTool.Column(PartType.LIGHT_COLUMN), PlanTarget.Node(PlanNode(2, 1)), 0)!!
+            var shown: String? = null
+            show(
+                BuildingBuild(listOf(column)),
+                view3d = { _, _, selected, onSelect, m ->
+                    shown = selected
+                    QuietButton("Pick in 3D", { onSelect(column.id) }, m)
+                },
+            )
+            onNode(hasTestTag(BUILDING_TAB_3D_TAG)).performClick()
+            waitForIdle()
+            onNode(hasText("Pick in 3D")).performClick()
+            waitForIdle()
+            assertEquals(column.id, shown)
+            // The frame now shows a line through the chosen column.
+            onNode(hasTestTag(BUILDING_TAB_FRAME_TAG)).performClick()
+            waitForIdle()
+            frameSays(FrameLine(Axis.X, 1), 1)
         }
 }

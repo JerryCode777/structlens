@@ -1039,4 +1039,12 @@
     <string name="game_building_plan_hint">Toca un cruce para una columna, arrastra por una línea para una viga, toca un paño para una losa.</string>
     <string name="game_building_beam_from">Ahora toca dónde termina la viga: los puntos encendidos se alcanzan.</string>
     <string name="game_building_plan_description">Planta de %1$s, %2$d piezas</string>
+    <string name="game_building_view_plan">Planta</string>
+    <string name="game_building_view_frame">Pórtico %1$s</string>
+    <string name="game_building_frames">Pórticos</string>
+    <string name="game_building_frame_description">Pórtico %1$s, %2$d piezas</string>
+    <string name="game_building_brace_hint">Una diagonal va en un pórtico: toca un paño del pórtico.</string>
+    <string name="game_building_slab_hint">Una losa se pone en la planta: toca un paño de la planta.</string>
+    <string name="game_building_frame_hint">En un pórtico: toca el tramo vertical de un nudo para una columna, entre dos nudos para una viga, un paño para un muro o una diagonal.</string>
+    <string name="game_building_view_3d">3D</string>
 </resources>

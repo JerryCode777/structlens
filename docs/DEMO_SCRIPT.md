@@ -69,13 +69,13 @@ is already passed.
 | C5 | Level 5 again | Put one wall in the bay on the right of the ground floor, the one that is not shop front, and test: it stands. | "One wall where the building allows it, down at the ground, and the open storey holds." | The engine's result for this build is tested (it stands, with two stars). Built by hand: **never run**. |
 
 **Not in this script yet: the whole buildings.** Levels 13 to 15 (a building in plan with storeys,
-tested one frame for each line, with a twist warning in the corner shop) are in the engine and tested,
-and a plan editor and a 3D view of a building are merged, but in this build neither screen is reachable
-from the game's map and there is no elevation editor. Do not show them until they are. If they are
-wired before recording, the beat to add is the corner shop: walls only at the back and the sides,
-**Test it**, and the result with its warning "a real building would twist as well as sway. This game
-does not simulate twisting". That warning and the result are tested as data; on a screen they are
-**never run**.
+tested one frame for each line, with a twist warning in the corner shop) are on the map after chapter
+three, with a plan editor and an elevation editor side by side; the game's 3D view is merged but the
+route does not hand it to the editor in this build. If they are recorded, the beat to add is the corner
+shop: walls only at the back and the sides, **Test it**, and the result with its warning that a real
+building would twist as well as sway and that this game does not simulate twisting. The editors, that
+warning and the result are tested headless and seen in rendered pictures; on a device they are **never
+run**.
 
 Then go on to professional mode: from the game back to the drawing board, which is where Part A begins.
 
