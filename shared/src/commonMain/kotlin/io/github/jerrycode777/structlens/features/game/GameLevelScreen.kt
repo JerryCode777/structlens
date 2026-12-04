@@ -1476,7 +1476,7 @@ private fun ResultCard(
 
 /** What the level showed, on a narrow ribbon: learned, in a line or two. */
 @Composable
-private fun LearnedRibbon(lesson: String) {
+internal fun LearnedRibbon(lesson: String) {
     val colors = gameColors()
     Row(
         verticalAlignment = Alignment.CenterVertically,
@@ -1496,7 +1496,7 @@ private fun LearnedRibbon(lesson: String) {
 
 /** A short text of the game under its own heading, set apart from what the test and the coach say. */
 @Composable
-private fun NoteCard(
+internal fun NoteCard(
     heading: String,
     text: String,
 ) {

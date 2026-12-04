@@ -45,7 +45,9 @@ import io.github.jerrycode777.structlens.core.game.BuildingEdit
 import io.github.jerrycode777.structlens.core.game.BuildingGap
 import io.github.jerrycode777.structlens.core.game.BuildingLevel
 import io.github.jerrycode777.structlens.core.game.BuildingRun
+import io.github.jerrycode777.structlens.core.game.CommissionText
 import io.github.jerrycode777.structlens.core.game.EditRefusal
+import io.github.jerrycode777.structlens.core.game.GameStory
 import io.github.jerrycode777.structlens.core.game.PartKind
 import io.github.jerrycode777.structlens.core.game.PartType
 import io.github.jerrycode777.structlens.core.game.PlanNode
@@ -59,6 +61,9 @@ import io.github.jerrycode777.structlens.core.game.simulateBuilding
 import io.github.jerrycode777.structlens.core.game.twistSentence
 import io.github.jerrycode777.structlens.designsystem.Spacing
 import io.github.jerrycode777.structlens.features.game.ButtonShape
+import io.github.jerrycode777.structlens.features.game.ClientDialogue
+import io.github.jerrycode777.structlens.features.game.ClientReaction
+import io.github.jerrycode777.structlens.features.game.GAME_WHY_TAG
 import io.github.jerrycode777.structlens.features.game.GameButton
 import io.github.jerrycode777.structlens.features.game.GameButtonKind
 import io.github.jerrycode777.structlens.features.game.GameColors
@@ -67,7 +72,11 @@ import io.github.jerrycode777.structlens.features.game.GameIconButton
 import io.github.jerrycode777.structlens.features.game.GameNoticeLine
 import io.github.jerrycode777.structlens.features.game.GameType
 import io.github.jerrycode777.structlens.features.game.HudTheme
+import io.github.jerrycode777.structlens.features.game.LearnedRibbon
+import io.github.jerrycode777.structlens.features.game.Mentor
+import io.github.jerrycode777.structlens.features.game.NoteCard
 import io.github.jerrycode777.structlens.features.game.PriceTag
+import io.github.jerrycode777.structlens.features.game.Stars
 import io.github.jerrycode777.structlens.features.game.TestButton
 import io.github.jerrycode777.structlens.features.game.ToolButton
 import io.github.jerrycode777.structlens.features.game.gameColors
@@ -88,7 +97,9 @@ import io.github.jerrycode777.structlens.resources.game_building_slab_thin
 import io.github.jerrycode777.structlens.resources.game_building_storey
 import io.github.jerrycode777.structlens.resources.game_building_storey_ground
 import io.github.jerrycode777.structlens.resources.game_building_storeys
+import io.github.jerrycode777.structlens.resources.game_hint_title
 import io.github.jerrycode777.structlens.resources.game_keep_building
+import io.github.jerrycode777.structlens.resources.game_next
 import io.github.jerrycode777.structlens.resources.game_price
 import io.github.jerrycode777.structlens.resources.game_result_collapses
 import io.github.jerrycode777.structlens.resources.game_result_stands
@@ -96,6 +107,8 @@ import io.github.jerrycode777.structlens.resources.game_result_sways
 import io.github.jerrycode777.structlens.resources.game_test
 import io.github.jerrycode777.structlens.resources.game_tool_build
 import io.github.jerrycode777.structlens.resources.game_tool_remove
+import io.github.jerrycode777.structlens.resources.game_why
+import io.github.jerrycode777.structlens.resources.game_why_close
 import org.jetbrains.compose.resources.stringResource
 
 internal const val BUILDING_STATUS_TAG = "building-status"
@@ -103,10 +116,11 @@ internal const val BUILDING_STOREY_TAG = "building-storey-"
 internal const val BUILDING_RESULT_TAG = "building-result"
 
 /**
- * A building level seen in plan, one storey at a time: the storey picker at the side, the tray of
- * parts below, the coins spent at the top, and Test. Every part goes through core's checks. Until
- * core solves whole buildings, Test only says what still keeps the building from a test, or that
- * the test itself is not in this version yet: never a result.
+ * A building level seen in plan, one storey at a time: the client's job first, then the storey
+ * picker at the side, the tray of parts below, the coins spent at the top, and Test. Every part goes
+ * through core's checks; Test runs core's solver on the press and tells its outcome in core's words,
+ * with the client's reaction and, on a scored level, its stars. [onResult] hears every outcome, for
+ * the progress to record; [coach] waits behind "Why?" on the result.
  */
 @Composable
 internal fun BuildingPlanScreen(
@@ -114,8 +128,15 @@ internal fun BuildingPlanScreen(
     title: String,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    brief: String? = null,
+    lesson: String? = null,
+    hint: String? = null,
+    onResult: (BuildingRun) -> Unit = {},
+    onNext: (() -> Unit)? = null,
+    coach: (@Composable (BuildingBuild, BuildingRun, (Set<String>) -> Unit) -> Unit)? = null,
     initialBuild: BuildingBuild = BuildingBuild(),
     reducedMotion: Boolean = false,
+    playerName: String? = null,
 ) {
     val colors = gameColors()
     var build by remember(level.id) { mutableStateOf(initialBuild) }
@@ -130,12 +151,18 @@ internal fun BuildingPlanScreen(
     var asked by remember(level.id) { mutableStateOf(false) }
     var run by remember(level.id) { mutableStateOf<BuildingRun?>(null) }
     val language = LocalAppLanguage.current.content
+    // The client's job, read before building, as on the elevation levels.
+    val story = remember(level.id, language, playerName) { GameStory.commission(level.id)?.text(language, playerName) }
+    var taken by remember(level.id) { mutableStateOf(story == null) }
+    // Parts the coach points at, lit on the plan.
+    var lit by remember(level.id) { mutableStateOf(emptySet<String>()) }
 
     fun commit(next: BuildingBuild) {
         undone = undone + build
         redone = emptyList()
         build = next
         run = null
+        lit = emptySet()
     }
 
     fun tryEdits(edits: List<BuildingEdit>) {
@@ -225,6 +252,7 @@ internal fun BuildingPlanScreen(
                             anchor = anchor,
                             beamEnds = ends,
                             selected = selected,
+                            lit = lit,
                             gaps = gaps,
                             description =
                                 stringResource(
@@ -304,13 +332,32 @@ internal fun BuildingPlanScreen(
                             modifier = Modifier.align(Alignment.CenterVertically).padding(Spacing.Sm),
                         )
                     }
+                    if (!taken && story != null) {
+                        // On a short screen the job scrolls, so its button is always reachable.
+                        Box(
+                            Modifier.align(Alignment.Center).verticalScroll(rememberScrollState()).padding(Spacing.Md),
+                        ) {
+                            ClientDialogue(story, level.id, { taken = true })
+                        }
+                    }
                     run?.takeIf { it.outcome != RunOutcome.NOT_READY }?.let { done ->
                         ResultCard(
                             run = done,
                             words = buildingRunSentence(level, build, done, language),
                             twists = done.twist.map { twistSentence(it, language) },
                             budget = level.budget,
-                            onKeepBuilding = { run = null },
+                            scored = level.scored,
+                            story = story,
+                            seed = level.id,
+                            lesson = lesson,
+                            hint = hint,
+                            onNext = onNext,
+                            pop = !reducedMotion,
+                            coach = coach?.let { slot -> { slot(build, done) { lit = it } } },
+                            onKeepBuilding = {
+                                run = null
+                                lit = emptySet()
+                            },
                             // Beside the storeys, never over them.
                             modifier = Modifier.align(Alignment.TopEnd).padding(top = Spacing.Sm, end = PICKER_ROOM),
                         )
@@ -334,8 +381,14 @@ internal fun BuildingPlanScreen(
                         val words =
                             when {
                                 refusal != null -> refusal!!.sentence(kindOf(tool))
+
                                 gaps.isNotEmpty() -> buildingGapSentence(gaps.first(), level, build, language)
+
                                 anchor != null -> stringResource(Res.string.game_building_beam_from)
+
+                                // Before anything is built, the goal of the level; then how to build.
+                                brief != null && build.parts.isEmpty() && !asked -> brief
+
                                 else -> stringResource(Res.string.game_building_plan_hint)
                             }
                         Text(
@@ -362,7 +415,9 @@ internal fun BuildingPlanScreen(
                             asked = true
                             refusal = null
                             // Core's solver runs here, on the press, never while building.
-                            run = simulateBuilding(level, build)
+                            val tested = simulateBuilding(level, build)
+                            run = tested
+                            if (tested.outcome != RunOutcome.NOT_READY) onResult(tested)
                         },
                         big = !narrow,
                     )
@@ -609,8 +664,9 @@ private val CHIP = 44.dp
 private val STATUS_WIDTH = 520.dp
 
 /**
- * The outcome of a test: a banner, core's sentence about how it went, any twist core noticed, the
- * coins, and the way back to building. No stars on a site that gives none; the playback comes later.
+ * The outcome of a test, as a game tells it: a banner, the client's reaction (or core's sentence
+ * where there is no client), the stars of a scored level, any twist core noticed, what the level
+ * showed, and big buttons. Core's sentence, the hint and the coach wait behind "Why?".
  */
 @Composable
 private fun ResultCard(
@@ -618,11 +674,20 @@ private fun ResultCard(
     words: String,
     twists: List<String>,
     budget: Int,
+    scored: Boolean,
+    story: CommissionText?,
+    seed: String,
+    lesson: String?,
+    hint: String?,
+    onNext: (() -> Unit)?,
+    pop: Boolean,
+    coach: (@Composable () -> Unit)?,
     onKeepBuilding: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val colors = gameColors()
     val won = run.outcome == RunOutcome.STANDS
+    var why by remember(run) { mutableStateOf(false) }
     Column(
         verticalArrangement = Arrangement.spacedBy(Spacing.Sm),
         modifier =
@@ -654,15 +719,54 @@ private fun ResultCard(
                 color = if (won) colors.signText else colors.sign,
             )
         }
-        Text(words, style = GameType.body(), color = colors.signText)
+        if (story !=
+            null
+        ) {
+            ClientReaction(story, seed, stood = won)
+        } else {
+            Text(words, style = GameType.body(), color = colors.signText)
+        }
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Spacing.Md, Alignment.CenterHorizontally),
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            if (won && scored) Stars(run.stars, size = 36.dp, pop = pop)
+            PriceTag("${run.cost} / $budget", color = colors.signTextSoft)
+        }
+        // A twist is only ever told, never tested: core's own words, next to the result.
         for (twist in twists) Text(twist, style = GameType.label(), color = colors.signTextSoft)
-        PriceTag("${run.cost} / $budget", color = colors.signTextSoft)
-        GameButton(
-            stringResource(Res.string.game_keep_building),
-            onKeepBuilding,
-            Modifier.fillMaxWidth(),
-            GameButtonKind.ACTION,
-        )
+        if (won && lesson != null) LearnedRibbon(lesson)
+        if (won && onNext != null) {
+            GameButton(stringResource(Res.string.game_next), onNext, Modifier.fillMaxWidth(), GameButtonKind.ACTION)
+        } else {
+            GameButton(
+                stringResource(Res.string.game_keep_building),
+                onKeepBuilding,
+                Modifier.fillMaxWidth(),
+                GameButtonKind.ACTION,
+            )
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.Sm)) {
+            GameButton(
+                stringResource(if (why) Res.string.game_why_close else Res.string.game_why),
+                { why = !why },
+                Modifier.weight(1f).testTag(GAME_WHY_TAG),
+            )
+            if (won && onNext != null) {
+                GameButton(stringResource(Res.string.game_keep_building), onKeepBuilding, Modifier.weight(1f))
+            }
+        }
+        if (why) {
+            if (story != null) Text(words, style = GameType.body(), color = colors.signText)
+            if (!won && hint != null) NoteCard(stringResource(Res.string.game_hint_title), hint)
+            if (coach != null) {
+                Row(horizontalArrangement = Arrangement.spacedBy(Spacing.Sm)) {
+                    Mentor()
+                    Column(Modifier.weight(1f)) { coach() }
+                }
+            }
+        }
     }
 }
 

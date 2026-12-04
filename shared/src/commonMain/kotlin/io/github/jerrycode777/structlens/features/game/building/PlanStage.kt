@@ -100,6 +100,8 @@ internal fun PlanStage(
     onBeam: (PlanNode, PlanNode) -> Unit,
     modifier: Modifier = Modifier,
     still: Boolean = false,
+    // Parts lit by someone else than the player, such as the coach: drawn as chosen too.
+    lit: Set<String> = emptySet(),
     // The colours of the site, taken where the theme of the app is still the player's, outside the signs.
     colors: GameColors = gameColors(),
 ) {
@@ -222,6 +224,19 @@ internal fun PlanStage(
         }
 
         val mine = parts.filter { it.isOnStorey(storey) }
+        val chosen = lit + listOfNotNull(selected)
+        // What the level keeps open on this storey, a shop front or a garage: a pale strip where no wall may go.
+        for (open in level.keepOpen.filter { it.storey == storey }) {
+            val (a, b) = edgeEnds(grid, open.line, open.bay, view)
+            drawLine(colors.open, a, b, cell * WALL_THICK * OPEN_WIDE, StrokeCap.Butt)
+            drawLine(
+                colors.ink.copy(alpha = OPEN_EDGE),
+                a,
+                b,
+                max(1f, cell * OUTLINE),
+                pathEffect = PathEffect.dashPathEffect(floatArrayOf(cell * DASH / 2, cell * DASH / 2)),
+            )
+        }
         val given = level.given.map { it.id }.toSet()
         for (part in mine.filterIsInstance<BuildingPart.Slab>()) {
             val (a, b) = bayCorners(grid, part.bay, view)
@@ -235,7 +250,7 @@ internal fun PlanStage(
                 alpha,
                 hanging = part.id in hanging,
                 selected =
-                    part.id == selected,
+                    part.id in chosen,
             )
         }
         // A floor the level loads but nobody laid yet, or the edge a slab still lacks a beam under.
@@ -273,9 +288,7 @@ internal fun PlanStage(
         for (part in mine.filterIsInstance<BuildingPart.Beam>()) {
             val (a, b) = edgeEnds(grid, part.line, part.bay, view)
             val state = if (part.id in given) colors.given else colors.part
-            if (part.id ==
-                selected
-            ) {
+            if (part.id in chosen) {
                 drawLine(colors.accent, a, b, cell * (thicknessOf(part.type) + SELECT_RING), StrokeCap.Round)
             }
             drawBar(part.type, a, b, cell, state.copy(alpha = if (part.id in hanging) blink else 1f), colors)
@@ -284,9 +297,7 @@ internal fun PlanStage(
         for (part in mine.filterIsInstance<BuildingPart.Wall>()) {
             val (a, b) = edgeEnds(grid, part.line, part.bay, view)
             drawWallStrip(a, b, cell, colors, if (part.id in hanging) blink else 1f)
-            if (part.id ==
-                selected
-            ) {
+            if (part.id in chosen) {
                 drawLine(
                     colors.accent,
                     a,
@@ -299,7 +310,7 @@ internal fun PlanStage(
         }
         for (part in mine.filterIsInstance<BuildingPart.Column>()) {
             val c = nodeAt(part.at)
-            if (part.id == selected) drawCircle(colors.accent, cell * (columnSide(part.type) + SELECT_RING), c)
+            if (part.id in chosen) drawCircle(colors.accent, cell * (columnSide(part.type) + SELECT_RING), c)
             drawColumn(c, part.type, cell, colors, if (part.id in hanging) blink else 1f, given = part.id in given)
         }
 
@@ -551,5 +562,7 @@ private const val SELECT_RING = 0.12f
 private const val SELECT_ALPHA = 0.8f
 private const val DRAG_ALPHA = 0.5f
 private const val GHOST = 0.18f
+private const val OPEN_WIDE = 2.4f
+private const val OPEN_EDGE = 0.4f
 private const val BLINK_LOW = 0.3f
 private const val BLINK_MILLIS = 600
