@@ -415,7 +415,7 @@ numbers it used and says what it does not conclude.
 StructLens also holds a game, beside the screening and apart from it. In it the player gives a made-up
 building its structure, a test loads it, and it stands or falls. It exists to teach, by playing, a few
 ideas about how a building is given its structure: where columns and beams go, why a building pushed
-sideways needs bracing or walls, why an open ground floor or a short column is where trouble starts.
+sideways needs bracing or walls, why an open ground floor is where trouble starts.
 
 **A game with simplified physics. It says nothing about a real building.** That sentence is on every
 screen of the game, and it is meant literally:
@@ -428,13 +428,14 @@ screen of the game, and it is meant literally:
 - **Every number is a game value.** The stiffness, the strength, the weight, the people, the wind, the
   shaking and the price of everything in the game are in game units and were chosen so that each level
   shows its idea. None is a property of a real material, none is taken from a building code, and none
-  was checked by an engineer. They are named constants in `PartType` and `GameLevels`.
+  was checked by an engineer. They are named constants in `PartType`, `SlabType` and `BuildingLevels`.
 - **Passing a level proves nothing about a design.** Three stars mean that a made-up frame held a
   made-up load in a simplified calculation. It is not a check of any real structure, and the game
   never says a building is safe.
 
-**What is real in it is the method.** An elevation level (levels 1 to 12) is a plane frame seen from the front, and the test solves
-it with the direct stiffness method of a first course in structural analysis: three unknowns at each
+**What is real in it is the method.** Every level is tested as plane frames, one for each line of its
+plan (see "Whole buildings" below); the elevation levels of the first version, kept in the code as the
+check of that engine, were one frame seen from the front. The test solves a frame with the direct stiffness method of a first course in structural analysis: three unknowns at each
 joint, a stiffness matrix put together from the members, one linear solve for each load. Columns and
 beams are joined rigidly and bend; a brace is a pinned bar; a wall is two crossed pinned struts in its
 bay, a simple stand-in for a panel and nothing finer. The solver is tested against cases whose answers
@@ -461,7 +462,8 @@ pinned bar and a wall is the two diagonals of its bay; each works the same pulle
 buckles by Euler's formula and a wall's bars do not, and how stiff they are next to the frame is a game
 value.
 
-**How the levels are checked.** Nobody play-tests the levels, so the tests play them. For every level
+**How the elevation levels were checked.** These are the twelve levels of the first version, seen from
+the front, kept in the code and off the map. Nobody play-tests the levels, so the tests play them. For every level
 they build the plain frame a first player builds (a light column on every foundation, a light beam
 under every floor), every build one move away from it (one brace, one wall, one part made heavier) and
 the frame made of the heaviest parts everywhere, and they hold each level to this: the plain frame is
@@ -540,6 +542,26 @@ made for the building model: two rooms that share a line, a tower in the wind fr
 corner shop. The last level, four storeys shaken both ways, needs walls in each direction and stronger
 columns at the bottom, and the heaviest frame costs more than its budget. A tutorial on a one-bay
 training building and a free building site, with no stars, come with them.
+
+| # | Id | Title | Plan, storeys | Pushed by | Lesson | Won by one move? |
+| ---: | --- | --- | --- | --- | --- | --- |
+| 1 | `first-beam` | A long room | 1 × 1 bay, 3 × 6; 1 | Weight | The slab spans its short way, onto the beams of its long sides | No |
+| 2 | `two-storeys` | Floors on floors | 1 × 1 bay; 3 | Weight | The columns below carry every floor | No |
+| 3 | `two-rooms` | Two rooms | 2 × 1 bays; 1 | Weight | The line between two rooms carries both | Yes: a heavier part on line B |
+| 4 | `first-shake` | The wind | 1 × 1 bay; 1 | Wind along X | A brace in each frame along the wind | No |
+| 5 | `too-much-sway` | Too much sway | 2 × 1 bays; 2 | Wind along X, sway limit | Strong is not stiff | No |
+| 6 | `soft-storey` | The open ground floor | 2 × 1 bays; 3, walls given above | Shaking along X | The open storey takes the movement | Yes: a brace in the ground storey |
+| 7 | `heavy-top` | A tank on the roof | 2 × 1 bays; 2, a tank on one bay | Shaking along X | A heavy top pushes hard, all the way down | No |
+| 8 | `tall-first-storey` | A tall first storey | 2 × 1 bays; 2, the first 4 high | Shaking along X | The tall storey moves most | No |
+| 9 | `first-wall` | The first wall | 2 × 1 bays; 2 | Shaking along X | A wall is far stiffer than the frame | Yes: a wall |
+| 10 | `walls-to-the-ground` | Walls down to the ground | 3 × 1 bays; 2 | Shaking along X | A wall works when it reaches the ground | Yes: a wall in the ground storey |
+| 11 | `walls-and-frame` | Walls and frame together | 3 × 1 bays; 3, a tank on the open middle | Shaking along X | Walls take the push, the frame the weight | No |
+| 12 | `wind-from-two-sides` | Wind from two sides | 1 × 1 bay; 3 | Wind along X and Y, sway limit | Each direction needs its own walls | No |
+| 13 | `corner-shop` | Corner shop | 2 × 1 bays; 2, open front | Shaking along X and Y | Walls off the middle: a real building would twist (a warning only) | No |
+| 14 | `four-storeys` | Four storeys | 2 × 1 bays; 4, a gate kept open | Shaking along X and Y, tight budget | Strength at the bottom and in what reaches the ground, each way | No |
+
+Bays are 3 cells on a side in most levels; the first level's room is 3 by 6, the tutorial's 6 by 3, and
+the two rooms, the windy tower and the corner shop have bays of 4.
 
 **How the levels are checked.** A smaller search than the elevation levels' one plays them: from the
 plain light frame, every build one move away (one part made heavier, one wall or one brace either way in

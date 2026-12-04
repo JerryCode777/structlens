@@ -6,11 +6,10 @@ StructLens is a building game for anyone, and a tool for professionals, in one K
 
 **The game.** You are a young structural engineer starting at a small, made-up firm, Viga & Vaivén. Each
 level is a commission from a made-up client: a reading room full of books, a bakery whose front must stay
-open, a theatre with a water tank on the roof. You give the building its structure, first as one frame
-seen from the front and then as a whole building on a grid in plan with storeys, and press Test: the
-furniture goes in, then the people, then the wind blows and drops, then the ground shakes. A real
-plane-frame solver loads what you built, one frame for each line of the plan; it stands, or a part breaks
-and the building comes down. An AI coach can read the test with you, and every change it suggests is checked by the same
+open, a theatre with a water tank on the roof. You give the building its structure, in plan, in the frame
+of each line and in 3D, and press Test: the furniture goes in, then the people, then the wind blows and
+drops, then the ground shakes. A real plane-frame solver loads what you built, one frame for each line of
+the plan; it stands, or a part breaks and it falls. An AI coach can read the test with you, and every change it suggests is checked by the same
 rules as yours. The game is complete without any AI, and it is a game: its physics is simplified, its
 numbers are game values, and it says nothing about a real building.
 
@@ -24,9 +23,9 @@ decides a finding, and nothing in it is a verdict on the building.
 > rules are a prototype and have not been validated by independent professionals. The game simulates
 > only its own made-up buildings and never the home being assessed.
 
-The decided order of the app is a title screen, the tutorial (the first day at the firm), the levels,
-and professional mode reached from the title. **In this build the app still opens on the drawing board
-of professional mode**, with the game one tap away; the tutorial is in the game. What has and has not
+The app opens on the title screen of the game. Play leads into the tutorial (the first day at the firm)
+the first time, then to the first level not passed yet; the map shows every level; the free site opens
+once three stars are earned; and professional mode is reached from the title. What has and has not
 been verified is listed under "What was verified, and what was not".
 
 One codebase runs on Android, Desktop (JVM) and iOS. The solver, the levels, the story, the rule engine,
@@ -102,7 +101,11 @@ tank on the roof, a tall first storey; walls, that they reach the ground, and ho
 frame; and last, buildings pushed along X and along Y: a tower in the wind from two sides, a corner
 shop whose glass front cannot take a wall, and four storeys on a tight budget. A free building site, in
 three sizes, lets the player build anything and switch the people, the wind and the shaking, and their
-directions, on and off; it gives no stars.
+directions, on and off; it gives no stars. **In this build** the free site the title opens is still the
+one seen from the front, and the tutorial's screen still plays a script on "Two rooms" (the player
+builds line B and its slab, the test falls, a heavy beam on line B makes it stand, and the player looks
+at it in 3D); the free building site and the tutorial on the training building are in the shared code
+and tested, and their screens are being moved to them.
 
 The campaign was first twelve levels seen only from the front. They were moved to whole buildings
 under the same ids, so stars a player had earned carry over, with one exception: "The short column"
@@ -124,20 +127,23 @@ A building is edited in plan, one storey at a
 time, and in the elevation of one line at once: side by side on a wide screen, as tabs on a phone, with
 one selection shared by both and one tray. A slab is laid only in plan and a brace only in an elevation,
 and its span is drawn from the shape of its bay, never chosen. The client's job comes first, and the
-result tells the client's reaction, the stars and core's sentence about the test, with the twist warning
-under the buttons. The game's 3D view takes the elevation's place, or a third tab, when the screen is
-handed it; in this build the map's route does not hand it yet.
+result tells the client's reaction, the stars and the game's sentence about the test, with the twist
+warning under the buttons. The 3D view sits beside the plan and the frame, or in a third tab on a phone,
+and shows the building moved by its test, drawn larger than it moved and saying so. A test plays back in
+the frame where it matters and in plan before the result. **Not in this build:** a building falling on
+screen (the fall drawn so far is the elevation levels' one), and the loads drawn as furniture, people,
+wind and shaking on a building.
 
 **The story.** The player gives a name (kept on the device, never sent to any AI provider) and starts
 at Viga & Vaivén, an invented firm. The levels are grouped in four chapters (first jobs, taller
 buildings, walls, whole buildings), each level is a commission from an invented client with one thing they insist on,
-which is the level's lesson ("the ground floor must stay open: it will be my bakery"), and the client
+which is the level's lesson ("the shop front stays open: people need to see the bread"), and the client
 says something after a win and after a collapse. Stars earn ranks, from junior engineer to partner.
 None of the firm, its people or its clients stands for a real company, person or place. A test holds
 every client's demand to what the level really is.
 
 **Why the game and professional mode belong together.** Professional mode tells an owner what an
-engineer should look at first; it can name an open ground floor or a short column, but it cannot make
+engineer should look at first; it can name an open ground floor, but it cannot make
 anyone feel why they matter. The game does that part, with the same ideas and none of the owner's data. It is also all shared Kotlin: the
 solver, the levels, the screens and the fall are in `commonMain`.
 
@@ -189,12 +195,10 @@ the coach applies nothing, and only the next test says whether it helped. See
 
 **What was never played or seen moving.** The levels are proven winnable and losable by stored builds
 and by the search above, not by a person: whether they are fun, fair or too hard has not been tried.
-The screens are driven by headless tests (building by dragging, the test, the result, the coach's
-card, a phone-sized layout, Spanish) and the fall is tested as numbers (it comes to rest, it is the
-same every time, a broken part falls as two pieces). Nobody is recorded as having watched the fall on
-a screen, on a desktop or on a device, and no live coaching call has been made. The tutorial's screen,
-the story's words on screen and the phases drawn as people, wind and shaking are being built by another
-part of the team; what of them is in this build was not checked for this text.
+The screens are driven by headless tests (the title, the map and its chapters, building in plan and in
+a frame, the test and its playback, the result, the 3D view, the tutorial, the coach's card, a
+phone-sized layout, Spanish). Nobody is recorded as having played a building level on a desktop or on a
+device, and no live coaching call has been made.
 
 ## Professional mode
 
@@ -488,9 +492,9 @@ Later builds are much faster.
 ./gradlew :shared:jvmTest
 ```
 
-Runs the shared test suite on the JVM: 1551 tests at commit `d903261`, 229 of them in the game's packages
+Runs the shared test suite on the JVM: 1603 tests at commit `6ab2c76`, 277 of them in the game's packages
 (its engine, its coach and its screens). The
-`ui` test package holds 146 of
+`ui` test package holds 150 of
 them: user-interface tests that drive the real app or one of its components without a window, so they
 also run on a machine with no display. More tests of single screens, such as the whiteboard, the plan
 questions and the report, sit beside their features. Some of them run with an analysis in progress, using a scripted
@@ -577,7 +581,7 @@ assessment named "Untitled building" in the simulator app.
 Three kinds of evidence are kept apart here: what the automated tests check on every change, what was
 done by hand once on an earlier build and not repeated, and what has never been run.
 
-**Checked on every change, at commit `d903261`:** `spotlessCheck`, the whole test suite on the JVM, the
+**Checked on every change, at commit `6ab2c76`:** `spotlessCheck`, the whole test suite on the JVM, the
 desktop compilation, the Android debug build and the iOS simulator compilation of the shared code. These
 run on a Mac; the tests, the formatting check and the desktop and Android builds also run in CI on
 `ubuntu-latest`, without a display.
@@ -599,8 +603,8 @@ run on a Mac; the tests, the formatting check and the desktop and Android builds
 | Report screen and exported page | Yes: content and escaping of the page as text | | The page opened in a browser or printed; the save dialog |
 | Import and export of an assessment file | Yes: the file format, limits and fresh ids | | The platform file dialogs |
 | English and Spanish | Yes: every screen test names its language; engine text is compared across languages | | A review of the Spanish by a second reader |
-| The building game: solver, levels, test, progress | Yes: the solver against closed-form cases; every elevation level lost by the plain frame and won by stored builds, by search; the timeline of a test; the wall between the game and the screening, on the source files | | By a person: no level was play-tested |
-| Whole buildings: frames per line, slabs, floors shared out, twist warning, the fourteen levels, the tutorial and the free site | Yes: a frame of a building against the same frame as an elevation level; slab shares, a column under two frames, a floor moving as one piece, by hand-worked numbers; each level's half-answers lost, a fair answer won with three stars, and the one-move search; the tutorial walked step by step; the twist warning on a lopsided building and not on a balanced one | | By a person; the plan and elevation editors are reachable from the map and tested headless, never played on a device in this build; the 3D view is not handed to the editor by the route yet |
+| The building game: solver, levels, test, progress | Yes: the solver against closed-form cases; every elevation level (kept in the code, off the map) lost by the plain frame and won by stored builds, by search; old progress files loading, with stars kept under the same ids; the timeline of a test; the wall between the game and the screening, on the source files | | By a person: no level was play-tested |
+| Whole buildings: frames per line, slabs, floors shared out, twist warning, the fourteen levels, the tutorial and the free site | Yes: a frame of a building against the same frame as an elevation level; slab shares, a column under two frames, a floor moving as one piece, by hand-worked numbers; each level's half-answers lost, a fair answer won with three stars, and the one-move search; the tutorial walked step by step; the twist warning on a lopsided building and not on a balanced one | | By a person: no level was play-tested. The map, the editors in plan and frame, the 3D view, the tutorial screen and the coach are reachable and tested headless, never played on a device in this build. A building's fall, its loads drawn on screen and the free building site's screen are not in this build |
 | The game's screens and the fall | Yes, headless: building by dragging, refusals, the test, the result and its stars, a phone-sized layout, Spanish; the fall as numbers | | Watched on a screen, anywhere; on a device |
 | The game's coach | Yes, with a scripted agent: every hint and proposed change held against the test's record and the level's rules | | With a live model |
 | Voice | Compiles on every platform | | Everywhere |
@@ -672,33 +676,33 @@ cat iosApp/iosApp/*.swift | wc -l          # the iOS launcher
 cat iosApp/iosAppUITests/*.swift | wc -l   # the iOS UI tests
 ```
 
-Result at commit `d903261` (lines include blank lines and comments):
+Result at commit `6ab2c76` (lines include blank lines and comments):
 
 | Source set | Kotlin lines | Files | What it contains |
 | --- | ---: | ---: | --- |
-| `shared/src/commonMain` | 70,856 | 279 | Domain, rule engine, agent, provider client, storage, evidence, the 3D model, the game and its solver, all UI |
+| `shared/src/commonMain` | 73,830 | 284 | Domain, rule engine, agent, provider client, storage, evidence, the 3D model, the game and its solver, all UI |
 | `shared/src/androidMain` | 260 | 5 | Camera launcher, locale switch, key storage in the Android Keystore, voice |
 | `shared/src/jvmMain` | 125 | 5 | Camera launcher (none on desktop), locale switch, key storage in a user-only file, voice (unavailable) |
 | `shared/src/iosMain` | 144 | 6 | Camera launcher, locale switch, in-memory key storage, read-aloud, `MainViewController` |
 | `androidApp` | 33 | 1 | `MainActivity` |
 | `desktopApp` | 92 | 2 | `main()`, the window and its icon |
-| **Production Kotlin** | **71,510** | **298** | |
-| `shared/src/commonTest` | 40,218 | 162 | Shared tests, including the UI tests |
-| `shared/src/jvmTest` | 2,281 | 18 | JVM-only tests |
+| **Production Kotlin** | **74,484** | **303** | |
+| `shared/src/commonTest` | 41,599 | 167 | Shared tests, including the UI tests |
+| `shared/src/jvmTest` | 2,283 | 18 | JVM-only tests |
 
-`commonMain` holds 70,856 of the 71,510 production Kotlin lines: **99.1%**. The iOS launcher adds 30 lines
-of Swift, and its UI tests 162 more. Of the 42,499 lines of Kotlin tests, 40,218 (94.6%) are in `commonTest`
+`commonMain` holds 73,830 of the 74,484 production Kotlin lines: **99.1%**. The iOS launcher adds 30 lines
+of Swift, and its UI tests 162 more. Of the 43,882 lines of Kotlin tests, 41,599 (94.8%) are in `commonTest`
 and run against the same shared code.
 
 The code was also scanned for the Kotlin coding conventions (public declarations without KDoc, constant
 naming, wildcard imports, non-null assertions, over-long lines, leftover TODOs, files over 450 lines): at
-the last full scan, across 176 Kotlin files, it reported nothing. The code has grown to 478 files since
-then and the scan has not been repeated in full; by line count alone, 44 production files are now over
+the last full scan, across 176 Kotlin files, it reported nothing. The code has grown to 488 files since
+then and the scan has not been repeated in full; by line count alone, 46 production files are now over
 450 lines (`AnnotatedPhoto.kt`, `AppScaffold.kt`, `AssessmentDestinations.kt`, `BuildingModel3d.kt`,
-`BuildingPlanScreen.kt`, `BuildingSimulation.kt`, `Components.kt`, `DemoHomes.kt`, `FindingsScreen.kt`,
+`BuildingPlanScreen.kt`, `BuildingSimulation.kt`, `BuildingWords.kt`, `Components.kt`, `DemoHomes.kt`, `FindingsScreen.kt`,
 `FreehandPlan.kt`, `GameBuilding.kt`, `GameCoachPanel.kt`, `GameCoachTools.kt`, `GameFall.kt`,
 `GameKit.kt`, `GameLevelScreen.kt`, `GameMapScreen.kt`, `GamePaint.kt`, `GamePlayback.kt`, `GameRun.kt`,
-`GameStage.kt`, `GameStory.kt`, `GameTitleScreen.kt`, `GameTutorial.kt`, `GameWords.kt`,
+`GameStage.kt`, `GameStory.kt`, `GameTitleScreen.kt`, `GameTutorial.kt`, `GameView3D.kt`, `GameWords.kt`,
 `InspectionAssistant.kt`, `InspectionScreen.kt`, `InspectionToolbox.kt`, `LocationPicker.kt`,
 `MeshBuilder.kt`, `ModelOverlay.kt`, `ModelRenderer.kt`, `OpenRouterAgent.kt`, `PathUi.kt`,
 `PeruDepartmentMap.kt`, `PlanInterview.kt`, `PlanQuestionStep.kt`, `PlanSketchRule.kt`, `PlanStage.kt`,
