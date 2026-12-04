@@ -772,9 +772,19 @@ keeps a finding's uncertainty beyond that one confirmed run.
 - **The failure messages of a plan reading have only met a fake provider.** Which words a real provider
   uses for a model without pictures or tools is assumed; if they differ, the owner sees the general
   "refused" message, which still points at the model name, and the provider's words are in the details.
-- **Reading a freehand plan, and asking about it, has never been run live.** Whether a real model reads
+- **Reading a freehand plan, and asking about it, has barely been run live.** The owner saw it twice on
+  the desktop app, with their own OpenRouter key, the default model and the app in Spanish, on builds
+  before beams and sizes existed. The first time the model asked a round of questions; the one on
+  screen, a choice about small rectangles in the sketch, was written in English, which is the fault
+  the instruction about the app's language fixed. The second time, after that fix, a proposal reached
+  the review: 4 corners, 5 walls, no openings and 6 columns, from a sketch of column boxes joined by
+  double lines. The owner judged it incomplete, with no beams and nothing asked about the double
+  lines, and that is why beams, the question about double lines and the one about what holds the
+  building up were added. Not recorded: whether the questions were answered to the end, whether
+  either plan was confirmed, and whether the model's own words came in Spanish after the fix. Nothing
+  has been run live since those additions, nor on Android or iOS. Whether a real model reads
   a hand drawing well, asks useful questions, stops after asking, and ties its questions to the walls
-  it then proposes, is unknown. The check on a question's text (no stated length, no conclusion) is a
+  it then proposes, is still unknown. The check on a question's text (no stated length, no conclusion) is a
   pattern match, not an understanding of the sentence. Validation, the limits and the owner's
   confirmation hold either way.
 - **Reading a sheet of drawings has never been run live.** Whether a real model classifies sheets well, and

@@ -239,9 +239,17 @@ AI analysis:
   `anthropic/claude-haiku-5.5`, the opt-in JVM test completed a photo turn, an interview turn and an
   explanation of a finding on an image drawn by the test, and one photo analysis was made from the
   Android app on an emulator, through the consent card, with a key saved in Settings.
-  Never run with a live model: reading a drawing, the questions about it, proposing the building's
-  colours from a photo, reading a sheet of drawings, photos of real buildings, the iOS network engine,
-  live turns started from the Desktop app, and anything at all on a physical device.
+  Reading a freehand drawing was seen by the owner on the desktop app, on builds before beams and sizes
+  existed, with their own OpenRouter key, the default model and the app in Spanish: once a model asked
+  a round of questions (the one on screen was written in English, a fault fixed since), and on a later
+  reading a proposal reached the review with 4 corners, 5 walls, no openings and 6 columns, from a
+  sketch of column boxes joined by double lines. The owner judged it incomplete: no beams, and nothing
+  asked about the double lines. Whether the questions were answered to the end and whether either plan
+  was confirmed was not recorded.
+  Never run with a live model: the questions about double lines and about what holds the house up,
+  proposing beams, the size cards after a live proposal, proposing the building's colours from a
+  photo, reading a sheet of drawings, photos of real buildings, the iOS network engine, a photo or
+  interview turn started from the Desktop app, and anything at all on a physical device.
 
 Known limits of this build are listed in [docs/AI_AGENT.md](docs/AI_AGENT.md); the most visible ones are
 that the key is not persisted on iOS and is stored unencrypted, readable only by the current user, on
@@ -258,9 +266,11 @@ These are limits of the current design, not bugs waiting for a fix.
   stylus, not a live analysis. The rest was exercised by tests, on an Android emulator, an iOS
   simulator and a Mac. Windows and Linux desktops were not tried beyond the tests passing on Linux in CI.
 - **A plan needs a model.** Only an AI model turns a drawing into a plan, so without a provider key the
-  drawing is kept and nothing more happens to it. That reading has never been run against a live model:
-  it is tested with a scripted agent, and how well a real model reads a hand drawing or asks about it is
-  unknown.
+  drawing is kept and nothing more happens to it. That reading is tested with a scripted agent. With a
+  live model it was seen twice by the owner on the desktop app, on builds before beams and sizes
+  existed (see "What works today"), and the one proposal seen was incomplete; how well a real model
+  reads a hand drawing or asks about it is otherwise unknown, and nothing has been run live since the
+  questions about double lines and what holds the house up were added.
 - **The model is a schematic.** Its ground plan follows the confirmed plan, and declared lengths when
   they agree, but heights are not to scale, a flight of stairs is laid along the nearest wall because
   nothing says which way it climbs, and whether a sloped roof has one slope or two is the model's
@@ -285,7 +295,8 @@ These are limits of the current design, not bugs waiting for a fix.
 - **The Spanish engine text has not been reviewed by a second reader.** It is checked by tests for
   completeness and for wording that reads as a verdict, not for style.
 - **Live AI analysis is lightly exercised.** See "What works today"; no photo of a real building has been
-  analysed, and no drawing has been read by a live model.
+  analysed, and a live model has read a freehand drawing only twice, on the desktop app, on builds
+  before beams and sizes existed.
 - **The pictures are renders, and the iOS UI tests have never been run in their current form.** The
   images under "Screens" are drawn by the test harness, not captured on a device. The iOS UI tests were
   rewritten for the drawing start, compiled, never run; see "iOS simulator UI tests".
@@ -418,13 +429,13 @@ run on a Mac; the tests, the formatting check and the desktop and Android builds
 | --- | --- | --- | --- |
 | Rule engine, report, contradictions, inspection plan | Yes, in English and Spanish, including that both languages give the same findings | | Against real buildings or by an independent engineer |
 | Drawing board, stamps, measure lines | Yes: headless UI tests draw strokes, place stamps and type lengths | The app installs and launches on a Galaxy Tab S6 Lite; nothing was recorded about using the board there | Drawing with a finger or a stylus was not recorded as verified on any device |
-| Questions about the drawing, the proposal, its review and confirmation | Yes, with a scripted agent in place of the provider | | With a live model, anywhere |
+| Questions about the drawing, the proposal, its review and confirmation | Yes, with a scripted agent in place of the provider | Seen by the owner on the desktop app, on builds before beams and sizes existed, in Spanish: a live model asked a round of questions once, and on a later reading a proposal reached the review (4 corners, 5 walls, no openings, 6 columns), which the owner judged incomplete. Not recorded: answers given to the end, a plan confirmed | With a live model on Android or iOS; on this build anywhere |
 | Example replay ("See how this plan was read") | Yes | | On a device |
 | Model step (3D model) | Yes: the plan read into walls, openings, columns, stairs, storeys and roof; the painting order from many viewpoints; its gestures, views and painting, headless | Headless renders of the built-in examples were looked at, at tablet size in the light theme; not every view of every example | On a device |
 | Photos: import, metadata stripping, viewer | Yes, on the JVM | Once, on the iOS simulator on an earlier build: a sample photo with camera, date and GPS blocks was imported and the stored copy held only image data and its colour profile | The camera, on any device |
 | Photo analysis and interview with a model | Yes, with a mock network and a scripted agent | A few live runs on an earlier build: the opt-in JVM test, and one photo from the Android emulator. See [docs/AI_AGENT.md](docs/AI_AGENT.md#recorded-live-run) | Real building photos; iOS; Desktop app; any physical device |
 | Colours of the building from a photo | Yes, with a scripted agent | | With a live model |
-| Beams, what holds the house up, declared sizes of columns, beams and walls | Yes: beams validated, stored and drawn; sizes accepted only as whole centimetres in range, unknown by default, never overwritten; the size cards and the details form, headless; and the rule engine gives the same findings, contradictions, inspection plan and report whatever they say | Headless renders of one example with beams were looked at | On a device; with a live model: whether a model asks about double lines or proposes beams well is unknown |
+| Beams, what holds the house up, declared sizes of columns, beams and walls | Yes: beams validated, stored and drawn; sizes accepted only as whole centimetres in range, unknown by default, never overwritten; the size cards and the details form, headless; and the rule engine gives the same findings, contradictions, inspection plan and report whatever they say | Headless renders of one example with beams were looked at | On a device; with a live model: the live readings seen were on builds before these existed, so whether a model asks about double lines or proposes beams well is unknown |
 | Roof shape, stairs, storeys alike, answers that settle a fact | Yes: each is unknown by default, and the rule engine gives the same output whatever they say | | On a device; with a live model |
 | Messages when reading a drawing fails | Yes, with a scripted agent and a mock network | | Against a real provider failure |
 | Place picker and map of Peru | Yes | | On a device |

@@ -6,8 +6,9 @@ add photos, say where it is, read the findings and the report.
 
 The script has two parts. Part A uses a built-in example and needs no key and no network: everything in
 it is covered by the headless UI tests. Part B does the same with a house drawn on the spot and needs
-your own provider key; nothing in it has ever been run against a live model, so it must be rehearsed and
-can be dropped.
+your own provider key. Of Part B, only reading a drawing has been seen with a live model, by the owner on
+the desktop app, on builds before beams and sizes existed; nothing in it has been run live on this build
+or on a tablet or phone, so it must be rehearsed and can be dropped.
 
 Each step lists the screen, the action and one line of narration. The **Status** column says how far that
 step has been verified, in these words only:
@@ -15,7 +16,7 @@ step has been verified, in these words only:
 - **Tested headless**: an automated UI test drives this step in the real app without a window. Nobody is
   recorded as having watched it on a screen in this form.
 - **Seen once, earlier build**: done by hand once on an earlier build and written down in the README or
-  in `docs/AI_AGENT.md`; not repeated since the app began on the drawing board.
+  in `docs/AI_AGENT.md`; not repeated on this build.
 - **Never run**: the code exists and its logic is tested with a scripted agent or a mock, but this step
   has not been run for real. Rehearse it before recording and drop it if it does not work.
 
@@ -58,8 +59,8 @@ examples.
 | # | Screen | Action | Narration | Status |
 | --- | --- | --- | --- | --- |
 | B1 | Start | Go back to the start and draw a simple house: an outline, one inside wall. Add a door stamp and a measure line, and type its length. | "Now a real case. There is no form first: my first stroke starts the assessment, and it is saved as I draw." | Drawing, stamps and measure lines: tested headless. **Never run** with a finger or a stylus on a device, as far as is recorded. |
-| B2 | Your drawing | Tap **Interpret my drawing**, agree to send the drawing, and answer the questions the AI asks, using **I don't know** for one of them. | "The drawing leaves the device only when I agree. The AI asks a few questions; it cannot state a length or a count itself." | **Never run** with a live model. Tested with a scripted agent. Whether a real model asks useful questions, or stops after asking, is unknown. |
-| B3 | Your drawing, review | Answer the app's cards about the typical size of the columns, beams and walls, one of them with **I don't know**. Then look at the proposal over the ink, correct one thing, and tap **This is my plan**. | "The sizes are asked by the app, not by the AI, and they are only what I say: nothing is measured and nothing is judged. The AI proposes, I correct, and only what I confirm is used. The rule engine never reads the ink or the proposal, only the confirmed plan." | **Never run** with a live proposal. The size cards, the review and its corrections are tested headless. |
+| B2 | Your drawing | Tap **Interpret my drawing**, agree to send the drawing, and answer the questions the AI asks, using **I don't know** for one of them. | "The drawing leaves the device only when I agree. The AI asks a few questions; it cannot state a length or a count itself." | **Seen once, earlier build**, by the owner on the desktop app in Spanish, before beams and sizes existed: a live model asked a round of questions; whether they were answered to the end was not recorded. **Never run** on this build, on a tablet or phone, or with the questions about double lines and what holds the house up. Tested with a scripted agent. Whether a real model asks useful questions, or stops after asking, is unknown. |
+| B3 | Your drawing, review | Answer the app's cards about the typical size of the columns, beams and walls, one of them with **I don't know**. Then look at the proposal over the ink, correct one thing, and tap **This is my plan**. | "The sizes are asked by the app, not by the AI, and they are only what I say: nothing is measured and nothing is judged. The AI proposes, I correct, and only what I confirm is used. The rule engine never reads the ink or the proposal, only the confirmed plan." | **Seen once, earlier build**, by the owner on the desktop app, before beams and sizes existed: a live proposal reached the review with 4 corners, 5 walls, no openings and 6 columns, and the owner judged it incomplete; whether it was confirmed was not recorded. **Never run**: the size cards after a live proposal, a live proposal with beams, any of it on a tablet or phone. The size cards, the review and its corrections are tested headless. |
 | B4 | Photos | Open **Photos**, choose a photo, read the first sentence of the "PHOTO NOT REVIEWED" card, then tap **Send this photo for analysis**. | "A photo is sent only when I choose to send that photo, and its location and camera data are removed before it is stored. The model can only propose observations; it cannot write a finding or a priority." | **Seen once, earlier build**, from the Android emulator with a test image that was not a building. Never run with a photo of a real building, on iOS, on Desktop or on a device. |
 | B5 | Place and details | Open **Place and details**, pick the place, and answer two questions, one of them with "Not sure". | "Every question accepts 'Not sure', and the app never guesses." | Tested headless |
 | B6 | Findings, a finding, then "Ask about this finding" | Open a finding, tap **Ask about this finding**, then **Explain this finding**. | "I can ask the assistant to explain a finding in plain words, in my language. It explains what the rule engine recorded. It cannot change it." | **Seen once, earlier build**, through the JVM test only, answered in Spanish. Never run from this screen in the app. |
