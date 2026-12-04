@@ -34,7 +34,9 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.platform.LocalDensity
@@ -83,8 +85,11 @@ import io.github.jerrycode777.structlens.resources.game_exaggerated
 import io.github.jerrycode777.structlens.resources.game_fall_note
 import io.github.jerrycode777.structlens.resources.game_hint_build
 import io.github.jerrycode777.structlens.resources.game_hint_remove
+import io.github.jerrycode777.structlens.resources.game_hint_show
+import io.github.jerrycode777.structlens.resources.game_hint_title
 import io.github.jerrycode777.structlens.resources.game_intro_start
 import io.github.jerrycode777.structlens.resources.game_keep_building
+import io.github.jerrycode777.structlens.resources.game_lesson_title
 import io.github.jerrycode777.structlens.resources.game_level_number
 import io.github.jerrycode777.structlens.resources.game_levels
 import io.github.jerrycode777.structlens.resources.game_next
@@ -140,6 +145,8 @@ private enum class LevelPhase { INTRO, BUILD, TEST, RESULT }
  * @param onResult called once for every test that was run, with its result, so progress can be kept.
  * @param onNext the way to the level that follows, or null when there is none or it is not open.
  * @param coach what the coach adds under a result, or null.
+ * @param lesson what the level teaches, said on the result once it is won; null leaves it out.
+ * @param hint the game's own hint for the level, offered after a test that did not pass; null leaves it out.
  */
 @Composable
 fun GameLevelScreen(
@@ -151,6 +158,8 @@ fun GameLevelScreen(
     onNext: (() -> Unit)?,
     modifier: Modifier = Modifier,
     coach: GameCoachSlot? = null,
+    lesson: String? = null,
+    hint: String? = null,
     reducedMotion: Boolean = systemPrefersReducedMotion(),
     initialBuild: GameBuild = GameBuild(),
 ) {
@@ -173,8 +182,10 @@ fun GameLevelScreen(
     val parts = remember(level, build) { level.given + build.parts }
     val gaps = remember(level, build) { gapsOf(level, build) }
 
-    // A press on "Test it": the test is worked out, then played as a film. A level is small enough
-    // (see GameLevel.MAX_PARTS) for the test to be worked out here, between two frames.
+    // A press on "Test it": the test is worked out, then played as a film. It is worked out here, on
+    // the main thread, between two frames: GameSimulationCostTest measures it at a few milliseconds
+    // for the largest level and for a full free-build site on a desktop JVM, and fails if that grows.
+    // It has not been measured on a phone or a tablet.
     LaunchedEffect(testing) {
         if (testing == 0) return@LaunchedEffect
         val tested = build
@@ -248,10 +259,9 @@ fun GameLevelScreen(
                 )
                 when (phase) {
                     LevelPhase.INTRO -> {
-                        IntroCard(level, title, brief.orEmpty(), Modifier.align(Alignment.Center)) {
-                            phase =
-                                LevelPhase.BUILD
-                        }
+                        // Beside the site, never over it: the level is seen while its task is read.
+                        val dock = if (narrow) Alignment.BottomCenter else Alignment.BottomStart
+                        IntroCard(level, title, brief.orEmpty(), Modifier.align(dock)) { phase = LevelPhase.BUILD }
                     }
 
                     LevelPhase.BUILD -> {
@@ -327,6 +337,8 @@ fun GameLevelScreen(
                                 build = build,
                                 run = result,
                                 fell = playback?.fall != null,
+                                lesson = lesson,
+                                hint = hint,
                                 narrow = narrow,
                                 onKeepBuilding = {
                                     suggestion = emptyList()
@@ -567,11 +579,24 @@ private fun ToolRow(
     roomy: Boolean,
 ) {
     val scheme = MaterialTheme.colorScheme
+    val scroll = rememberScrollState()
     Row(
         modifier =
             Modifier
                 .panel()
-                .horizontalScroll(rememberScrollState())
+                // Where a level offers more parts than fit, the end of the row fades: it slides.
+                .drawWithCache {
+                    val fade =
+                        Brush.horizontalGradient(
+                            listOf(Color.Transparent, scheme.surface),
+                            size.width - TOOL_FADE.toPx(),
+                            size.width,
+                        )
+                    onDrawWithContent {
+                        drawContent()
+                        if (scroll.canScrollForward) drawRect(fade)
+                    }
+                }.horizontalScroll(scroll)
                 .selectableGroup()
                 .padding(Spacing.Xxs),
     ) {
@@ -787,6 +812,8 @@ private fun ResultCard(
     build: GameBuild,
     run: GameRun,
     fell: Boolean,
+    lesson: String?,
+    hint: String?,
     narrow: Boolean,
     onKeepBuilding: () -> Unit,
     onWatchAgain: () -> Unit,
@@ -837,8 +864,21 @@ private fun ResultCard(
                 color = scheme.onSurfaceVariant,
             )
         }
-        coach?.invoke(build, run, onHighlight, onPropose)
         val won = run.outcome == RunOutcome.STANDS
+        if (won && lesson != null) {
+            // What the level was about, once the player has done it.
+            NoteCard(stringResource(Res.string.game_lesson_title), lesson)
+        }
+        if (!won && hint != null) {
+            // The game's own hint comes before any coach: it is offered, and shown when asked for.
+            var shown by remember(run) { mutableStateOf(false) }
+            if (shown) {
+                NoteCard(stringResource(Res.string.game_hint_title), hint)
+            } else {
+                SecondaryButton(stringResource(Res.string.game_hint_show), { shown = true }, Modifier.fillMaxWidth())
+            }
+        }
+        coach?.invoke(build, run, onHighlight, onPropose)
         if (won && onNext != null) PrimaryButton(stringResource(Res.string.game_next), onNext, Modifier.fillMaxWidth())
         if (won && onNext != null) {
             SecondaryButton(stringResource(Res.string.game_keep_building), onKeepBuilding, Modifier.fillMaxWidth())
@@ -849,6 +889,26 @@ private fun ResultCard(
             QuietButton(stringResource(Res.string.game_watch_again), onWatchAgain)
             QuietButton(stringResource(Res.string.game_levels), onLevels)
         }
+    }
+}
+
+/** A short text of the game under its own heading, set apart from what the test and the coach say. */
+@Composable
+private fun NoteCard(
+    heading: String,
+    text: String,
+) {
+    Column(
+        verticalArrangement = Arrangement.spacedBy(Spacing.Xxs),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .clip(StructLensShapes.Control)
+                .background(MaterialTheme.colorScheme.surfaceVariant)
+                .padding(Spacing.Md),
+    ) {
+        Text(heading, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
     }
 }
 
@@ -906,6 +966,7 @@ internal fun Modifier.panel(): Modifier =
 
 private val NARROW_SITE = 520.dp
 private val TOOL = 68.dp
+private val TOOL_FADE = 28.dp
 private val ROOMY_TOOL = 84.dp
 private val BUDGET_BAR = 96.dp
 private val RESULT_CARD = 340.dp

@@ -56,6 +56,8 @@ class GameLevelUiTest {
                         onBack = {},
                         onResult = { results += it },
                         onNext = { leftForNext++ },
+                        lesson = "A long beam bends more.",
+                        hint = "Try a column in the middle.",
                         // A coach that puts forward one change as soon as a result is told, as the real panel may.
                         coach = { _, _, _, onPropose ->
                             QuietButton("Show the change", { onPropose(listOf(GameFixtures.fix)) })
@@ -296,6 +298,33 @@ class GameLevelUiTest {
 
             press("Undo")
             onNode(hasContentDescription("The site of the level, with $parts parts built")).assertExists()
+        }
+
+    @Test
+    fun theGamesOwnHintIsOfferedAfterAFailedTestAndShownWhenAskedFor() =
+        runComposeUiTest {
+            show(build = weak)
+            onNode(hasTestTag(GAME_TEST_TAG)).performClick()
+            waitUntil("the result to be told", TIMEOUT) { count("It fell") > 0 }
+
+            // Offered, not pushed. And no lesson for a level that was not won.
+            assertEquals(0, count("Try a column in the middle."))
+            assertEquals(0, count("A long beam bends more."))
+            press("Show a hint")
+            assertEquals(1, count("A hint from the game"))
+            assertEquals(1, count("Try a column in the middle."))
+        }
+
+    @Test
+    fun aLevelThatIsWonSaysWhatItShowedAndOffersNoHint() =
+        runComposeUiTest {
+            show(build = sound)
+            onNode(hasTestTag(GAME_TEST_TAG)).performClick()
+            waitUntil("the result to be told", TIMEOUT) { count("It stands") > 0 }
+
+            assertEquals(1, count("What this level showed"))
+            assertEquals(1, count("A long beam bends more."))
+            assertEquals(0, count("Show a hint"))
         }
 
     @Test
