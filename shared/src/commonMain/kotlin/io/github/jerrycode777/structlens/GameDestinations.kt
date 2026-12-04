@@ -74,6 +74,8 @@ internal fun GameLevelDestination(
         level = level,
         title = words.title,
         brief = words.goal,
+        lesson = words.lesson,
+        hint = words.hint,
         onBack = { state.navigator.back() },
         onResult = { run -> scope.launch { state.services.gameProgress.record(run) } },
         onNext = next?.takeIf { progress.isUnlocked(it) }?.let { { state.navigator.replace(Screen.GameLevel(it.id)) } },

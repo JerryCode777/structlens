@@ -965,4 +965,7 @@
     <string name="game_suggestion">Punteado y tachado: el cambio que sugiere el entrenador. Hazlo o no; la próxima prueba decide.</string>
     <string name="game_suggestion_make">Hacer este cambio</string>
     <string name="game_suggestion_dismiss">Descartar</string>
+    <string name="game_lesson_title">Lo que mostró este nivel</string>
+    <string name="game_hint_title">Una pista del juego</string>
+    <string name="game_hint_show">Ver una pista</string>
 </resources>

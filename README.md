@@ -50,6 +50,30 @@ sizes of its columns, beams and walls. A size is what the owner declares; a text
 not recorded. The model draws beams, and its legend says which thicknesses are the declared ones and
 which are schematic. Neither the form nor the model judges a size.
 
+### The game: build it, test it
+
+StructLens also holds a game, beside the screening and apart from it: the player gives a made-up
+building a structure on a grid, presses "Test it", and watches it stand or fall. **It is a game with
+simplified physics and says nothing about a real building**; every screen of it says so, it reads no
+assessment and no assessment reads it. These too are headless renders (1280 x 800 dp, English, dark),
+not captures of a device, and nothing in them was seen moving: the frames of a test and of a fall
+were stepped by a test clock.
+
+| The levels | A level being built |
+| --- | --- |
+| ![The levels of the game with their stars](docs/images/game-map.png) | ![A level with a frame and walls built on its site](docs/images/game-editor.png) |
+| Each level is a site with what it asks to be carried. A level opens with one star in the one before it. The stars here were written by the render harness, not earned by playing. | Parts are dragged from point to point. The budget is at the top right; "Test it" stays off, saying why, until every floor has a beam under it. |
+
+| The test | The result |
+| --- | --- |
+| ![A test under way, with the movement drawn larger than solved](docs/images/game-test.png) | ![The result of a test that stood, with its stars](docs/images/game-result.png) |
+| The engine solves the weight and then the ground shaking harder step by step. Movement is drawn larger than solved, and the screen says by how much. | Stars, the game's own sentence about the test, what the level showed, and a coach panel that works without any AI. |
+
+| A structure coming down | What is left |
+| --- | --- |
+| ![A structure whose open ground floor gave way, falling](docs/images/game-fall.png) | ![The same structure fallen, with the result beside it](docs/images/game-fallen.png) |
+| **The fall is decoration.** The test ends at the last state it solved; what is drawn after "it cannot stand" is a small deterministic animation and decides nothing. | The result says so in words: "The fall is only for show". |
+
 ## Why
 
 A homeowner who sees a crack, or who added a storey years ago, usually has two options: ignore it or pay

@@ -41,7 +41,9 @@ data class GameEditorState(
     /** The id the next part gets. */
     val nextId: String get() = PLAYER_PART + (added + 1)
 
-    /** With a part of [type] from [from] to wherever a drag to [to] leads, or unchanged with the reason it is refused. */
+    /**
+     * With a part of [type] from [from] to wherever a drag to [to] leads, or unchanged with the reason it is refused.
+     */
     fun adding(
         level: GameLevel,
         type: PartType,

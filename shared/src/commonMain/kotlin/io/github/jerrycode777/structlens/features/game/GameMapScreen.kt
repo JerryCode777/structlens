@@ -154,7 +154,9 @@ private fun LevelCard(
     }
 }
 
-/** The site of [level] as the player first finds it: its ground, what it asks to be carried, and the parts it gives. */
+/**
+ * The site of [level] as the player first finds it: its ground, what it asks to be carried, and the parts it gives.
+ */
 @Composable
 internal fun LevelPicture(
     level: GameLevel,
@@ -167,7 +169,7 @@ internal fun LevelPicture(
         val view = fitView(level, size.width, size.height)
         drawSite(level, view, colors)
         drawTask(level, view, colors, emptySet(), emptySet())
-        for (part in level.given) drawPartAtRest(part, view, path, colors.given, colors.joint)
+        for (part in level.given) drawPartAtRest(part, view, path, colors.given, colors)
     }
 }
 

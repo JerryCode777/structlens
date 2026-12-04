@@ -1,11 +1,14 @@
 package io.github.jerrycode777.structlens.features.game
 
+import io.github.jerrycode777.structlens.core.game.CollapseKind
 import io.github.jerrycode777.structlens.core.game.GameBuild
+import io.github.jerrycode777.structlens.core.game.GameLevel
 import io.github.jerrycode777.structlens.core.game.GameLevels
 import io.github.jerrycode777.structlens.core.game.GamePart
 import io.github.jerrycode777.structlens.core.game.GameRun
 import io.github.jerrycode777.structlens.core.game.GameSolutions
 import io.github.jerrycode777.structlens.core.game.GridPoint
+import io.github.jerrycode777.structlens.core.game.PartKind
 import io.github.jerrycode777.structlens.core.game.PartType
 import io.github.jerrycode777.structlens.core.game.RunOutcome
 import io.github.jerrycode777.structlens.core.game.simulate
@@ -91,23 +94,110 @@ class GameFilmTest {
         assertNull(film.fall)
     }
 
-    @Test
-    fun aStructureThatCouldNotStandFallsToTheGroundAndComesToRest() {
-        val film = film(weak)
-        film.play(film.run.steps.size * GameRun.STEP_MILLIS + 6_000)
-        assertTrue(film.finished)
-        val fall = assertNotNull(film.fall)
-        assertTrue(fall.y.all { it >= 0f }, "Nothing goes through the ground")
-        // The feet on their foundations have not moved.
-        for (foot in level.foundations) {
-            val point = fall.pointOf[foot] ?: continue
-            assertEquals(foot.x.toFloat(), fall.x[point], 1e-3f)
-            assertEquals(0f, fall.y[point], 1e-3f)
+    /** The first level whose stored first try ends in a collapse of [kind], with that try and its run. */
+    private fun fallen(kind: CollapseKind): Triple<GameLevel, GameBuild, GameRun>? =
+        GameLevels.all.firstNotNullOfOrNull { level ->
+            val build = GameSolutions.byLevel.getValue(level.id).naive
+            val run = simulate(level, build)
+            Triple(level, build, run).takeIf { run.collapse == kind }
         }
-        // Whole parts kept their length, near enough: they fell, they did not stretch.
-        for (stick in fall.sticks.filterNot { it.broken }) {
-            val length = hypot(fall.x[stick.to] - fall.x[stick.from], fall.y[stick.to] - fall.y[stick.from])
-            assertEquals(stick.length, length, 0.15f)
+
+    private fun fallOf(case: Triple<GameLevel, GameBuild, GameRun>): FallSimulation {
+        val (level, build, run) = case
+        val broken = run.breaks.mapTo(HashSet()) { it.partId }
+        return fallOf(level, level.given + build.parts, run.steps.lastOrNull(), broken, run.collapse)
+    }
+
+    private fun FallSimulation.runToItsEnd() {
+        var guard = 0
+        while (!finished && guard++ < 1_000) step()
+    }
+
+    @Test
+    fun whateverTheCollapseTheFallEndsOnTheGroundWithNothingThroughItAndNothingStretched() {
+        val cases = CollapseKind.entries.mapNotNull { fallen(it) }
+        assertTrue(cases.isNotEmpty())
+        for (case in cases) {
+            val fall = fallOf(case)
+            fall.runToItsEnd()
+            val kind = case.third.collapse
+            assertTrue(fall.finished, "$kind comes to an end")
+            assertTrue(fall.steps <= 360, "$kind ends within six seconds of film")
+            assertTrue(fall.y.all { it >= -1e-3f }, "$kind: nothing goes through the ground")
+            for (body in fall.bodies.filter { it.from != it.to }) {
+                val length = hypot(fall.x[body.to] - fall.x[body.from], fall.y[body.to] - fall.y[body.from])
+                assertEquals(body.length, length, 0.2f, "$kind: a ${body.kind} keeps its length")
+            }
+        }
+    }
+
+    @Test
+    fun aStructureThatCouldNotStandComesDownWholeAndItsFloorsLandWithIt() {
+        val case = assertNotNull(fallen(CollapseKind.CANNOT_STAND) ?: fallen(CollapseKind.OVERWHELMED))
+        val level = case.first
+        val fall = fallOf(case)
+        fall.runToItsEnd()
+        // Nothing is left standing at the height it was built: every joint above the ground has come down.
+        for ((joint, point) in fall.pointOf) {
+            if (joint.y >
+                0
+            ) {
+                assertTrue(fall.y[point] < joint.y - 0.5f, "The joint at $joint came down: ${fall.y[point]}")
+            }
+        }
+        val slabs = fall.bodies.filter { it.kind == FallBodyKind.SLAB }
+        assertEquals(level.floors.sumOf { it.toX - it.fromX }, slabs.size, "One slab for every cell of floor")
+        // The slabs lie on the ground or on what landed before them, never back up where they were.
+        val lowestFloor = level.floors.minOf { it.y }
+        assertTrue(slabs.all { fall.y[it.from] < lowestFloor - 0.5f && fall.y[it.to] < lowestFloor - 0.5f })
+        // And what landed raised the ground, so that not everything lies in one line.
+        assertTrue((0..level.width).any { fall.groundAt(it.toFloat()) > 0f }, "Something lies on something")
+    }
+
+    @Test
+    fun whenOnlyAFloorFellTheRestOfTheStructureIsLeftStanding() {
+        // A floor that went through its beam, with nothing but beams broken.
+        val case =
+            GameLevels.all.firstNotNullOfOrNull { level ->
+                val build = GameSolutions.byLevel.getValue(level.id).naive
+                val run = simulate(level, build)
+                val kinds = (level.given + build.parts).filter { part -> run.breaks.any { it.partId == part.id } }
+                Triple(level, build, run).takeIf {
+                    run.collapse == CollapseKind.FLOOR_FELL && kinds.all { it.type.kind == PartKind.BEAM }
+                }
+            } ?: return
+        val (level, build, run) = case
+        val broken = run.breaks.mapTo(HashSet()) { it.partId }
+        val fall = fallOf(case)
+        val before = fall.pointOf.mapValues { (_, point) -> fall.x[point] to fall.y[point] }
+        fall.runToItsEnd()
+        // Every joint is where the test left it: the frame stood.
+        for ((joint, point) in fall.pointOf) {
+            assertEquals(before.getValue(joint).first, fall.x[point], 1e-4f)
+            assertEquals(before.getValue(joint).second, fall.y[point], 1e-4f)
+        }
+        // What the broken beams carried came down.
+        val slabs = fall.bodies.filter { it.kind == FallBodyKind.SLAB }
+        assertTrue(slabs.any { fall.y[it.from] < level.floors.minOf { floor -> floor.y } - 0.5f }, "A slab fell")
+        assertTrue(broken.isNotEmpty() && (level.given + build.parts).any { it.id in broken })
+    }
+
+    @Test
+    fun aPartThatBrokeFallsAsSeveralPieces() {
+        val case =
+            assertNotNull(
+                CollapseKind.entries.firstNotNullOfOrNull {
+                    fallen(it)?.takeIf { c ->
+                        c.third.breaks.isNotEmpty()
+                    }
+                },
+            )
+        val (level, build, run) = case
+        val fall = fallOf(case)
+        val lines = (level.given + build.parts).filter { it.type.kind != PartKind.WALL }.associateBy { it.id }
+        for (broke in run.breaks) {
+            if (broke.partId !in lines) continue
+            assertTrue(fall.bodies.count { it.partId == broke.partId && it.kind == FallBodyKind.PIECE } >= 3)
         }
     }
 
@@ -142,16 +232,6 @@ class GameFilmTest {
         assertFalse(film.finished)
         film.skipToEnd()
         assertTrue(film.finished)
-    }
-
-    @Test
-    fun aBrokenPartFallsAsTwoPiecesThatNoLongerMeet() {
-        val run = simulate(level, weak)
-        val broken = run.breaks.mapTo(HashSet()) { it.partId }
-        val fall = fallOf(level, level.given + weak.parts, run.steps.last(), broken)
-        for (id in broken) assertEquals(2, fall.sticks.count { it.partId == id && it.broken })
-        repeat(240) { fall.step() }
-        assertTrue(fall.unrest < 0.05f, "It comes to rest: ${fall.unrest}")
     }
 
     private companion object {
