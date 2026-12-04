@@ -301,6 +301,57 @@ internal fun PriceTag(
     }
 }
 
+/**
+ * The face of the coach: a builder in a hard hat, drawn from a few shapes. It is our own and stands
+ * for nobody; it only says that what stands beside it is a coach's talk and not the game's result.
+ */
+@Composable
+internal fun GameMascot(modifier: Modifier = Modifier) {
+    val colors = gameColors()
+    Canvas(modifier) {
+        val side = size.minDimension
+        val line = side * MASCOT_LINE
+        val centre = Offset(size.width / 2, size.height * MASCOT_FACE_Y)
+        val face = side * MASCOT_FACE
+        // The face, with two eyes and nothing else.
+        drawCircle(colors.sign, face, centre)
+        drawCircle(colors.ink, face, centre, style = Stroke(line))
+        drawCircle(colors.ink, side * MASCOT_EYE, Offset(centre.x - face * MASCOT_EYES, centre.y + face * MASCOT_EYE_Y))
+        drawCircle(colors.ink, side * MASCOT_EYE, Offset(centre.x + face * MASCOT_EYES, centre.y + face * MASCOT_EYE_Y))
+        // The hat: a dome over the brow and a brim wider than the head.
+        val hatTop = centre.y - face * MASCOT_HAT_TOP
+        val brimY = centre.y - face * MASCOT_BRIM_Y
+        drawArc(
+            colors.coin,
+            startAngle = 180f,
+            sweepAngle = 180f,
+            useCenter = true,
+            topLeft = Offset(centre.x - face, hatTop),
+            size =
+                androidx.compose.ui.geometry
+                    .Size(face * 2, (brimY - hatTop) * 2),
+        )
+        drawArc(
+            colors.ink,
+            startAngle = 180f,
+            sweepAngle = 180f,
+            useCenter = false,
+            topLeft = Offset(centre.x - face, hatTop),
+            size =
+                androidx.compose.ui.geometry
+                    .Size(face * 2, (brimY - hatTop) * 2),
+            style = Stroke(line),
+        )
+        drawLine(
+            colors.ink,
+            Offset(centre.x - face * MASCOT_BRIM, brimY),
+            Offset(centre.x + face * MASCOT_BRIM, brimY),
+            line * 2,
+            androidx.compose.ui.graphics.StrokeCap.Round,
+        )
+    }
+}
+
 /** A round sign, for a button that is a picture: back, zoom. */
 internal val RoundShape = CircleShape
 
@@ -309,3 +360,12 @@ private const val OFF = 0.4f
 private const val OFF_FACE = 0.55f
 private const val COIN_EDGE = 0.14f
 private const val COIN_DOT = 0.12f
+private const val MASCOT_LINE = 0.06f
+private const val MASCOT_FACE_Y = 0.58f
+private const val MASCOT_FACE = 0.34f
+private const val MASCOT_EYE = 0.04f
+private const val MASCOT_EYES = 0.38f
+private const val MASCOT_EYE_Y = 0.2f
+private const val MASCOT_HAT_TOP = 1.25f
+private const val MASCOT_BRIM_Y = 0.3f
+private const val MASCOT_BRIM = 1.3f

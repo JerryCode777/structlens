@@ -1,6 +1,19 @@
 package io.github.jerrycode777.structlens.features.game
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.ContentTransform
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -46,6 +59,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
@@ -115,6 +129,7 @@ import io.github.jerrycode777.structlens.resources.game_test
 import io.github.jerrycode777.structlens.resources.game_tool_build
 import io.github.jerrycode777.structlens.resources.game_tool_remove
 import io.github.jerrycode777.structlens.resources.game_watch_again
+import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
 
 internal const val GAME_TEST_TAG = "game-test"
@@ -276,112 +291,129 @@ fun GameLevelScreen(
                     suggested = suggestion.filterIsInstance<BuildEdit.Add>().map { it.part },
                 )
                 HudTheme {
-                    when (phase) {
-                        LevelPhase.INTRO -> {
-                            // Beside the site, never over it: the level is seen while its task is read.
-                            val dock = if (narrow) Alignment.BottomCenter else Alignment.BottomStart
-                            IntroCard(level, title, brief.orEmpty(), Modifier.align(dock)) { phase = LevelPhase.BUILD }
-                        }
-
-                        LevelPhase.BUILD -> {
-                            BuildControls(
-                                level = level,
-                                tool = tool,
-                                onTool = {
-                                    tool = it
-                                    refused = null
-                                },
-                                editor = editor,
-                                onEditor = {
-                                    editor = it
-                                    refused = null
-                                },
-                                view = view,
-                                narrow = narrow,
-                                status =
-                                    if (suggestion.isNotEmpty() && proposal == null && refused == null) {
-                                        stringResource(Res.string.game_suggestion) to false
-                                    } else {
-                                        statusOf(tool, proposal, refused, gaps.firstOrNull()?.kind?.sentence())
-                                    },
-                                canTest = gaps.isEmpty(),
-                                onTest = { testing++ },
-                                hasSuggestion = suggestion.isNotEmpty(),
-                                onMakeSuggestion = {
-                                    // The player's own tap makes the change, as the ordinary edits it is made of:
-                                    // each goes through the rules of the level and each can be undone.
-                                    var next = editor
-                                    var refusal: EditRefusal? = null
-                                    for (edit in suggestion) {
-                                        val (after, why) =
-                                            when (edit) {
-                                                is BuildEdit.Remove -> {
-                                                    next.removing(level, edit.partId)
-                                                }
-
-                                                is BuildEdit.Add -> {
-                                                    next.adding(
-                                                        level,
-                                                        edit.part.type,
-                                                        edit.part.a,
-                                                        edit.part.b,
-                                                    )
-                                                }
-                                            }
-                                        next = after
-                                        refusal = refusal ?: why
-                                    }
-                                    editor = next
-                                    refused = refusal?.let { it to null }
-                                    suggestion = emptyList()
-                                },
-                                onDismissSuggestion = { suggestion = emptyList() },
-                            )
-                        }
-
-                        LevelPhase.TEST -> {
-                            playback?.let { film ->
-                                TestOverlay(level, film, frame) {
-                                    film.skipToEnd()
-                                    frame++
+                    // One state gives way to the next: what was there fades and sinks, what comes rises in.
+                    AnimatedContent(
+                        targetState = phase,
+                        modifier = Modifier.fillMaxSize(),
+                        transitionSpec = { phaseMotion(reducedMotion) },
+                        label = "phase",
+                    ) { shown ->
+                        Box(Modifier.fillMaxSize()) {
+                            when (shown) {
+                                LevelPhase.INTRO -> {
+                                    // Beside the site, never over it: the level is seen while its task is read.
+                                    val dock = if (narrow) Alignment.BottomCenter else Alignment.BottomStart
+                                    IntroCard(
+                                        level = level,
+                                        title = title,
+                                        brief = brief.orEmpty(),
+                                        modifier = Modifier.align(dock),
+                                        onStart = { phase = LevelPhase.BUILD },
+                                    )
                                 }
-                            }
-                        }
 
-                        LevelPhase.RESULT -> {
-                            val result = run
-                            if (result != null) {
-                                ResultCard(
-                                    level = level,
-                                    build = build,
-                                    run = result,
-                                    fell = playback?.fall != null,
-                                    lesson = lesson,
-                                    hint = hint,
-                                    narrow = narrow,
-                                    onKeepBuilding = {
-                                        suggestion = emptyList()
-                                        playback = null
-                                        highlighted = emptySet()
-                                        phase = LevelPhase.BUILD
-                                    },
-                                    onWatchAgain = { testing++ },
-                                    onNext = onNext,
-                                    onLevels = onBack,
-                                    coach = coach,
-                                    onHighlight = {
-                                        highlighted = it
-                                        frame++
-                                    },
-                                    onPropose = { edits ->
-                                        // Back on the site with the same build, and the change drawn over it.
-                                        suggestion = edits
-                                        playback = null
-                                        highlighted = emptySet()
-                                        phase = LevelPhase.BUILD
-                                    },
-                                    modifier = Modifier.align(resultPlace),
-                                )
+                                LevelPhase.BUILD -> {
+                                    BuildControls(
+                                        level = level,
+                                        tool = tool,
+                                        onTool = {
+                                            tool = it
+                                            refused = null
+                                        },
+                                        editor = editor,
+                                        onEditor = {
+                                            editor = it
+                                            refused = null
+                                        },
+                                        view = view,
+                                        narrow = narrow,
+                                        status =
+                                            if (suggestion.isNotEmpty() && proposal == null && refused == null) {
+                                                stringResource(Res.string.game_suggestion) to false
+                                            } else {
+                                                statusOf(tool, proposal, refused, gaps.firstOrNull()?.kind?.sentence())
+                                            },
+                                        canTest = gaps.isEmpty(),
+                                        onTest = { testing++ },
+                                        hasSuggestion = suggestion.isNotEmpty(),
+                                        onMakeSuggestion = {
+                                            // The player's own tap makes the change, as ordinary edits:
+// each passes the rules of the level, each can be undone.
+                                            var next = editor
+                                            var refusal: EditRefusal? = null
+                                            for (edit in suggestion) {
+                                                val (after, why) =
+                                                    when (edit) {
+                                                        is BuildEdit.Remove -> {
+                                                            next.removing(level, edit.partId)
+                                                        }
+
+                                                        is BuildEdit.Add -> {
+                                                            next.adding(
+                                                                level,
+                                                                edit.part.type,
+                                                                edit.part.a,
+                                                                edit.part.b,
+                                                            )
+                                                        }
+                                                    }
+                                                next = after
+                                                refusal = refusal ?: why
+                                            }
+                                            editor = next
+                                            refused = refusal?.let { it to null }
+                                            suggestion = emptyList()
+                                        },
+                                        onDismissSuggestion = { suggestion = emptyList() },
+                                    )
+                                }
+
+                                LevelPhase.TEST -> {
+                                    playback?.let { film ->
+                                        TestOverlay(level, film, frame) {
+                                            film.skipToEnd()
+                                            frame++
+                                        }
+                                    }
+                                }
+
+                                LevelPhase.RESULT -> {
+                                    val result = run
+                                    if (result != null) {
+                                        ResultCard(
+                                            level = level,
+                                            build = build,
+                                            run = result,
+                                            fell = playback?.fall != null,
+                                            pop = !reducedMotion,
+                                            lesson = lesson,
+                                            hint = hint,
+                                            narrow = narrow,
+                                            onKeepBuilding = {
+                                                suggestion = emptyList()
+                                                playback = null
+                                                highlighted = emptySet()
+                                                phase = LevelPhase.BUILD
+                                            },
+                                            onWatchAgain = { testing++ },
+                                            onNext = onNext,
+                                            onLevels = onBack,
+                                            coach = coach,
+                                            onHighlight = {
+                                                highlighted = it
+                                                frame++
+                                            },
+                                            onPropose = { edits ->
+                                                // Back on the site, with the change drawn over the build.
+                                                suggestion = edits
+                                                playback = null
+                                                highlighted = emptySet()
+                                                phase = LevelPhase.BUILD
+                                            },
+                                            modifier = Modifier.align(resultPlace),
+                                        )
+                                    }
+                                }
                             }
                         }
                     }
@@ -391,6 +423,14 @@ fun GameLevelScreen(
             GameNoticeLine(Modifier.align(Alignment.BottomCenter))
         }
     }
+}
+
+/** How one state of the level gives way to the next: nothing at all when less motion was asked for. */
+private fun phaseMotion(still: Boolean): ContentTransform {
+    if (still) return EnterTransition.None togetherWith ExitTransition.None
+    val coming = fadeIn(tween(PHASE_MILLIS)) + slideInVertically(tween(PHASE_MILLIS)) { it / PHASE_SLIDE }
+    val going = fadeOut(tween(PHASE_MILLIS / 2)) + slideOutVertically(tween(PHASE_MILLIS / 2)) { it / PHASE_SLIDE }
+    return coming togetherWith going
 }
 
 /** The first tool in hand: the first column the level offers, or whatever it offers first. */
@@ -925,6 +965,7 @@ private fun ResultCard(
     build: GameBuild,
     run: GameRun,
     fell: Boolean,
+    pop: Boolean,
     lesson: String?,
     hint: String?,
     narrow: Boolean,
@@ -957,8 +998,20 @@ private fun ResultCard(
                 .verticalScroll(rememberScrollState())
                 .padding(Spacing.Lg),
     ) {
-        Text(headline, style = GameType.title(), color = colors.signText)
-        if (run.outcome == RunOutcome.STANDS) Stars(run.stars)
+        val won = run.outcome == RunOutcome.STANDS
+        // The banner: gold for a structure that stood, dark for one that did not. The words say which.
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .clip(ButtonShape)
+                    .background(if (won) colors.coin else colors.ink)
+                    .padding(vertical = Spacing.Sm),
+        ) {
+            Text(headline, style = GameType.title(), color = if (won) colors.signText else colors.sign)
+        }
+        if (won) Stars(run.stars, Modifier.align(Alignment.CenterHorizontally), size = 44.dp, pop = pop)
         // How the test went, in the game's own words: what broke first, how, and how it ended.
         Text(
             runSentence(level, build, run, LocalAppLanguage.current.content),
@@ -969,7 +1022,6 @@ private fun ResultCard(
         if (fell) {
             Text(stringResource(Res.string.game_fall_note), style = GameType.label(), color = colors.signTextSoft)
         }
-        val won = run.outcome == RunOutcome.STANDS
         if (won && lesson != null) {
             // What the level was about, once the player has done it.
             NoteCard(stringResource(Res.string.game_lesson_title), lesson)
@@ -983,7 +1035,13 @@ private fun ResultCard(
                 GameButton(stringResource(Res.string.game_hint_show), { shown = true }, Modifier.fillMaxWidth())
             }
         }
-        coach?.invoke(build, run, onHighlight, onPropose)
+        if (coach != null) {
+            // The coach has a face: what follows beside it is the coach's panel, under its own headings.
+            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.Sm)) {
+                GameMascot(Modifier.size(44.dp))
+                Column(Modifier.weight(1f)) { coach(build, run, onHighlight, onPropose) }
+            }
+        }
         if (won && onNext != null) {
             GameButton(stringResource(Res.string.game_next), onNext, Modifier.fillMaxWidth(), GameButtonKind.ACTION)
             GameButton(stringResource(Res.string.game_keep_building), onKeepBuilding, Modifier.fillMaxWidth())
@@ -996,8 +1054,8 @@ private fun ResultCard(
             )
         }
         Row(horizontalArrangement = Arrangement.spacedBy(Spacing.Sm)) {
-            QuietButton(stringResource(Res.string.game_watch_again), onWatchAgain, contentColor = colors.signText)
-            QuietButton(stringResource(Res.string.game_levels), onLevels, contentColor = colors.signText)
+            GameButton(stringResource(Res.string.game_watch_again), onWatchAgain, Modifier.weight(1f))
+            GameButton(stringResource(Res.string.game_levels), onLevels, Modifier.weight(1f))
         }
     }
 }
@@ -1024,12 +1082,16 @@ private fun NoteCard(
     }
 }
 
-/** Three stars, [earned] of them filled, and the same in words. */
+/**
+ * Three stars, [earned] of them filled, and the same in words. With [pop] each earned star lands
+ * in its place with a small bounce, one after the other; without it they are simply there.
+ */
 @Composable
 internal fun Stars(
     earned: Int,
     modifier: Modifier = Modifier,
     size: Dp = 32.dp,
+    pop: Boolean = false,
 ) {
     val colors = gameColors()
     val words = stringResource(Res.string.game_stars, earned)
@@ -1038,11 +1100,23 @@ internal fun Stars(
         modifier = modifier.semantics(mergeDescendants = true) { contentDescription = words },
     ) {
         repeat(MOST_STARS) { index ->
+            val grown = remember(earned, pop) { Animatable(if (pop && index < earned) 0f else 1f) }
+            if (pop && index < earned) {
+                LaunchedEffect(earned) {
+                    delay(STAR_WAIT * index)
+                    grown.animateTo(1f, spring(dampingRatio = STAR_BOUNCE, stiffness = Spring.StiffnessMediumLow))
+                }
+            }
             Canvas(Modifier.size(size)) {
                 val star = starPath(this.size.minDimension)
                 // An empty star is its outline alone, so the count reads without colour.
-                if (index < earned) drawPath(star, colors.star)
                 drawPath(star, colors.ink, style = Stroke(this.size.minDimension * STAR_EDGE))
+                if (index < earned) {
+                    scale(grown.value.coerceAtLeast(0f)) {
+                        drawPath(star, colors.star)
+                        drawPath(star, colors.ink, style = Stroke(this.size.minDimension * STAR_EDGE))
+                    }
+                }
             }
         }
     }
@@ -1100,3 +1174,7 @@ private const val STAR_POINTS = 5
 private const val STAR_INNER = 0.45f
 private const val STAR_FIT = 0.9f
 private const val STAR_EDGE = 0.07f
+private const val STAR_WAIT = 220L
+private const val STAR_BOUNCE = 0.42f
+private const val PHASE_MILLIS = 260
+private const val PHASE_SLIDE = 8
