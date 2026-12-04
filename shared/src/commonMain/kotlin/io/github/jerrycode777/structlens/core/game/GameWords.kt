@@ -62,6 +62,17 @@ private val FREE_BUILD =
 
 private val LEVEL_WORDS: Map<String, LevelWords> =
     mapOf(
+        "training" to
+            LevelWords(
+                title = "Training site" to "Sitio de práctica",
+                goal = "Build your first structure and test it." to "Construye tu primera estructura y pruébala.",
+                lesson =
+                    "A beam carries a floor to its columns; the further apart they are, the more it has to carry." to
+                        "Una viga lleva el piso a sus columnas; cuanto más separadas están, más tiene que cargar.",
+                hint =
+                    "There is a foundation under the middle of the floor." to
+                        "Hay una cimentación bajo el centro del piso.",
+            ),
         "first-beam" to
             LevelWords(
                 title = "A beam on two columns" to "Una viga sobre dos columnas",
@@ -351,8 +362,8 @@ fun breakSentence(
 
             BreakMode.SHEAR -> {
                 language.text(
-                    english = "it was cut across by more push than it could take",
-                    spanish = "el empuje de lado fue más de lo que resiste y se cortó",
+                    english = "it was cut across: the force across it was more than it could take",
+                    spanish = "se cortó: la fuerza que la atraviesa fue más de lo que resiste",
                 )
             }
 
