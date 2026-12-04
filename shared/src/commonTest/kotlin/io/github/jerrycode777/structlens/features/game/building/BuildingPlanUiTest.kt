@@ -36,6 +36,7 @@ import io.github.jerrycode777.structlens.core.game.SlabType
 import io.github.jerrycode777.structlens.core.game.buildingGapSentence
 import io.github.jerrycode777.structlens.core.game.buildingGapsOf
 import io.github.jerrycode777.structlens.core.game.buildingRunSentence
+import io.github.jerrycode777.structlens.core.game.costIn
 import io.github.jerrycode777.structlens.core.game.lineLabel
 import io.github.jerrycode777.structlens.core.game.simulateBuilding
 import io.github.jerrycode777.structlens.designsystem.QuietButton
@@ -470,6 +471,30 @@ class BuildingPlanUiTest {
                     .single()
             val yLabels = grid.xs.indices.map { lineLabel(FrameLine(Axis.Y, it)) }
             assertTrue(yLabels.any { shown.startsWith("Frame $it,") }, shown)
+        }
+
+    @Test
+    fun theHeaderShowsTheLevelItsGoalAndTheCoinsAgainstTheBudget() =
+        runComposeUiTest {
+            show()
+            assertEquals(1, count("Level ${site.number}"))
+            // The corner shop is shaken and keeps its front open: its goal says so in pictures and words.
+            onNode(
+                hasContentDescription("What it must take:", substring = true) and
+                    hasContentDescription("a quake", substring = true),
+            ).assertExists()
+            onNode(
+                hasTestTag(BUILDING_BUDGET_TAG) and hasContentDescription("0 of ${site.budget}", substring = true),
+            ).assertExists()
+            tap(at(PlanNode(0, 0)))
+            mainClock.advanceTimeBy(1_000)
+            val cost =
+                BuildingBuild(
+                    listOf(partFor(BuildingTool.Column(PartType.LIGHT_COLUMN), PlanTarget.Node(PlanNode(0, 0)), 0)!!),
+                ).costIn(grid)
+            onNode(
+                hasTestTag(BUILDING_BUDGET_TAG) and hasContentDescription("$cost of ${site.budget}", substring = true),
+            ).assertExists()
         }
 
     /** Core's stored answer to the corner shop: a heavy line B, walls at the back and at both sides. */

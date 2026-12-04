@@ -1056,21 +1056,5 @@
     <string name="game_building_view_3d">3D</string>
     <string name="game_building_along_x">Along the lines 1, 2…: from side to side.</string>
     <string name="game_building_along_y">Along the lines A, B…: from front to back.</string>
-    <string name="game_btut_pick_column">Take a light column from the tray.</string>
-    <string name="game_btut_place_first">Tap the crossing B-1: a column stands there.</string>
-    <string name="game_btut_place_second">And another at B-2.</string>
-    <string name="game_btut_pick_beam">Now take a light beam.</string>
-    <string name="game_btut_place_beam">Tap B-1, then B-2: the beam joins the two columns.</string>
-    <string name="game_btut_pick_slab">A room needs a floor: take the thin slab.</string>
-    <string name="game_btut_place_slab">Tap the room between A and B.</string>
-    <string name="game_btut_test">Everything is in place. Test it.</string>
-    <string name="game_btut_watch">Watch: first its own weight, then the people.</string>
-    <string name="game_btut_after_fall">It fell. The beam on line B carries both rooms. Back to building.</string>
-    <string name="game_btut_pick_remove">Take the tool that removes parts.</string>
-    <string name="game_btut_take_beam">Tap the beam between B-1 and B-2.</string>
-    <string name="game_btut_pick_heavy">Take a heavy beam.</string>
-    <string name="game_btut_place_heavy">Tap B-1, then B-2.</string>
-    <string name="game_btut_test_again">Test it again.</string>
     <string name="game_btut_look_3d">It stands. Look at what you built, in 3D.</string>
-    <string name="game_btut_finish">That is your first building. On to the next job.</string>
 </resources>

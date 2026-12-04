@@ -1207,13 +1207,31 @@ private fun PhaseStrip(
 /** What a level asks of its building, as a row of small pictures, so the goal is seen without being read. */
 @Composable
 private fun GoalStrip(level: GameLevel) {
+    GoalStrip(
+        people = level.floors.any { it.peoplePerCell > 0.0 },
+        wind = level.wind > 0.0,
+        quake = level.shake > 0.0,
+        open = level.keepOpen.isNotEmpty(),
+        sway = level.swayLimit != null,
+    )
+}
+
+/** The goal of a level as small pictures: what it will carry and face, a space kept open, a sway limit; and the same in words. */
+@Composable
+internal fun GoalStrip(
+    people: Boolean,
+    wind: Boolean,
+    quake: Boolean,
+    open: Boolean,
+    sway: Boolean,
+) {
     val colors = gameColors()
     val phases =
         buildList {
             add(RunPhase.DEAD)
-            if (level.floors.any { it.peoplePerCell > 0.0 }) add(RunPhase.LIVE)
-            if (level.wind > 0.0) add(RunPhase.WIND)
-            if (level.shake > 0.0) add(RunPhase.QUAKE)
+            if (people) add(RunPhase.LIVE)
+            if (wind) add(RunPhase.WIND)
+            if (quake) add(RunPhase.QUAKE)
         }
     val names =
         phases.map {
@@ -1225,8 +1243,8 @@ private fun GoalStrip(level: GameLevel) {
             }
         } +
             listOfNotNull(
-                stringResource(Res.string.game_goal_open).takeIf { level.keepOpen.isNotEmpty() },
-                stringResource(Res.string.game_goal_sway).takeIf { level.swayLimit != null },
+                stringResource(Res.string.game_goal_open).takeIf { open },
+                stringResource(Res.string.game_goal_sway).takeIf { sway },
             )
     val words = stringResource(Res.string.game_goal, names.joinToString(", "))
     Row(
@@ -1238,7 +1256,7 @@ private fun GoalStrip(level: GameLevel) {
                 ).semantics(mergeDescendants = true) { contentDescription = words },
     ) {
         for (phase in phases) Canvas(Modifier.size(GOAL_ICON)) { phaseIcon(phase, colors.signTextSoft) }
-        if (level.keepOpen.isNotEmpty()) {
+        if (open) {
             Canvas(Modifier.size(GOAL_ICON)) {
                 // A dashed box: a space that stays open.
                 drawRect(
@@ -1253,7 +1271,7 @@ private fun GoalStrip(level: GameLevel) {
                 )
             }
         }
-        if (level.swayLimit != null) {
+        if (sway) {
             Canvas(Modifier.size(GOAL_ICON)) {
                 // A double arrow held short: it may move only so far.
                 val y = size.height / 2

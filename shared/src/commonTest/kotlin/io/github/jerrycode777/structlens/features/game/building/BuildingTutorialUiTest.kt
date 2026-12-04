@@ -3,9 +3,11 @@ package io.github.jerrycode777.structlens.features.game.building
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
@@ -13,7 +15,10 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
+import io.github.jerrycode777.structlens.core.domain.Language
 import io.github.jerrycode777.structlens.core.game.BuildingPart
+import io.github.jerrycode777.structlens.core.game.PartType
+import io.github.jerrycode777.structlens.core.game.SlabType
 import io.github.jerrycode777.structlens.features.game.GAME_TEST_TAG
 import io.github.jerrycode777.structlens.features.game.TUTORIAL_LINE_TAG
 import io.github.jerrycode777.structlens.features.game.TUTORIAL_SKIP_TAG
@@ -27,6 +32,8 @@ import kotlin.test.assertEquals
 class BuildingTutorialUiTest {
     private var done = 0
     private var skipped = 0
+    private val guide = BuildingGuide.fromCore(Language.ENGLISH, "")
+    private val grid = guide.level.grid
 
     private fun ComposeUiTest.show() {
         setContentIn(AppLanguage.ENGLISH) {
@@ -40,75 +47,94 @@ class BuildingTutorialUiTest {
             }
         }
         waitForIdle()
+        // The firm greets the player by name before the first step.
+        onNode(hasTestTag(BUILDING_WELCOME_TAG) and hasAnyDescendant(hasText("Ana", substring = true))).assertExists()
+        onNode(hasText("Start")).performClick()
+        waitForIdle()
     }
 
     private fun ComposeUiTest.says(text: String) =
-        onNode(hasTestTag(TUTORIAL_LINE_TAG) and hasText(text, substring = true)).assertExists()
+        onNode(hasTestTag(TUTORIAL_LINE_TAG) and hasText(text.take(30), substring = true)).assertExists()
 
-    private fun ComposeUiTest.tapPlan(part: BuildingPart) {
-        val grid = BuildingGuide.firstDay(words()).level.grid
-        val at = grid.pointOf(part)
-        tapPlanAt(at.x, at.y)
+    private fun ComposeUiTest.tapOn(
+        tag: String,
+        point: Offset,
+    ) {
+        onNode(hasTestTag(tag)).performTouchInput { click(point) }
+        waitForIdle()
     }
 
-    private fun ComposeUiTest.tapPlanAt(
+    private fun ComposeUiTest.plan(
         x: Float,
         y: Float,
-    ) {
-        val point = onNode(hasTestTag(PLAN_STAGE_TAG)).fetchSemanticsNode().config[PlanViewKey].cell(x, y)
-        onNode(hasTestTag(PLAN_STAGE_TAG)).performTouchInput { click(point) }
-        waitForIdle()
-    }
+    ) = tapOn(PLAN_STAGE_TAG, onNode(hasTestTag(PLAN_STAGE_TAG)).fetchSemanticsNode().config[PlanViewKey].cell(x, y))
 
-    private fun ComposeUiTest.pick(name: String) {
-        onNode(hasContentDescription("Build with: $name", substring = true)).performClick()
-        waitForIdle()
-    }
+    private fun ComposeUiTest.frame(
+        x: Float,
+        y: Float,
+    ) = tapOn(
+        ELEVATION_STAGE_TAG,
+        onNode(hasTestTag(ELEVATION_STAGE_TAG)).fetchSemanticsNode().config[ElevationViewKey].cell(x, y),
+    )
 
-    private fun words() = BuildingGuideWords("", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "")
+    private fun nameOf(tool: BuildingTool): String =
+        when (tool) {
+            is BuildingTool.Column -> if (tool.type == PartType.LIGHT_COLUMN) "Light column" else "Heavy column"
+            is BuildingTool.Beam -> if (tool.type == PartType.LIGHT_BEAM) "Light beam" else "Heavy beam"
+            is BuildingTool.Slab -> if (tool.type == SlabType.THIN_SLAB) "Thin slab" else "Thick slab"
+            else -> error("Not in the tutorial: $tool")
+        }
 
     @Test
-    fun theFirstDayIsPlayedThroughToAStandingBuildingSeenIn3d() =
+    fun coresFirstDayIsPlayedThroughByTapsToAStandingBuildingSeenIn3d() =
         runComposeUiTest {
             show()
-            val steps = BuildingGuide.firstDay(words()).steps
-            val grid = BuildingGuide.firstDay(words()).level.grid
-            says("Take a light column")
-            pick("Light column")
-            says("B-1")
-            tapPlan((steps[1] as BuildingGuideStep.Place).part)
-            says("B-2")
-            tapPlan((steps[2] as BuildingGuideStep.Place).part)
-            pick("Light beam")
-            val beam = (steps[4] as BuildingGuideStep.Place).part as BuildingPart.Beam
-            val a = grid.nodeOn(beam.line, beam.bay)
-            val b = grid.nodeOn(beam.line, beam.bay + 1)
-            tapPlanAt(grid.xs[a.i].toFloat(), grid.ys[a.j].toFloat())
-            tapPlanAt(grid.xs[b.i].toFloat(), grid.ys[b.j].toFloat())
-            pick("Thin slab")
-            tapPlan((steps[6] as BuildingGuideStep.Place).part)
-            says("Test it")
-            onNode(hasTestTag(GAME_TEST_TAG)).performClick()
-            waitForIdle()
-            says("It fell")
-            onNode(hasText("Keep building")).performClick()
-            waitForIdle()
-            says("removes parts")
-            onNode(hasContentDescription("Remove")).performClick()
-            waitForIdle()
-            tapPlan(beam)
-            pick("Heavy beam")
-            tapPlanAt(grid.xs[a.i].toFloat(), grid.ys[a.j].toFloat())
-            tapPlanAt(grid.xs[b.i].toFloat(), grid.ys[b.j].toFloat())
-            says("Test it again")
-            onNode(hasTestTag(GAME_TEST_TAG)).performClick()
-            waitForIdle()
-            says("in 3D")
-            onNode(hasTestTag(BUILDING_TAB_3D_TAG)).performClick()
-            waitForIdle()
-            says("first building")
-            onNode(hasText("Next level")).performClick()
-            waitForIdle()
+            for (step in guide.steps) {
+                if (step !is BuildingGuideStep.Look3d && step.line.isNotEmpty()) says(step.line)
+                when (step) {
+                    is BuildingGuideStep.Pick -> {
+                        onNode(
+                            hasContentDescription("Build with: ${nameOf(step.tool)}", substring = true),
+                        ).performClick()
+                    }
+
+                    is BuildingGuideStep.OpenFrame -> {
+                        onNode(hasTestTag(BUILDING_LINE_TAG + step.frame.id)).performClick()
+                    }
+
+                    is BuildingGuideStep.Place -> {
+                        val part = step.part
+                        if (part is BuildingPart.Beam && step.inFrame) {
+                            val along = grid.along(part.line)
+                            frame((along[part.bay] + along[part.bay + 1]) / 2f, grid.heightOf(part.level).toFloat())
+                        } else {
+                            val at = grid.pointOf(part)
+                            plan(at.x, at.y)
+                        }
+                    }
+
+                    is BuildingGuideStep.Test -> {
+                        onNode(hasTestTag(GAME_TEST_TAG)).performClick()
+                    }
+
+                    is BuildingGuideStep.KeepBuilding -> {
+                        onNode(hasText("Keep building")).performClick()
+                    }
+
+                    is BuildingGuideStep.Look3d -> {
+                        onNode(hasTestTag(BUILDING_TAB_3D_TAG)).performClick()
+                    }
+
+                    is BuildingGuideStep.Finish -> {
+                        onNode(hasText("Next level")).performClick()
+                    }
+
+                    is BuildingGuideStep.Take -> {
+                        error("Core's tutorial swaps, it does not take")
+                    }
+                }
+                waitForIdle()
+            }
             assertEquals(1, done)
             assertEquals(0, skipped)
         }

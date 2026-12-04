@@ -1,86 +1,81 @@
 package io.github.jerrycode777.structlens.features.game.building
 
+import io.github.jerrycode777.structlens.core.domain.Language
 import io.github.jerrycode777.structlens.core.game.BuildingBuild
+import io.github.jerrycode777.structlens.core.game.BuildingEdit
+import io.github.jerrycode777.structlens.core.game.BuildingPart
+import io.github.jerrycode777.structlens.core.game.BuildingTutorial
 import io.github.jerrycode777.structlens.core.game.RunOutcome
-import io.github.jerrycode777.structlens.core.game.buildingGapsOf
+import io.github.jerrycode777.structlens.core.game.TutorialAction
+import io.github.jerrycode777.structlens.core.game.samePartAs
 import io.github.jerrycode777.structlens.core.game.simulateBuilding
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 class BuildingTutorialTest {
-    private val words =
-        BuildingGuideWords("1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17")
-    private val guide = BuildingGuide.firstDay(words)
+    private val guide = BuildingGuide.fromCore(Language.ENGLISH, "Look in 3D.")
 
-    /** The build after the tutorial's parts, placed and taken, up to step [until]. */
+    /** The build after the hand's steps up to [until], made through core's checks; a beam of another type is swapped. */
     private fun builtUntil(until: Int): BuildingBuild =
         guide.steps.take(until).fold(guide.start) { build, step ->
-            when (step) {
-                is BuildingGuideStep.Place -> build.copy(parts = build.parts + step.part)
-                is BuildingGuideStep.Take -> build.copy(parts = build.parts.filterNot { it.id == step.part.id })
-                else -> build
-            }
+            if (step !is BuildingGuideStep.Place) return@fold build
+            val old = build.parts.firstOrNull { it.javaClass == step.part.javaClass && it.samePlaceAs(step.part) }
+            val edits = listOfNotNull(old?.let { BuildingEdit.Remove(it.id) }, BuildingEdit.Add(step.part))
+            assertNotNull(applyAll(guide.level, build, edits).first, step.part.id)
         }
 
+    /** Two beams on the same bay of the same line and floor, or two columns at the same node and storey. */
+    private fun BuildingPart.samePlaceAs(other: BuildingPart) =
+        (
+            this is BuildingPart.Beam && other is BuildingPart.Beam && line == other.line && bay == other.bay &&
+                level == other.level
+        ) ||
+            (this is BuildingPart.Column && other is BuildingPart.Column && at == other.at && storey == other.storey) ||
+            (this is BuildingPart.Slab && other is BuildingPart.Slab && bay == other.bay && level == other.level)
+
     @Test
-    fun theFirstTestFallsAndTheOneFixMakesItStand() {
-        val firstTest = guide.steps.indexOfFirst { it is BuildingGuideStep.Test }
-        val secondTest = guide.steps.indexOfLast { it is BuildingGuideStep.Test }
-        val first = builtUntil(firstTest)
-        assertEquals(emptyList(), buildingGapsOf(guide.level, first), "Nothing is missing at the first test")
-        assertTrue(simulateBuilding(guide.level, first).outcome != RunOutcome.STANDS, "The first test does not stand")
-        val second = builtUntil(secondTest)
-        assertEquals(RunOutcome.STANDS, simulateBuilding(guide.level, second).outcome)
+    fun theHandsStepsBuildWhatCoresTutorialAsksBeforeEachTest() {
+        val tests =
+            guide.steps
+                .withIndex()
+                .filter { it.value is BuildingGuideStep.Test }
+                .map { it.index }
+        val coreTests =
+            BuildingTutorial.steps
+                .withIndex()
+                .filter { it.value.action == TutorialAction.TEST }
+                .map { it.index }
+        assertEquals(coreTests.size, tests.size)
+        tests.zip(coreTests).forEach { (mine, core) ->
+            val built = builtUntil(mine)
+            val expected = BuildingTutorial.buildAfter(core)
+            assertEquals(expected.parts.size, built.parts.size)
+            assertTrue(expected.parts.all { want -> built.parts.any { it.samePartAs(want) } })
+            assertEquals(BuildingTutorial.steps[core].outcome, simulateBuilding(guide.level, built).outcome)
+        }
     }
 
     @Test
     fun aStepMovesOnOnlyWhenThePlayerHasDoneIt() {
-        val start = BuildingGuideState(BuildingTool.Remove, guide.start, tested = false, shown3d = false)
+        val start = BuildingGuideState(guide.startTool, guide.start, tested = false, shown3d = false)
         assertEquals(0, guide.advanced(0, start))
         val picked = (guide.steps[0] as BuildingGuideStep.Pick).tool
         assertEquals(1, guide.advanced(0, start.copy(tool = picked)))
-        val placed = (guide.steps[1] as BuildingGuideStep.Place).part
-        assertEquals(
-            2,
-            guide.advanced(
-                1,
-                start.copy(
-                    tool = picked,
-                    build =
-                        guide.start.copy(
-                            parts =
-                                guide.start.parts + placed,
-                        ),
-                ),
-            ),
-        )
-        // Leaving a result is told by the screen, not guessed from the state.
+        val frame = guide.steps.withIndex().first { it.value is BuildingGuideStep.OpenFrame }
+        val line = (frame.value as BuildingGuideStep.OpenFrame).frame
+        assertEquals(frame.index, guide.advanced(frame.index, start))
+        assertEquals(frame.index + 1, guide.advanced(frame.index, start.copy(frame = line)))
         val keep = guide.steps.indexOfFirst { it is BuildingGuideStep.KeepBuilding }
         assertEquals(keep, guide.advanced(keep, start.copy(tested = true)))
     }
 
     @Test
-    fun everyPartTheTutorialAsksForIsOneTheLevelAllows() {
-        var build = guide.start
-        for (step in guide.steps) {
-            if (step is BuildingGuideStep.Place) {
-                val (next, why) =
-                    applyAll(
-                        guide.level,
-                        build,
-                        listOf(
-                            io.github.jerrycode777.structlens.core.game.BuildingEdit
-                                .Add(step.part),
-                        ),
-                    )
-                assertEquals(null, why, "${step.part.id}")
-                build = next!!
-            }
-            if (step is BuildingGuideStep.Take) {
-                build =
-                    build.copy(parts = build.parts.filterNot { it.id == step.part.id })
-            }
-        }
+    fun theLinesAreCoresAndTheLastOneIsWhatTheStandingTestShowed() {
+        val first = BuildingTutorial.text(BuildingTutorial.steps.first(), Language.ENGLISH).ask
+        assertEquals(first, guide.steps.first().line)
+        val standing = BuildingTutorial.steps.last { it.outcome == RunOutcome.STANDS }
+        assertEquals(BuildingTutorial.text(standing, Language.ENGLISH).shows, guide.steps.last().line)
     }
 }
