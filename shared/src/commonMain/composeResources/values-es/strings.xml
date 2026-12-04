@@ -1053,4 +1053,21 @@
     <string name="game_building_view_3d">3D</string>
     <string name="game_building_along_x">A lo largo de los ejes 1, 2…: de lado a lado.</string>
     <string name="game_building_along_y">A lo largo de los ejes A, B…: de adelante hacia atrás.</string>
+    <string name="game_btut_pick_column">Toma una columna ligera de la bandeja.</string>
+    <string name="game_btut_place_first">Toca el cruce B-1: ahí va una columna.</string>
+    <string name="game_btut_place_second">Y otra en B-2.</string>
+    <string name="game_btut_pick_beam">Ahora toma una viga ligera.</string>
+    <string name="game_btut_place_beam">Toca B-1 y luego B-2: la viga une las dos columnas.</string>
+    <string name="game_btut_pick_slab">Una sala necesita piso: toma la losa delgada.</string>
+    <string name="game_btut_place_slab">Toca la sala entre A y B.</string>
+    <string name="game_btut_test">Todo está en su sitio. Pruébalo.</string>
+    <string name="game_btut_watch">Mira: primero su propio peso, luego la gente.</string>
+    <string name="game_btut_after_fall">Se cayó. La viga del eje B carga las dos salas. A seguir construyendo.</string>
+    <string name="game_btut_pick_remove">Toma la herramienta que quita piezas.</string>
+    <string name="game_btut_take_beam">Toca la viga entre B-1 y B-2.</string>
+    <string name="game_btut_pick_heavy">Toma una viga gruesa.</string>
+    <string name="game_btut_place_heavy">Toca B-1 y luego B-2.</string>
+    <string name="game_btut_test_again">Pruébalo otra vez.</string>
+    <string name="game_btut_look_3d">Se sostiene. Mira lo que construiste, en 3D.</string>
+    <string name="game_btut_finish">Ese es tu primer edificio. Al siguiente encargo.</string>
 </resources>

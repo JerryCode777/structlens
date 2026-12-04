@@ -87,6 +87,17 @@ internal sealed interface TutorialTarget {
     data object KeepBuilding : TutorialTarget
 
     data object Next : TutorialTarget
+
+    /** A piece on a building's tray, by the key of its tool. */
+    data class Tool(
+        val key: String,
+    ) : TutorialTarget
+
+    /** The plan of a building, whose own view places a node or a bay on it. */
+    data object Plan : TutorialTarget
+
+    /** The way to a building in 3D: its tab or its chip. */
+    data object ThreeD : TutorialTarget
 }
 
 /** Where the hand is: dragging from one point of the grid to another, or tapping something around the site. */
@@ -426,7 +437,7 @@ internal fun TutorialLayer(
  * A hand with its first finger out, its tip at [tip], [size] tall: drawn from a few round shapes in
  * the ink and the cream of the signs. Ours, and like no one's in particular.
  */
-private fun DrawScope.drawHand(
+internal fun DrawScope.drawHand(
     tip: Offset,
     size: Float,
     colors: GameColors,
