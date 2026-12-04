@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
@@ -32,10 +33,12 @@ import io.github.jerrycode777.structlens.core.game.GameLevel
 import io.github.jerrycode777.structlens.core.game.GameRun
 import io.github.jerrycode777.structlens.core.game.RunOutcome
 import io.github.jerrycode777.structlens.core.game.partName
-import io.github.jerrycode777.structlens.designsystem.PrimaryButton
+import io.github.jerrycode777.structlens.designsystem.QuietButton
 import io.github.jerrycode777.structlens.designsystem.SecondaryButton
 import io.github.jerrycode777.structlens.designsystem.Spacing
 import io.github.jerrycode777.structlens.designsystem.StructLensCard
+import io.github.jerrycode777.structlens.features.game.GameButton
+import io.github.jerrycode777.structlens.features.game.GameButtonKind
 import io.github.jerrycode777.structlens.features.settings.LocalAppLanguage
 import io.github.jerrycode777.structlens.resources.Res
 import io.github.jerrycode777.structlens.resources.free_open_settings
@@ -48,6 +51,7 @@ import io.github.jerrycode777.structlens.resources.game_coach_change_show
 import io.github.jerrycode777.structlens.resources.game_coach_change_title
 import io.github.jerrycode777.structlens.resources.game_coach_change_unknown
 import io.github.jerrycode777.structlens.resources.game_coach_consent
+import io.github.jerrycode777.structlens.resources.game_coach_consent_short
 import io.github.jerrycode777.structlens.resources.game_coach_failed
 import io.github.jerrycode777.structlens.resources.game_coach_from_ai
 import io.github.jerrycode777.structlens.resources.game_coach_from_ai_note
@@ -57,6 +61,7 @@ import io.github.jerrycode777.structlens.resources.game_coach_kind_happened
 import io.github.jerrycode777.structlens.resources.game_coach_kind_look
 import io.github.jerrycode777.structlens.resources.game_coach_kind_try
 import io.github.jerrycode777.structlens.resources.game_coach_limit
+import io.github.jerrycode777.structlens.resources.game_coach_more
 import io.github.jerrycode777.structlens.resources.game_coach_no_key
 import io.github.jerrycode777.structlens.resources.game_coach_scripted
 import io.github.jerrycode777.structlens.resources.game_coach_shows_parts
@@ -65,6 +70,7 @@ import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
 internal const val GAME_COACH_TAG = "game-coach"
+internal const val GAME_COACH_MORE_TAG = "game-coach-more"
 
 /** The tag of a sentence card: "game-coach-test-0", "game-coach-ai-1", "game-coach-story-0". */
 internal const val GAME_COACH_CARD_TAG = "game-coach-"
@@ -96,6 +102,11 @@ internal const val GAME_COACH_CARD_TAG = "game-coach-"
  * @param onPropose shows a change the coach puts forward on the board, as the ordinary edits it is
  *   made of (a swap is a removal and then an addition), for the player to make or not. Null where
  *   the board cannot show one: the coach is then not asked for a change, and none is shown.
+ * @param headed false to leave out the heading of the game's own reading, where the screen around
+ *   the panel already shows who is talking. The AI coach's part keeps its heading always, so that
+ *   nothing written by the game, or by a scripted agent, reads as a live AI answer.
+ * @param collapsed true to show only the first sentence of the game's own reading, with "More" for
+ *   the rest, where the panel shares a small card. The AI coach's part is not folded.
  * @param startWith what the coach is taken to have answered already, for tests and still pictures.
  */
 @OptIn(ExperimentalLayoutApi::class)
@@ -110,8 +121,14 @@ fun GameCoachPanel(
     onOpenSettings: (() -> Unit)? = null,
     startWith: GameCoachOutcome? = null,
     onPropose: ((List<BuildEdit>) -> Unit)? = null,
+    collapsed: Boolean = false,
+    headed: Boolean = true,
 ) {
+    // The long sentence of what is sent, shown when the player asks for it.
+    var consentOpen by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
+    // Folded, only the first sentence of the game's own reading shows until the player asks for more.
+    var unfolded by remember(run) { mutableStateOf(false) }
     val language = LocalAppLanguage.current.content
     var outcome by remember(run) { mutableStateOf(startWith) }
     var busy by remember(run) { mutableStateOf(false) }
@@ -135,12 +152,20 @@ fun GameCoachPanel(
         modifier = modifier.fillMaxWidth().testTag(GAME_COACH_TAG),
     ) {
         Section(
-            title = stringResource(Res.string.game_coach_from_test),
-            note = stringResource(Res.string.game_coach_from_test_note),
+            title = stringResource(Res.string.game_coach_from_test).takeIf { headed },
+            note = stringResource(Res.string.game_coach_from_test_note).takeIf { headed },
         ) {
-            reading.hints.forEachIndexed { index, hint ->
+            val shownHints = if (collapsed && !unfolded) reading.hints.take(1) else reading.hints
+            shownHints.forEachIndexed { index, hint ->
                 val key = "test-$index"
                 Sentence(key, hint.kind.label(), hint.text, hint.partIds, selected == key) { select(key, hint.partIds) }
+            }
+            if (shownHints.size < reading.hints.size) {
+                QuietButton(
+                    text = stringResource(Res.string.game_coach_more),
+                    onClick = { unfolded = true },
+                    modifier = Modifier.testTag(GAME_COACH_MORE_TAG),
+                )
             }
         }
         if (advice != null) {
@@ -188,7 +213,7 @@ fun GameCoachPanel(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            if (onOpenSettings != null) SecondaryButton(stringResource(Res.string.free_open_settings), onOpenSettings)
+            if (onOpenSettings != null) GameButton(stringResource(Res.string.free_open_settings), onOpenSettings)
         } else if (testable) {
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(Spacing.Sm),
@@ -219,38 +244,73 @@ fun GameCoachPanel(
                     Unit
                 }
                 val canAsk = !busy && asked < MAX_ASKS
+                // The game's own slab buttons: coral for the first question, plain after it.
                 if (advice == null) {
-                    PrimaryButton(stringResource(Res.string.game_coach_ask), ask, enabled = canAsk)
+                    GameButton(
+                        stringResource(Res.string.game_coach_ask),
+                        ask,
+                        enabled = canAsk,
+                        kind = GameButtonKind.ACTION,
+                    )
                 } else {
-                    SecondaryButton(stringResource(Res.string.game_coach_ask_again), ask, enabled = canAsk)
+                    GameButton(stringResource(Res.string.game_coach_ask_again), ask, enabled = canAsk)
                 }
                 if (busy) {
                     Text(stringResource(Res.string.game_coach_asking), style = MaterialTheme.typography.bodyMedium)
                 }
             }
-            Text(
-                text =
-                    if (asked >= MAX_ASKS && !busy) {
-                        stringResource(Res.string.game_coach_limit, MAX_ASKS)
-                    } else if (coach.isLive) {
-                        stringResource(Res.string.game_coach_consent)
-                    } else {
-                        stringResource(Res.string.game_coach_scripted)
-                    },
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            if (asked >= MAX_ASKS && !busy) {
+                Line(stringResource(Res.string.game_coach_limit, MAX_ASKS))
+            } else if (coach.isLive) {
+                // What is sent, in one short sentence; the whole of it on "More". Pressing the button is the agreement.
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.Xs),
+                ) {
+                    Line(
+                        stringResource(
+                            if (consentOpen) Res.string.game_coach_consent else Res.string.game_coach_consent_short,
+                        ),
+                        Modifier.weight(1f, fill = false),
+                    )
+                    if (!consentOpen) {
+                        QuietButton(
+                            text = stringResource(Res.string.game_coach_more),
+                            onClick = { consentOpen = true },
+                            modifier = Modifier.testTag(GAME_COACH_CONSENT_MORE_TAG),
+                        )
+                    }
+                }
+            } else {
+                Line(stringResource(Res.string.game_coach_scripted))
+            }
         }
     }
 }
+
+/** A small line under the coach's button. */
+@Composable
+private fun Line(
+    text: String,
+    modifier: Modifier = Modifier,
+) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = modifier,
+    )
+}
+
+internal const val GAME_COACH_CONSENT_MORE_TAG = "game-coach-consent-more"
 
 /** How many times the coach may be asked about one test. Each is a request the player pays for. */
 const val MAX_ASKS = 3
 
 @Composable
 private fun Section(
-    title: String,
-    note: String,
+    title: String?,
+    note: String?,
     label: String? = null,
     content: @Composable () -> Unit,
 ) {
@@ -258,9 +318,17 @@ private fun Section(
         if (label != null) {
             Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.tertiary)
         }
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.Xs)) {
-            Text(title, style = MaterialTheme.typography.titleMedium)
-            Text(note, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (title != null || note != null) {
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.Xs)) {
+                if (title != null) Text(title, style = MaterialTheme.typography.titleMedium)
+                if (note != null) {
+                    Text(
+                        note,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
         }
         content()
     }

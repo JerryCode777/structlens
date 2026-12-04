@@ -27,6 +27,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
@@ -1290,9 +1291,12 @@ class AppFlowUiTest {
             assertEquals(0, count(hasText("My assessments")))
             assertEquals(0, count(hasText("Assessments")))
 
-            // Play goes straight into the tutorial, with the map under it. Leaving it early counts as done:
-            // the title then offers to replay it, and Play leads to level 1.
+            // Play asks a new player's name first, which can be skipped, and then goes into the tutorial, with
+            // the map under it. Leaving it early counts as done: the title then offers to replay it, and Play
+            // leads to level 1.
             onNodeWithTag("game-title-play").performClick()
+            awaitText("What's your name?")
+            click("Skip")
             waitUntil("the tutorial to open", TIMEOUT_MILLIS) { count(hasTestTag("game-stage")) > 0 }
             onNode(hasContentDescription("Back")).performClick()
             awaitText("The building sites")
@@ -1340,7 +1344,7 @@ class AppFlowUiTest {
             onNodeWithTag("game-mode-free").performScrollTo().performClick()
             waitUntil("the free site to open", TIMEOUT_MILLIS) { count(hasTestTag("game-stage")) > 0 }
             onNode(hasContentDescription("Back")).performClick()
-            awaitText("Give a building its frame. Then shake the ground.")
+            awaitText("Build it, test it")
 
             // The language is changed on the title itself; the settings open on their own, with a way back.
             click("ES")
@@ -1352,6 +1356,37 @@ class AppFlowUiTest {
             awaitText("Jugar")
             onNodeWithTag("game-mode-levels").performScrollTo().performClick()
             awaitText("Las obras")
+        }
+
+    @Test
+    fun aNewPlayerGivesTheirNameWhichTheTitleShowsAndWhichIsKeptOnThisDeviceOnly() =
+        runComposeUiTest {
+            launchApp(width = NARROW_WIDTH, intoTheScreening = false)
+            awaitText("Colleague")
+            awaitText("Junior engineer")
+
+            onNodeWithTag("game-title-play").performClick()
+            awaitText("Kept on this device only. It is never sent anywhere, not even to the AI coach.")
+            onNodeWithTag("game-name-field").performTextInput("Ana")
+            click("Start")
+            // The tutorial is the first day at the firm, and it says the name.
+            waitUntil("the tutorial to open", TIMEOUT_MILLIS) { count(hasTestTag("game-stage")) > 0 }
+            awaitText("Ana")
+            val store = GameProgressStore(Path(dataDirectory.parent ?: dataDirectory, GameProgressStore.FILE_NAME))
+            waitUntil("the name to be kept", TIMEOUT_MILLIS) {
+                runTest { store.load() }
+                store.progress.value.playerName == "Ana"
+            }
+
+            // Back on the title the name is there, and it is changed from there.
+            onNode(hasContentDescription("Back")).performClick()
+            onNode(hasContentDescription("Back")).performClick()
+            onNodeWithTag("game-player").performClick()
+            onNodeWithTag("game-name-field").performTextClearance()
+            onNodeWithTag("game-name-field").performTextInput("Luz")
+            click("Save")
+            awaitText("Luz")
+            assertEquals(0, count(hasText("What's your name?")))
         }
 
     @Test

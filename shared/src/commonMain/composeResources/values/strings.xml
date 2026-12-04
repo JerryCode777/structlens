@@ -888,6 +888,7 @@
     <string name="game_coach_ask_again">Ask the coach again</string>
     <string name="game_coach_asking">The coach is reading your test…</string>
     <string name="game_coach_consent">Your structure and this test will be sent to the AI provider you set up. Nothing else is sent.</string>
+    <string name="game_coach_consent_short">Sends your structure and this test to your AI.</string>
     <string name="game_coach_failed">The coach could not answer this time. What the test itself showed is above.</string>
     <string name="game_coach_limit">The coach has been asked %1$d times about this test. Change the structure and test again.</string>
     <string name="game_coach_no_key">An AI coach can also read your test once an AI is set up. The game is complete without it.</string>
@@ -921,6 +922,17 @@
     <string name="game_title_play_next">Next: level %1$d</string>
     <string name="game_title_play_training">First: the training site</string>
     <string name="game_back">Back</string>
+    <string name="game_name_question">What's your name?</string>
+    <string name="game_name_line">You start today at %1$s. This is what the clients will call you.</string>
+    <string name="game_name_field">Your name</string>
+    <string name="game_name_start">Start</string>
+    <string name="game_name_save">Save</string>
+    <string name="game_name_skip">Skip</string>
+    <string name="game_name_cancel">Cancel</string>
+    <string name="game_name_note">Kept on this device only. It is never sent anywhere, not even to the AI coach.</string>
+    <string name="game_name_change">Change your name</string>
+    <string name="game_name_none">Colleague</string>
+    <string name="game_coach_more">More</string>
     <string name="free_add_beam">Add a beam</string>
     <string name="free_add_beam_hint">Drag from one end of the beam to the other. It may run along a wall.</string>
     <string name="free_beam">Beam</string>

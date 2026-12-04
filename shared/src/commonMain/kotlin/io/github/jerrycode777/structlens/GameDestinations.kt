@@ -1,15 +1,25 @@
 package io.github.jerrycode777.structlens
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import io.github.jerrycode777.structlens.core.game.Chapter
 import io.github.jerrycode777.structlens.core.game.FreeSiteSize
 import io.github.jerrycode777.structlens.core.game.GameLevels
+import io.github.jerrycode777.structlens.core.game.GameStory
 import io.github.jerrycode777.structlens.core.game.levelText
 import io.github.jerrycode777.structlens.features.game.GameLevelScreen
 import io.github.jerrycode777.structlens.features.game.GameMapScreen
+import io.github.jerrycode777.structlens.features.game.GameNameCard
+import io.github.jerrycode777.structlens.features.game.GamePlayer
 import io.github.jerrycode777.structlens.features.game.GameStanding
 import io.github.jerrycode777.structlens.features.game.GameTitleScreen
 import io.github.jerrycode777.structlens.features.game.GameTutorialScreen
@@ -53,33 +63,66 @@ internal fun GameTitleDestination(shown: Shown) {
     // A new player starts with the tutorial. One who already earned stars, in a file written before the
     // tutorial existed, is not sent back to it; it can still be replayed from the title.
     val needsTutorial = !progress.tutorialDone && progress.totalStars == 0
-    GameTitleScreen(
-        standing =
-            GameStanding(
-                nextLevel = next.number,
-                stars = progress.totalStars,
-                levels = levels.size,
-                starsToFreeSite = (FREE_SITE_STARS - progress.totalStars).coerceAtLeast(0),
-                training = needsTutorial,
-            ),
-        // The first time, the tutorial on the training site; after it, the level the player is at. Either
-        // way with the map under it: back from a level shows where it stands among the others.
-        onPlay = {
-            val first = if (needsTutorial) GameLevels.TRAINING_ID else next.id
-            state.navigator.jumpTo(Screen.Game, Screen.GameLevel(first))
-        },
-        onReplayTutorial =
-            { state.navigator.jumpTo(Screen.Game, Screen.GameLevel(GameLevels.TRAINING_ID)) }
-                .takeUnless { needsTutorial },
-        onLevels = { state.navigator.jumpTo(Screen.Game) },
-        onFreeSite = { state.navigator.jumpTo(Screen.GameLevel(GameLevels.SANDBOX_ID)) },
-        // The professional mode is the screening as it is: its drawing start, and nothing of the game.
-        onProfessional = { state.navigator.jumpTo(Screen.Start) },
-        language = shown.language,
-        onLanguageChange = state.settings::selectLanguage,
-        onOpenSettings = { state.navigator.open(Screen.Settings) },
-    )
+    val tutorial = { state.navigator.jumpTo(Screen.Game, Screen.GameLevel(GameLevels.TRAINING_ID)) }
+    // The card that asks the player's name: before the first day at the firm, or to change it.
+    var naming by remember { mutableStateOf<Naming?>(null) }
+    Box(Modifier.fillMaxSize()) {
+        GameTitleScreen(
+            standing =
+                GameStanding(
+                    nextLevel = next.number,
+                    stars = progress.totalStars,
+                    levels = levels.size,
+                    starsToFreeSite = (FREE_SITE_STARS - progress.totalStars).coerceAtLeast(0),
+                    training = needsTutorial,
+                ),
+            // The first time, the tutorial on the training site; after it, the level the player is at. Either
+            // way with the map under it: back from a level shows where it stands among the others.
+            onPlay = {
+                when {
+                    // A new player is asked their name first, unless they already gave one.
+                    needsTutorial && progress.playerName == null -> naming = Naming.FIRST_DAY
+
+                    needsTutorial -> tutorial()
+
+                    else -> state.navigator.jumpTo(Screen.Game, Screen.GameLevel(next.id))
+                }
+            },
+            player =
+                GamePlayer(
+                    name = progress.playerName,
+                    rank = GameStory.rankTitle(GameStory.rankOf(progress), shown.language.content),
+                ),
+            onChangeName = { naming = Naming.CHANGE },
+            onReplayTutorial = tutorial.takeUnless { needsTutorial },
+            onLevels = { state.navigator.jumpTo(Screen.Game) },
+            onFreeSite = { state.navigator.jumpTo(Screen.GameLevel(GameLevels.SANDBOX_ID)) },
+            // The professional mode is the screening as it is: its drawing start, and nothing of the game.
+            onProfessional = { state.navigator.jumpTo(Screen.Start) },
+            language = shown.language,
+            onLanguageChange = state.settings::selectLanguage,
+            onOpenSettings = { state.navigator.open(Screen.Settings) },
+        )
+        naming?.let { asking ->
+            GameNameCard(
+                initial = progress.playerName,
+                firstTime = asking == Naming.FIRST_DAY,
+                onDone = { name ->
+                    naming = null
+                    // Kept on this device only; saved on the app's scope, which outlives this card.
+                    if (name != null || asking == Naming.CHANGE) {
+                        state.scope.launch { state.services.gameProgress.setPlayerName(name ?: progress.playerName) }
+                    }
+                    if (asking == Naming.FIRST_DAY) tutorial()
+                },
+                onCancel = { naming = null },
+            )
+        }
+    }
 }
+
+/** Why the name card is open: before the first day at the firm, or to change the name. */
+private enum class Naming { FIRST_DAY, CHANGE }
 
 /**
  * How many stars open the free site. Before that the levels teach what the parts do; a site with no
@@ -101,6 +144,12 @@ internal fun GameMapDestination(shown: Shown) {
         starsOf = { progress.starsOf(it.id) },
         isOpen = { progress.isUnlocked(it) },
         onOpen = { state.navigator.open(Screen.GameLevel(it.id)) },
+        // The story's chapters: each card stands before the first level of its chapter.
+        chapterOf = { level ->
+            Chapter.entries
+                .firstOrNull { it.levels.first == level.number }
+                ?.let { GameStory.chapterCard(it, language) }
+        },
         // Back from the map is back to the title, at any width.
         onBack = { state.navigator.back() },
         wide = shown.wide,
@@ -147,6 +196,7 @@ internal fun GameLevelDestination(
     // and leaving early both count as done, so a player is never sent back to it by Play.
     if (level.id == GameLevels.TRAINING_ID) {
         GameTutorialScreen(
+            playerName = progress.playerName,
             // Saved on the app's own scope: this screen is left at once, and its scope with it.
             onDone = {
                 state.scope.launch { state.services.gameProgress.markTutorialDone() }
@@ -165,6 +215,7 @@ internal fun GameLevelDestination(
         GameLevels.all.firstOrNull { it.number == level.number + 1 }?.takeIf { level.id != GameLevels.SANDBOX_ID }
     val coach = state.services.gameCoach(shown.hasKey)
     GameLevelScreen(
+        playerName = progress.playerName,
         level = level,
         title = words.title,
         brief = words.goal,

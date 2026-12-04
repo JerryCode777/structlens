@@ -14,6 +14,7 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.v2.runComposeUiTest
@@ -32,11 +33,14 @@ import io.github.jerrycode777.structlens.core.coach.GameCoachFixtures.middleColu
 import io.github.jerrycode777.structlens.core.coach.GameCoachFixtures.scripted
 import io.github.jerrycode777.structlens.core.coach.GameCoachFixtures.standing
 import io.github.jerrycode777.structlens.core.coach.GameCoachFixtures.standingRun
+import io.github.jerrycode777.structlens.core.coach.gameReading
 import io.github.jerrycode777.structlens.core.domain.Language
 import io.github.jerrycode777.structlens.core.game.BuildEdit
 import io.github.jerrycode777.structlens.core.game.GameBuild
 import io.github.jerrycode777.structlens.core.game.GameFixtures
+import io.github.jerrycode777.structlens.core.game.GameLevels
 import io.github.jerrycode777.structlens.core.game.GameRun
+import io.github.jerrycode777.structlens.core.game.GameSolutions
 import io.github.jerrycode777.structlens.core.game.GridPoint
 import io.github.jerrycode777.structlens.core.game.breakSentence
 import io.github.jerrycode777.structlens.core.game.partName
@@ -144,6 +148,10 @@ class GameCoachPanelTest {
 
             // Nothing is sent until the player asks, and the line beside the button says what would be.
             assertTrue(agent.toolTurnRequests.isEmpty())
+            // What is sent, in one short line; the whole sentence on "More".
+            assertTrue(shown("Sends your structure and this test to your AI."))
+            assertFalse(shown("Nothing else is sent."))
+            onNodeWithTag(GAME_COACH_CONSENT_MORE_TAG).performScrollTo().performClick()
             assertTrue(
                 shown("Your structure and this test will be sent to the AI provider you set up. Nothing else is sent."),
             )
@@ -287,5 +295,65 @@ class GameCoachPanelTest {
                     .tools.size,
                 "The change tool was not even offered",
             )
+        }
+
+    @Test
+    fun foldedThePanelShowsOneSentenceOfTheTestAndTheRestOnMore() =
+        runComposeUiTest {
+            // A first try of one of the game's levels whose reading has more than one sentence.
+            val (site, built, tested) =
+                GameLevels.all
+                    .map { it to GameSolutions.byLevel.getValue(it.id).naive }
+                    .map { (site, built) -> Triple(site, built, simulate(site, built)) }
+                    .first { (site, built, tested) ->
+                        gameReading(site, built, tested, Language.ENGLISH).hints.size > 1
+                    }
+            setContentIn(AppLanguage.ENGLISH) {
+                StructLensTheme {
+                    Box(Modifier.requiredSize(480.dp, 720.dp).verticalScroll(rememberScrollState())) {
+                        GameCoachPanel(
+                            level = site,
+                            build = built,
+                            run = tested,
+                            coach = null,
+                            onHighlight = {},
+                            collapsed = true,
+                        )
+                    }
+                }
+            }
+
+            onNodeWithTag(GAME_COACH_CARD_TAG + "test-0").assertExists()
+            assertEquals(0, onAllNodes(hasTestTag(GAME_COACH_CARD_TAG + "test-1")).fetchSemanticsNodes().size)
+            onNodeWithTag(GAME_COACH_MORE_TAG).performScrollTo().performClick()
+            onNodeWithTag(GAME_COACH_CARD_TAG + "test-1").assertExists()
+            assertEquals(0, onAllNodes(hasTestTag(GAME_COACH_MORE_TAG)).fetchSemanticsNodes().size)
+        }
+
+    @Test
+    fun withoutItsHeadingTheGamesReadingStandsAloneAndTheAiAnswerKeepsItsLabel() =
+        runComposeUiTest {
+            val agent = scripted(calling(goodCall))
+            setContentIn(AppLanguage.ENGLISH) {
+                StructLensTheme {
+                    Box(Modifier.requiredSize(480.dp, 720.dp).verticalScroll(rememberScrollState())) {
+                        GameCoachPanel(
+                            level = level,
+                            build = failing,
+                            run = failedRun,
+                            coach = GameCoach(LiveLike(agent)),
+                            onHighlight = {},
+                            headed = false,
+                        )
+                    }
+                }
+            }
+
+            assertFalse(shown("From the test"))
+            assertTrue(shown(firstBreakIn(Language.ENGLISH)))
+            press("Ask the coach")
+            // The AI's part is always named for what it is, whatever the screen around it shows.
+            assertTrue(shown("The AI coach"))
+            assertTrue(shown("An AI's reading of this test. It decides nothing: the next test does."))
         }
 }

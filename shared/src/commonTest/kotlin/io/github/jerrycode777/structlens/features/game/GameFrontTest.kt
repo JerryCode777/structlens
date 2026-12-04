@@ -16,10 +16,15 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextClearance
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
+import io.github.jerrycode777.structlens.core.domain.Language
+import io.github.jerrycode777.structlens.core.game.Chapter
 import io.github.jerrycode777.structlens.core.game.GameLevel
 import io.github.jerrycode777.structlens.core.game.GameLevels
+import io.github.jerrycode777.structlens.core.game.GameStory
 import io.github.jerrycode777.structlens.core.game.levelText
 import io.github.jerrycode777.structlens.designsystem.StructLensTheme
 import io.github.jerrycode777.structlens.features.settings.AppLanguage
@@ -47,6 +52,7 @@ class GameFrontTest {
         height: Int = 760,
         shownIn: AppLanguage = AppLanguage.ENGLISH,
         tutorial: Boolean = false,
+        player: GamePlayer? = null,
     ) {
         setContentIn(shownIn) {
             StructLensTheme {
@@ -61,6 +67,8 @@ class GameFrontTest {
                         onLanguageChange = { pressed += "language-${it.name}" },
                         onOpenSettings = { pressed += "settings" },
                         onReplayTutorial = if (tutorial) ({ pressed += "tutorial" }) else null,
+                        player = player,
+                        onChangeName = { pressed += "name" },
                         animated = false,
                     )
                 }
@@ -227,5 +235,128 @@ class GameFrontTest {
             assertFalse(shown("Next: level 1"))
             press(GAME_TITLE_PLAY_TAG)
             assertEquals(listOf("play"), pressed)
+        }
+
+    @Test
+    fun onAPhoneHeldUprightEveryModeIsInViewWithoutScrolling() =
+        runComposeUiTest {
+            showTitle(standing(), width = 400, height = 800, player = GamePlayer("Ana", "Junior engineer"))
+
+            // Everything the player meets first is on the one screen, the professional mode with what it says.
+            onNodeWithTag(GAME_TITLE_PLAY_TAG).assertIsDisplayed()
+            onNodeWithTag(GAME_MODE_LEVELS_TAG).assertIsDisplayed()
+            onNodeWithTag(GAME_MODE_FREE_TAG).assertIsDisplayed()
+            onNodeWithTag(GAME_MODE_PRO_TAG).assertIsDisplayed()
+            assertTrue("No stars and no test here." in words(GAME_MODE_PRO_TAG))
+        }
+
+    @Test
+    fun theTitleSaysWhoThePlayerIsAndTheirNameIsChangedFromThere() =
+        runComposeUiTest {
+            showTitle(standing(), player = GamePlayer("Ana", "Junior engineer"))
+
+            assertTrue(shown("Ana"))
+            assertTrue(shown("Junior engineer"))
+            onNodeWithTag(GAME_PLAYER_TAG).performClick()
+            assertEquals(listOf("name"), pressed)
+            assertTrue("Change your name" in words(GAME_PLAYER_TAG))
+        }
+
+    @Test
+    fun aPlayerWithoutANameIsCalledColleague() =
+        runComposeUiTest {
+            showTitle(standing(), shownIn = AppLanguage.SPANISH, player = GamePlayer(null, "Ingeniería junior"))
+
+            assertTrue(shown("Colega"))
+            assertTrue(shown("Ingeniería junior"))
+        }
+
+    private fun ComposeUiTest.showNameCard(
+        firstTime: Boolean,
+        initial: String? = null,
+        shownIn: AppLanguage = AppLanguage.ENGLISH,
+    ) {
+        setContentIn(shownIn) {
+            StructLensTheme {
+                Box(Modifier.requiredSize(400.dp, 760.dp)) {
+                    GameNameCard(
+                        initial = initial,
+                        firstTime = firstTime,
+                        onDone = { pressed += "done:$it" },
+                        onCancel = { pressed += "cancel" },
+                    )
+                }
+            }
+        }
+    }
+
+    @Test
+    fun theFirstTimeTheNameIsAskedItCanBeGivenOrSkippedAndItSaysItStaysHere() =
+        runComposeUiTest {
+            showNameCard(firstTime = true)
+
+            assertTrue(shown("What's your name?"))
+            assertTrue(shown("You start today at Viga & Vaivén."))
+            assertTrue(shown("Kept on this device only. It is never sent anywhere, not even to the AI coach."))
+            onNode(hasText("Skip") and hasClickAction()).performClick()
+            // Spaces and line breaks are tidied as the game keeps names.
+            onNodeWithTag(GAME_NAME_FIELD_TAG).performTextInput("  Ana   María ")
+            onNode(hasText("Start") and hasClickAction()).performClick()
+            assertEquals(listOf("done:null", "done:Ana María"), pressed)
+        }
+
+    @Test
+    fun laterTheNameIsChangedOrLeftAsItWas() =
+        runComposeUiTest {
+            showNameCard(firstTime = false, initial = "Ana", shownIn = AppLanguage.SPANISH)
+
+            assertTrue(shown("¿Cómo te llamas?"))
+            onNode(hasText("Ana")).assertExists()
+            onNode(hasText("Cancelar") and hasClickAction()).performClick()
+            onNodeWithTag(GAME_NAME_FIELD_TAG).performTextClearance()
+            onNode(hasText("Guardar") and hasClickAction()).performClick()
+            // An emptied name is forgotten: the story then says "colleague".
+            assertEquals(listOf("cancel", "done:null"), pressed)
+        }
+
+    @Test
+    fun theMapReadsAsTheChaptersOfTheStory() =
+        runComposeUiTest {
+            val levels = GameLevels.all
+            setContentIn(AppLanguage.ENGLISH) {
+                StructLensTheme {
+                    Box(Modifier.requiredSize(400.dp, 760.dp)) {
+                        GameMapScreen(
+                            levels = levels,
+                            titleOf = { levelText(it, Language.ENGLISH).title },
+                            starsOf = { 0 },
+                            isOpen = { it.number == 1 },
+                            onOpen = {},
+                            onBack = {},
+                            wide = false,
+                            chapterOf = { level ->
+                                Chapter.entries
+                                    .firstOrNull { it.levels.first == level.number }
+                                    ?.let { GameStory.chapterCard(it, Language.ENGLISH) }
+                            },
+                            animated = false,
+                        )
+                    }
+                }
+            }
+
+            // Every chapter has its card, before the plot of its first level.
+            for (chapter in Chapter.entries) onNodeWithTag(GAME_CHAPTER_TAG + chapter.levels.first).assertExists()
+            val first = onNodeWithTag(GAME_CHAPTER_TAG + 1).fetchSemanticsNode()
+            assertTrue(
+                "First jobs" in
+                    first.config
+                        .getOrNull(SemanticsProperties.ContentDescription)
+                        .orEmpty()
+                        .joinToString(),
+            )
+            // The track climbs: what comes first stands lower, so the chapter's card is below level 1.
+            val plot = onNodeWithTag(GAME_LEVEL_CARD_TAG + levels.first().id).fetchSemanticsNode()
+            assertTrue(first.boundsInRoot.top > plot.boundsInRoot.top, "${first.boundsInRoot} ${plot.boundsInRoot}")
         }
 }
