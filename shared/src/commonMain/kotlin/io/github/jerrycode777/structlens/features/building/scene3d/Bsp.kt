@@ -70,6 +70,11 @@ internal class MeshPoly(
     val shade: Float = 1f,
     /** Lines drawn on the polygon, such as courses of brick: six numbers for each. */
     val lines: FloatArray? = null,
+    /**
+     * Which piece of the model the polygon belongs to, for whoever draws it: a number the maker of
+     * the mesh gives and the BSP keeps on every piece a polygon is cut into. -1 when there is none.
+     */
+    val group: Int = -1,
 ) {
     val size: Int get() = xyz.size / 3
     val nx: Float
@@ -117,7 +122,7 @@ internal class MeshPoly(
         corners: FloatArray,
         edgeBits: Int,
         keptLines: FloatArray?,
-    ) = MeshPoly(corners, edgeBits, surface, storey, shade, keptLines)
+    ) = MeshPoly(corners, edgeBits, surface, storey, shade, keptLines, group)
 }
 
 /** A node of the tree: a plane, the polygons that lie in it, and what is in front of it and behind it. */

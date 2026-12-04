@@ -39,12 +39,37 @@ internal fun LayerDraft.box(
     surface: Surface,
     storey: Int,
     withUnderside: Boolean = false,
+) = box(polys, corners, y0, y1, surface, storey, withUnderside)
+
+/**
+ * A box on the rectangle [corners] from [y0] to [y1], added to [polys]: its top, its sides and,
+ * [withUnderside], its underside. Every face carries [group].
+ */
+internal fun box(
+    polys: MutableList<MeshPoly>,
+    corners: List<P2>,
+    y0: Float,
+    y1: Float,
+    surface: Surface,
+    storey: Int,
+    withUnderside: Boolean = false,
+    group: Int = -1,
 ) {
     val outline = positive(corners)
-    polys += horizontal(outline, y1, up = true, ALL_EDGES, surface, storey)
-    if (withUnderside) polys += horizontal(outline, y0, up = false, ALL_EDGES, surface, storey)
+    polys += horizontal(outline, y1, up = true, ALL_EDGES, surface, storey, group)
+    if (withUnderside) polys += horizontal(outline, y0, up = false, ALL_EDGES, surface, storey, group)
     for (index in outline.indices) {
-        polys += vertical(outline[index], outline[(index + 1) % outline.size], y0, y1, ALL_EDGES, surface, storey)
+        polys +=
+            vertical(
+                outline[index],
+                outline[(index + 1) % outline.size],
+                y0,
+                y1,
+                ALL_EDGES,
+                surface,
+                storey,
+                group = group,
+            )
     }
 }
 
@@ -246,3 +271,61 @@ private const val OUTSIDE_PROBE = 0.6f
 
 /** The first and third edges of a level face made of two long sides and two short ones. */
 private const val TOP_LONG_EDGES = 0b0101
+
+/** A level face on [outline] at height [y], looking up or down. Bit i of [edges] is the edge from corner i. */
+internal fun horizontal(
+    outline: List<P2>,
+    y: Float,
+    up: Boolean,
+    edges: Int,
+    surface: Surface,
+    storey: Int,
+    group: Int = -1,
+): MeshPoly {
+    val count = outline.size
+    val xyz = FloatArray(count * 3)
+    var bits = 0
+    for (index in 0 until count) {
+        // A positive outline looks down; looking up, it is walked the other way round.
+        val source = if (up) count - 1 - index else index
+        xyz[3 * index] = outline[source].x
+        xyz[3 * index + 1] = y
+        xyz[3 * index + 2] = outline[source].z
+        val edge = if (up) (2 * count - 2 - index) % count else index
+        if (edges and (1 shl edge) != 0) bits = bits or (1 shl index)
+    }
+    return MeshPoly(xyz, bits, surface, storey, group = group)
+}
+
+/**
+ * The upright face raised from the edge [p]→[q] of a positive outline, from [y0] to [y1], looking
+ * out of the outline. [edges] is made of [EDGE_BOTTOM], [SIDE_START] (at p), [EDGE_TOP] and
+ * [SIDE_END] (at q).
+ */
+internal fun vertical(
+    p: P2,
+    q: P2,
+    y0: Float,
+    y1: Float,
+    edges: Int,
+    surface: Surface,
+    storey: Int,
+    shade: Float = 1f,
+    lines: FloatArray? = null,
+    group: Int = -1,
+): MeshPoly =
+    MeshPoly(
+        floatArrayOf(q.x, y0, q.z, p.x, y0, p.z, p.x, y1, p.z, q.x, y1, q.z),
+        edges,
+        surface,
+        storey,
+        shade,
+        lines,
+        group,
+    )
+
+internal const val EDGE_BOTTOM = 1
+internal const val SIDE_START = 2
+internal const val EDGE_TOP = 4
+internal const val SIDE_END = 8
+internal const val ALL_EDGES = -1
