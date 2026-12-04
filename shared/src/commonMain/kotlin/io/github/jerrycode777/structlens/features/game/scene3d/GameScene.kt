@@ -32,6 +32,9 @@ internal enum class SolidKind {
 
     /** The ground the building stands on. */
     GROUND,
+
+    /** A shop front the client keeps open: glass in a bay where no wall may stand. It carries nothing. */
+    GLASS,
 }
 
 /** A point in the world. */
