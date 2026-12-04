@@ -12,11 +12,13 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import io.github.jerrycode777.structlens.core.coach.GameCoach
+import io.github.jerrycode777.structlens.core.game.BuildingLevels
 import io.github.jerrycode777.structlens.core.game.Chapter
 import io.github.jerrycode777.structlens.core.game.FreeSiteSize
 import io.github.jerrycode777.structlens.core.game.GameLevel
 import io.github.jerrycode777.structlens.core.game.GameLevels
 import io.github.jerrycode777.structlens.core.game.GameStory
+import io.github.jerrycode777.structlens.core.game.buildingLevelText
 import io.github.jerrycode777.structlens.core.game.levelText
 import io.github.jerrycode777.structlens.features.game.GameCoachSlot
 import io.github.jerrycode777.structlens.features.game.GameFreeSiteScreen
@@ -27,6 +29,8 @@ import io.github.jerrycode777.structlens.features.game.GamePlayer
 import io.github.jerrycode777.structlens.features.game.GameStanding
 import io.github.jerrycode777.structlens.features.game.GameTitleScreen
 import io.github.jerrycode777.structlens.features.game.GameTutorialScreen
+import io.github.jerrycode777.structlens.features.game.MapBuilding
+import io.github.jerrycode777.structlens.features.game.building.BuildingPlanScreen
 import io.github.jerrycode777.structlens.features.game.coach.GameCoachPanel
 import kotlinx.coroutines.launch
 
@@ -60,10 +64,23 @@ internal fun GameTitleDestination(shown: Shown) {
     val progress by state.services.gameProgress.progress
         .collectAsState()
     val levels = GameLevels.all
-    // Play leads to the first open level not passed yet; once every open one is passed, to the last.
-    val next =
-        levels.firstOrNull { progress.isUnlocked(it) && progress.starsOf(it.id) == 0 }
-            ?: levels.last { progress.isUnlocked(it) }
+    // Play leads to the first open level not passed yet, the whole buildings after the levels drawn as
+    // one frame; once every open one is passed, to the last.
+    val next: PlayStop =
+        levels
+            .firstOrNull {
+                progress.isUnlocked(it) && progress.starsOf(it.id) == 0
+            }?.let { PlayStop(it.number, Screen.GameLevel(it.id)) }
+            ?: BuildingLevels.all
+                .firstOrNull { progress.isUnlocked(it) && progress.starsOf(it.id) == 0 }
+                ?.let { PlayStop(it.number, Screen.GameBuilding(it.id)) }
+            ?: BuildingLevels.all
+                .lastOrNull {
+                    progress.isUnlocked(
+                        it,
+                    )
+                }?.let { PlayStop(it.number, Screen.GameBuilding(it.id)) }
+            ?: levels.last { progress.isUnlocked(it) }.let { PlayStop(it.number, Screen.GameLevel(it.id)) }
     // A new player starts with the tutorial. One who already earned stars, in a file written before the
     // tutorial existed, is not sent back to it; it can still be replayed from the title.
     val needsTutorial = !progress.tutorialDone && progress.totalStars == 0
@@ -76,7 +93,7 @@ internal fun GameTitleDestination(shown: Shown) {
                 GameStanding(
                     nextLevel = next.number,
                     stars = progress.totalStars,
-                    levels = levels.size,
+                    levels = levels.size + BuildingLevels.all.size,
                     starsToFreeSite = (FREE_SITE_STARS - progress.totalStars).coerceAtLeast(0),
                     training = needsTutorial,
                 ),
@@ -89,7 +106,7 @@ internal fun GameTitleDestination(shown: Shown) {
 
                     needsTutorial -> tutorial()
 
-                    else -> state.navigator.jumpTo(Screen.Game, Screen.GameLevel(next.id))
+                    else -> state.navigator.jumpTo(Screen.Game, next.screen)
                 }
             },
             player =
@@ -125,6 +142,12 @@ internal fun GameTitleDestination(shown: Shown) {
     }
 }
 
+/** Where Play leads: the number of the level and its screen. */
+private data class PlayStop(
+    val number: Int,
+    val screen: Screen,
+)
+
 /** Why the name card is open: before the first day at the firm, or to change the name. */
 private enum class Naming { FIRST_DAY, CHANGE }
 
@@ -148,9 +171,24 @@ internal fun GameMapDestination(shown: Shown) {
         starsOf = { progress.starsOf(it.id) },
         isOpen = { progress.isUnlocked(it) },
         onOpen = { state.navigator.open(Screen.GameLevel(it.id)) },
+        // The whole buildings, after the levels drawn as one frame, under their own chapter.
+        buildings =
+            BuildingLevels.all.map { level ->
+                MapBuilding(
+                    level = level,
+                    title = buildingLevelText(level, language).title,
+                    stars = progress.starsOf(level.id),
+                    open = state.gameSkipAhead || progress.isUnlocked(level),
+                    onOpen = { state.navigator.open(Screen.GameBuilding(level.id)) },
+                )
+            },
+        buildingsChapter = GameStory.chapterCard(Chapter.WHOLE_BUILDINGS, language),
+        // Held, the title opens the whole buildings for testing; nothing on the map says so.
+        onSkipAhead = { state.gameSkipAhead = true },
         // The story's chapters: each card stands before the first level of its chapter.
         chapterOf = { level ->
             Chapter.entries
+                .filter { it != Chapter.WHOLE_BUILDINGS }
                 .firstOrNull { it.levels.first == level.number }
                 ?.let { GameStory.chapterCard(it, language) }
         },
@@ -258,3 +296,29 @@ internal fun gameCoachSlot(
             headed = true,
         )
     }
+
+/**
+ * A level of the game that is a whole building, in plan and storeys. One that does not exist, or is not
+ * open yet, leads back to the map.
+ */
+@Composable
+internal fun GameBuildingDestination(
+    shown: Shown,
+    screen: Screen.GameBuilding,
+) {
+    val state = shown.state
+    LoadGameProgress(state)
+    val progress by state.services.gameProgress.progress
+        .collectAsState()
+    if (!state.gameProgressLoaded) return
+    val level = BuildingLevels.byId(screen.levelId)?.takeIf { state.gameSkipAhead || progress.isUnlocked(it) }
+    if (level == null) {
+        LaunchedEffect(screen) { state.navigator.replace(Screen.Game) }
+        return
+    }
+    BuildingPlanScreen(
+        level = level,
+        title = buildingLevelText(level, shown.language.content).title,
+        onBack = { state.navigator.back() },
+    )
+}

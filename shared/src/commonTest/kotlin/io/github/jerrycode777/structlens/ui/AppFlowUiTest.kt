@@ -20,6 +20,7 @@ import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.isNotEnabled
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
@@ -81,9 +82,11 @@ import io.github.jerrycode777.structlens.core.evidence.EvidencePhotoStore
 import io.github.jerrycode777.structlens.core.evidence.PhotoImportResult
 import io.github.jerrycode777.structlens.core.evidence.PickedPhoto
 import io.github.jerrycode777.structlens.core.evidence.TestImages
+import io.github.jerrycode777.structlens.core.game.BuildingLevels
 import io.github.jerrycode777.structlens.core.game.GameLevels
 import io.github.jerrycode777.structlens.core.game.GameProgressStore
 import io.github.jerrycode777.structlens.core.game.GameSolutions
+import io.github.jerrycode777.structlens.core.game.buildingLevelText
 import io.github.jerrycode777.structlens.core.game.simulate
 import io.github.jerrycode777.structlens.core.storage.FileAssessmentRepository
 import io.github.jerrycode777.structlens.features.plan.freehand.PlanFixtures
@@ -1391,6 +1394,50 @@ class AppFlowUiTest {
             click("Save")
             awaitText("Luz")
             assertEquals(0, count(hasText("What's your name?")))
+        }
+
+    @Test
+    fun theWholeBuildingsWaitOnTheMapAfterChapterThreeAndHoldingItsTitleOpensThemForTesting() =
+        runComposeUiTest {
+            launchApp(intoTheScreening = false)
+            awaitText(GAME_TITLE)
+            onNodeWithTag("game-mode-levels").performScrollTo().performClick()
+            awaitText("The building sites")
+            val first = BuildingLevels.all.first()
+            val title = buildingLevelText(first, Language.ENGLISH).title
+
+            // After the levels drawn as one frame, under their chapter, behind a fence.
+            onNodeWithTag("game-chapter-${first.number}").performScrollTo()
+            awaitText("Whole buildings")
+            onNodeWithTag("game-level-${first.id}").performScrollTo().performClick()
+            assertEquals(0, count(hasText(title)))
+
+            // Held, the map's title opens them: for the owner's testing, and nothing says so.
+            onNodeWithTag("game-map-title").performTouchInput { longClick() }
+            onNodeWithTag("game-level-${first.id}").performScrollTo().performClick()
+            awaitText(title)
+            assertEquals(0, count(hasText("The building sites")))
+            assertEquals(0, count(hasText("Assessments")), "No rail of the screening on it")
+            onNode(hasContentDescription("Back")).performClick()
+            awaitText("The building sites")
+        }
+
+    @Test
+    fun afterTheTwelfthLevelPlayGoesOnIntoTheFirstWholeBuilding() =
+        runComposeUiTest {
+            runTest {
+                val store = GameProgressStore(Path(dataDirectory.parent ?: dataDirectory, GameProgressStore.FILE_NAME))
+                store.markTutorialDone()
+                GameLevels.all.forEach { store.record(simulate(it, GameSolutions.byLevel.getValue(it.id).solution)) }
+            }
+            launchApp(intoTheScreening = false)
+            val first = BuildingLevels.all.first()
+            awaitText("Level ${first.number} · ")
+            onNodeWithTag("game-title-play").performClick()
+            awaitText(buildingLevelText(first, Language.ENGLISH).title)
+            // Back from it is the map, as from any level Play opens.
+            onNode(hasContentDescription("Back")).performClick()
+            awaitText("The building sites")
         }
 
     @Test

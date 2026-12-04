@@ -176,6 +176,12 @@ internal class AppState(
     /** True once the progress of the building game has been read from its file in this run of the app. */
     var gameProgressLoaded by mutableStateOf(false)
 
+    /**
+     * True once the owner has held the map's title to reach the whole buildings without passing the
+     * levels before them. For testing only: never saved, gone when the app closes, and nothing shows it.
+     */
+    var gameSkipAhead by mutableStateOf(false)
+
     private val visitedStorage = VisitedStepsStorage.besideAssessments(services.dataDirectory)
     private val visited = mutableStateMapOf<String, Set<PathStepId>>()
 

@@ -16,6 +16,7 @@ class NavigationTest {
             Screen.Settings,
             Screen.Game,
             Screen.GameLevel("first-beam"),
+            Screen.GameBuilding("preview"),
             Screen.Profile("a-1"),
             Screen.Inspection("a-1"),
             Screen.Evidence("a-1", "photo-9"),

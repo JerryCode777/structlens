@@ -28,6 +28,24 @@ internal object BuildingFixtures {
         storey: Int,
     ) = "w-${lineLabel(line)}-$bay-$storey"
 
+    /** The two rooms with the line between them made heavy, as their lesson teaches: it stands, with three stars. */
+    fun twoRoomsThatStand(level: BuildingLevel): BuildingBuild {
+        val lineB = setOf("c-B-1-0", "c-B-2-0", "b-B-0-1")
+        return frame(level).let { plain ->
+            plain.copy(
+                parts =
+                    plain.parts.map { part ->
+                        when {
+                            part.id !in lineB -> part
+                            part is BuildingPart.Column -> part.copy(type = PartType.HEAVY_COLUMN)
+                            part is BuildingPart.Beam -> part.copy(type = PartType.HEAVY_BEAM)
+                            else -> part
+                        }
+                    },
+            )
+        }
+    }
+
     /** Every column, every beam and a slab on every loaded bay, of the types given. */
     fun frame(
         level: BuildingLevel,

@@ -147,6 +147,14 @@ class GameProgressStore(
         }
     }
 
+    /** Counts [run] of a whole building towards the progress and saves it when it changed anything. */
+    suspend fun record(run: BuildingRun) {
+        writing.withLock {
+            val next = state.value.after(run)
+            if (next != state.value) save(next)
+        }
+    }
+
     /** Keeps [raw] as the player's name, cleaned by [playerNameOf]; null or blank forgets it. */
     suspend fun setPlayerName(raw: String?) {
         writing.withLock {

@@ -30,6 +30,11 @@ internal sealed interface Screen {
     /** The levels of the building game. The game stands beside the assessments and belongs to none. */
     data object Game : Screen
 
+    /** A level of the game that is a whole building, in plan and storeys. */
+    data class GameBuilding(
+        val levelId: String,
+    ) : Screen
+
     /** One level of the building game, being built or tested. */
     data class GameLevel(
         val levelId: String,
@@ -94,6 +99,7 @@ internal fun Screen.encode(): String =
         Screen.Settings -> listOf(SETTINGS)
         Screen.Game -> listOf(GAME)
         is Screen.GameLevel -> listOf(GAME_LEVEL, levelId)
+        is Screen.GameBuilding -> listOf(GAME_BUILDING, levelId)
         is Screen.Profile -> listOf(PROFILE, assessmentId)
         is Screen.Inspection -> listOf(INSPECTION, assessmentId)
         is Screen.Evidence -> listOf(EVIDENCE, assessmentId, evidenceId)
@@ -122,6 +128,8 @@ internal fun decodeScreen(text: String): Screen? {
         GAME -> Screen.Game
 
         GAME_LEVEL -> id?.let(Screen::GameLevel)
+
+        GAME_BUILDING -> id?.let(Screen::GameBuilding)
 
         PROFILE -> id?.let(Screen::Profile)
 
@@ -158,6 +166,7 @@ private const val ASSESSMENTS = "assessments"
 private const val SETTINGS = "settings"
 private const val GAME = "game"
 private const val GAME_LEVEL = "game-level"
+private const val GAME_BUILDING = "game-building"
 private const val PROFILE = "profile"
 private const val PLAN = "plan"
 private const val MODEL = "model"
@@ -217,7 +226,7 @@ internal class Navigator(
     fun jumpTo(vararg screens: Screen) {
         while (stack.size > 1) stack.removeAt(stack.lastIndex)
         val first = screens.firstOrNull()
-        val ofTheGame = first == Screen.Game || first is Screen.GameLevel
+        val ofTheGame = first == Screen.Game || first is Screen.GameLevel || first is Screen.GameBuilding
         if (first != null && first != Screen.Start && !ofTheGame) stack.add(Screen.Start)
         stack.addAll(screens)
     }
@@ -249,7 +258,7 @@ internal val Screen.railSection: RailSection?
 
             Screen.Settings -> RailSection.SETTINGS
 
-            Screen.Game, is Screen.GameLevel -> RailSection.GAME
+            Screen.Game, is Screen.GameLevel, is Screen.GameBuilding -> RailSection.GAME
 
             // The list, and every screen of an assessment opened from it.
             else -> RailSection.ASSESSMENTS
