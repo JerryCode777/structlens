@@ -33,7 +33,12 @@ import io.github.jerrycode777.structlens.features.game.MapBuilding
 import io.github.jerrycode777.structlens.features.game.building.BuildingPlanScreen
 import io.github.jerrycode777.structlens.features.game.coach.GameBuildingCoachPanel
 import io.github.jerrycode777.structlens.features.game.coach.GameCoachPanel
+import io.github.jerrycode777.structlens.features.game.scene3d.GameBuilding3D
+import io.github.jerrycode777.structlens.features.game.scene3d.buildingExaggeration
+import io.github.jerrycode777.structlens.resources.Res
+import io.github.jerrycode777.structlens.resources.game_3d_description
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.stringResource
 
 /*
  * The building game in the app: its title, which is where the app opens, its map of levels and one
@@ -321,6 +326,7 @@ internal fun GameBuildingDestination(
     // The next whole building once it is open; after the last one, the map.
     val next = BuildingLevels.all.firstOrNull { it.number == level.number + 1 }
     val coach = state.services.gameCoach(shown.hasKey)
+    val described = stringResource(Res.string.game_3d_description)
     BuildingPlanScreen(
         level = level,
         title = words.title,
@@ -339,6 +345,19 @@ internal fun GameBuildingDestination(
                     .takeIf { state.gameSkipAhead || progress.isUnlocked(it) }
                     ?.let { { state.navigator.replace(Screen.GameBuilding(it.id)) } }
             },
+        // The building in 3D, moved by its test as much larger as the frame levels draw it, and saying so.
+        view3d = { build, run, selected, onSelect, modifier ->
+            GameBuilding3D(
+                level = level,
+                build = build,
+                selectedPartId = selected,
+                onSelect = onSelect,
+                description = described,
+                modifier = modifier,
+                run = run,
+                exaggeration = buildingExaggeration(run).toFloat(),
+            )
+        },
         coach = { build, run, onHighlight ->
             GameBuildingCoachPanel(
                 level = level,

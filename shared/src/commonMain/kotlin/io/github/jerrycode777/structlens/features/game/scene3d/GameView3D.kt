@@ -3,11 +3,18 @@ package io.github.jerrycode777.structlens.features.game.scene3d
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -24,15 +31,29 @@ import androidx.compose.ui.semantics.semantics
 import io.github.jerrycode777.structlens.core.game.BuildingBuild
 import io.github.jerrycode777.structlens.core.game.BuildingLevel
 import io.github.jerrycode777.structlens.core.game.BuildingRun
+import io.github.jerrycode777.structlens.designsystem.Spacing
 import io.github.jerrycode777.structlens.features.building.scene3d.BspNode
 import io.github.jerrycode777.structlens.features.building.scene3d.CameraPose
 import io.github.jerrycode777.structlens.features.building.scene3d.MeshPoly
 import io.github.jerrycode777.structlens.features.building.scene3d.Viewpoint
 import io.github.jerrycode777.structlens.features.game.GameColors
+import io.github.jerrycode777.structlens.features.game.GameIcon
+import io.github.jerrycode777.structlens.features.game.GameIconButton
+import io.github.jerrycode777.structlens.features.game.GamePlayback
+import io.github.jerrycode777.structlens.features.game.GameType
 import io.github.jerrycode777.structlens.features.game.gameColors
 import io.github.jerrycode777.structlens.features.game.ofUse
+import io.github.jerrycode777.structlens.features.game.signboard
+import io.github.jerrycode777.structlens.resources.Res
+import io.github.jerrycode777.structlens.resources.game_3d_fit
+import io.github.jerrycode777.structlens.resources.game_3d_zoom_in
+import io.github.jerrycode777.structlens.resources.game_3d_zoom_out
+import io.github.jerrycode777.structlens.resources.game_exaggerated
+import org.jetbrains.compose.resources.stringResource
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.roundToInt
+import kotlin.math.sqrt
 import kotlin.math.tan
 
 internal const val GAME_VIEW_3D_TAG = "game-view-3d"
@@ -404,15 +425,71 @@ internal fun GameBuilding3D(
                 .toSet()
         }
     var camera by remember(level.id) { mutableStateOf(GameCamera()) }
-    GameView3D(
-        mesh = mesh,
-        camera = camera,
-        onCamera = { camera = it },
-        selectedPartId = selectedPartId,
-        onSelect = onSelect,
-        description = description,
-        modifier = modifier,
-        useOf = { uses[it] },
-        broken = broken,
-    )
+    val colors = gameColors()
+    Box(modifier) {
+        GameView3D(
+            mesh = mesh,
+            camera = camera,
+            onCamera = { camera = it },
+            selectedPartId = selectedPartId,
+            onSelect = onSelect,
+            description = description,
+            modifier = Modifier.fillMaxSize(),
+            useOf = { uses[it] },
+            broken = broken,
+        )
+        // How much larger the movement is drawn than solved, said whenever it is: the shape is never passed off as real.
+        if (run != null && exaggeration > 1f) {
+            Text(
+                text = stringResource(Res.string.game_exaggerated, exaggeration.roundToInt()),
+                style = GameType.label(),
+                color = colors.signText,
+                modifier =
+                    Modifier
+                        .align(Alignment.TopStart)
+                        .padding(Spacing.Sm)
+                        .testTag(GAME_3D_EXAGGERATED_TAG)
+                        .signboard()
+                        .padding(horizontal = Spacing.Sm, vertical = Spacing.Xxs),
+            )
+        }
+        // Nearer, farther, and back to the whole building, for those who cannot pinch or would rather not.
+        Column(
+            verticalArrangement = Arrangement.spacedBy(Spacing.Xs),
+            modifier = Modifier.align(Alignment.BottomEnd).padding(Spacing.Sm),
+        ) {
+            GameIconButton(
+                stringResource(Res.string.game_3d_zoom_in),
+                GameIcon.ZOOM_IN,
+                { camera = camera.zoomed(ZOOM_STEP) },
+                enabled = camera.zoom < GameCamera.MAX_ZOOM,
+            )
+            GameIconButton(
+                stringResource(Res.string.game_3d_zoom_out),
+                GameIcon.ZOOM_OUT,
+                { camera = camera.zoomed(1f / ZOOM_STEP) },
+                enabled = camera.zoom > GameCamera.MIN_ZOOM,
+            )
+            GameIconButton(
+                stringResource(Res.string.game_3d_fit),
+                GameIcon.FIT,
+                { camera = GameCamera() },
+                enabled = camera != GameCamera(),
+            )
+        }
+    }
 }
+
+/**
+ * How many times larger the 3D view draws the movement of [run]: the same rule as the levels drawn as
+ * one frame, from the widest movement any joint made and how hard the hardest part worked. One with
+ * no test, so a building at rest is drawn as built.
+ */
+internal fun buildingExaggeration(run: BuildingRun?): Int {
+    if (run == null) return 1
+    val widest = run.finalShifts.maxOfOrNull { sqrt(it.dx * it.dx + it.dy * it.dy + it.dz * it.dz) } ?: 0.0
+    return GamePlayback.exaggerationFor(widest, run.hardestUse, broke = run.breaks.isNotEmpty())
+}
+
+internal const val GAME_3D_EXAGGERATED_TAG = "game-3d-exaggerated"
+private const val ZOOM_STEP = 1.25f

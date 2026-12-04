@@ -13,13 +13,21 @@ import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import io.github.jerrycode777.structlens.core.game.BuildingFixtures
+import io.github.jerrycode777.structlens.core.game.BuildingLevels
+import io.github.jerrycode777.structlens.core.game.simulateBuilding
 import io.github.jerrycode777.structlens.designsystem.StructLensTheme
 import io.github.jerrycode777.structlens.features.building.scene3d.Viewpoint
 import io.github.jerrycode777.structlens.features.game.gameColors
@@ -163,6 +171,40 @@ class GameView3DTest {
             onNodeWithTag(GAME_VIEW_3D_TAG).performTouchInput { click(Offset(centerX, 4f)) }
             assertEquals(listOf(columnId(0, 1, 0), null), chosen)
             assertNotNull(camera)
+        }
+
+    @Test
+    fun theBuildingIsBroughtNearerAndFartherByItsButtonsAndFitShowsItWholeAgain() =
+        runComposeUiTest {
+            val rooms = BuildingLevels.all.first()
+            val build = BuildingFixtures.twoRoomsThatStand(rooms)
+            val run = simulateBuilding(rooms, build)
+            setContentIn(AppLanguage.ENGLISH) {
+                StructLensTheme {
+                    Box(Modifier.requiredSize(800.dp, 600.dp)) {
+                        GameBuilding3D(
+                            level = rooms,
+                            build = build,
+                            selectedPartId = null,
+                            onSelect = {},
+                            description = "The building in three dimensions",
+                            modifier = Modifier.fillMaxSize(),
+                            run = run,
+                            exaggeration = buildingExaggeration(run).toFloat(),
+                        )
+                    }
+                }
+            }
+            val fit = onNode(hasContentDescription("Show the whole building"))
+            fit.assertIsNotEnabled()
+            onNode(hasContentDescription("Bring the building nearer")).performClick()
+            fit.assertIsEnabled().performClick()
+            fit.assertIsNotEnabled()
+            repeat(8) { onNode(hasContentDescription("Move the building away")).performClick() }
+            onNode(hasContentDescription("Move the building away")).assertIsNotEnabled()
+            // The shape of the test is drawn larger, and the view says by how much.
+            onNodeWithTag(GAME_3D_EXAGGERATED_TAG).assertExists()
+            onNode(hasText("Movement drawn ${buildingExaggeration(run)}× larger than in the test")).assertExists()
         }
 
     private companion object {
