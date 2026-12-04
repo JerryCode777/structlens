@@ -23,6 +23,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.testTag
@@ -155,6 +156,8 @@ internal fun ElevationStage(
         val view = elevationView(grid, line, size.width, size.height)
         val cell = view.scale
         val chosen = lit + listOfNotNull(selected)
+        // Parts are drawn a little bolder than a cell's share, so a column reads as a column at any size.
+        val bold = cell * PART_SCALE
         val along = grid.along(line)
 
         fun at(
@@ -163,11 +166,28 @@ internal fun ElevationStage(
         ) = view.cell(x.toFloat(), y.toFloat())
 
         // Sky, hills of colour only, and the ground with its line.
-        drawRect(Brush.verticalGradient(listOf(colors.skyTop, colors.skyBottom)))
+        // The screen's own sky is behind the frame; here only its ground, melting into the scene at the sides.
         val ground = view.offsetY
-        drawRect(colors.ground, Offset(0f, ground), Size(size.width, size.height - ground))
-        drawRect(colors.grass, Offset(0f, ground - cell * GRASS), Size(size.width, cell * GRASS))
-        drawLine(colors.groundLine, Offset(0f, ground), Offset(size.width, ground), max(1.5f, cell * LINE))
+        val fade =
+            Brush.horizontalGradient(
+                0f to Color.Transparent,
+                SIDE_FADE to Color.Black,
+                1f - SIDE_FADE to Color.Black,
+                1f to Color.Transparent,
+            )
+        drawIntoCanvas { canvas ->
+            canvas.saveLayer(
+                androidx.compose.ui.geometry
+                    .Rect(0f, 0f, size.width, size.height),
+                androidx.compose.ui.graphics
+                    .Paint(),
+            )
+            drawRect(colors.ground, Offset(0f, ground), Size(size.width, size.height - ground))
+            drawRect(colors.grass, Offset(0f, ground - cell * GRASS), Size(size.width, cell * GRASS))
+            drawLine(colors.groundLine, Offset(0f, ground), Offset(size.width, ground), max(1.5f, cell * LINE))
+            drawRect(fade, blendMode = androidx.compose.ui.graphics.BlendMode.DstIn)
+            canvas.restore()
+        }
 
         // The wind's scene, a tree and, where the level has wind, a flag; blown by the wind along this line.
         val asLevel = fallFrame?.takeIf { it.line == line } ?: FrameAsLevel(level, parts, line)
@@ -272,7 +292,7 @@ internal fun ElevationStage(
                             ),
                             p(part.bay, part.storey + 1),
                         )
-                    drawPanel(path, corners, cell, stateOf(part), colors, dashed = part.id in broken)
+                    drawPanel(path, corners, bold, stateOf(part), colors, dashed = part.id in broken)
                     if (part.id in chosen) drawPath(path, colors.accent, style = Stroke(cell * SELECT))
                 }
 
@@ -288,11 +308,11 @@ internal fun ElevationStage(
                             colors.accent,
                             a,
                             b,
-                            cell * (thicknessOf(PartType.BRACE) + SELECT),
+                            bold * (thicknessOf(PartType.BRACE) + SELECT),
                             StrokeCap.Round,
                         )
                     }
-                    drawBar(PartType.BRACE, a, b, cell, stateOf(part), colors, dashed = part.id in broken)
+                    drawBar(PartType.BRACE, a, b, bold, stateOf(part), colors, dashed = part.id in broken)
                 }
 
                 else -> {
@@ -364,13 +384,13 @@ internal fun ElevationStage(
             if (part.id in
                 chosen
             ) {
-                drawLine(colors.accent, a, b, cell * (thicknessOf(part.type) + SELECT), StrokeCap.Round)
+                drawLine(colors.accent, a, b, bold * (thicknessOf(part.type) + SELECT), StrokeCap.Round)
             }
             drawBar(
                 part.type,
                 a,
                 b,
-                cell,
+                bold,
                 stateOf(part),
                 colors,
                 dashed = part.id in broken,
@@ -388,13 +408,13 @@ internal fun ElevationStage(
             if (part.id in
                 chosen
             ) {
-                drawLine(colors.accent, a, b, cell * (thicknessOf(part.type) + SELECT), StrokeCap.Round)
+                drawLine(colors.accent, a, b, bold * (thicknessOf(part.type) + SELECT), StrokeCap.Round)
             }
             drawBar(
                 part.type,
                 a,
                 b,
-                cell,
+                bold,
                 stateOf(part),
                 colors,
                 dashed = part.id in broken,
@@ -453,7 +473,7 @@ internal fun ElevationStage(
                         }
                     }
                 }.toSet()
-        for ((i, k) in ends) drawJoint(p(i, k), cell, colors)
+        for ((i, k) in ends) drawJoint(p(i, k), bold, colors)
         // The level of each floor, a faint dashed line, so the storeys can be read.
         for (k in 1..grid.levels) {
             val y = at(0, grid.heightOf(k)).y
@@ -470,6 +490,8 @@ internal fun ElevationStage(
 
 private const val SIDE_ROOM = 1.2f
 private const val HALF = 0.5f
+private const val SIDE_FADE = 0.06f
+private const val PART_SCALE = 1.7f
 private const val PEOPLE_MIX = 37
 private const val PEOPLE_STEPS = 10
 private const val PERSON_SIDE = 0.28f

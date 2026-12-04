@@ -178,7 +178,7 @@ internal fun DrawScope.drawFrameFall(
             listOf(part.a, GridPoint(part.b.x, part.a.y), part.b, GridPoint(part.a.x, part.b.y))
                 .map { corner -> fall.pointOf[corner]?.let { at(it) } ?: return@map null }
         if (corners.any { it == null }) continue
-        drawPanel(path, corners.filterNotNull(), cell, colors.part, colors)
+        drawPanel(path, corners.filterNotNull(), cell * PART_SCALE, colors.part, colors)
     }
     for (body in fall.bodies) {
         if (body.hidden || !body.active) continue
@@ -220,14 +220,22 @@ internal fun DrawScope.drawFrameFall(
             FallBodyKind.PART -> {
                 val part = body.partId?.let { byId[it] } ?: continue
                 if (part.type.kind == PartKind.WALL) continue
-                drawBar(part.type, at(body.from), at(body.to), cell, colors.part.copy(alpha = fade), colors)
+                drawBar(
+                    part.type,
+                    at(body.from),
+                    at(body.to),
+                    cell * PART_SCALE,
+                    colors.part.copy(alpha = fade),
+                    colors,
+                )
             }
         }
     }
-    for (point in fall.pointOf.values) drawJoint(at(point), cell, colors)
+    for (point in fall.pointOf.values) drawJoint(at(point), cell * PART_SCALE, colors)
 }
 
 private const val FADE_AFTER = 1.2f
+private const val PART_SCALE = 1.7f
 private const val FADE_OVER = 1.5f
 private const val FADE_BY = 0.35f
 private const val SLAB_SHOWN = 0.16f

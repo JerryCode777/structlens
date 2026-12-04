@@ -1038,7 +1038,7 @@
     <string name="game_why">¿Por qué?</string>
     <string name="game_why_close">Ocultar</string>
     <string name="game_learned">Aprendido</string>
-    <string name="game_building_storeys">Pisos</string>
+    <string name="game_building_storeys">Piso</string>
     <string name="game_building_storey_ground">la planta baja</string>
     <string name="game_building_storey">el piso %1$d</string>
     <string name="game_building_slab_thin">Losa delgada</string>
@@ -1057,4 +1057,8 @@
     <string name="game_building_along_x">A lo largo de los ejes 1, 2…: de lado a lado.</string>
     <string name="game_building_along_y">A lo largo de los ejes A, B…: de adelante hacia atrás.</string>
     <string name="game_btut_look_3d">Se sostiene. Mira lo que construiste, en 3D.</string>
+    <string name="game_building_floor_0">Planta baja</string>
+    <string name="game_building_floor_1">1.er piso</string>
+    <string name="game_building_floor_2">2.º piso</string>
+    <string name="game_building_floor_3">3.er piso</string>
 </resources>

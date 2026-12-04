@@ -1038,7 +1038,7 @@
     <string name="game_why">Why?</string>
     <string name="game_why_close">Hide why</string>
     <string name="game_learned">Learned</string>
-    <string name="game_building_storeys">Storeys</string>
+    <string name="game_building_storeys">Floor</string>
     <string name="game_building_storey_ground">the ground floor</string>
     <string name="game_building_storey">storey %1$d</string>
     <string name="game_building_slab_thin">Thin slab</string>
@@ -1057,4 +1057,8 @@
     <string name="game_building_along_x">Along the lines 1, 2…: from side to side.</string>
     <string name="game_building_along_y">Along the lines A, B…: from front to back.</string>
     <string name="game_btut_look_3d">It stands. Look at what you built, in 3D.</string>
+    <string name="game_building_floor_0">Ground</string>
+    <string name="game_building_floor_1">1st</string>
+    <string name="game_building_floor_2">2nd</string>
+    <string name="game_building_floor_3">3rd</string>
 </resources>
