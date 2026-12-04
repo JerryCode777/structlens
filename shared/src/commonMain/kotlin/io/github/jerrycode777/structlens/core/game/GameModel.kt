@@ -64,17 +64,19 @@ enum class PartType(
     val axialStrength: Double,
     /** The bending that breaks it. Unused for parts that do not bend. */
     val bendingStrength: Double,
+    /** The force across itself that breaks it. Unused for parts that do not bend. */
+    val shearStrength: Double,
     /** Its price for each cell of length, or for each square cell of a wall. */
     val costPerUnit: Int,
     /** The longest it can be built, in cells; for a wall, its longest side. */
     val maxLength: Int,
 ) {
-    LIGHT_COLUMN(PartKind.COLUMN, 4_000.0, 220.0, 150.0, 30.0, 10, 4),
-    HEAVY_COLUMN(PartKind.COLUMN, 9_000.0, 700.0, 380.0, 85.0, 22, 4),
-    LIGHT_BEAM(PartKind.BEAM, 3_000.0, 260.0, 120.0, 30.0, 10, 6),
-    HEAVY_BEAM(PartKind.BEAM, 6_000.0, 800.0, 260.0, 80.0, 22, 6),
-    BRACE(PartKind.BRACE, 1_500.0, 12.0, 60.0, 0.0, 6, 6),
-    WALL(PartKind.WALL, 5_000.0, 0.0, 130.0, 0.0, 7, 4),
+    LIGHT_COLUMN(PartKind.COLUMN, 4_000.0, 220.0, 150.0, 45.0, 40.0, 10, 4),
+    HEAVY_COLUMN(PartKind.COLUMN, 9_000.0, 700.0, 380.0, 110.0, 110.0, 22, 4),
+    LIGHT_BEAM(PartKind.BEAM, 3_000.0, 260.0, 120.0, 30.0, 70.0, 10, 6),
+    HEAVY_BEAM(PartKind.BEAM, 6_000.0, 800.0, 260.0, 80.0, 160.0, 22, 6),
+    BRACE(PartKind.BRACE, 4_000.0, 60.0, 90.0, 0.0, 0.0, 6, 6),
+    WALL(PartKind.WALL, 5_000.0, 0.0, 130.0, 0.0, 0.0, 7, 4),
 }
 
 /**

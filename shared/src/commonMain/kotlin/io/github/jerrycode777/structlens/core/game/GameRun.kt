@@ -12,6 +12,9 @@ enum class BreakMode {
     /** It was bent beyond its strength. */
     BENDING,
 
+    /** It was cut across: the force across it, which is largest in a short, stiff part, was too much. */
+    SHEAR,
+
     /** It was pulled apart along itself. */
     TENSION,
 
@@ -98,6 +101,12 @@ enum class CollapseKind {
 
     /** What was left could move freely: it could not stand, whether or not a part had broken. */
     CANNOT_STAND,
+
+    /**
+     * What was left was loaded so far beyond what it could take that it moved further than this
+     * kind of analysis can follow: everything goes at once.
+     */
+    OVERWHELMED,
 }
 
 /**
@@ -190,6 +199,8 @@ private class Simulation(
         while (true) {
             val solved = solve() ?: return finished(RunOutcome.COLLAPSES, CollapseKind.CANNOT_STAND)
             val state = solved.under(push)
+            // Past this the frame is no longer the shape it was solved in: it is falling, not swaying.
+            if (state.furthest > GIVES_WAY) return finished(RunOutcome.COLLAPSES, CollapseKind.OVERWHELMED)
             val worst = state.worst
             widestSway = max(widestSway, state.sway)
             if (worst != null && worst.use > hardestUse) {
@@ -334,6 +345,12 @@ private class Simulation(
     }
 }
 
+/**
+ * How far a joint may move, in cells, before the structure is taken to be falling. A game value: the
+ * analysis assumes small movements, and half a cell is far outside that.
+ */
+private const val GIVES_WAY = 1.0 * GameLevel.CELL
+
 /** True when this grid point lies on the straight part [part], ends included. */
 private fun GridPoint.liesOn(part: GamePart): Boolean =
     if (part.a.x == part.b.x) {
@@ -355,6 +372,8 @@ private class LoadedState(
     val use: Map<String, Double>,
     val worst: Hardest?,
     val sway: Double,
+    /** The furthest any joint moved, in any direction. */
+    val furthest: Double,
 )
 
 /** A frame solved once for the weight and once for a unit of shaking; any amount of shaking is the two added up. */
@@ -393,14 +412,21 @@ private class SolvedFrame(
         }
         // The first of the hardest-working parts, in the order they were built: the same every time.
         val worst = use.entries.maxByOrNull { it.value }?.let { Hardest(it.key, it.value, modes.getValue(it.key)) }
-        return LoadedState(shifts, use, worst, shifts.maxOfOrNull { abs(it.dx) } ?: 0.0)
+        return LoadedState(
+            shifts = shifts,
+            use = use,
+            worst = worst,
+            sway = shifts.maxOfOrNull { abs(it.dx) } ?: 0.0,
+            furthest = shifts.maxOfOrNull { max(abs(it.dx), abs(it.dy)) } ?: 0.0,
+        )
     }
 }
 
 /**
  * The share of its strength a member of [type] uses under [forces], and how it breaks if that is
- * too much. Bending and the force along the member add up; a pushed member is also checked against
- * buckling over its own [length], with Euler's formula for a member free to turn at both ends.
+ * too much. Bending and the force along the member add up; the force across it is checked on its
+ * own; a pushed member is also checked against buckling over its own [length], with Euler's formula
+ * for a member free to turn at both ends. The largest of the three is its use.
  */
 private fun useOf(
     type: PartType,
@@ -417,7 +443,9 @@ private fun useOf(
             0.0
         }
     val combined = along + bent
+    val cut = if (type.shearStrength > 0.0) forces.shear / type.shearStrength else 0.0
     return when {
+        cut > combined && cut > buckling -> cut to BreakMode.SHEAR
         buckling > combined -> buckling to BreakMode.BUCKLING
         bent >= along -> combined to BreakMode.BENDING
         pushed -> combined to BreakMode.CRUSHING

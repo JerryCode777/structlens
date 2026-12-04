@@ -42,6 +42,8 @@ internal class MemberForces(
     val axial: Double,
     /** The largest bending anywhere along the member, as a size. */
     val bending: Double,
+    /** The largest force across the member, as a size. It is largest at one of the ends. */
+    val shear: Double = 0.0,
 )
 
 /**
@@ -136,7 +138,7 @@ internal class FrameSystem(
         spreadLoad: Double,
     ): MemberForces {
         val member = members[index]
-        if (member.pinned) return MemberForces(ends[3], 0.0)
+        if (member.pinned) return MemberForces(ends[3], 0.0, 0.0)
         val length = lengthOf(member)
 
         // Sagging is positive: the moment at a distance from the start, from the forces at the start.
@@ -146,7 +148,7 @@ internal class FrameSystem(
             val turning = ends[1] / spreadLoad
             if (turning > 0.0 && turning < length) bending = maxOf(bending, abs(momentAt(turning)))
         }
-        return MemberForces(ends[3], bending)
+        return MemberForces(ends[3], bending, maxOf(abs(ends[1]), abs(ends[4])))
     }
 
     fun lengthOf(member: FrameMember): Double =
