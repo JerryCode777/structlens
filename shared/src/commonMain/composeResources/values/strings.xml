@@ -984,6 +984,10 @@
     <string name="game_phase_wind">The wind grows: step %1$d of %2$d</string>
     <string name="game_phase_shake">The ground shakes: step %1$d of %2$d</string>
     <string name="game_exaggerated">Movement drawn %1$d× larger than in the test</string>
+    <string name="game_3d_description">The building in three dimensions. Drag to turn it, pinch to bring it nearer, tap a part to choose it.</string>
+    <string name="game_3d_zoom_in">Bring the building nearer</string>
+    <string name="game_3d_zoom_out">Move the building away</string>
+    <string name="game_3d_fit">Show the whole building</string>
     <string name="game_fall_note">The fall is only for show: the test ended when the structure could no longer stand.</string>
     <string name="game_result_stands">It stands</string>
     <string name="game_result_collapses">It fell</string>

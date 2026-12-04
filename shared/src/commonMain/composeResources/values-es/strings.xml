@@ -984,6 +984,10 @@
     <string name="game_phase_wind">Crece el viento: paso %1$d de %2$d</string>
     <string name="game_phase_shake">El suelo tiembla: paso %1$d de %2$d</string>
     <string name="game_exaggerated">Movimiento dibujado %1$d× más grande que en la prueba</string>
+    <string name="game_3d_description">El edificio en tres dimensiones. Arrastra para girarlo, pellizca para acercarlo, toca una pieza para elegirla.</string>
+    <string name="game_3d_zoom_in">Acercar el edificio</string>
+    <string name="game_3d_zoom_out">Alejar el edificio</string>
+    <string name="game_3d_fit">Ver el edificio entero</string>
     <string name="game_fall_note">La caída es solo para verla: la prueba terminó cuando la estructura ya no pudo sostenerse.</string>
     <string name="game_result_stands">Se sostiene</string>
     <string name="game_result_collapses">Se cayó</string>

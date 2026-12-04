@@ -3,8 +3,10 @@ package io.github.jerrycode777.structlens.features.game.scene3d
 import io.github.jerrycode777.structlens.core.game.Axis
 import io.github.jerrycode777.structlens.core.game.BreakMode
 import io.github.jerrycode777.structlens.core.game.BuildingBuild
+import io.github.jerrycode777.structlens.core.game.BuildingFixtures
 import io.github.jerrycode777.structlens.core.game.BuildingGrid
 import io.github.jerrycode777.structlens.core.game.BuildingLevel
+import io.github.jerrycode777.structlens.core.game.BuildingLevels
 import io.github.jerrycode777.structlens.core.game.BuildingPart
 import io.github.jerrycode777.structlens.core.game.BuildingRun
 import io.github.jerrycode777.structlens.core.game.BuildingRunStep
@@ -22,6 +24,8 @@ import io.github.jerrycode777.structlens.core.game.StarRule
 import io.github.jerrycode777.structlens.core.game.StoreyLoad
 import io.github.jerrycode777.structlens.core.game.simulateBuilding
 import io.github.jerrycode777.structlens.features.building.scene3d.Viewpoint
+import io.github.jerrycode777.structlens.features.game.GamePlayback
+import kotlin.math.sqrt
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -161,5 +165,16 @@ class GameBuildingSceneTest {
         val uses = usesOf(run)
         assertTrue("slab" !in uses)
         assertTrue(uses.keys.any { it.startsWith("c") })
+    }
+
+    @Test
+    fun theMovementIsDrawnLargerByTheSameRuleAsTheFrameLevelsAndNotAtAllWithoutATest() {
+        assertEquals(1, buildingExaggeration(null))
+        val rooms = BuildingLevels.all.first()
+        val run = simulateBuilding(rooms, BuildingFixtures.twoRoomsThatStand(rooms))
+        val widest = run.finalShifts.maxOf { sqrt(it.dx * it.dx + it.dy * it.dy + it.dz * it.dz) }
+        assertTrue(widest > 0.0)
+        assertEquals(GamePlayback.exaggerationFor(widest, run.hardestUse, broke = false), buildingExaggeration(run))
+        assertTrue(buildingExaggeration(run) > 1, "A standing building moves too little to see unscaled")
     }
 }

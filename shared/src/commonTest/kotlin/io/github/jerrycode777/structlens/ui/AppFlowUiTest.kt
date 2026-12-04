@@ -1520,6 +1520,11 @@ class AppFlowUiTest {
                 runTest { store.load() }
                 store.progress.value.starsOf(rooms.id) == 3
             }
+            // The building in 3D takes the frame's place, moved by its test and saying how much larger.
+            onNodeWithTag("building-tab-3d").performClick()
+            onNodeWithTag("game-view-3d").assertExists()
+            onNode(hasContentDescription("The building in three dimensions", substring = true)).assertExists()
+            onNodeWithTag("game-3d-exaggerated").assertExists()
             // The next whole building is open now, and Next level leads into it.
             val next = BuildingLevels.all[1]
             onNode(hasText("Next level") and hasClickAction()).performScrollTo().performClick()
