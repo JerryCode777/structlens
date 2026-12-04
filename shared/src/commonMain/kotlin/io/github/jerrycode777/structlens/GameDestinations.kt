@@ -31,6 +31,7 @@ import io.github.jerrycode777.structlens.features.game.GameTitleScreen
 import io.github.jerrycode777.structlens.features.game.GameTutorialScreen
 import io.github.jerrycode777.structlens.features.game.MapBuilding
 import io.github.jerrycode777.structlens.features.game.building.BuildingPlanScreen
+import io.github.jerrycode777.structlens.features.game.coach.GameBuildingCoachPanel
 import io.github.jerrycode777.structlens.features.game.coach.GameCoachPanel
 import kotlinx.coroutines.launch
 
@@ -316,9 +317,39 @@ internal fun GameBuildingDestination(
         LaunchedEffect(screen) { state.navigator.replace(Screen.Game) }
         return
     }
+    val words = buildingLevelText(level, shown.language.content)
+    // The next whole building once it is open; after the last one, the map.
+    val next = BuildingLevels.all.firstOrNull { it.number == level.number + 1 }
+    val coach = state.services.gameCoach(shown.hasKey)
     BuildingPlanScreen(
         level = level,
-        title = buildingLevelText(level, shown.language.content).title,
+        title = words.title,
         onBack = { state.navigator.back() },
+        brief = words.goal,
+        lesson = words.lesson,
+        hint = words.hint,
+        playerName = progress.playerName,
+        // Saved on the app's own scope: the player may leave the level at once.
+        onResult = { run -> state.scope.launch { state.services.gameProgress.record(run) } },
+        onNext =
+            if (next == null) {
+                { state.navigator.replace(Screen.Game) }
+            } else {
+                next
+                    .takeIf { state.gameSkipAhead || progress.isUnlocked(it) }
+                    ?.let { { state.navigator.replace(Screen.GameBuilding(it.id)) } }
+            },
+        coach = { build, run, onHighlight ->
+            GameBuildingCoachPanel(
+                level = level,
+                build = build,
+                run = run,
+                coach = coach,
+                onHighlight = onHighlight,
+                onOpenSettings = { state.navigator.open(Screen.Settings) },
+                collapsed = true,
+                headed = true,
+            )
+        },
     )
 }

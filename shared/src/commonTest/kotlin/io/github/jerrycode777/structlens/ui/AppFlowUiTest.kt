@@ -82,13 +82,20 @@ import io.github.jerrycode777.structlens.core.evidence.EvidencePhotoStore
 import io.github.jerrycode777.structlens.core.evidence.PhotoImportResult
 import io.github.jerrycode777.structlens.core.evidence.PickedPhoto
 import io.github.jerrycode777.structlens.core.evidence.TestImages
+import io.github.jerrycode777.structlens.core.game.Axis
+import io.github.jerrycode777.structlens.core.game.BuildingFixtures
 import io.github.jerrycode777.structlens.core.game.BuildingLevels
+import io.github.jerrycode777.structlens.core.game.BuildingPart
 import io.github.jerrycode777.structlens.core.game.GameLevels
 import io.github.jerrycode777.structlens.core.game.GameProgressStore
 import io.github.jerrycode777.structlens.core.game.GameSolutions
+import io.github.jerrycode777.structlens.core.game.PartType
+import io.github.jerrycode777.structlens.core.game.PlanNode
 import io.github.jerrycode777.structlens.core.game.buildingLevelText
 import io.github.jerrycode777.structlens.core.game.simulate
 import io.github.jerrycode777.structlens.core.storage.FileAssessmentRepository
+import io.github.jerrycode777.structlens.features.game.building.PlanViewKey
+import io.github.jerrycode777.structlens.features.game.cell
 import io.github.jerrycode777.structlens.features.plan.freehand.PlanFixtures
 import io.github.jerrycode777.structlens.features.settings.AppLanguage
 import io.github.jerrycode777.structlens.features.settings.AppSettings
@@ -1438,6 +1445,85 @@ class AppFlowUiTest {
             // Back from it is the map, as from any level Play opens.
             onNode(hasContentDescription("Back")).performClick()
             awaitText("The building sites")
+        }
+
+    @Test
+    fun theFirstWholeBuildingIsWonOnItsPlanItsStarsAreKeptAndTheNextOneOpens() =
+        runComposeUiTest {
+            val store = GameProgressStore(Path(dataDirectory.parent ?: dataDirectory, GameProgressStore.FILE_NAME))
+            runTest {
+                store.markTutorialDone()
+                GameLevels.all.forEach { store.record(simulate(it, GameSolutions.byLevel.getValue(it.id).solution)) }
+            }
+            launchApp(intoTheScreening = false)
+            val rooms = BuildingLevels.all.first()
+            awaitText("Level ${rooms.number} · ")
+            onNodeWithTag("game-title-play").performClick()
+            awaitText(buildingLevelText(rooms, Language.ENGLISH).title)
+            onNode(hasText("Take the job")).performClick()
+            waitForIdle()
+
+            // The frame its lesson teaches, built tap by tap on the plan: the line between the rooms heavy.
+            val build = BuildingFixtures.twoRoomsThatStand(rooms)
+            val grid = rooms.grid
+
+            fun at(
+                x: Float,
+                y: Float,
+            ) = onNodeWithTag("building-plan").fetchSemanticsNode().config[PlanViewKey].cell(x, y)
+
+            fun node(node: PlanNode) = at(grid.xs[node.i].toFloat(), grid.ys[node.j].toFloat())
+
+            fun tap(point: Offset) {
+                onNodeWithTag("building-plan").performTouchInput { click(point) }
+                waitForIdle()
+            }
+
+            fun pick(name: String) {
+                onNode(hasContentDescription("Build with: $name", substring = true)).performClick()
+                waitForIdle()
+            }
+            val names =
+                mapOf(
+                    PartType.LIGHT_COLUMN to "Light column",
+                    PartType.HEAVY_COLUMN to "Heavy column",
+                    PartType.LIGHT_BEAM to "Light beam",
+                    PartType.HEAVY_BEAM to "Heavy beam",
+                )
+            for (part in build.parts.filterIsInstance<BuildingPart.Column>()) {
+                pick(names.getValue(part.type))
+                tap(node(part.at))
+            }
+            for (beam in build.parts.filterIsInstance<BuildingPart.Beam>()) {
+                pick(names.getValue(beam.type))
+                val k = beam.line.index
+                val (from, to) =
+                    if (beam.line.axis == Axis.X) {
+                        PlanNode(beam.bay, k) to PlanNode(beam.bay + 1, k)
+                    } else {
+                        PlanNode(k, beam.bay) to PlanNode(k, beam.bay + 1)
+                    }
+                tap(node(from))
+                tap(node(to))
+            }
+            pick("Thin slab")
+            for (slab in build.parts.filterIsInstance<BuildingPart.Slab>()) {
+                val bay = slab.bay
+                tap(at((grid.xs[bay.i] + grid.xs[bay.i + 1]) / 2f, (grid.ys[bay.j] + grid.ys[bay.j + 1]) / 2f))
+            }
+            onNode(
+                hasTestTag("building-plan") and hasContentDescription(", ${build.parts.size} parts", substring = true),
+            ).assertExists()
+
+            onNode(hasText("Test it") and hasClickAction()).performClick()
+            waitUntil("the three stars to be kept", TIMEOUT_MILLIS) {
+                runTest { store.load() }
+                store.progress.value.starsOf(rooms.id) == 3
+            }
+            // The next whole building is open now, and Next level leads into it.
+            val next = BuildingLevels.all[1]
+            onNode(hasText("Next level") and hasClickAction()).performScrollTo().performClick()
+            awaitText(buildingLevelText(next, Language.ENGLISH).title)
         }
 
     @Test
