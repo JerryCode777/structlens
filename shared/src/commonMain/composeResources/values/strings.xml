@@ -968,4 +968,18 @@
     <string name="game_lesson_title">What this level showed</string>
     <string name="game_hint_title">A hint from the game</string>
     <string name="game_hint_show">Show a hint</string>
+    <string name="game_tutorial_title">Training site</string>
+    <string name="game_tutorial_skip">Skip</string>
+    <string name="game_tutorial_column">Drag up from this footing to raise a column.</string>
+    <string name="game_tutorial_second_column">Now one more on the other side.</string>
+    <string name="game_tutorial_pick_beam">Pick a beam from the tray.</string>
+    <string name="game_tutorial_beam">Lay it across, from one column to the other.</string>
+    <string name="game_tutorial_test">Every piece costs coins. Now press Test!</string>
+    <string name="game_tutorial_watch">Watch…</string>
+    <string name="game_tutorial_fell">Crack! A long beam on its own bends like a noodle. Press Keep building.</string>
+    <string name="game_tutorial_pick_column">Pick a column again.</string>
+    <string name="game_tutorial_middle">Stand it under the middle of the beam.</string>
+    <string name="game_tutorial_retest">Test it again.</string>
+    <string name="game_tutorial_done">It stands! That is all there is to it. On to the levels.</string>
+    <string name="game_tutorial_try_again">Not yet. Press Keep building and put the column under the middle.</string>
 </resources>

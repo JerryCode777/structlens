@@ -968,4 +968,18 @@
     <string name="game_lesson_title">Lo que mostró este nivel</string>
     <string name="game_hint_title">Una pista del juego</string>
     <string name="game_hint_show">Ver una pista</string>
+    <string name="game_tutorial_title">Obra de práctica</string>
+    <string name="game_tutorial_skip">Saltar</string>
+    <string name="game_tutorial_column">Arrastra hacia arriba desde este cimiento para levantar una columna.</string>
+    <string name="game_tutorial_second_column">Ahora otra al otro lado.</string>
+    <string name="game_tutorial_pick_beam">Elige una viga de la bandeja.</string>
+    <string name="game_tutorial_beam">Tiéndela de una columna a la otra.</string>
+    <string name="game_tutorial_test">Cada pieza cuesta monedas. ¡Ahora pulsa Probar!</string>
+    <string name="game_tutorial_watch">Mira…</string>
+    <string name="game_tutorial_fell">¡Crac! Una viga larga sola se dobla como un fideo. Pulsa Seguir construyendo.</string>
+    <string name="game_tutorial_pick_column">Elige otra vez una columna.</string>
+    <string name="game_tutorial_middle">Ponla bajo el centro de la viga.</string>
+    <string name="game_tutorial_retest">Pruébalo otra vez.</string>
+    <string name="game_tutorial_done">¡Se sostiene! Eso es todo. A los niveles.</string>
+    <string name="game_tutorial_try_again">Todavía no. Pulsa Seguir construyendo y pon la columna bajo el centro.</string>
 </resources>
