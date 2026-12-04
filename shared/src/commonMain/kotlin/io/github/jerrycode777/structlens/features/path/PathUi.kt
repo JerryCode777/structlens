@@ -5,6 +5,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -12,6 +13,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -26,11 +28,13 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.jerrycode777.structlens.designsystem.BackButton
@@ -312,35 +316,73 @@ private fun FullStepBar(
             onClick = onOverview,
             modifier = Modifier.height(Dimens.TouchTarget),
         )
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(Spacing.Xxs),
-            modifier = Modifier.weight(1f).selectableGroup().semantics { contentDescription = description },
-        ) {
-            path.forEach { step ->
-                val selected = step.id == current
-                val state = step.state.label()
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(Spacing.Sm, Alignment.CenterHorizontally),
-                    modifier =
-                        Modifier
-                            .weight(1f)
-                            .clip(StructLensShapes.Control)
-                            .background(if (selected) scheme.primaryContainer else Color.Transparent)
-                            .selectable(selected = selected, role = Role.Tab, onClick = { onStep(step.id) })
-                            .semantics { stateDescription = state }
-                            .heightIn(min = Dimens.TouchTarget)
-                            .padding(horizontal = Spacing.Sm),
-                ) {
-                    StepBadge(step, emphasized = selected)
-                    Text(
-                        text = step.id.label(),
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-                        color = if (selected) scheme.onPrimaryContainer else scheme.onSurfaceVariant,
-                        // The longest name takes two lines rather than being cut.
-                        maxLines = 2,
-                    )
+        BoxWithConstraints(Modifier.weight(1f)) {
+            val names = path.map { it.id.label() }
+            val nameStyle = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold)
+            val measurer = rememberTextMeasurer()
+            // The least room in which each name stands on its two lines without a word being broken.
+            val wordWidths =
+                with(LocalDensity.current) {
+                    names.map { name ->
+                        twoLineSplits(name)
+                            .minOf { lines ->
+                                lines.maxOf { measurer.measure(it, nameStyle, softWrap = false).size.width }
+                            }.toDp() + NAME_SLACK
+                    }
+                }
+            val fit = stepBarFit(wordWidths.map { it.value }, maxWidth.value)
+            val pad = if (fit == StepBarFit.ROOMY) Spacing.Sm else Spacing.Xxs
+            val others = path.size - 1
+            val roomForOneName = maxWidth.value - others * (NUMBER_STEP.value + Spacing.Xxs.value)
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(Spacing.Xxs),
+                modifier = Modifier.fillMaxWidth().selectableGroup().semantics { contentDescription = description },
+            ) {
+                path.forEachIndexed { index, step ->
+                    val selected = step.id == current
+                    val state = step.state.label()
+                    val name = names[index]
+                    // Where the names do not all fit, only the step on screen keeps its name beside its number.
+                    // And where not even that one name has room for its widest word, it goes too.
+                    val named =
+                        fit != StepBarFit.NUMBERS ||
+                            (selected && TIGHT_STEP_CHROME + wordWidths[index].value <= roomForOneName)
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(pad, Alignment.CenterHorizontally),
+                        modifier =
+                            Modifier
+                                .then(
+                                    when {
+                                        // A number alone takes what a number needs, and the one name gets the rest.
+                                        !named -> Modifier.width(NUMBER_STEP)
+
+                                        fit == StepBarFit.NUMBERS -> Modifier.weight(1f)
+
+                                        // Room by what each name needs, so a long word is never broken in two.
+                                        else -> Modifier.weight(STEP_CHROME + wordWidths[index].value)
+                                    },
+                                ).clip(StructLensShapes.Control)
+                                .background(if (selected) scheme.primaryContainer else Color.Transparent)
+                                .selectable(selected = selected, role = Role.Tab, onClick = { onStep(step.id) })
+                                .semantics {
+                                    stateDescription = state
+                                    if (!named) contentDescription = name
+                                }.heightIn(min = Dimens.TouchTarget)
+                                .padding(horizontal = pad),
+                    ) {
+                        StepBadge(step, emphasized = selected)
+                        if (named) {
+                            Text(
+                                text = name,
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                                color = if (selected) scheme.onPrimaryContainer else scheme.onSurfaceVariant,
+                                // A name of several words takes two lines rather than being cut.
+                                maxLines = 2,
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -354,6 +396,60 @@ private fun FullStepBar(
         }
     }
 }
+
+/**
+ * The ways [name] can stand on at most two lines with its words whole: on one line when it is a
+ * single word, and otherwise broken after each of its words in turn.
+ */
+internal fun twoLineSplits(name: String): List<List<String>> {
+    val words = name.split(' ')
+    if (words.size == 1) return listOf(words)
+    return (1 until words.size).map { at ->
+        listOf(words.take(at).joinToString(" "), words.drop(at).joinToString(" "))
+    }
+}
+
+/** Room for the rounding of a measured width, so a name that just fits is not wrapped once more. */
+private val NAME_SLACK = 2.dp
+
+/** How the steps of the wide bar are shown, by the room there is for their names. */
+internal enum class StepBarFit {
+    /** Every step with its name and room to spare around it. */
+    ROOMY,
+
+    /** Every step with its name, drawn close. */
+    TIGHT,
+
+    /** Numbers only, and the name of the step on screen. */
+    NUMBERS,
+}
+
+/**
+ * How to show steps whose names have widest words of [wordWidths] dp in a bar [available] dp wide.
+ * A name is never given less room than its widest word needs: where even drawing the steps close
+ * together cannot give every name that, the names go and the numbers stay.
+ */
+internal fun stepBarFit(
+    wordWidths: List<Float>,
+    available: Float,
+): StepBarFit {
+    val gaps = (wordWidths.size - 1) * Spacing.Xxs.value
+    val words = wordWidths.sum() + gaps
+    return when {
+        words + wordWidths.size * STEP_CHROME <= available -> StepBarFit.ROOMY
+        words + wordWidths.size * TIGHT_STEP_CHROME <= available -> StepBarFit.TIGHT
+        else -> StepBarFit.NUMBERS
+    }
+}
+
+/** What a step takes beside its name, in dp: its number, the gap after it and the room at both ends. */
+private val STEP_CHROME = StepBadgeSize.value + 3 * Spacing.Sm.value + 2f
+
+/** The width of a step shown only by its number. */
+private val NUMBER_STEP = 36.dp
+
+/** The same with the step drawn close. */
+private val TIGHT_STEP_CHROME = StepBadgeSize.value + 3 * Spacing.Xxs.value + 2f
 
 /**
  * The way to the step that follows. It is the main action only once the step on screen is done;

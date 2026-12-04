@@ -42,7 +42,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -561,6 +563,7 @@ fun PlanWhiteboard(
             // Keyed on the tick so the buttons are read again after every step of the history.
             val canUndo = remember(historyTick) { history.canUndo }
             val canRedo = remember(historyTick) { history.canRedo }
+            val historyScroll = rememberScrollState()
             // One quiet group: they serve the drawing and must not compete with what the screen is for.
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -569,7 +572,20 @@ fun PlanWhiteboard(
                         .clip(StructLensShapes.Card)
                         .background(scheme.surface)
                         .border(Dimens.Hairline, scheme.outlineVariant, StructLensShapes.Card)
-                        .horizontalScroll(rememberScrollState()),
+                        // Where the group is wider than the board its end fades, which says it slides.
+                        .drawWithCache {
+                            val fade =
+                                Brush.horizontalGradient(
+                                    listOf(Color.Transparent, scheme.surface),
+                                    // The board keeps a size of its own under the same name.
+                                    this.size.width - GROUP_FADE.toPx(),
+                                    this.size.width,
+                                )
+                            onDrawWithContent {
+                                drawContent()
+                                if (historyScroll.canScrollForward) drawRect(fade)
+                            }
+                        }.horizontalScroll(historyScroll),
             ) {
                 QuietButton(
                     text = stringResource(Res.string.board_undo),
@@ -823,6 +839,7 @@ private fun ZoomControls(
     val level = stringResource(Res.string.board_zoom_level, percent)
     QuietButton(
         text = ZOOM_OUT_SIGN,
+        style = MaterialTheme.typography.titleLarge,
         onClick = { onZoom(1 / BUTTON_ZOOM) },
         enabled = canZoomOut,
         modifier = Modifier.testTag(BOARD_ZOOM_OUT_TAG).semantics { contentDescription = zoomOut },
@@ -835,6 +852,7 @@ private fun ZoomControls(
     )
     QuietButton(
         text = ZOOM_IN_SIGN,
+        style = MaterialTheme.typography.titleLarge,
         onClick = { onZoom(BUTTON_ZOOM) },
         enabled = canZoomIn,
         modifier = Modifier.testTag(BOARD_ZOOM_IN_TAG).semantics { contentDescription = zoomIn },
@@ -1191,3 +1209,4 @@ private const val BUTTON_ZOOM = 1.26f
 private const val ZOOM_LIMIT_SLACK = 1.01f
 private const val ZOOM_OUT_SIGN = "\u2212"
 private const val ZOOM_IN_SIGN = "+"
+private val GROUP_FADE = 28.dp

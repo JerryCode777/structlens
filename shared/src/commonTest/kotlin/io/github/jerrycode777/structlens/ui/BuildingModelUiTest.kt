@@ -32,6 +32,10 @@ import io.github.jerrycode777.structlens.core.domain.BuildingAppearance
 import io.github.jerrycode777.structlens.core.domain.BuildingAssessment
 import io.github.jerrycode777.structlens.core.domain.InformationSource
 import io.github.jerrycode777.structlens.core.domain.Language
+import io.github.jerrycode777.structlens.core.domain.MemberSizes
+import io.github.jerrycode777.structlens.core.domain.PlanPoint
+import io.github.jerrycode777.structlens.core.domain.ProposedBeam
+import io.github.jerrycode777.structlens.core.domain.StructuralSystem
 import io.github.jerrycode777.structlens.designsystem.StructLensTheme
 import io.github.jerrycode777.structlens.features.building.BUILDING_MODEL_TAG
 import io.github.jerrycode777.structlens.features.building.BuildingModel3d
@@ -244,6 +248,58 @@ class BuildingModelUiTest {
 
             await(hasText("Other storeys: the drawn one repeated", substring = true))
             assertEquals(0, count(hasText("Other storeys: outline repeated, walls not known", substring = true)))
+        }
+
+    @Test
+    fun theLegendSaysWhichThicknessesAreTheOwnersAndWhichAreSchematic() =
+        runComposeUiTest {
+            val home = ModelFixtures.familyHome
+            var shown by mutableStateOf(home)
+            setContentIn { Model(shown) }
+
+            // Nothing declared: every member drawn is schematic, and nothing is said to be the owner's.
+            await(hasText("Drawn at a schematic thickness, not a real one:", substring = true))
+            assertEquals(1, count(hasText("What holds it up: not declared.", substring = true)))
+            assertEquals(0, count(hasText("Drawn as thick as you declared", substring = true)))
+
+            shown =
+                home.copy(
+                    profile =
+                        home.profile.copy(
+                            structuralSystem = StructuralSystem.BOTH,
+                            memberSizes = MemberSizes(wallThicknessCm = 15),
+                        ),
+                )
+            await(hasText("Drawn as thick as you declared: walls.", substring = true))
+            assertEquals(
+                1,
+                count(
+                    hasText("What holds it up, as you said: both columns with beams and the walls.", substring = true),
+                ),
+            )
+            // Where a size comes from, and never a word on whether it is enough.
+            listOf("adequate", "sufficient", "too thin", "safe").forEach { verdict ->
+                assertEquals(0, count(hasText(verdict, substring = true, ignoreCase = true)), verdict)
+            }
+        }
+
+    @Test
+    fun beamsOfThePlanAreNamedInTheStructureView() =
+        runComposeUiTest {
+            val home = ModelFixtures.familyHome
+            val plan = assertNotNull(home.confirmedPlan)
+            val beam = ProposedBeam(PlanPoint(0.0, 0.4), PlanPoint(0.62, 0.4))
+            setContentIn {
+                Model(
+                    home.copy(confirmedPlan = plan.copy(proposal = plan.proposal.copy(beams = listOf(beam)))),
+                )
+            }
+
+            await(hasText("Drawn at a schematic thickness, not a real one:", substring = true))
+            assertEquals(1, count(hasText("beams", substring = true) and hasText("schematic", substring = true)))
+            assertEquals(0, count(hasText("Beams in your plan")))
+            press("Structure")
+            await(hasText("Beams in your plan"))
         }
 
     @Test

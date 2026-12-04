@@ -274,6 +274,12 @@ fun ProfileScreen(
                 Question(stringResource(Res.string.profile_q_material)) {
                     MaterialChoices(profile.primaryMaterial) { update { copy(primaryMaterial = it) } }
                 }
+                StructuralSystemQuestion(profile.structuralSystem, enabled = !readOnly) {
+                    update { copy(structuralSystem = it) }
+                }
+                MemberSizesQuestion(draft.id, profile.memberSizes, enabled = !readOnly) {
+                    update { copy(memberSizes = it) }
+                }
                 // What the declared kind of land and material call for; none is asked otherwise.
                 contextQuestionsFor(profile).forEach { question ->
                     Question(question.textIn(LocalAppLanguage.current.content)) {
