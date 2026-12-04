@@ -6,6 +6,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Density
+import io.github.jerrycode777.structlens.core.game.BuildingBuild
 import io.github.jerrycode777.structlens.core.game.BuildingFixtures
 import io.github.jerrycode777.structlens.core.game.BuildingLevels
 import io.github.jerrycode777.structlens.core.game.simulateBuilding
@@ -15,6 +16,7 @@ import io.github.jerrycode777.structlens.features.game.scene3d.GameCamera
 import io.github.jerrycode777.structlens.features.game.scene3d.GameSceneFixtures
 import io.github.jerrycode777.structlens.features.game.scene3d.GameView3D
 import io.github.jerrycode777.structlens.features.game.scene3d.buildGameMesh
+import io.github.jerrycode777.structlens.features.game.scene3d.buildingScene
 import java.io.File
 import kotlin.test.Test
 
@@ -112,6 +114,52 @@ class GameView3DRenderTest {
         File(folder, "game-3d-fall-strip.png").writeBytes(checkNotNull(strip.makeImageSnapshot().encodeToData()).bytes)
     }
 
+    @Test
+    fun drawTheSiteAroundTheBuildingDayAndDusk() {
+        val folder = System.getenv("STRUCTLENS_RENDER_DIR")?.takeIf { it.isNotBlank() }?.let(::File) ?: return
+        folder.mkdirs()
+        val first = checkNotNull(BuildingLevels.byId("first-beam"))
+        val windy = checkNotNull(BuildingLevels.all.first { it.wind > 0.0 })
+        val front = GameCamera()
+        val side = GameCamera(yaw = 2.3f)
+        // Level 1 as the owner saw it, empty and built, and a windy level with its flag.
+        val shots =
+            listOf(
+                Triple(first, false, front) to true,
+                Triple(first, true, front) to true,
+                Triple(first, true, side) to false,
+                Triple(first, false, side) to false,
+                Triple(windy, false, front) to false,
+                Triple(windy, true, front) to false,
+                Triple(windy, true, side) to true,
+                Triple(windy, false, side) to true,
+            )
+        val frames =
+            shots.map { (shot, dusk) ->
+                val (level, built, camera) = shot
+                val build = if (built) BuildingFixtures.frame(level) else BuildingBuild()
+                val mesh = buildGameMesh(buildingScene(level, build))
+                val scene =
+                    ImageComposeScene(SHEET_WIDTH, SHEET_HEIGHT, Density(1f)) {
+                        StructLensTheme(darkTheme = dusk) {
+                            GameView3D(mesh, camera, {}, null, {}, "", Modifier.fillMaxSize())
+                        }
+                    }
+                try {
+                    scene.render(0)
+                } finally {
+                    scene.close()
+                }
+            }
+        val sheet =
+            org.jetbrains.skia.Surface
+                .makeRasterN32Premul(SHEET_WIDTH * 4, SHEET_HEIGHT * 2)
+        frames.forEachIndexed { index, image ->
+            sheet.canvas.drawImage(image, (index % 4 * SHEET_WIDTH).toFloat(), (index / 4 * SHEET_HEIGHT).toFloat())
+        }
+        File(folder, "game-3d-world.png").writeBytes(checkNotNull(sheet.makeImageSnapshot().encodeToData()).bytes)
+    }
+
     private fun render(
         file: File,
         dark: Boolean,
@@ -139,6 +187,8 @@ class GameView3DRenderTest {
         const val WIDTH = 1280
         const val HEIGHT = 800
         const val FRAME = 16_000_000L
+        const val SHEET_WIDTH = 520
+        const val SHEET_HEIGHT = 360
         const val STRIP_WIDTH = 420
         const val STRIP_HEIGHT = 340
     }

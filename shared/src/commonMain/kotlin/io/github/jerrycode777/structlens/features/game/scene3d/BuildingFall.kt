@@ -103,7 +103,7 @@ internal class BuildingFall private constructor(
 
     /** The building as it lies now. */
     fun scene(): GameScene {
-        val solids = mutableListOf(groundOf(level))
+        val solids = worldOf(level).toMutableList()
         for ((frame, fall) in frames) {
             val line = frame.line
             // The walls that have not broken up: panels on their four corners as they fall.
@@ -176,7 +176,7 @@ internal class BuildingFall private constructor(
         }
         // A piece crushed to a point, or a panel folded flat, has no face to draw, and would leave the
         // depth sort without a plane to cut by.
-        return GameScene(solids.filter(::hasShape))
+        return GameScene(solids.filter(::hasShape), envelopeOf(level))
     }
 
     /**

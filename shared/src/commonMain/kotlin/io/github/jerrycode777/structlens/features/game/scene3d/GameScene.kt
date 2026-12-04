@@ -35,6 +35,18 @@ internal enum class SolidKind {
 
     /** A shop front the client keeps open: glass in a bay where no wall may stand. It carries nothing. */
     GLASS,
+
+    /** A footing in the ground under a column, where the level lets one stand. */
+    FOOTING,
+
+    /** The trunk of the tree beside the site, and the pole of the flag. */
+    TRUNK,
+
+    /** The crown of the tree beside the site. */
+    CROWN,
+
+    /** The flag that shows a level has wind. */
+    FLAG,
 }
 
 /** A point in the world. */
@@ -85,16 +97,23 @@ internal sealed interface GameSolid {
     ) : GameSolid
 }
 
-/** The solids to draw. */
+/**
+ * The solids to draw. [focus], when given, is what the camera frames and turns around: the building,
+ * not the ground and the tree around it. Without it, everything is.
+ */
 internal data class GameScene(
     val solids: List<GameSolid>,
+    val focus: List<P3>? = null,
 ) {
-    /** The middle of everything, which the camera turns around, and how far it reaches from there. */
+    /** The middle of what is framed, which the camera turns around, and how far it reaches from there. */
     val centre: P3
     val radius: Float
 
+    /** The points the camera fits into the picture. */
+    val framed: List<P3> = focus ?: solids.flatMap { it.points() }
+
     init {
-        val points = solids.flatMap { it.points() }
+        val points = framed
         if (points.isEmpty()) {
             centre = P3(0f, 0f, 0f)
             radius = 1f

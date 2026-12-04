@@ -18,6 +18,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
@@ -55,9 +58,12 @@ import io.github.jerrycode777.structlens.resources.game_3d_zoom_out
 import io.github.jerrycode777.structlens.resources.game_exaggerated
 import io.github.jerrycode777.structlens.resources.game_fall_note
 import org.jetbrains.compose.resources.stringResource
+import kotlin.math.PI
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
+import kotlin.math.sin
+import kotlin.math.sqrt
 import kotlin.math.tan
 
 internal const val GAME_VIEW_3D_TAG = "game-view-3d"
@@ -65,7 +71,8 @@ internal const val GAME_VIEW_3D_TAG = "game-view-3d"
 /** Where the game's building is looked at from: turned, raised and how near, the target being the middle of the scene. */
 internal data class GameCamera(
     val yaw: Float = CameraPose.DEFAULT_YAW,
-    val pitch: Float = CameraPose.DEFAULT_PITCH,
+    /** A little above the building, looking a little down at it: it reads as a building, not a plan. */
+    val pitch: Float = START_PITCH,
     /** How near, as a share of the distance that fits the whole scene: above 1 is nearer. */
     val zoom: Float = 1f,
 ) {
@@ -89,6 +96,7 @@ internal data class GameCamera(
         const val MIN_ZOOM = 0.5f
         const val MAX_ZOOM = 4f
         private const val TURN_PER_HEIGHT = 3f
+        const val START_PITCH = 0.1f
     }
 }
 
@@ -154,11 +162,15 @@ internal fun GameView3D(
     ) {
         size = this.size
         place(viewpoint, mesh.scene, camera, this.size.width, this.size.height)
+        drawWorld(viewpoint, mesh.scene, camera, colors)
         painter.draw(this, mesh, viewpoint, colors, selectedPartId, useOf, broken)
     }
 }
 
-/** Sets [viewpoint] for [camera] on a picture of [width] × [height]: the whole scene fits at zoom 1. */
+/**
+ * Sets [viewpoint] for [camera] on a picture of [width] × [height]. At zoom 1 what the scene frames, its
+ * building, fills the picture with a little room around it, seen from where the camera turns.
+ */
 internal fun place(
     viewpoint: Viewpoint,
     scene: GameScene,
@@ -166,21 +178,134 @@ internal fun place(
     width: Float,
     height: Float,
 ) {
-    // The distance at which a sphere round the whole scene fits the narrower side of the picture.
+    // First the distance at which a sphere round what is framed fits the narrower side of the picture;
+    // then nearer or farther until its picture fills the picture, which a sphere leaves too small.
     val narrower = min(width, height).coerceAtLeast(1f)
     val halfAngle = CameraPose.FIELD_OF_VIEW / 2 * (narrower / height.coerceAtLeast(1f))
-    val fits = scene.radius / tan(halfAngle).coerceAtLeast(MIN_TAN) * FIT_MARGIN
+    var fits = scene.radius / tan(halfAngle).coerceAtLeast(MIN_TAN) * FIT_MARGIN
+    val nearest = scene.radius * NEAREST
+    // Where the middle of the target stands down the picture: moved so that the building's picture,
+    // which perspective pushes off the middle, is centred.
+    var middle = height / 2f
+    repeat(FIT_ROUNDS) {
+        set(viewpoint, scene, camera, max(fits, nearest), width, height, middle)
+        var left = Float.MAX_VALUE
+        var right = -Float.MAX_VALUE
+        var top = Float.MAX_VALUE
+        var bottom = -Float.MAX_VALUE
+        for (point in scene.framed) {
+            if (viewpoint.depth(point.x, point.y, point.z) <= 0f) return@repeat
+            val x = viewpoint.screenX(point.x, point.y, point.z)
+            val y = viewpoint.screenY(point.x, point.y, point.z)
+            left = min(left, x)
+            right = max(right, x)
+            top = min(top, y)
+            bottom = max(bottom, y)
+        }
+        val share = max((right - left) / (width * FILL), (bottom - top) / (height * FILL))
+        if (share > 0f) fits *= share
+        middle += height / 2f - (top + bottom) / 2f
+    }
+    set(viewpoint, scene, camera, max(fits / camera.zoom, nearest), width, height, middle)
+}
+
+private fun set(
+    viewpoint: Viewpoint,
+    scene: GameScene,
+    camera: GameCamera,
+    distance: Float,
+    width: Float,
+    height: Float,
+    middle: Float,
+) {
     viewpoint.set(
         yaw = camera.yaw,
         pitch = camera.pitch,
-        distance = max(fits / camera.zoom, scene.radius * NEAREST),
+        distance = distance,
         targetX = scene.centre.x,
         targetY = scene.centre.y,
         targetZ = scene.centre.z,
         width = width,
         height = height,
-        middle = height / 2f,
+        middle = middle,
     )
+}
+
+/**
+ * The world behind the building, drawn first and flat: the sky from its top colour down to the horizon,
+ * the sun, two rows of hills on the horizon that turn as the camera turns, and the grass from the horizon
+ * down, which is the ground the site is cut into. The horizon is where a far point at the eye's height
+ * lands, so it stays true as the camera tilts.
+ */
+internal fun DrawScope.drawWorld(
+    viewpoint: Viewpoint,
+    scene: GameScene,
+    camera: GameCamera,
+    colors: GameColors,
+) {
+    val dx = scene.centre.x - viewpoint.eyeX
+    val dz = scene.centre.z - viewpoint.eyeZ
+    val flat = sqrt(dx * dx + dz * dz).coerceAtLeast(MIN_TAN)
+    val farX = viewpoint.eyeX + dx / flat * FAR
+    val farZ = viewpoint.eyeZ + dz / flat * FAR
+    val horizon =
+        if (viewpoint.depth(farX, viewpoint.eyeY, farZ) > 0f) {
+            viewpoint.screenY(farX, viewpoint.eyeY, farZ)
+        } else {
+            0f
+        }.coerceIn(-size.height, size.height * 2)
+    val skyLow = horizon.coerceIn(0f, size.height)
+    if (skyLow > 0f) {
+        drawRect(
+            Brush.verticalGradient(listOf(colors.skyTop, colors.skyBottom), 0f, skyLow.coerceAtLeast(1f)),
+            size = Size(size.width, skyLow),
+        )
+        val unit = min(size.width, size.height)
+        drawCircle(
+            colors.sun,
+            unit * SUN,
+            Offset(
+                size.width * SUN_ACROSS,
+                (horizon * SUN_UP).coerceAtLeast(unit * SUN * 1.5f),
+            ),
+        )
+        // The hills slide as the camera turns, a whole picture's width for a quarter turn.
+        val slide = camera.yaw / (PI.toFloat() / 2) * size.width
+        hills(horizon, unit * HILL_FAR, slide * HALF, colors.hillFar, FAR_WAVE)
+        hills(horizon, unit * HILL_NEAR, slide, colors.hillNear, NEAR_WAVE)
+    }
+    if (horizon < size.height) {
+        val from = horizon.coerceAtLeast(0f)
+        drawRect(
+            Brush.verticalGradient(listOf(lerp(colors.grass, colors.skyBottom, HAZE), colors.grass), from, size.height),
+            topLeft = Offset(0f, from),
+            size = Size(size.width, size.height - from),
+        )
+    }
+}
+
+/** A row of soft hills standing on [horizon], [tall] at most, slid sideways by [slide]. */
+private fun DrawScope.hills(
+    horizon: Float,
+    tall: Float,
+    slide: Float,
+    colour: Color,
+    wave: Float,
+) {
+    val path = Path()
+    path.moveTo(0f, horizon)
+    val step = max(size.width / HILL_STEPS, 4f)
+    var x = 0f
+    val span = size.width * wave
+    while (x <= size.width + step) {
+        val at = (x + slide) / span * 2 * PI.toFloat()
+        val rise = (sin(at) * HALF + HALF) * 0.65f + (sin(at * 2.3f + 1f) * HALF + HALF) * 0.35f
+        path.lineTo(x, horizon - tall * (HILL_BASE + (1f - HILL_BASE) * rise))
+        x += step
+    }
+    path.lineTo(size.width, horizon)
+    path.close()
+    drawPath(path, colour)
 }
 
 /**
@@ -359,7 +484,16 @@ private fun fill(
 
             SolidKind.FURNITURE -> colors.load
 
-            SolidKind.GROUND -> if (poly.ny > TOP) colors.grass else colors.ground
+            // The site is cut into the grass: its top a little bare, its sides soil.
+            SolidKind.GROUND -> if (poly.ny > TOP) lerp(colors.grass, colors.ground, SITE_BARE) else colors.ground
+
+            SolidKind.FOOTING -> colors.foundation
+
+            SolidKind.TRUNK -> TRUNK
+
+            SolidKind.CROWN -> colors.grass
+
+            SolidKind.FLAG -> colors.action
 
             // The sky seen through it: light, and let through.
             SolidKind.GLASS -> return lerp(colors.skyBottom, Color.White, GLASS_SHINE).copy(alpha = GLASS_ALPHA)
@@ -394,6 +528,24 @@ private fun fill(
 
 private const val MAX_CORNERS = 16
 private const val FIT_MARGIN = 1.15f
+
+/** How much of the picture's width or height the framed building takes at zoom 1. */
+private const val FILL = 0.68f
+private const val FIT_ROUNDS = 3
+private const val FAR = 10_000f
+private const val SUN = 0.06f
+private const val SUN_ACROSS = 0.8f
+private const val SUN_UP = 0.35f
+private const val HILL_FAR = 0.09f
+private const val HILL_NEAR = 0.05f
+private const val HILL_BASE = 0.3f
+private const val HILL_STEPS = 48f
+private const val FAR_WAVE = 0.9f
+private const val NEAR_WAVE = 0.55f
+private const val HALF = 0.5f
+private const val HAZE = 0.35f
+private const val SITE_BARE = 0.35f
+private val TRUNK = Color(0xFF8A5A3A)
 private const val NEAREST = 1.2f
 private const val MIN_TAN = 0.05f
 private const val WHEEL_STEP = 1.12f

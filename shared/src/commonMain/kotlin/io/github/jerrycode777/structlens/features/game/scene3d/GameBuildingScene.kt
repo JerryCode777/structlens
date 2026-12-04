@@ -1,5 +1,6 @@
 package io.github.jerrycode777.structlens.features.game.scene3d
 
+import io.github.jerrycode777.structlens.core.game.Axis
 import io.github.jerrycode777.structlens.core.game.BuildingBuild
 import io.github.jerrycode777.structlens.core.game.BuildingLevel
 import io.github.jerrycode777.structlens.core.game.BuildingPart
@@ -44,7 +45,7 @@ internal fun buildingScene(
         return P3((rest.x + dx).toFloat(), (rest.z + dz).toFloat(), -(rest.y + dy).toFloat())
     }
     val solids = mutableListOf<GameSolid>()
-    solids += groundOf(level)
+    solids += worldOf(level)
     val given = level.given.map { it.id }.toSet()
     for (part in level.given + build.parts) {
         val nodes = part.nodesIn(grid).map(::at)
@@ -117,8 +118,102 @@ internal fun buildingScene(
         if (loads.none { it.level == slab.level && (it.bays == null || slab.bay in it.bays) }) continue
         solids += furnitureOn(slab.nodesIn(grid).map(::at))
     }
-    return GameScene(solids)
+    return GameScene(solids, envelopeOf(level))
 }
+
+/**
+ * What the camera frames in [level]: the whole volume of its grid, from the ground to its top floor, so
+ * that the building fills the picture before a part is placed and does not jump while it is built.
+ */
+internal fun envelopeOf(level: BuildingLevel): List<P3> {
+    val width =
+        level.grid.xs
+            .last()
+            .toFloat()
+    val depth =
+        level.grid.ys
+            .last()
+            .toFloat()
+    // Up to what stands on the top floor, so the furniture there is not cut off.
+    val top = level.grid.heightOf(level.grid.levels).toFloat() + SLAB + CRATE * 2
+    return listOf(0f, top).flatMap { y ->
+        listOf(P3(0f, y, 0f), P3(width, y, 0f), P3(width, y, -depth), P3(0f, y, -depth))
+    }
+}
+
+/**
+ * The site around a building of [level]: the cut ground it stands in, a footing wherever a column may
+ * stand on the ground, the tree beside it and, where the level has wind, the flag. A few dozen faces;
+ * the sky, the hills and the grass to the horizon are drawn flat behind them.
+ */
+internal fun worldOf(level: BuildingLevel): List<GameSolid> {
+    val grid = level.grid
+    val width = grid.xs.last().toFloat()
+    val depth = grid.ys.last().toFloat()
+    val world = mutableListOf(groundOf(level))
+    for (node in level.foundations) {
+        val x = grid.xs[node.i].toFloat()
+        val z = -grid.ys[node.j].toFloat()
+        world +=
+            GameSolid.Block(
+                null,
+                SolidKind.FOOTING,
+                listOf(
+                    P2(x - FOOTING, z - FOOTING),
+                    P2(x + FOOTING, z - FOOTING),
+                    P2(x + FOOTING, z + FOOTING),
+                    P2(x - FOOTING, z + FOOTING),
+                ),
+                -FOOTING_DEEP,
+                FOOTING_HIGH,
+            )
+    }
+    // The tree, on the grass behind the site's left corner, where the camera sees it beside the building.
+    val treeX = -TREE_AWAY
+    val treeZ = -depth - MARGIN - TREE_AWAY
+    world += GameSolid.Bar(null, SolidKind.TRUNK, P3(treeX, 0f, treeZ), P3(treeX, TRUNK_TALL, treeZ), TRUNK_WIDE)
+    world += crown(treeX, treeZ, TRUNK_TALL * CROWN_LOW, TRUNK_TALL + CROWN_SIDE, CROWN_SIDE)
+    world += crown(treeX, treeZ, TRUNK_TALL + CROWN_SIDE, TRUNK_TALL + CROWN_SIDE * 1.7f, CROWN_SIDE * 0.6f)
+    // The flag, on the grass behind the site's right corner, only where the level has wind; it blows out
+    // along the wind.
+    if (level.wind > 0.0) {
+        val poleX = width + FLAG_AWAY
+        val poleZ = -depth - MARGIN - FLAG_BACK
+        world += GameSolid.Bar(null, SolidKind.TRUNK, P3(poleX, 0f, poleZ), P3(poleX, POLE_TALL, poleZ), POLE_WIDE)
+        val alongX = level.windAlong.firstOrNull() != Axis.Y
+        val outX = if (alongX) FLAG_LONG else 0f
+        val outZ = if (alongX) 0f else -FLAG_LONG
+        val top = POLE_TALL - POLE_WIDE
+        val low = top - FLAG_WIDE
+        world +=
+            GameSolid.Panel(
+                null,
+                SolidKind.FLAG,
+                listOf(
+                    P3(poleX, top, poleZ),
+                    P3(poleX + outX, top, poleZ + outZ),
+                    P3(poleX + outX, low, poleZ + outZ),
+                    P3(poleX, low, poleZ),
+                ),
+                FLAG_THICK,
+            )
+    }
+    return world
+}
+
+private fun crown(
+    x: Float,
+    z: Float,
+    y0: Float,
+    y1: Float,
+    half: Float,
+) = GameSolid.Block(
+    null,
+    SolidKind.CROWN,
+    listOf(P2(x - half, z - half), P2(x + half, z - half), P2(x + half, z + half), P2(x - half, z + half)),
+    y0,
+    y1,
+)
 
 /** The ground under [level], a little wider than its grid on every side. */
 internal fun groundOf(level: BuildingLevel): GameSolid {
@@ -192,6 +287,21 @@ internal const val BRACE = 0.16f
 internal const val WALL = 0.24f
 internal const val SLAB = 0.2f
 private const val GLASS = 0.06f
+private const val FOOTING = 0.34f
+private const val FOOTING_DEEP = 0.1f
+private const val FOOTING_HIGH = 0.12f
+private const val TREE_AWAY = 1.2f
+private const val TRUNK_TALL = 2.2f
+private const val TRUNK_WIDE = 0.3f
+private const val CROWN_LOW = 0.6f
+private const val CROWN_SIDE = 1.0f
+private const val FLAG_AWAY = 0.8f
+private const val FLAG_BACK = 2.4f
+private const val POLE_TALL = 2.6f
+private const val POLE_WIDE = 0.1f
+private const val FLAG_LONG = 0.9f
+private const val FLAG_WIDE = 0.5f
+private const val FLAG_THICK = 0.05f
 
 /** How much of its bay a pane of glass fills, so it stands clear of the columns and beam around it. */
 private const val GLASS_SPAN = 0.86f
