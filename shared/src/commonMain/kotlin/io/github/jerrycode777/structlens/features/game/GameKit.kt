@@ -29,6 +29,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
@@ -352,6 +354,117 @@ internal fun GameMascot(modifier: Modifier = Modifier) {
     }
 }
 
+/** The small pictures the game's round buttons carry. */
+internal enum class GameIcon { UNDO, REDO, ZOOM_OUT, ZOOM_IN, FIT, CLEAR }
+
+/**
+ * A round button that is a picture: undo, zoom, clear. [description] is what it says to whoever
+ * does not see the picture. Switched off, it is still there, faint.
+ */
+@Composable
+internal fun GameIconButton(
+    description: String,
+    icon: GameIcon,
+    onClick: () -> Unit,
+    enabled: Boolean = true,
+    modifier: Modifier = Modifier,
+) {
+    val colors = gameColors()
+    val ink = colors.signText.copy(alpha = if (enabled) 1f else OFF)
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier =
+            modifier
+                .size(40.dp)
+                .clip(RoundShape)
+                .background(colors.button.copy(alpha = if (enabled) 1f else OFF_FACE))
+                .border(2.dp, ink, RoundShape)
+                .clickable(enabled = enabled, role = Role.Button, onClickLabel = description, onClick = onClick)
+                .semantics { contentDescription = description },
+    ) {
+        Canvas(Modifier.size(20.dp)) {
+            val w = size.width
+            val h = size.height
+            val line = w * ICON_LINE
+            val round = androidx.compose.ui.graphics.StrokeCap.Round
+            when (icon) {
+                GameIcon.UNDO, GameIcon.REDO -> {
+                    // An arrow that turns back on itself: to the left for undo, to the right for redo.
+                    val flip = if (icon == GameIcon.REDO) -1f else 1f
+                    val cx = w / 2
+
+                    fun x(share: Float) = cx + (share - HALF_ICON) * w * flip
+                    drawArc(
+                        ink,
+                        startAngle = if (flip > 0) -90f else -90f,
+                        sweepAngle = 200f * flip,
+                        useCenter = false,
+                        topLeft = Offset(w * ICON_ARC_INSET, h * ICON_ARC_TOP),
+                        size =
+                            androidx.compose.ui.geometry
+                                .Size(w * (1 - 2 * ICON_ARC_INSET), h * ICON_ARC_TALL),
+                        style = Stroke(line, cap = round),
+                    )
+                    val tip = Offset(x(ICON_TIP), h * ICON_ARC_TOP)
+                    drawLine(ink, tip, Offset(x(ICON_TIP + ICON_HEAD), h * (ICON_ARC_TOP - ICON_HEAD)), line, round)
+                    drawLine(ink, tip, Offset(x(ICON_TIP + ICON_HEAD), h * (ICON_ARC_TOP + ICON_HEAD)), line, round)
+                }
+
+                GameIcon.ZOOM_OUT, GameIcon.ZOOM_IN -> {
+                    drawLine(ink, Offset(w * ICON_SIDE, h / 2), Offset(w * (1 - ICON_SIDE), h / 2), line, round)
+                    if (icon == GameIcon.ZOOM_IN) {
+                        drawLine(ink, Offset(w / 2, h * ICON_SIDE), Offset(w / 2, h * (1 - ICON_SIDE)), line, round)
+                    }
+                }
+
+                GameIcon.FIT -> {
+                    // Four corners of a frame: the whole site in view.
+                    val arm = w * ICON_CORNER
+                    for (cornerX in listOf(w * ICON_SIDE, w * (1 - ICON_SIDE))) {
+                        for (cornerY in listOf(h * ICON_SIDE, h * (1 - ICON_SIDE))) {
+                            val inX = if (cornerX < w / 2) arm else -arm
+                            val inY = if (cornerY < h / 2) arm else -arm
+                            drawLine(ink, Offset(cornerX, cornerY), Offset(cornerX + inX, cornerY), line, round)
+                            drawLine(ink, Offset(cornerX, cornerY), Offset(cornerX, cornerY + inY), line, round)
+                        }
+                    }
+                }
+
+                GameIcon.CLEAR -> {
+                    // A bin: a lid, and a body with two ribs.
+                    drawLine(
+                        ink,
+                        Offset(w * ICON_SIDE, h * BIN_LID),
+                        Offset(w * (1 - ICON_SIDE), h * BIN_LID),
+                        line,
+                        round,
+                    )
+                    drawLine(
+                        ink,
+                        Offset(w * BIN_HANDLE, h * ICON_SIDE),
+                        Offset(w * (1 - BIN_HANDLE), h * ICON_SIDE),
+                        line,
+                        round,
+                    )
+                    val left = w * BIN_SIDE
+                    val right = w * (1 - BIN_SIDE)
+                    val bottom = h * (1 - ICON_SIDE)
+                    drawLine(ink, Offset(left, h * BIN_LID), Offset(left, bottom), line, round)
+                    drawLine(ink, Offset(right, h * BIN_LID), Offset(right, bottom), line, round)
+                    drawLine(ink, Offset(left, bottom), Offset(right, bottom), line, round)
+                    drawLine(
+                        ink,
+                        Offset(w / 2, h * BIN_RIB),
+                        Offset(w / 2, bottom - h * BIN_RIB_END),
+                        line * HALF_ICON,
+                        round,
+                    )
+                }
+            }
+        }
+    }
+}
+
 /** A round sign, for a button that is a picture: back, zoom. */
 internal val RoundShape = CircleShape
 
@@ -360,6 +473,20 @@ private const val OFF = 0.4f
 private const val OFF_FACE = 0.55f
 private const val COIN_EDGE = 0.14f
 private const val COIN_DOT = 0.12f
+private const val ICON_LINE = 0.12f
+private const val HALF_ICON = 0.5f
+private const val ICON_ARC_INSET = 0.18f
+private const val ICON_ARC_TOP = 0.3f
+private const val ICON_ARC_TALL = 0.6f
+private const val ICON_TIP = 0.5f
+private const val ICON_HEAD = 0.2f
+private const val ICON_SIDE = 0.18f
+private const val ICON_CORNER = 0.24f
+private const val BIN_LID = 0.32f
+private const val BIN_HANDLE = 0.38f
+private const val BIN_SIDE = 0.26f
+private const val BIN_RIB = 0.46f
+private const val BIN_RIB_END = 0.12f
 private const val MASCOT_LINE = 0.06f
 private const val MASCOT_FACE_Y = 0.58f
 private const val MASCOT_FACE = 0.34f

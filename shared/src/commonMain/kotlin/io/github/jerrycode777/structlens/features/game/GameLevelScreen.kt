@@ -25,6 +25,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -52,9 +54,7 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
@@ -85,7 +85,6 @@ import io.github.jerrycode777.structlens.core.game.gapsOf
 import io.github.jerrycode777.structlens.core.game.runSentence
 import io.github.jerrycode777.structlens.core.game.simulate
 import io.github.jerrycode777.structlens.designsystem.Dimens
-import io.github.jerrycode777.structlens.designsystem.QuietButton
 import io.github.jerrycode777.structlens.designsystem.Spacing
 import io.github.jerrycode777.structlens.designsystem.StructLensTheme
 import io.github.jerrycode777.structlens.features.building.systemPrefersReducedMotion
@@ -719,6 +718,7 @@ private fun TestButton(
  * The tray of parts the level offers, each a piece with its name and its price tag, and the tool that takes parts
  * away.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ToolRow(
     level: GameLevel,
@@ -727,29 +727,9 @@ private fun ToolRow(
     roomy: Boolean,
 ) {
     val colors = gameColors()
-    val scroll = rememberScrollState()
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(Spacing.Xxs),
-        modifier =
-            Modifier
-                .signboard()
-                // Where a level offers more parts than fit, the end of the tray fades: it slides.
-                .drawWithCache {
-                    val fade =
-                        Brush.horizontalGradient(
-                            listOf(Color.Transparent, colors.sign),
-                            size.width - TOOL_FADE.toPx(),
-                            size.width,
-                        )
-                    onDrawWithContent {
-                        drawContent()
-                        if (scroll.canScrollForward) drawRect(fade)
-                    }
-                }.horizontalScroll(scroll)
-                .selectableGroup()
-                .padding(Spacing.Xs),
-    ) {
-        for (type in PartType.entries.filter { it in level.allowed }) {
+    val types = PartType.entries.filter { it in level.allowed }
+    val pieces: @Composable (Dp) -> Unit = { width ->
+        for (type in types) {
             val name = type.label()
             val price = stringResource(Res.string.game_price, type.costPerUnit)
             ToolButton(
@@ -757,28 +737,44 @@ private fun ToolRow(
                 price = type.costPerUnit.toString(),
                 description = stringResource(Res.string.game_tool_build, name) + ". " + price,
                 selected = tool == GameTool.Build(type),
+                width = width,
                 roomy = roomy,
                 onClick = { onTool(GameTool.Build(type)) },
             ) { partSign(type, colors) }
         }
         val remove = stringResource(Res.string.game_tool_remove)
-        ToolButton(remove, null, remove, tool == GameTool.Remove, roomy, { onTool(GameTool.Remove) }) {
+        ToolButton(remove, null, remove, tool == GameTool.Remove, width, roomy, { onTool(GameTool.Remove) }) {
             val inset = size.minDimension * SIGN_INSET
             val line = size.minDimension * SIGN_LINE
-            drawLine(
-                colors.refused,
-                Offset(inset, inset),
-                Offset(size.width - inset, size.height - inset),
-                line,
-                StrokeCap.Round,
-            )
-            drawLine(
-                colors.refused,
-                Offset(size.width - inset, inset),
-                Offset(inset, size.height - inset),
-                line,
-                StrokeCap.Round,
-            )
+            val far = Offset(size.width - inset, size.height - inset)
+            drawLine(colors.refused, Offset(inset, inset), far, line, StrokeCap.Round)
+            drawLine(colors.refused, Offset(far.x, inset), Offset(inset, far.y), line, StrokeCap.Round)
+        }
+    }
+    if (roomy) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(Spacing.Xxs),
+            modifier =
+                Modifier
+                    .signboard()
+                    .horizontalScroll(
+                        rememberScrollState(),
+                    ).selectableGroup()
+                    .padding(Spacing.Xs),
+        ) { pieces(ROOMY_TOOL) }
+    } else {
+        // On a phone every piece is on the tray at once: in one row while they fit, in two when they do not.
+        BoxWithConstraints(Modifier.fillMaxWidth().signboard().padding(Spacing.Xs)) {
+            val count = types.size + 1
+            val perRow = if (maxWidth / count >= LEAST_TOOL) count else (count + 1) / 2
+            // A hair narrower than its share, so that rounding never pushes the last piece of a row to the next.
+            val width = (maxWidth - Spacing.Xxs * (perRow - 1)) / perRow - 1.dp
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(Spacing.Xxs),
+                verticalArrangement = Arrangement.spacedBy(Spacing.Xxs),
+                maxItemsInEachRow = perRow,
+                modifier = Modifier.selectableGroup(),
+            ) { pieces(width) }
         }
     }
 }
@@ -789,6 +785,7 @@ private fun ToolButton(
     price: String?,
     description: String,
     selected: Boolean,
+    width: Dp,
     roomy: Boolean,
     onClick: () -> Unit,
     sign: androidx.compose.ui.graphics.drawscope.DrawScope.() -> Unit,
@@ -799,7 +796,7 @@ private fun ToolButton(
         verticalArrangement = Arrangement.spacedBy(Spacing.Xxs, Alignment.CenterVertically),
         modifier =
             Modifier
-                .width(if (roomy) ROOMY_TOOL else TOOL)
+                .width(width)
                 .heightIn(min = if (roomy) ROOMY_TOOL else TOOL)
                 .clip(ButtonShape)
                 // The piece in hand lies on a lit plate with a thick edge; the others lie flat on the tray.
@@ -875,40 +872,32 @@ private fun HistoryGroup(
     modifier: Modifier = Modifier,
 ) {
     val colors = gameColors()
-    val zoomOut = stringResource(Res.string.board_zoom_out)
-    val zoomIn = stringResource(Res.string.board_zoom_in)
-    val ink = colors.signText
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        modifier = modifier.signboard().horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.Xxs),
+        modifier = modifier.signboard().padding(horizontal = Spacing.Xs, vertical = Spacing.Xxs),
     ) {
-        QuietButton(stringResource(Res.string.board_undo), {
-            onEditor(editor.undone())
-        }, enabled = editor.canUndo, contentColor = ink)
-        QuietButton(stringResource(Res.string.board_redo), {
-            onEditor(editor.redone())
-        }, enabled = editor.canRedo, contentColor = ink)
-        QuietButton(
-            text = "\u2212",
-            onClick = { view.zoom(1 / ZOOM_STEP) },
-            style = MaterialTheme.typography.titleLarge,
-            contentColor = ink,
-            modifier = Modifier.semantics { contentDescription = zoomOut },
+        GameIconButton(
+            stringResource(Res.string.board_undo),
+            GameIcon.UNDO,
+            { onEditor(editor.undone()) },
+            editor.canUndo,
         )
+        GameIconButton(
+            stringResource(Res.string.board_redo),
+            GameIcon.REDO,
+            { onEditor(editor.redone()) },
+            editor.canRedo,
+        )
+        GameIconButton(stringResource(Res.string.board_zoom_out), GameIcon.ZOOM_OUT, { view.zoom(1 / ZOOM_STEP) })
         Text("${view.zoomPercent}%", style = GameType.label(), color = colors.signTextSoft)
-        QuietButton(
-            text = "+",
-            onClick = { view.zoom(ZOOM_STEP) },
-            style = MaterialTheme.typography.titleLarge,
-            contentColor = ink,
-            modifier = Modifier.semantics { contentDescription = zoomIn },
-        )
-        QuietButton(stringResource(Res.string.board_fit), { view.fit(level) }, contentColor = ink)
-        QuietButton(
+        GameIconButton(stringResource(Res.string.board_zoom_in), GameIcon.ZOOM_IN, { view.zoom(ZOOM_STEP) })
+        GameIconButton(stringResource(Res.string.board_fit), GameIcon.FIT, { view.fit(level) })
+        GameIconButton(
             stringResource(Res.string.board_clear),
+            GameIcon.CLEAR,
             { onEditor(editor.cleared()) },
-            enabled = editor.build.parts.isNotEmpty(),
-            contentColor = ink,
+            editor.build.parts.isNotEmpty(),
         )
     }
 }
@@ -1140,10 +1129,10 @@ private val NARROW_SITE = 520.dp
 private val HUD_TOP = 72.dp
 private val NOTICE_ROOM = 26.dp
 private val TRAY_WIDE = 150.dp
-private val TRAY_NARROW = 210.dp
+private val TRAY_NARROW = 250.dp
 private val FILM_BOTTOM = 40.dp
-private val TOOL = 68.dp
-private val TOOL_FADE = 28.dp
+private val TOOL = 64.dp
+private val LEAST_TOOL = 60.dp
 private val ROOMY_TOOL = 88.dp
 private val BUDGET_BAR = 110.dp
 private val RESULT_CARD = 360.dp

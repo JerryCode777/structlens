@@ -312,9 +312,12 @@ internal fun GameStage(
             }
             proposal?.let { drawProposal(it, view, path, colors) }
         } else {
+            // While the ground shakes the whole scene sways with it, a little less than the ground itself,
+            // and the structure's own movement is drawn on top of that. The far hills stay where they are.
+            val swayed = view.pannedBy(playback.cameraShift * view.scale, 0f)
             translate(playback.joltX * view.scale, -playback.joltY * view.scale) {
-                drawSite(level, view, colors, playback.groundShift)
-                drawFilm(level, playback, givenIds, view, path, colors, highlighted)
+                drawSite(level, swayed, colors, playback.groundShift, playback.cameraShift)
+                drawFilm(level, playback, givenIds, swayed, path, colors, highlighted)
             }
         }
     }
@@ -498,13 +501,13 @@ private fun DrawScope.drawFall(
     for (part in playback.parts) {
         if (part.type.kind != PartKind.WALL) continue
         val index = playback.parts.indexOf(part)
-        if (playback.brokenFor[index] >= 0f) continue
+        if (playback.brokenFor[index] >= 0f || fall.isShattered(part.id)) continue
         val colour = if (part.id in givenIds) colors.given else colors.part
         val corners = part.shownCorners().map { corner -> fall.pointOf[corner]?.let { at(it) } ?: Offset.Zero }
         drawPanel(path, corners, cell, colour, colors)
     }
     for (body in fall.bodies) {
-        if (body.hidden) continue
+        if (body.hidden || !body.active) continue
         val fade = if (body.settled) lying else 1f
         when (body.kind) {
             FallBodyKind.SLAB -> {
@@ -529,6 +532,14 @@ private fun DrawScope.drawFall(
                     androidx.compose.ui.geometry
                         .Size(side * 2, side * 2),
                 )
+            }
+
+            FallBodyKind.BRICK -> {
+                // A lump of wall: brick, outlined, a few courses thick.
+                val width = max(4f, cell * LUMP_SHOWN)
+                val ink = max(1.5f, cell * RING_LINE * HALF_LINE)
+                drawLine(colors.ink.copy(alpha = fade), at(body.from), at(body.to), width + ink * 2, StrokeCap.Butt)
+                drawLine(colors.brick.copy(alpha = fade), at(body.from), at(body.to), width, StrokeCap.Butt)
             }
 
             FallBodyKind.PIECE -> {
@@ -569,3 +580,5 @@ private const val ARROWS_GONE = 0.5f
 private const val SLAB_SHOWN = 0.2f
 private const val ARROW_SHOWN = 0.3f
 private const val LOAD_SHOWN = 0.3f
+private const val LUMP_SHOWN = 0.22f
+private const val HALF_LINE = 0.7f
