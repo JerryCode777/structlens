@@ -31,6 +31,10 @@ data class PartBreak(
     val partId: String,
     val mode: BreakMode,
     val loadStep: Int,
+    /** What was loading the structure when it broke. */
+    val phase: RunPhase = RunPhase.DEAD,
+    /** The step within that phase, from 1, or 0 for [RunPhase.DEAD]. */
+    val phaseStep: Int = 0,
 )
 
 /** How far the joint at [at] has moved, in world units (see [GameLevel.CELL]): [dx] to the right, [dy] up. */
@@ -41,14 +45,24 @@ data class JointShift(
     val dy: Double,
 )
 
-/** What is loading the structure in a step. */
+/**
+ * What is loading the structure in a step. A test goes through them in this order, and each adds to
+ * what is already there: the dead load stays while the people come in, both stay while the wind
+ * grows, and all of it stays while the ground shakes. A level runs only the phases it has.
+ */
 @Serializable
 enum class RunPhase {
-    /** Only the weight it carries. */
-    WEIGHT,
+    /** What is always there: the structure's floors with their furniture and finishes, and any heavy thing. */
+    DEAD,
 
-    /** The weight, and the ground shaking. */
-    SHAKE,
+    /** The people come in, in steps (see [FloorLoad.peoplePerCell]). */
+    LIVE,
+
+    /** The wind blows from the left and grows, in steps (see [GameLevel.wind]). */
+    WIND,
+
+    /** The ground shakes, harder at every step, one way and then the other (see [GameLevel.shake]). */
+    QUAKE,
 }
 
 /**
@@ -62,11 +76,23 @@ enum class RunPhase {
 data class RunStep(
     /** Its place in the timeline, from 0. */
     val index: Int,
-    /** 0 while only the weight acts, then 1, 2, … as the shaking grows. Several steps can share one. */
+    /**
+     * Which load of the test this is: 0 for the dead load, then 1, 2, … through every step of every
+     * phase. Several steps can share one: a part broke and the rest was solved again under the same load,
+     * or the ground shook one way and then the other.
+     */
     val loadStep: Int,
     val phase: RunPhase,
-    /** The sideways push as a share of the weight: to the right when positive, to the left when negative. */
-    val shake: Double,
+    /** The step within [phase], from 1 to [phaseSteps]; 0 for [RunPhase.DEAD]. */
+    val phaseStep: Int = 0,
+    /** How many steps [phase] has. */
+    val phaseSteps: Int = 0,
+    /** The share of the people that are in, from 0 to 1. */
+    val live: Double = 0.0,
+    /** The share of the level's wind that blows, from 0 to 1, always from the left. */
+    val wind: Double = 0.0,
+    /** The sideways push of the ground as a share of the weight present: to the right when positive, to the left when negative. */
+    val shake: Double = 0.0,
     /** Where every joint of the structure has moved to. */
     val shifts: List<JointShift>,
     /** For every part still standing, by id: the share of its strength in use. Above 1 it breaks. */
@@ -143,12 +169,14 @@ data class GameRun(
 }
 
 /**
- * Tests [build] in [level]: the weight first, then the ground shaking harder step by step, one way
- * and then the other. After each solve the part used furthest beyond its strength breaks, and the
- * structure is solved again without it, until nothing is beyond its strength or nothing can stand.
+ * Tests [build] in [level], through the phases of [RunPhase] that the level has, each adding to the
+ * last: the dead load; the people coming in, step by step; the wind from the left, growing step by
+ * step; and the ground shaking harder step by step, one way and then the other. After each solve
+ * the part used furthest beyond its strength breaks, and the structure is solved again without it,
+ * until nothing is beyond its strength or nothing can stand.
  *
- * Pure, deterministic and quick: at most [GameLevel.MAX_PARTS] parts and
- * 1 + 2 × [GameLevel.MAX_SHAKE_STEPS] loads.
+ * Pure, deterministic and quick: at most [GameLevel.MAX_PARTS] parts, and five linear solves for
+ * each factorisation of the stiffness matrix, whatever the number of steps.
  */
 fun simulate(
     level: GameLevel,
@@ -172,33 +200,15 @@ private class Simulation(
     private var widestSway = 0.0
 
     fun run(): GameRun {
-        val count = level.shakeSteps.coerceIn(1, GameLevel.MAX_SHAKE_STEPS)
-        val pushes =
-            buildList {
-                add(0.0)
-                if (level.shake > 0.0) {
-                    for (step in 1..count) {
-                        val push = level.shake * step / count
-                        add(push)
-                        add(-push)
-                    }
-                }
-            }
-        pushes.forEachIndexed { at, push ->
-            val loadStep = (at + 1) / 2
-            end(loadStep, push)?.let { return it }
-        }
+        for (load in loadsOf(level)) end(load)?.let { return it }
         return finished(RunOutcome.STANDS)
     }
 
-    /** Loads the structure with [push] and lets parts break until it holds. Returns the run when the test ends here. */
-    private fun end(
-        loadStep: Int,
-        push: Double,
-    ): GameRun? {
+    /** Loads the structure with [load] and lets parts break until it holds. Returns the run when the test ends here. */
+    private fun end(load: TestLoad): GameRun? {
         while (true) {
             val solved = solve() ?: return finished(RunOutcome.COLLAPSES, CollapseKind.CANNOT_STAND)
-            val state = solved.under(push)
+            val state = solved.under(load)
             // Past this the frame is no longer the shape it was solved in: it is falling, not swaying.
             if (state.furthest > GIVES_WAY) return finished(RunOutcome.COLLAPSES, CollapseKind.OVERWHELMED)
             val worst = state.worst
@@ -207,13 +217,20 @@ private class Simulation(
                 hardestUse = worst.use
                 hardestPartId = worst.partId
             }
-            val broke = worst?.takeIf { it.use > 1.0 }?.let { PartBreak(it.partId, it.mode, loadStep) }
+            val broke =
+                worst?.takeIf { it.use > 1.0 }?.let {
+                    PartBreak(it.partId, it.mode, load.loadStep, load.phase, load.phaseStep)
+                }
             steps +=
                 RunStep(
                     index = steps.size,
-                    loadStep = loadStep,
-                    phase = if (loadStep == 0) RunPhase.WEIGHT else RunPhase.SHAKE,
-                    shake = push,
+                    loadStep = load.loadStep,
+                    phase = load.phase,
+                    phaseStep = load.phaseStep,
+                    phaseSteps = load.phaseSteps,
+                    live = load.live,
+                    wind = load.wind,
+                    shake = load.shake,
                     shifts = state.shifts,
                     use = state.use,
                     broke = broke,
@@ -262,6 +279,7 @@ private class Simulation(
 
         fun joint(point: GridPoint): Int = jointAt.getOrPut(point) { joints.add(point).let { joints.lastIndex } }
         val members = mutableListOf<FrameMember>()
+        val people = mutableListOf<Double>()
         val owners = mutableListOf<Int>()
         standing.forEachIndexed { owner, part ->
             val type = part.type
@@ -273,17 +291,20 @@ private class Simulation(
                             .sortedWith(compareBy({ it.x }, { it.y }))
                     for ((from, to) in points.zipWithNext()) {
                         val length = (to.x - from.x + to.y - from.y).toDouble()
-                        val weight =
+
+                        fun carried(perCell: (FloorLoad) -> Double): Double =
                             if (type.kind == PartKind.BEAM) {
                                 level.floors
                                     .filter { it.y == from.y }
                                     .sumOf { floor ->
                                         val shared = min(to.x, floor.toX) - max(from.x, floor.fromX)
-                                        if (shared > 0) floor.weightPerCell * shared / length else 0.0
+                                        if (shared > 0) perCell(floor) * shared / length else 0.0
                                     }
                             } else {
                                 0.0
                             }
+                        val weight = carried { it.weightPerCell }
+                        people += carried { it.peoplePerCell }
                         members +=
                             FrameMember(
                                 joint(from),
@@ -300,6 +321,7 @@ private class Simulation(
                 PartKind.BRACE, PartKind.WALL -> {
                     for ((from, to) in pinnedBarsOf(part)) {
                         members += FrameMember(joint(from), joint(to), type.axialStiffness, 0.0, pinned = true)
+                        people += 0.0
                         owners += owner
                     }
                 }
@@ -318,20 +340,62 @@ private class Simulation(
                 )
             }
         val system = frameSystemOf(frameJoints, members) ?: return null
-        val weight = system.spreadLoads()
-        val push = DoubleArray(weight.size)
-        for (member in members) {
-            if (member.load == 0.0) continue
-            val half = member.load * system.lengthOf(member) / 2
-            push[3 * member.a] += half
-            push[3 * member.b] += half
+        val dead = system.spreadLoads()
+        val live = system.spreadLoadsOf { people[it] }
+        // The ground pushes every weight sideways where it is: half of a member's at each of its ends.
+        val deadPush = DoubleArray(dead.size)
+        val livePush = DoubleArray(dead.size)
+        members.forEachIndexed { index, member ->
+            val length = system.lengthOf(member)
+            for (end in listOf(member.a, member.b)) {
+                deadPush[3 * end] += member.load * length / 2
+                livePush[3 * end] += people[index] * length / 2
+            }
         }
         for (load in level.pointLoads) {
             val at = jointAt.getValue(load.at)
-            weight[3 * at + 1] -= load.weight
-            push[3 * at] += load.weight
+            dead[3 * at + 1] -= load.weight
+            deadPush[3 * at] += load.weight
         }
-        return SolvedFrame(standing.toList(), joints, members, owners, system, system.solve(weight), system.solve(push))
+        val wind = DoubleArray(dead.size)
+        windOn(joints).forEach { (joint, force) -> wind[3 * jointAt.getValue(joint)] += force }
+        return SolvedFrame(
+            parts = standing.toList(),
+            joints = joints,
+            members = members,
+            people = people,
+            owners = owners,
+            system = system,
+            dead = system.solve(dead),
+            live = system.solve(live),
+            wind = system.solve(wind),
+            deadPush = system.solve(deadPush),
+            livePush = system.solve(livePush),
+            windStrength = level.wind,
+        )
+    }
+
+    /**
+     * Where the wind pushes and how hard, for a wind of one unit: at each floor, on the joint furthest
+     * to the left, a force for the height of the building's side that floor gathers (half the storey
+     * below it and half the one above). The wind blows across the picture, against the end of the
+     * building that faces the left, so what is built in the picture does not change how much wind
+     * there is; it changes only how that push is carried down.
+     */
+    private fun windOn(joints: List<GridPoint>): List<Pair<GridPoint, Double>> {
+        if (level.wind == 0.0) return emptyList()
+        val heights =
+            level.floors
+                .map { it.y }
+                .distinct()
+                .sorted()
+        val ground = level.foundations.minOfOrNull { it.y } ?: 0
+        return heights.mapIndexedNotNull { index, y ->
+            val below = heights.getOrNull(index - 1) ?: ground
+            val above = heights.getOrNull(index + 1) ?: y
+            val gathered = (y - below) / 2.0 + (above - y) / 2.0
+            joints.filter { it.y == y }.minByOrNull { it.x }?.let { it to gathered }
+        }
     }
 }
 
@@ -371,29 +435,56 @@ private class SolvedFrame(
     private val parts: List<GamePart>,
     private val joints: List<GridPoint>,
     private val members: List<FrameMember>,
+    private val people: List<Double>,
     private val owners: List<Int>,
     private val system: FrameSystem,
-    private val underWeight: DoubleArray,
-    private val underPush: DoubleArray,
+    private val dead: DoubleArray,
+    private val live: DoubleArray,
+    private val wind: DoubleArray,
+    private val deadPush: DoubleArray,
+    private val livePush: DoubleArray,
+    private val windStrength: Double,
 ) {
-    private val weightEnds = members.indices.map { system.endForces(it, underWeight, withSpreadLoad = true) }
-    private val pushEnds = members.indices.map { system.endForces(it, underPush, withSpreadLoad = false) }
+    private val deadEnds = members.indices.map { system.endForces(it, dead, members[it].load) }
+    private val liveEnds = members.indices.map { system.endForces(it, live, people[it]) }
+    private val windEnds = members.indices.map { system.endForces(it, wind, 0.0) }
+    private val deadPushEnds = members.indices.map { system.endForces(it, deadPush, 0.0) }
+    private val livePushEnds = members.indices.map { system.endForces(it, livePush, 0.0) }
 
-    fun under(push: Double): LoadedState {
+    /** Every load is a sum of the five solved ones, each times how much of it there is. */
+    private fun combined(
+        load: TestLoad,
+        dead: Double,
+        live: Double,
+        wind: Double,
+        deadPush: Double,
+        livePush: Double,
+    ): Double =
+        dead + load.live * live + load.wind * windStrength * wind + load.shake * (deadPush + load.live * livePush)
+
+    fun under(load: TestLoad): LoadedState {
         val shifts =
             joints.mapIndexed { index, point ->
-                JointShift(
-                    at = point,
-                    dx = underWeight[3 * index] + push * underPush[3 * index],
-                    dy = underWeight[3 * index + 1] + push * underPush[3 * index + 1],
-                )
+                fun at(unknown: Int) =
+                    combined(load, dead[unknown], live[unknown], wind[unknown], deadPush[unknown], livePush[unknown])
+                JointShift(at = point, dx = at(3 * index), dy = at(3 * index + 1))
             }
         val use = LinkedHashMap<String, Double>()
         val modes = HashMap<String, BreakMode>()
         members.forEachIndexed { index, member ->
             val part = parts[owners[index]]
-            val ends = DoubleArray(FrameSystem.DOFS) { weightEnds[index][it] + push * pushEnds[index][it] }
-            val forces = system.forcesIn(index, ends, member.load)
+            val ends =
+                DoubleArray(FrameSystem.DOFS) {
+                    combined(
+                        load,
+                        deadEnds[index][it],
+                        liveEnds[index][it],
+                        windEnds[index][it],
+                        deadPushEnds[index][it],
+                        livePushEnds[index][it],
+                    )
+                }
+            val forces = system.forcesIn(index, ends, member.load + load.live * people[index])
             val (share, mode) = useOf(part.type, forces, system.lengthOf(member))
             if (share > (use[part.id] ?: -1.0)) {
                 use[part.id] = share
@@ -410,6 +501,51 @@ private class SolvedFrame(
             furthest = shifts.maxOfOrNull { max(abs(it.dx), abs(it.dy)) } ?: 0.0,
         )
     }
+}
+
+/** One load of a test: which phase and step it is, and how much of each kind of load is on. */
+private class TestLoad(
+    val loadStep: Int,
+    val phase: RunPhase,
+    val phaseStep: Int,
+    val phaseSteps: Int,
+    val live: Double,
+    val wind: Double,
+    val shake: Double,
+)
+
+/** The loads of a test of [level], in order (see [RunPhase]). */
+private fun loadsOf(level: GameLevel): List<TestLoad> {
+    val loads = mutableListOf(TestLoad(0, RunPhase.DEAD, 0, 0, 0.0, 0.0, 0.0))
+    var loadStep = 0
+    val hasPeople = level.floors.any { it.peoplePerCell > 0.0 }
+    val people = if (hasPeople) 1.0 else 0.0
+    if (hasPeople) {
+        val count = level.liveSteps.coerceIn(1, GameLevel.MAX_SHAKE_STEPS)
+        for (step in 1..count) {
+            loads +=
+                TestLoad(++loadStep, RunPhase.LIVE, step, count, step.toDouble() / count, 0.0, 0.0)
+        }
+    }
+    val windy = level.wind > 0.0
+    if (windy) {
+        val count = level.windSteps.coerceIn(1, GameLevel.MAX_SHAKE_STEPS)
+        for (step in 1..count) {
+            loads += TestLoad(++loadStep, RunPhase.WIND, step, count, people, step.toDouble() / count, 0.0)
+        }
+    }
+    if (level.shake > 0.0) {
+        val count = level.shakeSteps.coerceIn(1, GameLevel.MAX_SHAKE_STEPS)
+        val blowing = if (windy) 1.0 else 0.0
+        for (step in 1..count) {
+            val push = level.shake * step / count
+            loadStep++
+            for (way in listOf(push, -push)) {
+                loads += TestLoad(loadStep, RunPhase.QUAKE, step, count, people, blowing, way)
+            }
+        }
+    }
+    return loads
 }
 
 /**

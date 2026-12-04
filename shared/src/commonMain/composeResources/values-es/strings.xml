@@ -946,7 +946,9 @@
     <string name="game_refusal_many">En la obra no caben más piezas.</string>
     <string name="game_refusal_given">Esa pieza es del nivel y se queda.</string>
     <string name="game_refusal_other">Eso no se puede construir.</string>
-    <string name="game_phase_weight">Cargando el peso</string>
+    <string name="game_phase_weight">Cargando su propio peso y los muebles</string>
+    <string name="game_phase_live">Llega la gente: paso %1$d de %2$d</string>
+    <string name="game_phase_wind">Crece el viento: paso %1$d de %2$d</string>
     <string name="game_phase_shake">El suelo tiembla: paso %1$d de %2$d</string>
     <string name="game_exaggerated">Movimiento dibujado %1$d× más grande que en la prueba</string>
     <string name="game_fall_note">La caída es solo para verla: la prueba terminó cuando la estructura ya no pudo sostenerse.</string>

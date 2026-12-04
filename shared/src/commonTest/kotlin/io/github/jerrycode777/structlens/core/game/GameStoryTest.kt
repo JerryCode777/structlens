@@ -45,8 +45,14 @@ class GameStoryTest {
             if (level.keepOpen.isNotEmpty()) assertTrue(ClientDemand.KEEP_OPEN in commission.demands, level.id)
             if (level.pointLoads.isNotEmpty()) assertTrue(ClientDemand.HEAVY_ON_TOP in commission.demands, level.id)
             if (level.swayLimit != null) assertTrue(ClientDemand.LITTLE_SWAY in commission.demands, level.id)
-            val shakes = if (level.shake > 0.0) ClientDemand.SHAKING else ClientDemand.WEIGHT_ONLY
-            assertTrue(shakes in commission.demands, level.id)
+            // What pushes the building sideways is what the client talks about.
+            if (level.shake > 0.0) assertTrue(ClientDemand.SHAKING in commission.demands, level.id)
+            if (level.wind > 0.0 && level.shake == 0.0) assertTrue(ClientDemand.WINDY in commission.demands, level.id)
+            if (level.wind == 0.0 &&
+                level.shake == 0.0
+            ) {
+                assertTrue(ClientDemand.WEIGHT_ONLY in commission.demands, level.id)
+            }
         }
         // And a demand never holds where it is not true.
         assertFalse(ClientDemand.KEEP_OPEN.holdsFor(GameLevels.byId("first-beam")!!))

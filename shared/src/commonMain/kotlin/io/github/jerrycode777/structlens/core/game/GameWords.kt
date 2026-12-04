@@ -98,24 +98,24 @@ private val LEVEL_WORDS: Map<String, LevelWords> =
             ),
         "first-shake" to
             LevelWords(
-                title = "The ground shakes" to "El suelo tiembla",
+                title = "The wind" to "El viento",
                 goal =
-                    "Hold the floor up while the ground shakes harder and harder." to
-                        "Sostén el piso mientras el suelo tiembla cada vez más fuerte.",
+                    "Hold the floor up while the wind blows harder and harder." to
+                        "Sostén el piso mientras el viento sopla cada vez más fuerte.",
                 lesson =
-                    "Shaking pushes a building sideways. A diagonal turns that push into a pull along itself." to
-                        "El temblor empuja el edificio de lado. Una diagonal convierte " +
+                    "Wind pushes a building sideways. A diagonal turns that push into a force along itself." to
+                        "El viento empuja el edificio de lado. Una diagonal convierte " +
                         "ese empuje en una fuerza a lo largo de ella.",
                 hint =
-                    "Join one foot of the frame to the opposite corner." to
-                        "Une un pie del pórtico con la esquina opuesta.",
+                    "Join one foot of the frame to the opposite corner. The wind comes from the left." to
+                        "Une un pie del pórtico con la esquina opuesta. El viento viene de la izquierda.",
             ),
         "too-much-sway" to
             LevelWords(
                 title = "Too much sway" to "Demasiado vaivén",
                 goal =
-                    "Keep the building from swaying further than the limit." to
-                        "Evita que el edificio se mueva de lado más que el límite.",
+                    "Keep the wind from swaying the building further than the limit." to
+                        "Evita que el viento mueva el edificio de lado más que el límite.",
                 lesson =
                     "Strong is not the same as stiff. A frame can hold without breaking and still move too far." to
                         "Resistente no es lo mismo que rígido. Un pórtico puede " +
@@ -382,15 +382,33 @@ fun breakSentence(
                 )
             }
         }
+    val step = broke.phaseStep
     val whenIt =
-        if (broke.loadStep == 0) {
-            language.text(english = "under the weight alone", spanish = "solo con el peso")
-        } else {
-            val steps = level.shakeSteps
-            language.text(
-                english = "at step ${broke.loadStep} of $steps of the shaking",
-                spanish = "en el paso ${broke.loadStep} de $steps del temblor",
-            )
+        when (broke.phase) {
+            RunPhase.DEAD -> {
+                language.text(
+                    english = "under its own weight and furniture",
+                    spanish = "solo con su propio peso y los muebles",
+                )
+            }
+
+            RunPhase.LIVE -> {
+                language.text(english = "once the people came in", spanish = "cuando llegó la gente")
+            }
+
+            RunPhase.WIND -> {
+                language.text(
+                    english = "when the wind grew stronger, at step $step of ${level.windSteps}",
+                    spanish = "cuando el viento arreció, en el paso $step de ${level.windSteps}",
+                )
+            }
+
+            RunPhase.QUAKE -> {
+                language.text(
+                    english = "at step $step of ${level.shakeSteps} of the shaking",
+                    spanish = "en el paso $step de ${level.shakeSteps} del temblor",
+                )
+            }
         }
     val broken =
         if (first) {

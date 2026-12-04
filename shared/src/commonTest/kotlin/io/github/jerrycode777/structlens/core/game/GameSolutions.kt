@@ -86,7 +86,7 @@ object GameSolutions {
                 Played(
                     naive = plain("first-shake"),
                     solution = plain("first-shake").with { cross(0, 0, 3, 2) },
-                    best = plain("first-shake").with { brace(0, 0, 3, 2) },
+                    best = plain("first-shake").with { brace(0, 2, 3, 0) },
                 ),
             "too-much-sway" to
                 Played(

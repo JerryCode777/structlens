@@ -20,7 +20,7 @@ object GameLevels {
                 width = 4,
                 height = 3,
                 foundations = ground(0, 2, 4),
-                floors = listOf(FloorLoad(y = 2, fromX = 0, toX = 4, weightPerCell = 30.0)),
+                floors = listOf(FloorLoad(y = 2, fromX = 0, toX = 4, weightPerCell = 21.0, peoplePerCell = 9.0)),
                 allowed = setOf(PartType.LIGHT_COLUMN, PartType.LIGHT_BEAM, PartType.HEAVY_BEAM),
                 budget = 130,
                 stars = StarRule(thriftyCost = 100, calmUse = 0.5),
@@ -34,27 +34,27 @@ object GameLevels {
                 foundations = ground(0, 2, 4),
                 floors =
                     listOf(
-                        FloorLoad(y = 2, fromX = 0, toX = 4, weightPerCell = 52.0),
-                        FloorLoad(y = 4, fromX = 0, toX = 4, weightPerCell = 52.0),
+                        FloorLoad(y = 2, fromX = 0, toX = 4, weightPerCell = 36.4, peoplePerCell = 15.6),
+                        FloorLoad(y = 4, fromX = 0, toX = 4, weightPerCell = 36.4, peoplePerCell = 15.6),
                     ),
                 allowed = FRAME,
                 budget = 280,
                 stars = StarRule(thriftyCost = 230, calmUse = 0.82),
             ),
-            // 3. The ground shakes: a frame that carries its weight is pushed sideways.
+            // 3. The wind: a frame that carries its weight is pushed sideways, from one side.
             GameLevel(
                 id = "first-shake",
                 number = 3,
                 width = 3,
                 height = 3,
                 foundations = ground(0, 3),
-                floors = listOf(FloorLoad(y = 2, fromX = 0, toX = 3, weightPerCell = 16.0)),
-                allowed = BRACED,
+                floors = listOf(FloorLoad(y = 2, fromX = 0, toX = 3, weightPerCell = 11.2, peoplePerCell = 4.8)),
+                allowed = setOf(PartType.LIGHT_COLUMN, PartType.LIGHT_BEAM, PartType.BRACE),
                 budget = 130,
-                shake = 1.35,
-                stars = StarRule(thriftyCost = 100, calmUse = 0.85),
+                wind = 50.0,
+                stars = StarRule(thriftyCost = 100, calmUse = 0.92),
             ),
-            // 4. Stiffness: it does not break, but it sways too far.
+            // 4. Stiffness: under the wind it does not break, but it sways too far.
             GameLevel(
                 id = "too-much-sway",
                 number = 4,
@@ -63,14 +63,14 @@ object GameLevels {
                 foundations = ground(0, 3, 6),
                 floors =
                     listOf(
-                        FloorLoad(y = 2, fromX = 0, toX = 6, weightPerCell = 8.0),
-                        FloorLoad(y = 4, fromX = 0, toX = 6, weightPerCell = 8.0),
+                        FloorLoad(y = 2, fromX = 0, toX = 6, weightPerCell = 5.6, peoplePerCell = 2.4),
+                        FloorLoad(y = 4, fromX = 0, toX = 6, weightPerCell = 5.6, peoplePerCell = 2.4),
                     ),
                 allowed = BRACED,
                 budget = 340,
-                shake = 0.4,
+                wind = 11.0,
                 swayLimit = 0.06,
-                stars = StarRule(thriftyCost = 330, calmUse = 0.42),
+                stars = StarRule(thriftyCost = 330, calmUse = 0.47),
             ),
             // 5. A soft storey: the storeys above are stiff, and the open one below takes all the movement.
             GameLevel(
@@ -88,9 +88,9 @@ object GameLevels {
                     ),
                 floors =
                     listOf(
-                        FloorLoad(y = 2, fromX = 0, toX = 6, weightPerCell = 8.0),
-                        FloorLoad(y = 4, fromX = 0, toX = 6, weightPerCell = 8.0),
-                        FloorLoad(y = 6, fromX = 0, toX = 6, weightPerCell = 8.0),
+                        FloorLoad(y = 2, fromX = 0, toX = 6, weightPerCell = 5.6, peoplePerCell = 2.4),
+                        FloorLoad(y = 4, fromX = 0, toX = 6, weightPerCell = 5.6, peoplePerCell = 2.4),
+                        FloorLoad(y = 6, fromX = 0, toX = 6, weightPerCell = 5.6, peoplePerCell = 2.4),
                     ),
                 // The shop front: the two bays on the left stay open.
                 keepOpen = listOf(GridArea(GridPoint(0, 0), GridPoint(4, 2))),
@@ -108,8 +108,8 @@ object GameLevels {
                 foundations = ground(0, 2, 4),
                 floors =
                     listOf(
-                        FloorLoad(y = 2, fromX = 0, toX = 4, weightPerCell = 8.0),
-                        FloorLoad(y = 4, fromX = 0, toX = 4, weightPerCell = 8.0),
+                        FloorLoad(y = 2, fromX = 0, toX = 4, weightPerCell = 5.6, peoplePerCell = 2.4),
+                        FloorLoad(y = 4, fromX = 0, toX = 4, weightPerCell = 5.6, peoplePerCell = 2.4),
                     ),
                 pointLoads = listOf(PointLoad(GridPoint(2, 4), 60.0)),
                 allowed = BRACED,
@@ -126,8 +126,8 @@ object GameLevels {
                 foundations = ground(0, 2, 4),
                 floors =
                     listOf(
-                        FloorLoad(y = 3, fromX = 0, toX = 4, weightPerCell = 10.0),
-                        FloorLoad(y = 5, fromX = 0, toX = 4, weightPerCell = 10.0),
+                        FloorLoad(y = 3, fromX = 0, toX = 4, weightPerCell = 7.0, peoplePerCell = 3.0),
+                        FloorLoad(y = 5, fromX = 0, toX = 4, weightPerCell = 7.0, peoplePerCell = 3.0),
                     ),
                 keepOpen = listOf(GridArea(GridPoint(0, 0), GridPoint(2, 3))),
                 allowed = BRACED,
@@ -142,7 +142,7 @@ object GameLevels {
                 width = 6,
                 height = 4,
                 foundations = listOf(GridPoint(0, 0), GridPoint(3, 0), GridPoint(6, 2)),
-                floors = listOf(FloorLoad(y = 3, fromX = 0, toX = 6, weightPerCell = 10.0)),
+                floors = listOf(FloorLoad(y = 3, fromX = 0, toX = 6, weightPerCell = 7.0, peoplePerCell = 3.0)),
                 allowed = BRACED,
                 budget = 230,
                 shake = 1.0,
@@ -157,12 +157,13 @@ object GameLevels {
                 foundations = ground(0, 2, 4, 6),
                 floors =
                     listOf(
-                        FloorLoad(y = 2, fromX = 0, toX = 6, weightPerCell = 12.0),
-                        FloorLoad(y = 4, fromX = 0, toX = 6, weightPerCell = 12.0),
+                        FloorLoad(y = 2, fromX = 0, toX = 6, weightPerCell = 8.4, peoplePerCell = 3.6),
+                        FloorLoad(y = 4, fromX = 0, toX = 6, weightPerCell = 8.4, peoplePerCell = 3.6),
                     ),
                 allowed = WALLED - PartType.HEAVY_COLUMN,
                 budget = 360,
                 shake = 0.85,
+                wind = 1.0,
                 stars = StarRule(thriftyCost = 340, calmUse = 0.75),
             ),
             // 10. A wall must reach the ground: one that stops above an open storey leaves that storey alone.
@@ -174,14 +175,15 @@ object GameLevels {
                 foundations = ground(0, 2, 4, 6),
                 floors =
                     listOf(
-                        FloorLoad(y = 2, fromX = 0, toX = 6, weightPerCell = 10.0),
-                        FloorLoad(y = 4, fromX = 0, toX = 6, weightPerCell = 10.0),
-                        FloorLoad(y = 6, fromX = 0, toX = 6, weightPerCell = 10.0),
+                        FloorLoad(y = 2, fromX = 0, toX = 6, weightPerCell = 7.0, peoplePerCell = 3.0),
+                        FloorLoad(y = 4, fromX = 0, toX = 6, weightPerCell = 7.0, peoplePerCell = 3.0),
+                        FloorLoad(y = 6, fromX = 0, toX = 6, weightPerCell = 7.0, peoplePerCell = 3.0),
                     ),
                 keepOpen = listOf(GridArea(GridPoint(2, 0), GridPoint(6, 2))),
                 allowed = WALLED - PartType.HEAVY_COLUMN,
                 budget = 520,
                 shake = 0.55,
+                wind = 1.0,
                 stars = StarRule(thriftyCost = 505, calmUse = 0.83),
             ),
             // 11. Walls and frame together: a hall open from the ground to the roof, walls at both ends, a frame for the weight.
@@ -193,15 +195,16 @@ object GameLevels {
                 foundations = ground(0, 2, 4, 6, 8),
                 floors =
                     listOf(
-                        FloorLoad(y = 2, fromX = 0, toX = 8, weightPerCell = 10.0),
-                        FloorLoad(y = 4, fromX = 0, toX = 8, weightPerCell = 10.0),
-                        FloorLoad(y = 6, fromX = 0, toX = 8, weightPerCell = 10.0),
+                        FloorLoad(y = 2, fromX = 0, toX = 8, weightPerCell = 7.0, peoplePerCell = 3.0),
+                        FloorLoad(y = 4, fromX = 0, toX = 8, weightPerCell = 7.0, peoplePerCell = 3.0),
+                        FloorLoad(y = 6, fromX = 0, toX = 8, weightPerCell = 7.0, peoplePerCell = 3.0),
                     ),
                 pointLoads = listOf(PointLoad(GridPoint(4, 6), 50.0)),
                 keepOpen = listOf(GridArea(GridPoint(2, 0), GridPoint(6, 6))),
                 allowed = WALLED,
                 budget = 780,
                 shake = 0.5,
+                wind = 0.5,
                 stars = StarRule(thriftyCost = 760, calmUse = 0.9),
             ),
             // 12. The last one: four storeys, everything allowed, little money.
@@ -213,16 +216,17 @@ object GameLevels {
                 foundations = ground(0, 2, 4, 6),
                 floors =
                     listOf(
-                        FloorLoad(y = 2, fromX = 0, toX = 6, weightPerCell = 10.0),
-                        FloorLoad(y = 4, fromX = 0, toX = 6, weightPerCell = 10.0),
-                        FloorLoad(y = 6, fromX = 0, toX = 6, weightPerCell = 10.0),
-                        FloorLoad(y = 8, fromX = 0, toX = 6, weightPerCell = 10.0),
+                        FloorLoad(y = 2, fromX = 0, toX = 6, weightPerCell = 7.0, peoplePerCell = 3.0),
+                        FloorLoad(y = 4, fromX = 0, toX = 6, weightPerCell = 7.0, peoplePerCell = 3.0),
+                        FloorLoad(y = 6, fromX = 0, toX = 6, weightPerCell = 7.0, peoplePerCell = 3.0),
+                        FloorLoad(y = 8, fromX = 0, toX = 6, weightPerCell = 7.0, peoplePerCell = 3.0),
                     ),
                 keepOpen = listOf(GridArea(GridPoint(2, 0), GridPoint(4, 2))),
                 allowed = PartType.entries.toSet(),
                 budget = 720,
                 shake = 0.47,
-                stars = StarRule(thriftyCost = 700, calmUse = 0.83),
+                wind = 1.0,
+                stars = StarRule(thriftyCost = 700, calmUse = 0.87),
             ),
         )
 
@@ -242,7 +246,7 @@ object GameLevels {
             width = 2,
             height = 3,
             foundations = ground(0, 1, 2),
-            floors = listOf(FloorLoad(y = 2, fromX = 0, toX = 2, weightPerCell = 80.0)),
+            floors = listOf(FloorLoad(y = 2, fromX = 0, toX = 2, weightPerCell = 56.0, peoplePerCell = 24.0)),
             allowed = setOf(PartType.LIGHT_COLUMN, PartType.LIGHT_BEAM),
             budget = 100,
             stars = StarRule(thriftyCost = 80, calmUse = 0.8),
@@ -260,6 +264,8 @@ object GameLevels {
         height: Int = 9,
         floorsAt: List<Int> = listOf(2, 4, 6),
         shake: Double = 0.5,
+        people: Boolean = true,
+        wind: Double = 0.0,
     ): GameLevel =
         GameLevel(
             id = SANDBOX_ID,
@@ -267,32 +273,50 @@ object GameLevels {
             width = width,
             height = height,
             foundations = (0..width).map { GridPoint(it, 0) },
-            floors = floorsAt.map { FloorLoad(y = it, fromX = 0, toX = width, weightPerCell = 10.0) },
+            floors =
+                floorsAt.map {
+                    FloorLoad(
+                        y = it,
+                        fromX = 0,
+                        toX = width,
+                        weightPerCell = 7.0,
+                        peoplePerCell = if (people) 3.0 else 0.0,
+                    )
+                },
             allowed = PartType.entries.toSet(),
             budget = SANDBOX_BUDGET,
             shake = shake,
+            wind = wind,
             stars = StarRule(thriftyCost = 0, calmUse = 0.0),
             scored = false,
         )
 
     /**
-     * The free site at [size], tested with the ground shaking up to [shake]: a share of every weight,
-     * clamped to [FREE_SHAKE]; zero tests the weight alone. A change of [shake] is a change of the
-     * level, so a build is simply tested again on the level with the new value. No stars.
+     * The free site at [size]. Each phase of the test can be switched: [people] come in or not, the
+     * [wind] blows (clamped to [FREE_WIND]; zero for none) and the ground shakes up to [shake] (clamped
+     * to [FREE_SHAKE]; zero for none). The dead load is always there. A change of any of them is a
+     * change of the level, so a build is simply tested again on the level with the new values. No stars.
      */
     fun freeSite(
         size: FreeSiteSize,
         shake: Double = FreeSiteSize.DEFAULT_SHAKE,
+        people: Boolean = true,
+        wind: Double = 0.0,
     ): GameLevel =
         sandbox(
             width = size.width,
             height = size.height,
             floorsAt = size.floorsAt,
             shake = if (shake.isFinite()) shake.coerceIn(FREE_SHAKE) else FreeSiteSize.DEFAULT_SHAKE,
+            people = people,
+            wind = if (wind.isFinite()) wind.coerceIn(FREE_WIND) else 0.0,
         )
 
     /** The shaking a free site may be tested with, as a share of the weight. */
     val FREE_SHAKE: ClosedFloatingPointRange<Double> = 0.0..1.5
+
+    /** The wind a free site may be tested with, as a force for each cell of the building's height. */
+    val FREE_WIND: ClosedFloatingPointRange<Double> = 0.0..30.0
 
     const val SANDBOX_ID = "sandbox"
     private const val SANDBOX_BUDGET = 100_000

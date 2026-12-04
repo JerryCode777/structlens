@@ -49,11 +49,13 @@ class TutorialTest {
         val first = simulate(level, Tutorial.buildAfter(2))
         assertEquals(RunOutcome.COLLAPSES, first.outcome)
         assertEquals(CollapseKind.FLOOR_FELL, first.collapse)
-        // One part breaks, the beam, under the weight alone; no shaking at all on this site.
+        // One part breaks, the beam, once the people come in; no wind and no shaking on this site.
         assertEquals(listOf("beam"), first.breaks.map { it.partId })
-        assertEquals(0, first.breaks.single().loadStep)
+        assertEquals(RunPhase.LIVE, first.breaks.single().phase)
         assertEquals(0.0, level.shake)
-        assertEquals(1, first.steps.size)
+        assertEquals(0.0, level.wind)
+        // It stood under its own weight and furniture.
+        assertTrue(first.steps.first().phase == RunPhase.DEAD && first.steps.first().broke == null)
         // Not by a hair: it still breaks with a tenth less weight.
         assertEquals(RunOutcome.COLLAPSES, simulate(GameSearch.easier(level), Tutorial.buildAfter(2)).outcome)
 
@@ -145,7 +147,13 @@ class TutorialTest {
         assertEquals(0.0, GameLevels.freeSite(FreeSiteSize.SMALL, shake = -1.0).shake)
         assertEquals(FreeSiteSize.DEFAULT_SHAKE, GameLevels.freeSite(FreeSiteSize.SMALL, shake = Double.NaN).shake)
         val calm = GameLevels.freeSite(FreeSiteSize.MEDIUM, shake = 0.0)
-        assertEquals(1, simulate(calm, GameSearch.plainFrame(calm)).steps.size)
+        assertEquals(1 + calm.liveSteps, simulate(calm, GameSearch.plainFrame(calm)).steps.size)
+        // Each phase can be switched: no people, some wind, clamped like the shaking.
+        val windy = GameLevels.freeSite(FreeSiteSize.MEDIUM, shake = 0.0, people = false, wind = 99.0)
+        assertEquals(GameLevels.FREE_WIND.endInclusive, windy.wind)
+        assertTrue(windy.floors.all { it.peoplePerCell == 0.0 })
+        val phases = simulate(windy, GameSearch.plainFrame(windy)).steps.map { it.phase }.toSet()
+        assertTrue(RunPhase.LIVE !in phases && RunPhase.QUAKE !in phases && RunPhase.WIND in phases)
         // The same build fares worse as the ground shakes harder.
         val frame = GameSearch.plainFrame(GameLevels.freeSite(FreeSiteSize.MEDIUM))
         val uses =

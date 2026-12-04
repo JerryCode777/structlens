@@ -946,7 +946,9 @@
     <string name="game_refusal_many">The site takes no more parts.</string>
     <string name="game_refusal_given">That part belongs to the level and stays.</string>
     <string name="game_refusal_other">That cannot be built.</string>
-    <string name="game_phase_weight">Carrying the weight</string>
+    <string name="game_phase_weight">Carrying its own weight and furniture</string>
+    <string name="game_phase_live">People come in: step %1$d of %2$d</string>
+    <string name="game_phase_wind">The wind grows: step %1$d of %2$d</string>
     <string name="game_phase_shake">The ground shakes: step %1$d of %2$d</string>
     <string name="game_exaggerated">Movement drawn %1$d× larger than in the test</string>
     <string name="game_fall_note">The fall is only for show: the test ended when the structure could no longer stand.</string>

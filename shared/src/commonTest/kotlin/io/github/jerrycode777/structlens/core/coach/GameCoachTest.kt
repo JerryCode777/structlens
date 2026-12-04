@@ -28,6 +28,7 @@ import io.github.jerrycode777.structlens.core.game.GameBuild
 import io.github.jerrycode777.structlens.core.game.GridPoint
 import io.github.jerrycode777.structlens.core.game.PartType
 import io.github.jerrycode777.structlens.core.game.RunOutcome
+import io.github.jerrycode777.structlens.core.game.RunPhase
 import io.github.jerrycode777.structlens.core.game.breakSentence
 import io.github.jerrycode777.structlens.core.game.checkEdit
 import io.github.jerrycode777.structlens.core.game.runSentence
@@ -78,7 +79,8 @@ class GameCoachTest {
         assertEquals(CollapseKind.FLOOR_FELL, failedRun.collapse)
         assertEquals("beam", failedRun.firstBreak?.partId)
         assertEquals(BreakMode.BENDING, failedRun.firstBreak?.mode)
-        assertEquals(0, failedRun.firstBreak?.loadStep)
+        // It breaks once the people come in, the first load after its own weight.
+        assertEquals(RunPhase.LIVE, failedRun.firstBreak?.phase)
         assertEquals(RunOutcome.STANDS, standingRun.outcome)
         // In this record the left column had little to do: a sentence about what happened may not blame it.
         assertTrue(failedRun.steps.all { (it.use["left"] ?: 0.0) < GameCoaching.WORKED_HARD })
