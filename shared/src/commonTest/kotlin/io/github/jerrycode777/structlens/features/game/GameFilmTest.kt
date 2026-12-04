@@ -214,6 +214,28 @@ class GameFilmTest {
     }
 
     @Test
+    fun aLongBarThatLandsHardSnapsOnceAndItsHalvesKeepTheirLength() {
+        val case = assertNotNull(fallen(CollapseKind.OVERWHELMED))
+        val fall = fallOf(case)
+        // The whole bars of columns and beams: a wall's edges are bars too, and break up another way.
+        val partsOf = fall.bodies.filter { it.kind == FallBodyKind.PART }.groupBy { it.partId }
+        val whole =
+            fall.bodies.filter {
+                it.kind == FallBodyKind.PART && it.active && it.length >= 1.6f && partsOf.getValue(it.partId).size == 3
+            }
+        assertTrue(whole.isNotEmpty())
+        fall.runToItsEnd()
+        // Some long bar came down hard enough to snap; its place is taken by two shorter bars of the same part.
+        val snapped = whole.filter { !it.active }
+        assertTrue(snapped.isNotEmpty(), "A long bar snapped on landing")
+        for (bar in snapped) {
+            val halves = fall.bodies.filter { it.partId == bar.partId && it.active && it.kind == FallBodyKind.PART }
+            assertTrue(halves.size >= 2, "It lies in two halves")
+            assertTrue(halves.all { it.length < bar.length })
+        }
+    }
+
+    @Test
     fun aPartThatBrokeFallsAsSeveralPieces() {
         val case =
             assertNotNull(

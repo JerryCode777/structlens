@@ -979,4 +979,20 @@
     <string name="game_story_take_job">Aceptar el encargo</string>
     <string name="game_story_mentor">Sénior de la firma</string>
     <string name="game_story_start">Empezar</string>
+    <string name="game_refusal_coins_short">Para eso te faltan %1$d monedas.</string>
+    <string name="game_goal">Lo que debe aguantar: %1$s</string>
+    <string name="game_goal_furniture">sus muebles</string>
+    <string name="game_goal_people">gente</string>
+    <string name="game_goal_wind">viento</string>
+    <string name="game_goal_quake">un sismo</string>
+    <string name="game_goal_open">un espacio abierto</string>
+    <string name="game_goal_sway">moverse poco</string>
+    <string name="game_free_size_small">Chica</string>
+    <string name="game_free_size_medium">Mediana</string>
+    <string name="game_free_size_large">Grande</string>
+    <string name="game_free_quake">Sismo: %1$d% del peso</string>
+    <string name="game_free_wind">Viento: %1$d</string>
+    <string name="game_free_people">Entra gente</string>
+    <string name="game_free_settings">Ajustes de la prueba</string>
+    <string name="game_free_close">Cerrar los ajustes</string>
 </resources>

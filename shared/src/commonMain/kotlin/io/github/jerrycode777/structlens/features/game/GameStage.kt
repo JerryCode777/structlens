@@ -1,5 +1,13 @@
 package io.github.jerrycode777.structlens.features.game
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -8,6 +16,7 @@ import androidx.compose.foundation.gestures.calculatePan
 import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -20,6 +29,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.pointer.PointerEventType
@@ -192,6 +202,8 @@ internal fun GameStage(
     suggested: List<GamePart> = emptyList(),
     /** Parts someone suggests taking away, crossed out: shown, never removed. */
     crossed: Set<String> = emptySet(),
+    /** True when less motion was asked for: no blinking, no pop as a part lands. */
+    still: Boolean = false,
 ) {
     val colors = gameColors()
     val path = remember { Path() }
@@ -202,6 +214,45 @@ internal fun GameStage(
     val currentRemove by rememberUpdatedState(onRemove)
     val currentProposal by rememberUpdatedState(onProposal)
     val givenIds = remember(level) { level.given.mapTo(HashSet()) { it.id } }
+    // Tap a point, then another: the part between them is built, as a drag would build it.
+    var anchor by remember(level.id, tool) { mutableStateOf<GridPoint?>(null) }
+    // Where the hand started a part, by tap or by press: the ends a part from there could have light up.
+    var startedAt by remember(level.id, tool) { mutableStateOf<GridPoint?>(null) }
+    val buildType = (tool as? GameTool.Build)?.type
+    val start = anchor ?: startedAt
+    val validEnds =
+        remember(start, buildType, parts) {
+            if (start == null || buildType == null || playback != null) {
+                emptyList()
+            } else {
+                endsFrom(level, start, buildType, currentCheck)
+            }
+        }
+    // A part that has just been built lands with a small bounce.
+    val landing = remember { Animatable(1f) }
+    var landed by remember { mutableStateOf<String?>(null) }
+    var known by remember(level.id) { mutableStateOf(parts.mapTo(HashSet()) { it.id }) }
+    LaunchedEffect(parts) {
+        val fresh = parts.firstOrNull { it.id !in known }
+        known = parts.mapTo(HashSet()) { it.id }
+        if (fresh != null && !still) {
+            landed = fresh.id
+            landing.snapTo(LAND_FROM)
+            landing.animateTo(1f, spring(dampingRatio = LAND_BOUNCE, stiffness = Spring.StiffnessMedium))
+        }
+    }
+    // A floor that nothing carries yet blinks, so the eye finds what is missing.
+    val blink =
+        if (still || playback != null || gaps.none { it.kind == BuildGapKind.FLOOR_NOT_CARRIED }) {
+            null
+        } else {
+            rememberInfiniteTransition(label = "blink").animateFloat(
+                initialValue = 1f,
+                targetValue = BLINK_LOW,
+                animationSpec = infiniteRepeatable(tween(BLINK_MILLIS), RepeatMode.Reverse),
+                label = "blink-alpha",
+            )
+        }
     val uncarried =
         remember(gaps) { gaps.filter { it.kind == BuildGapKind.FLOOR_NOT_CARRIED }.mapNotNullTo(HashSet()) { it.at } }
     val unjoined =
@@ -238,6 +289,7 @@ internal fun GameStage(
                     val from = nearestGridPoint(level, startCell.x.toDouble(), startCell.y.toDouble())
                     var moving = false
                     var dragged = false
+                    if (editing && tool is GameTool.Build && anchor == null) startedAt = from
 
                     fun propose(next: Proposal?) {
                         proposal = next
@@ -260,9 +312,26 @@ internal fun GameStage(
                         if (fingers == 0) {
                             if (moving || !editing) break
                             val held = proposal
+                            val first = anchor
                             when {
                                 build != null && held != null && held.refusal == null -> {
                                     currentAdd(held.part.a, held.part.b)
+                                    anchor = null
+                                }
+
+                                // A tap with a piece in hand: the first chooses where it starts, the second where it ends.
+                                build != null && !dragged && first == null -> {
+                                    anchor = from
+                                }
+
+                                build != null && !dragged && first == from -> {
+                                    anchor = null
+                                }
+
+                                build != null && !dragged && first != null -> {
+                                    val part = proposedPart(build.type, first, from, GHOST_ID)
+                                    currentAdd(part.a, part.b)
+                                    anchor = null
                                 }
 
                                 tool == GameTool.Remove && !dragged -> {
@@ -277,7 +346,7 @@ internal fun GameStage(
                             }
                             break
                         }
-                        if (moving || !editing || build == null) continue
+                        if (moving || !editing || build == null || anchor != null) continue
                         val at = viewState.cellAt(change.position)
                         val to = nearestGridPoint(level, at.x.toDouble(), at.y.toDouble())
                         if (to != from) dragged = true
@@ -289,6 +358,7 @@ internal fun GameStage(
                         change.consume()
                     }
                     propose(null)
+                    startedAt = null
                 }
             },
     ) {
@@ -299,8 +369,30 @@ internal fun GameStage(
         if (playback == null) {
             drawSite(level, view, colors)
             drawWindScene(level, view, 0f, 0f, moving = false, colors)
-            drawTask(level, view, colors, uncarried, unjoined)
-            drawBuild(parts, givenIds, view, path, colors, highlighted)
+            drawTask(level, view, colors, uncarried, unjoined, missingAlpha = blink?.value ?: 1f)
+            drawBuild(parts, givenIds, view, path, colors, highlighted, landed, landing.value)
+            // The ends a part could reach from where the hand started it, lit; and the start itself.
+            for (end in validEnds) {
+                drawCircle(
+                    colors.accent.copy(alpha = END_ALPHA),
+                    view.scale * END_DOT,
+                    view.cell(end.x.toFloat(), end.y.toFloat()),
+                )
+            }
+            anchor?.let {
+                drawCircle(
+                    colors.accent,
+                    view.scale * END_RING,
+                    view.cell(it.x.toFloat(), it.y.toFloat()),
+                    style =
+                        Stroke(
+                            max(
+                                2f,
+                                view.scale * RING_LINE,
+                            ),
+                        ),
+                )
+            }
             for (part in suggested) drawPartAtRest(part, view, path, colors.accent, colors, dashed = true)
             for (part in parts) {
                 if (part.id !in crossed) continue
@@ -341,6 +433,8 @@ private fun DrawScope.drawBuild(
     path: Path,
     colors: GameColors,
     highlighted: Set<String>,
+    landed: String? = null,
+    landing: Float = 1f,
 ) {
     // Walls first: they are the background of the frame drawn over them.
     for (wallsTurn in listOf(true, false)) {
@@ -352,7 +446,13 @@ private fun DrawScope.drawBuild(
                     part.id in givenIds -> colors.given
                     else -> colors.part
                 }
-            drawPartAtRest(part, view, path, colour, colors)
+            if (part.id == landed && landing != 1f) {
+                // Just built: it lands a little larger and settles to its size.
+                val middle = view.cell((part.a.x + part.b.x) / 2f, (part.a.y + part.b.y) / 2f)
+                scale(landing, pivot = middle) { drawPartAtRest(part, view, path, colour, colors) }
+            } else {
+                drawPartAtRest(part, view, path, colour, colors)
+            }
         }
     }
     for (joint in parts.flatMap { it.shownCorners() }.distinct()) {
@@ -437,9 +537,9 @@ private fun DrawScope.drawTest(
         return view.cell(joint.x.toFloat(), joint.y.toFloat())
     }
     // What has to be carried rides on the structure.
-    drawTask(level, view, colors, emptySet(), emptySet()) { joint ->
+    drawTask(level, view, colors, emptySet(), emptySet(), shiftOf = { joint ->
         shown(joint) - view.cell(joint.x.toFloat(), joint.y.toFloat())
-    }
+    })
     drawPeople(
         level,
         playback,
@@ -608,12 +708,40 @@ private fun DrawScope.drawFall(
     for (point in fall.pointOf.values) drawJoint(at(point), cell, colors)
 }
 
+/**
+ * The points of [level] a part of [type] started at [start] could end at and be built: where the
+ * part would really reach (a column or a beam is not cut short) and the rules of the level let it.
+ */
+internal fun endsFrom(
+    level: GameLevel,
+    start: GridPoint,
+    type: io.github.jerrycode777.structlens.core.game.PartType,
+    check: (GamePart) -> EditRefusal?,
+): List<GridPoint> {
+    val ends = ArrayList<GridPoint>()
+    for (x in 0..level.width) {
+        for (y in 0..level.height) {
+            val end = GridPoint(x, y)
+            if (end == start) continue
+            val part = proposedPart(type, start, end, GHOST_ID)
+            if (part.b == end && check(part) == null) ends += end
+        }
+    }
+    return ends
+}
+
 private val PICK_REACH = 22.dp
 private val FINGER_RING = 20.dp
 private val CROSS_ARM = 9.dp
 private const val CROSS = 0.16f
 private const val GHOST_ID = "proposed"
 private const val END_RING = 0.22f
+private const val END_DOT = 0.09f
+private const val END_ALPHA = 0.6f
+private const val LAND_FROM = 1.18f
+private const val LAND_BOUNCE = 0.4f
+private const val BLINK_LOW = 0.25f
+private const val BLINK_MILLIS = 520
 private const val RING_LINE = 0.04f
 private const val FLASH_SECONDS = 0.18f
 private const val BROKEN_HALF = 0.42f

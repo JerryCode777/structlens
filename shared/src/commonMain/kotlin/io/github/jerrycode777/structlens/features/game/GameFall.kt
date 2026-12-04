@@ -90,6 +90,8 @@ class FallSimulation internal constructor(
     bins: Int,
     /** The walls that can still break up, each with its corners, its bars and the lumps it turns into. */
     private val walls: List<FallWall>,
+    /** The whole bars that snap in two when one of their ends lands hard. */
+    private val snaps: List<FallSnap>,
 ) {
     /** The height of the ground and of what lies on it, in strips [BIN] cells wide from [leftEdge]. */
     private val ground = FloatArray(bins)
@@ -136,6 +138,8 @@ class FallSimulation internal constructor(
         // A wall whose frame came down hard breaks up where it lands. Nothing in the test said so:
         // it is what a wall that fell from a height looks like, and no more than that.
         for (wall in walls) if (!wall.shattered && wall.struck) shatter(wall)
+        // A long bar that lands hard snaps once, near its middle, and its two halves lie apart.
+        for (snap in snaps) if (!snap.snapped && snap.struck) snap(snap)
         // Once one wall has gone the others follow, the lowest first, a moment apart: a building
         // whose walls are breaking up does not keep a storey whole on top of the heap.
         if (crumblingFrom >= 0 && steps >= crumblingFrom) {
@@ -168,7 +172,16 @@ class FallSimulation internal constructor(
         val floor = ground[binOf(x[i])]
         if (y[i] >= floor) return
         val speed = previousY[i] - y[i]
-        if (speed > SHATTER_SPEED) for (wall in walls) if (i in wall.corners) wall.struck = true
+        if (speed > SHATTER_SPEED) {
+            for (wall in walls) if (i in wall.corners) wall.struck = true
+            for (snap in snaps) {
+                if (!snap.snapped && snap.bar.active &&
+                    (snap.bar.from == i || snap.bar.to == i)
+                ) {
+                    snap.struck = true
+                }
+            }
+        }
         if (record && speed > IMPACT_SPEED && impacts < MOST_IMPACTS) {
             impactX[impacts] = x[i]
             impactY[impacts] = floor
@@ -178,6 +191,27 @@ class FallSimulation internal constructor(
         y[i] = floor
         previousX[i] = x[i] - (x[i] - previousX[i]) * GROUND_SLIDE
         previousY[i] = floor
+    }
+
+    /** Breaks the bar of [snap] at its middle into two halves that no longer hold each other. */
+    private fun snap(snap: FallSnap) {
+        snap.snapped = true
+        val bar = snap.bar
+        bar.active = false
+        val midX = (x[bar.from] + x[bar.to]) / 2
+        val midY = (y[bar.from] + y[bar.to]) / 2
+        // The halves leave with the bar's own movement at its middle.
+        val moveX = (x[bar.from] - previousX[bar.from] + x[bar.to] - previousX[bar.to]) / 2
+        val moveY = (y[bar.from] - previousY[bar.from] + y[bar.to] - previousY[bar.to]) / 2
+        for (end in intArrayOf(snap.leftEnd, snap.rightEnd)) {
+            x[end] = midX
+            y[end] = midY
+            previousX[end] = midX - moveX
+            previousY[end] = midY - moveY
+            pinned[end] = false
+        }
+        snap.first.active = true
+        snap.second.active = true
     }
 
     /** Turns [wall] from a panel into its lumps, thrown a little from where the panel was. */
@@ -315,6 +349,18 @@ internal class FallWall(
     var shattered = false
 }
 
+/** A whole bar of the fall that can snap in two, with the halves it becomes and their two loose ends. */
+internal class FallSnap(
+    val bar: FallBody,
+    val first: FallBody,
+    val second: FallBody,
+    val leftEnd: Int,
+    val rightEnd: Int,
+) {
+    var struck = false
+    var snapped = false
+}
+
 /** The fixed rate the fall is stepped at. */
 const val FALL_STEP_SECONDS = 1f / 60f
 
@@ -401,6 +447,7 @@ private class FallBuilder(
     private val kickY = ArrayList<Float>()
     private val bodies = ArrayList<FallBody>()
     private val walls = ArrayList<FallWall>()
+    private val snaps = ArrayList<FallSnap>()
     private val pointOf = HashMap<GridPoint, Int>()
     private var state = seed
 
@@ -477,6 +524,31 @@ private class FallBuilder(
 
             else -> {
                 bar(FallBodyKind.PART, part.id, a, b, thickness)
+                val whole = bodies.last()
+                // Only a part long enough to read as a beam lying across the heap is given a place to snap.
+                if (structureFalls && whole.length >= SNAP_FROM) {
+                    val left = point(0f, LUMP_PARKED, pinned = true)
+                    val right = point(0f, LUMP_PARKED, pinned = true)
+                    val half = whole.length / 2 - SNAP_GAP
+                    // Drawn as the part, in its own material: it was the fall that snapped it, not the test.
+                    val first =
+                        FallBody(
+                            FallBodyKind.PART,
+                            part.id,
+                            a,
+                            left,
+                            half,
+                            thickness,
+                        ).also { it.active = false }
+                    val second =
+                        FallBody(FallBodyKind.PART, part.id, right, b, half, thickness).also {
+                            it.active =
+                                false
+                        }
+                    bodies += first
+                    bodies += second
+                    snaps += FallSnap(whole, first, second, left, right)
+                }
             }
         }
     }
@@ -592,6 +664,7 @@ private class FallBuilder(
             -GROUND_MARGIN,
             bins,
             walls,
+            snaps,
         )
     }
 
@@ -630,6 +703,8 @@ private const val LUMP_KICK = 0.09f
 private const val LUMP_LENGTH = 0.42f
 private const val LUMP_THICK = 0.16f
 private const val LUMP_PARKED = -50f
+private const val SNAP_FROM = 1.6f
+private const val SNAP_GAP = 0.04f
 private const val SLAB_GAP = 0.04f
 private const val SLAB_LIFT = 0.1f
 private const val SLAB_THICKNESS = 0.2f
