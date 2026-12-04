@@ -900,6 +900,27 @@
     <string name="game_coach_change_remove">Quita %1$s.</string>
     <string name="game_coach_change_unknown">El entrenador no sabe si esto va a resistir. Si haces el cambio, la prueba decide.</string>
     <string name="game_coach_change_show">Mostrarlo en el tablero</string>
+    <string name="game_title_tagline">Dale su estructura a un edificio. Luego sacude el suelo.</string>
+    <string name="game_title_play">Jugar</string>
+    <plurals name="game_title_continue">
+        <item quantity="one">Nivel %1$d · %2$d estrella</item>
+        <item quantity="other">Nivel %1$d · %2$d estrellas</item>
+    </plurals>
+    <string name="game_map_title">Las obras</string>
+    <string name="game_map_here">Vas aquí</string>
+    <string name="game_map_plot">Nivel %1$d: %2$s</string>
+    <string name="game_mode_levels">Niveles</string>
+    <string name="game_mode_levels_line">%1$d obras, una tras otra</string>
+    <string name="game_mode_free">Obra libre</string>
+    <string name="game_mode_free_line">Construye lo que quieras y sacúdelo</string>
+    <string name="game_mode_free_locked">Se abre con %1$d estrellas</string>
+    <string name="game_mode_pro">Modo profesional</string>
+    <string name="game_mode_pro_line">Estructura una casa real</string>
+    <string name="game_mode_pro_note">Dibuja tu propia casa: una IA lee el plano y una lista dice qué debería revisar un ingeniero. Aquí no hay estrellas ni prueba.</string>
+    <string name="game_title_tutorial">Repetir el tutorial</string>
+    <string name="game_title_play_next">Sigue: nivel %1$d</string>
+    <string name="game_title_play_training">Primero: la obra de práctica</string>
+    <string name="game_back">Atrás</string>
     <string name="free_add_beam">Agregar viga</string>
     <string name="free_add_beam_hint">Arrastra de un extremo de la viga al otro. Puede ir sobre un muro.</string>
     <string name="free_beam">Viga</string>

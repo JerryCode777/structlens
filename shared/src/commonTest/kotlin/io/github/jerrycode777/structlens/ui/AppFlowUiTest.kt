@@ -119,6 +119,7 @@ class AppFlowUiTest {
     private fun ComposeUiTest.launchApp(
         width: Dp = WIDE_WIDTH,
         agent: VisionAgent? = null,
+        intoTheScreening: Boolean = true,
     ) {
         setContent {
             Box(Modifier.requiredSize(width, HEIGHT)) {
@@ -129,6 +130,18 @@ class AppFlowUiTest {
                 )
             }
         }
+        if (intoTheScreening) enterProfessionalModeFromTheTitle()
+    }
+
+    /**
+     * The app opens on the title of the game. The screening of a real house is its professional
+     * mode, one tap from there, and this is that tap: every flow of the screening starts with it, as
+     * an owner's would.
+     */
+    private fun ComposeUiTest.enterProfessionalModeFromTheTitle() {
+        awaitText(GAME_TITLE)
+        onNodeWithTag("game-mode-pro").performScrollTo().performClick()
+        awaitText(WELCOME_TITLE)
     }
 
     /**
@@ -1259,6 +1272,89 @@ class AppFlowUiTest {
         }
 
     @Test
+    fun theAppOpensOnTheTitleOfTheGameWithItsModesAndPlayGoesStraightIntoALevel() =
+        runComposeUiTest {
+            launchApp(intoTheScreening = false)
+
+            // The app starts as a game starts: its name, one big Play, its modes, and that it is a game.
+            awaitText("Build it, test it")
+            // A new player starts with the tutorial, on the training site.
+            awaitText("First: the training site")
+            assertEquals(0, count(hasText("Replay the tutorial")))
+            awaitText("A game with simplified physics. It says nothing about a real building.")
+            onNodeWithTag("game-mode-levels").assertExists()
+            onNodeWithTag("game-mode-free").assertExists()
+            onNodeWithTag("game-mode-pro").assertExists()
+            // Nothing of the screening on the title, and no rail of it.
+            assertEquals(0, count(hasText("Draw your house")))
+            assertEquals(0, count(hasText("My assessments")))
+            assertEquals(0, count(hasText("Assessments")))
+
+            // Play goes straight into the tutorial, with the map under it. Leaving it early counts as done:
+            // the title then offers to replay it, and Play leads to level 1.
+            onNodeWithTag("game-title-play").performClick()
+            waitUntil("the tutorial to open", TIMEOUT_MILLIS) { count(hasTestTag("game-stage")) > 0 }
+            onNode(hasContentDescription("Back")).performClick()
+            awaitText("The building sites")
+            assertEquals(0, count(hasText("Assessments")), "The map has no rail of the screening")
+            onNode(hasContentDescription("Back")).performClick()
+            awaitText("Next: level 1")
+            onNode(hasText("Replay the tutorial") and hasClickAction()).assertExists()
+
+            // The free site waits for a few stars, and says how many.
+            awaitText("Opens with 3 stars")
+            onNodeWithTag("game-mode-free").performScrollTo().performClick()
+            awaitText("Give a building its frame. Then shake the ground.")
+            assertEquals(0, count(hasTestTag("game-stage")))
+
+            // The professional mode is the screening as it was, and it says it runs no test and gives no stars.
+            onNodeWithTag("game-mode-pro").performScrollTo()
+            awaitText("No stars and no test here.")
+            onNodeWithTag("game-mode-pro").performClick()
+            awaitText(WELCOME_TITLE)
+            click("My assessments")
+            awaitText("Draw a new house")
+            // On a wide window its rail offers the way back to the game, which starts at its title.
+            click("Game")
+            awaitText("Give a building its frame. Then shake the ground.")
+        }
+
+    @Test
+    fun theTitleSaysWhereThePlayerHasGotToOpensTheFreeSiteAndSpeaksTheLanguageOfTheApp() =
+        runComposeUiTest {
+            // Three levels passed, one star or more each: the free site is open.
+            runTest {
+                val store = GameProgressStore(Path(dataDirectory.parent ?: dataDirectory, GameProgressStore.FILE_NAME))
+                GameLevels.all
+                    .take(
+                        3,
+                    ).forEach { store.record(simulate(it, GameSolutions.byLevel.getValue(it.id).solution)) }
+            }
+            launchApp(width = NARROW_WIDTH, intoTheScreening = false)
+
+            awaitText("Level 4 · ")
+            assertEquals(0, count(hasText("Opens with", substring = true)))
+            // A player who already earned stars is not sent to the tutorial, and can replay it.
+            assertEquals(0, count(hasText("First: the training site")))
+            onNode(hasText("Replay the tutorial") and hasClickAction()).assertExists()
+            onNodeWithTag("game-mode-free").performScrollTo().performClick()
+            waitUntil("the free site to open", TIMEOUT_MILLIS) { count(hasTestTag("game-stage")) > 0 }
+            onNode(hasContentDescription("Back")).performClick()
+            awaitText("Give a building its frame. Then shake the ground.")
+
+            // The language is changed on the title itself; the settings open on their own, with a way back.
+            click("ES")
+            awaitText("Modo profesional")
+            awaitText("Un juego con física simplificada. No dice nada sobre un edificio real.")
+            onNode(hasContentDescription("Ajustes")).performClick()
+            awaitText("La app y el asistente usan este idioma.")
+            onNode(hasContentDescription("Atrás")).performClick()
+            awaitText("Jugar")
+            onNodeWithTag("game-mode-levels").performScrollTo().performClick()
+            awaitText("Las obras")
+        }
+
+    @Test
     fun theStartLeadsIntoTheGameWhichSaysItIsAGameAndOpensItsLevelsInOrder() =
         runComposeUiTest {
             launchApp()
@@ -1266,7 +1362,7 @@ class AppFlowUiTest {
             // The board keeps its title; the game is one button under it.
             onNodeWithTag("start-play").assertIsDisplayed().performClick()
 
-            awaitText("Build it, test it")
+            awaitText("The building sites")
             awaitText("A game with simplified physics. It says nothing about a real building.")
             // The first level is open and the second waits for a star in it.
             awaitText("Locked: earn a star in level 1 first")
@@ -1294,7 +1390,7 @@ class AppFlowUiTest {
             awaitText(WELCOME_TITLE)
             onNodeWithTag("start-play").performClick()
 
-            awaitText("Build it, test it")
+            awaitText("The building sites")
             waitUntil("the stars of the first level to be shown", TIMEOUT_MILLIS) {
                 count(hasContentDescription("${run.stars} of 3 stars")) > 0
             }
@@ -2495,6 +2591,7 @@ class AppFlowUiTest {
 
         // The overline of the inspection screen: the step itself is named by the step bar around it.
         const val WELCOME_TITLE = "Draw your house"
+        const val GAME_TITLE = "Build it, test it"
         const val DEMO_TITLE = "Two-storey family home (synthetic demo)"
     }
 }

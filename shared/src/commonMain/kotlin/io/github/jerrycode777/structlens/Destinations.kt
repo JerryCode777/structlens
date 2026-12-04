@@ -28,12 +28,12 @@ internal class Shown(
     val photoStart: PhotoStart,
 )
 
-/** Shows the screen of the current destination. Welcome is drawn full-bleed by the scaffold instead. */
+/** Shows the screen of the current destination. The title and the drawing start are drawn full-bleed by the scaffold. */
 @Composable
 internal fun Destination(shown: Shown) {
     val assessment = shown.assessment
     when (val current = shown.current) {
-        Screen.Welcome -> Unit
+        Screen.Welcome, Screen.Start -> Unit
         Screen.Assessments -> AssessmentsDestination(shown)
         Screen.Settings -> SettingsDestination(shown)
         Screen.Game -> GameMapDestination(shown)

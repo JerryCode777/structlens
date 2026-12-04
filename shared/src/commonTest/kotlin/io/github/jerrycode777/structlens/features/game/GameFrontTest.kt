@@ -1,0 +1,231 @@
+package io.github.jerrycode777.structlens.features.game
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.ComposeUiTest
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertHasClickAction
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.compose.ui.unit.dp
+import io.github.jerrycode777.structlens.core.game.GameLevel
+import io.github.jerrycode777.structlens.core.game.GameLevels
+import io.github.jerrycode777.structlens.core.game.levelText
+import io.github.jerrycode777.structlens.designsystem.StructLensTheme
+import io.github.jerrycode777.structlens.features.settings.AppLanguage
+import io.github.jerrycode777.structlens.ui.setContentIn
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+
+/** The two screens around the game's stage: its title, which is where the app starts, and its map. */
+@OptIn(ExperimentalTestApi::class)
+class GameFrontTest {
+    private val pressed = mutableListOf<String>()
+    private val opened = mutableListOf<GameLevel>()
+
+    private fun standing(
+        next: Int = 1,
+        stars: Int = 0,
+        toFreeSite: Int = 3,
+    ) = GameStanding(nextLevel = next, stars = stars, levels = GameLevels.all.size, starsToFreeSite = toFreeSite)
+
+    private fun ComposeUiTest.showTitle(
+        standing: GameStanding,
+        width: Int = 400,
+        height: Int = 760,
+        shownIn: AppLanguage = AppLanguage.ENGLISH,
+        tutorial: Boolean = false,
+    ) {
+        setContentIn(shownIn) {
+            StructLensTheme {
+                Box(Modifier.requiredSize(width.dp, height.dp)) {
+                    GameTitleScreen(
+                        standing = standing,
+                        onPlay = { pressed += "play" },
+                        onLevels = { pressed += "levels" },
+                        onFreeSite = { pressed += "free" },
+                        onProfessional = { pressed += "pro" },
+                        language = shownIn,
+                        onLanguageChange = { pressed += "language-${it.name}" },
+                        onOpenSettings = { pressed += "settings" },
+                        onReplayTutorial = if (tutorial) ({ pressed += "tutorial" }) else null,
+                        animated = false,
+                    )
+                }
+            }
+        }
+    }
+
+    private fun ComposeUiTest.showMap(
+        open: Int,
+        stars: Map<Int, Int> = emptyMap(),
+        width: Int = 400,
+        height: Int = 760,
+        shownIn: AppLanguage = AppLanguage.ENGLISH,
+    ) {
+        setContentIn(shownIn) {
+            StructLensTheme {
+                Box(Modifier.requiredSize(width.dp, height.dp)) {
+                    GameMapScreen(
+                        levels = GameLevels.all,
+                        titleOf = { levelText(it, shownIn.content).title },
+                        starsOf = { stars[it.number] ?: 0 },
+                        isOpen = { it.number <= open },
+                        onOpen = { opened += it },
+                        onBack = { pressed += "back" },
+                        wide = width >= 800,
+                        animated = false,
+                    )
+                }
+            }
+        }
+    }
+
+    private fun ComposeUiTest.shown(text: String) =
+        onAllNodes(hasText(text, substring = true)).fetchSemanticsNodes().isNotEmpty()
+
+    private fun ComposeUiTest.words(tag: String): String =
+        onNodeWithTag(tag)
+            .fetchSemanticsNode()
+            .config
+            .getOrNull(SemanticsProperties.ContentDescription)
+            .orEmpty()
+            .joinToString(" ")
+
+    private fun ComposeUiTest.press(tag: String) {
+        onNodeWithTag(tag).performScrollTo().performClick()
+    }
+
+    @Test
+    fun theTitleHasOneBigPlayThreeModesAndSaysItIsAGame() =
+        runComposeUiTest {
+            showTitle(standing())
+
+            assertTrue(shown("Build it, test it"))
+            assertTrue(shown("Next: level 1"))
+            assertTrue(shown("A game with simplified physics. It says nothing about a real building."))
+            onNodeWithTag(GAME_TITLE_PLAY_TAG).assertIsDisplayed().assertHasClickAction()
+            press(GAME_TITLE_PLAY_TAG)
+            press(GAME_MODE_LEVELS_TAG)
+            press(GAME_MODE_PRO_TAG)
+            assertEquals(listOf("play", "levels", "pro"), pressed)
+            assertTrue("${GameLevels.all.size} sites, one after another" in words(GAME_MODE_LEVELS_TAG))
+
+            // The professional mode says honestly what it is: a tool with an AI and a checklist, no test, no stars.
+            val pro = words(GAME_MODE_PRO_TAG)
+            assertTrue("Professional mode" in pro && "Structure a real house" in pro, pro)
+            assertTrue("an AI reads the plan" in pro && "what an engineer should look at" in pro, pro)
+            assertTrue("No stars and no test here." in pro, pro)
+
+            // The language and the settings are reachable from the start.
+            onNode(hasText("ES") and hasClickAction()).performClick()
+            onNode(hasContentDescription("Settings")).performClick()
+            assertEquals(listOf("language-SPANISH", "settings"), pressed.drop(3))
+            // No tutorial to replay until there is one.
+            assertFalse(shown("Replay the tutorial"))
+        }
+
+    @Test
+    fun theFreeSiteWaitsForAFewStarsAndThenOpens() =
+        runComposeUiTest {
+            showTitle(standing(toFreeSite = 2))
+
+            assertTrue("Opens with 2 stars" in words(GAME_MODE_FREE_TAG), words(GAME_MODE_FREE_TAG))
+            assertEquals(0, onAllNodes(hasTestTag(GAME_MODE_FREE_TAG) and hasClickAction()).fetchSemanticsNodes().size)
+            press(GAME_MODE_FREE_TAG)
+            assertTrue(pressed.isEmpty(), "A locked mode does nothing")
+        }
+
+    @Test
+    fun anOpenFreeSiteIsEnteredAndATutorialCanBeReplayedWhereThereIsOne() =
+        runComposeUiTest {
+            showTitle(standing(next = 5, stars = 9, toFreeSite = 0), tutorial = true)
+
+            assertTrue(shown("Level 5 · 9 stars"))
+            assertTrue("Build anything, shake it" in words(GAME_MODE_FREE_TAG))
+            press(GAME_MODE_FREE_TAG)
+            onNode(hasText("Replay the tutorial") and hasClickAction()).performScrollTo().performClick()
+            assertEquals(listOf("free", "tutorial"), pressed)
+        }
+
+    @Test
+    fun theTitleSpeaksSpanishAndFitsAWindowThatLiesDown() =
+        runComposeUiTest {
+            showTitle(standing(next = 2, stars = 1), width = 1000, height = 700, shownIn = AppLanguage.SPANISH)
+
+            assertTrue(shown("Constrúyelo"))
+            assertTrue(shown("Nivel 2 · 1 estrella"))
+            assertFalse(shown("1 estrellas"))
+            assertTrue("Modo profesional" in words(GAME_MODE_PRO_TAG))
+            assertTrue("Aquí no hay estrellas ni prueba." in words(GAME_MODE_PRO_TAG))
+            assertTrue(shown("Un juego con física simplificada. No dice nada sobre un edificio real."))
+            onNodeWithTag(GAME_TITLE_PLAY_TAG).assertIsDisplayed()
+            onNodeWithTag(GAME_MODE_PRO_TAG).assertIsDisplayed()
+        }
+
+    @Test
+    fun theMapIsAPathOfPlotsWithStarsOnSignsFencedOnesAndTheOneThePlayerReached() =
+        runComposeUiTest {
+            val levels = GameLevels.all
+            showMap(open = 3, stars = mapOf(1 to 3, 2 to 1))
+
+            assertTrue(shown("The building sites"))
+            assertTrue(shown("★ 4 / ${levels.size * 3}"))
+            assertTrue(shown("A game with simplified physics. It says nothing about a real building."))
+            // It opens with the plot the player has reached in view, and that plot says so.
+            onNodeWithTag(GAME_LEVEL_CARD_TAG + levels[2].id).assertIsDisplayed()
+            assertTrue("You are here" in words(GAME_LEVEL_CARD_TAG + levels[2].id))
+            assertFalse("You are here" in words(GAME_LEVEL_CARD_TAG + levels[0].id))
+            assertTrue("3 of 3 stars" in words(GAME_LEVEL_CARD_TAG + levels[0].id))
+            assertTrue(words(GAME_LEVEL_CARD_TAG + levels[1].id).startsWith("Level 2: "))
+
+            // An open plot is entered with a tap; a fenced one says what opens it and does nothing.
+            onNodeWithTag(GAME_LEVEL_CARD_TAG + levels[2].id).performClick()
+            assertEquals(listOf(levels[2]), opened)
+            val fenced = GAME_LEVEL_CARD_TAG + levels[3].id
+            assertTrue("Locked: earn a star in level 3 first" in words(fenced), words(fenced))
+            assertEquals(0, onAllNodes(hasTestTag(fenced) and hasClickAction()).fetchSemanticsNodes().size)
+            levels.forEach { onNodeWithTag(GAME_LEVEL_CARD_TAG + it.id).assertExists() }
+
+            onNode(hasContentDescription("Back")).performClick()
+            assertEquals(listOf("back"), pressed)
+        }
+
+    @Test
+    fun theMapIsAStreetInAWindowThatLiesDownAndSpeaksSpanish() =
+        runComposeUiTest {
+            val levels = GameLevels.all
+            showMap(open = 1, width = 1000, height = 700, shownIn = AppLanguage.SPANISH)
+
+            assertTrue(shown("Las obras"))
+            onNodeWithTag(GAME_LEVEL_CARD_TAG + levels[0].id).assertIsDisplayed().performClick()
+            assertEquals(listOf(levels[0]), opened)
+            assertTrue("Vas aquí" in words(GAME_LEVEL_CARD_TAG + levels[0].id))
+            assertTrue("Bloqueado" in words(GAME_LEVEL_CARD_TAG + levels[1].id))
+            onNode(hasContentDescription("Atrás")).performClick()
+            assertEquals(listOf("back"), pressed)
+        }
+
+    @Test
+    fun aNewPlayerIsToldPlayLeadsToTheTrainingSite() =
+        runComposeUiTest {
+            showTitle(standing().copy(training = true))
+
+            assertTrue(shown("First: the training site"))
+            assertFalse(shown("Next: level 1"))
+            press(GAME_TITLE_PLAY_TAG)
+            assertEquals(listOf("play"), pressed)
+        }
+}

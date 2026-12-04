@@ -60,6 +60,7 @@ fun gameCoachBrief(
                             put("from_x", floor.fromX)
                             put("to_x", floor.toX)
                             put("weight_per_cell", number(floor.weightPerCell))
+                            put("people_per_cell", number(floor.peoplePerCell))
                         },
                     )
                 }
@@ -79,6 +80,7 @@ fun gameCoachBrief(
                     add(JsonArray(listOf(point(area.lowerLeft), point(area.upperRight))))
                 }
             }
+            put("wind", number(level.wind))
             put("shake", number(level.shake))
             level.swayLimit?.let { put("sway_limit", number(it)) }
             put("budget", level.budget)
@@ -113,6 +115,8 @@ fun gameCoachBrief(
                         buildJsonObject {
                             put("part", broke.partId)
                             put("how", broke.mode.name)
+                            put("phase", broke.phase.name)
+                            put("phase_step", broke.phaseStep)
                             put("load_step", broke.loadStep)
                         },
                     )
@@ -120,7 +124,11 @@ fun gameCoachBrief(
             }
             put(
                 "timeline_note",
-                "Each entry is one solved state. load_step 0 is the weight alone, then the shaking grows. " +
+                "Each entry is one solved state. The test runs in four phases, in this order: DEAD (its own " +
+                    "weight and the furniture), LIVE (the people come in, live of them so far), WIND (the wind " +
+                    "grows from the left, wind of the level's wind), QUAKE (the ground shakes, shake of the " +
+                    "weight, one way and then the other). phase_step counts the steps of a phase, of " +
+                    "phase_steps; load_step counts through all phases. " +
                     "use is the share of a part's strength in use, above 1 it breaks; only the hardest-working " +
                     "parts are listed. A part that broke is gone from the entries after it.",
             )
@@ -131,6 +139,10 @@ fun gameCoachBrief(
                             put("step", step.index)
                             put("load_step", step.loadStep)
                             put("phase", step.phase.name)
+                            put("phase_step", step.phaseStep)
+                            put("phase_steps", step.phaseSteps)
+                            put("live", number(step.live))
+                            put("wind", number(step.wind))
                             put("shake", number(step.shake))
                             putJsonObject("use") {
                                 step.use.entries

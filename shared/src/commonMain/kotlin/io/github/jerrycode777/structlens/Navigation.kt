@@ -17,7 +17,11 @@ internal sealed interface Screen {
     /** Id of the assessment this destination belongs to, if any. */
     val assessmentId: String? get() = null
 
+    /** The title of the game: the front door of the app, and the root every way back ends at. */
     data object Welcome : Screen
+
+    /** Where the screening of a real house starts: the board that says "draw your house". */
+    data object Start : Screen
 
     data object Assessments : Screen
 
@@ -85,6 +89,7 @@ internal sealed interface Screen {
 internal fun Screen.encode(): String =
     when (this) {
         Screen.Welcome -> listOf(WELCOME)
+        Screen.Start -> listOf(START)
         Screen.Assessments -> listOf(ASSESSMENTS)
         Screen.Settings -> listOf(SETTINGS)
         Screen.Game -> listOf(GAME)
@@ -107,6 +112,8 @@ internal fun decodeScreen(text: String): Screen? {
     val id = parts.getOrNull(1)
     return when (parts.first()) {
         WELCOME -> Screen.Welcome
+
+        START -> Screen.Start
 
         ASSESSMENTS -> Screen.Assessments
 
@@ -146,6 +153,7 @@ internal fun decodeScreen(text: String): Screen? {
 // Ids are UUIDs and rule ids: letters, digits, hyphens and colons, never this separator.
 private const val SEPARATOR = "|"
 private const val WELCOME = "welcome"
+private const val START = "start"
 private const val ASSESSMENTS = "assessments"
 private const val SETTINGS = "settings"
 private const val GAME = "game"
@@ -172,7 +180,7 @@ private const val REPORT = "report"
 internal class Navigator(
     initial: List<Screen> = listOf(Screen.Welcome),
 ) {
-    // The welcome screen is always the root, even if a restored stack lost it.
+    // The title is always the root, even if a restored stack lost it.
     private val stack =
         mutableStateListOf<Screen>().apply {
             add(Screen.Welcome)
@@ -182,6 +190,9 @@ internal class Navigator(
     val current: Screen get() = stack.last()
 
     val canGoBack: Boolean get() = stack.size > 1
+
+    /** The screen under the current one, where "back" leads; null on the title. */
+    val previous: Screen? get() = stack.getOrNull(stack.lastIndex - 1)
 
     fun open(screen: Screen) {
         if (screen != current) stack.add(screen)
@@ -197,9 +208,17 @@ internal class Navigator(
         if (canGoBack) stack.removeAt(stack.lastIndex)
     }
 
-    /** Replaces everything above the welcome screen, as the rail does when it jumps between sections. */
+    /**
+     * Replaces everything above the title, as the rail does when it jumps between sections. The
+     * screens of the screening get the drawing start underneath them, which is where the screening
+     * begins: "back" from the list of assessments leads there, and from there to the title. The
+     * game stands directly on the title.
+     */
     fun jumpTo(vararg screens: Screen) {
         while (stack.size > 1) stack.removeAt(stack.lastIndex)
+        val first = screens.firstOrNull()
+        val ofTheGame = first == Screen.Game || first is Screen.GameLevel
+        if (first != null && first != Screen.Start && !ofTheGame) stack.add(Screen.Start)
         stack.addAll(screens)
     }
 
@@ -225,7 +244,8 @@ internal enum class RailSection {
 internal val Screen.railSection: RailSection?
     get() =
         when (this) {
-            Screen.Welcome -> null
+            // The title and the drawing start are each one thing from edge to edge.
+            Screen.Welcome, Screen.Start -> null
 
             Screen.Settings -> RailSection.SETTINGS
 
@@ -297,7 +317,10 @@ internal fun Navigator.openFindings(assessmentId: String) {
 internal fun Navigator.jumpToSection(section: RailSection) {
     when (section) {
         RailSection.ASSESSMENTS -> jumpTo(Screen.Assessments)
-        RailSection.GAME -> jumpTo(Screen.Game)
+
+        // The game starts at its title, as it does when the app opens.
+        RailSection.GAME -> jumpTo()
+
         RailSection.SETTINGS -> jumpTo(Screen.Assessments, Screen.Settings)
     }
 }

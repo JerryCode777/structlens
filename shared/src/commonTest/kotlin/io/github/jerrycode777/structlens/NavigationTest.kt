@@ -11,6 +11,7 @@ class NavigationTest {
     private val everyScreen =
         listOf(
             Screen.Welcome,
+            Screen.Start,
             Screen.Assessments,
             Screen.Settings,
             Screen.Game,
@@ -92,5 +93,55 @@ class NavigationTest {
         navigator.back()
         assertEquals(Screen.Overview("a-1"), navigator.current)
         assertTrue(navigator.canGoBack)
+    }
+
+    @Test
+    fun theScreeningStandsOnTheDrawingStartAndTheGameDirectlyOnTheTitle() {
+        val navigator = Navigator()
+        assertEquals(Screen.Welcome, navigator.current, "The app opens on the title of the game")
+
+        // The screening, from wherever it is entered: back leads to the drawing start, then to the title.
+        navigator.openStep("a-1", PathStepId.FLOOR_PLAN)
+        navigator.back()
+        navigator.back()
+        assertEquals(Screen.Assessments, navigator.current)
+        navigator.back()
+        assertEquals(Screen.Start, navigator.current)
+        navigator.back()
+        assertEquals(Screen.Welcome, navigator.current)
+        assertFalse(navigator.canGoBack)
+
+        navigator.jumpToSection(RailSection.SETTINGS)
+        assertEquals(listOf("welcome", "start", "assessments", "settings"), navigator.snapshot())
+
+        // The rail's way to the game leads to its title, whatever was open before.
+        navigator.jumpToSection(RailSection.GAME)
+        assertEquals(listOf("welcome"), navigator.snapshot())
+        // A level stands on the map, and the map on the title.
+        navigator.jumpTo(Screen.Game, Screen.GameLevel("first-beam"))
+        assertEquals(Screen.Game, navigator.previous)
+        navigator.back()
+        navigator.back()
+        assertEquals(Screen.Welcome, navigator.current)
+        assertNull(navigator.previous)
+
+        // The drawing start is one step from the title, and is not put under itself.
+        navigator.jumpTo(Screen.Start)
+        assertEquals(listOf("welcome", "start"), navigator.snapshot())
+        // Neither of the two full screens belongs to a section of the rail.
+        assertNull(Screen.Welcome.railSection)
+        assertNull(Screen.Start.railSection)
+    }
+
+    @Test
+    fun aStackSavedBeforeTheTitleExistedStillOpensWhereItWas() {
+        // Then "welcome" was the drawing start; the list stood directly on it.
+        val restored = Navigator.restore(listOf("welcome", "assessments", "overview|a-1"))
+
+        assertEquals(Screen.Overview("a-1"), restored.current)
+        restored.back()
+        assertEquals(Screen.Assessments, restored.current)
+        restored.back()
+        assertEquals(Screen.Welcome, restored.current)
     }
 }
