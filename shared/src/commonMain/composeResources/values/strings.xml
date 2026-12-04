@@ -968,4 +968,10 @@
     <string name="game_lesson_title">What this level showed</string>
     <string name="game_hint_title">A hint from the game</string>
     <string name="game_hint_show">Show a hint</string>
+    <string name="game_tutorial_skip">Skip</string>
+    <string name="game_tutorial_pick_beam">Pick a beam from the tray.</string>
+    <string name="game_tutorial_watch">Watch…</string>
+    <string name="game_tutorial_pick_column">Pick a column again.</string>
+    <string name="game_tutorial_try_again">Not yet. Press Keep building and put the column under the middle.</string>
+    <string name="game_tutorial_keep_building">Press Keep building.</string>
 </resources>

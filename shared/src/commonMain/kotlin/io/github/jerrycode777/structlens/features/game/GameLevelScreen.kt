@@ -61,6 +61,8 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
@@ -165,9 +167,11 @@ private enum class LevelPhase { INTRO, BUILD, TEST, RESULT }
  * @param coach what the coach adds under a result, or null.
  * @param lesson what the level teaches, said on the result once it is won; null leaves it out.
  * @param hint the game's own hint for the level, offered after a test that did not pass; null leaves it out.
+ * @param tutorial the steps a hand shows on this level, for the tutorial; null for a level played on one's own.
+ * @param onSkipTutorial where the player goes who leaves the tutorial.
  */
 @Composable
-fun GameLevelScreen(
+internal fun GameLevelScreen(
     level: GameLevel,
     title: String?,
     brief: String?,
@@ -180,6 +184,47 @@ fun GameLevelScreen(
     hint: String? = null,
     reducedMotion: Boolean = systemPrefersReducedMotion(),
     initialBuild: GameBuild = GameBuild(),
+    tutorial: GameTutorial? = null,
+    onSkipTutorial: () -> Unit = onBack,
+) {
+    ProvideTutorialTargets(active = tutorial != null) { targets ->
+        LevelScreen(
+            level,
+            title,
+            brief,
+            onBack,
+            onResult,
+            onNext,
+            modifier,
+            coach,
+            lesson,
+            hint,
+            reducedMotion,
+            initialBuild,
+            tutorial,
+            onSkipTutorial,
+            targets,
+        )
+    }
+}
+
+@Composable
+private fun LevelScreen(
+    level: GameLevel,
+    title: String?,
+    brief: String?,
+    onBack: () -> Unit,
+    onResult: (GameRun) -> Unit,
+    onNext: (() -> Unit)?,
+    modifier: Modifier,
+    coach: GameCoachSlot?,
+    lesson: String?,
+    hint: String?,
+    reducedMotion: Boolean,
+    initialBuild: GameBuild,
+    tutorial: GameTutorial?,
+    onSkipTutorial: () -> Unit,
+    targets: Map<TutorialTarget, androidx.compose.ui.geometry.Rect>?,
 ) {
     var editor by remember(level.id) { mutableStateOf(GameEditorState(initialBuild)) }
     var tool by remember(level.id) { mutableStateOf<GameTool>(GameTool.Build(level.firstTool())) }
@@ -197,6 +242,19 @@ fun GameLevelScreen(
     var suggestion by remember(level.id) { mutableStateOf(emptyList<BuildEdit>()) }
     val view = remember(level.id) { StageViewState() }
     val build = editor.build
+    // The tutorial moves on only when the player has done what its step asks.
+    var tutorialStep by remember(level.id, tutorial) { mutableIntStateOf(0) }
+    val tutorialPhase =
+        when (phase) {
+            LevelPhase.INTRO, LevelPhase.BUILD -> TutorialPhase.BUILDING
+            LevelPhase.TEST -> TutorialPhase.TESTING
+            LevelPhase.RESULT -> TutorialPhase.TOLD
+        }
+    if (tutorial != null) {
+        val next = tutorial.advanced(tutorialStep, tutorialPhase, build, tool, run?.outcome)
+        if (next != tutorialStep) tutorialStep = next
+    }
+    var origin by remember { mutableStateOf(androidx.compose.ui.geometry.Offset.Zero) }
     val parts = remember(level, build) { level.given + build.parts }
     val gaps = remember(level, build) { gapsOf(level, build) }
 
@@ -254,7 +312,7 @@ fun GameLevelScreen(
             }
         }
         // The site is the whole screen; everything else stands on it as signs.
-        Box(Modifier.fillMaxSize()) {
+        Box(Modifier.fillMaxSize().onGloballyPositioned { origin = it.boundsInRoot().topLeft }) {
             Box(Modifier.fillMaxSize()) {
                 GameStage(
                     level = level,
@@ -327,10 +385,24 @@ fun GameLevelScreen(
                                         view = view,
                                         narrow = narrow,
                                         status =
-                                            if (suggestion.isNotEmpty() && proposal == null && refused == null) {
-                                                stringResource(Res.string.game_suggestion) to false
-                                            } else {
-                                                statusOf(tool, proposal, refused, gaps.firstOrNull()?.kind?.sentence())
+                                            when {
+                                                // In the tutorial its own line speaks; this one only for what a drag does.
+                                                tutorial != null && proposal == null && refused == null -> {
+                                                    null
+                                                }
+
+                                                suggestion.isNotEmpty() && proposal == null && refused == null -> {
+                                                    stringResource(Res.string.game_suggestion) to false
+                                                }
+
+                                                else -> {
+                                                    statusOf(
+                                                        tool,
+                                                        proposal,
+                                                        refused,
+                                                        gaps.firstOrNull()?.kind?.sentence(),
+                                                    )
+                                                }
                                             },
                                         canTest = gaps.isEmpty(),
                                         onTest = { testing++ },
@@ -364,6 +436,7 @@ fun GameLevelScreen(
                                             suggestion = emptyList()
                                         },
                                         onDismissSuggestion = { suggestion = emptyList() },
+                                        training = tutorial != null,
                                     )
                                 }
 
@@ -419,6 +492,36 @@ fun GameLevelScreen(
                 }
             }
             HudTheme { LevelHeader(level, title, build.cost, onBack, Modifier.align(Alignment.TopCenter)) }
+            if (tutorial != null) {
+                val step = tutorial.steps.getOrNull(tutorialStep)
+                val stood = run?.outcome == RunOutcome.STANDS
+                val line =
+                    when {
+                        step == null -> null
+                        tutorialPhase == TutorialPhase.TESTING -> tutorial.watchingBefore(tutorialStep)
+                        step is GuideStep.Finish && !stood -> step.again
+                        else -> step.line
+                    }
+                val pointer =
+                    when {
+                        tutorialPhase == TutorialPhase.TESTING -> null
+                        step is GuideStep.Finish && !stood -> GuideStep.AfterFall(step.again)
+                        else -> step
+                    }
+                HudTheme {
+                    TutorialLayer(
+                        step = pointer,
+                        line = line,
+                        targets = targets.orEmpty(),
+                        view = view,
+                        origin = origin,
+                        still = reducedMotion,
+                        onSkip = onSkipTutorial,
+                        // While a test plays its own sign stands at the top: the line goes under it.
+                        top = if (tutorialPhase == TutorialPhase.TESTING) HUD_TOP + TEST_SIGN else HUD_TOP,
+                    )
+                }
+            }
             GameNoticeLine(Modifier.align(Alignment.BottomCenter))
         }
     }
@@ -433,7 +536,7 @@ private fun phaseMotion(still: Boolean): ContentTransform {
 }
 
 /** The first tool in hand: the first column the level offers, or whatever it offers first. */
-private fun GameLevel.firstTool(): PartType =
+internal fun GameLevel.firstTool(): PartType =
     PartType.entries.firstOrNull { it in allowed && it.kind == PartKind.COLUMN }
         ?: PartType.entries.first { it in allowed }
 
@@ -535,11 +638,14 @@ private fun LevelHeader(
                 }
             }
             Column(Modifier.padding(vertical = Spacing.Xxs)) {
-                Text(
-                    text = stringResource(Res.string.game_level_number, level.number),
-                    style = GameType.label(),
-                    color = colors.signTextSoft,
-                )
+                // A site outside the numbered levels (training, a free site) has no number to show.
+                if (level.number > 0) {
+                    Text(
+                        text = stringResource(Res.string.game_level_number, level.number),
+                        style = GameType.label(),
+                        color = colors.signTextSoft,
+                    )
+                }
                 if (title != null) {
                     Text(
                         title,
@@ -558,6 +664,7 @@ private fun LevelHeader(
             modifier =
                 Modifier
                     .testTag(GAME_BUDGET_TAG)
+                    .tutorialTarget(TutorialTarget.Coins)
                     .semantics(mergeDescendants = true) { contentDescription = budget }
                     .signboard()
                     .padding(horizontal = Spacing.Md, vertical = Spacing.Xs),
@@ -620,37 +727,43 @@ private fun BuildControls(
     onEditor: (GameEditorState) -> Unit,
     view: StageViewState,
     narrow: Boolean,
-    status: Pair<String, Boolean>,
+    status: Pair<String, Boolean>?,
     canTest: Boolean,
     onTest: () -> Unit,
     hasSuggestion: Boolean,
     onMakeSuggestion: () -> Unit,
     onDismissSuggestion: () -> Unit,
+    training: Boolean,
 ) {
     val colors = gameColors()
     Box(Modifier.fillMaxSize().padding(start = Spacing.Sm, end = Spacing.Sm, top = HUD_TOP, bottom = NOTICE_ROOM)) {
         // Undo and the view of the site, small, out of the way of the hand that builds.
-        HistoryGroup(
-            level,
-            editor,
-            onEditor,
-            view,
-            Modifier.align(if (narrow) Alignment.TopCenter else Alignment.TopEnd),
-        )
+        // In the tutorial the line of the step stands there instead.
+        if (!training) {
+            HistoryGroup(
+                level,
+                editor,
+                onEditor,
+                view,
+                Modifier.align(if (narrow) Alignment.TopCenter else Alignment.TopEnd),
+            )
+        }
         Column(
             verticalArrangement = Arrangement.spacedBy(Spacing.Xs),
             modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth(),
         ) {
-            Text(
-                text = status.first,
-                style = GameType.body(),
-                color = if (status.second) colors.refused else colors.signText,
-                modifier =
-                    Modifier
-                        .testTag(GAME_STATUS_TAG)
-                        .signboard()
-                        .padding(horizontal = Spacing.Md, vertical = Spacing.Xs),
-            )
+            if (status != null) {
+                Text(
+                    text = status.first,
+                    style = GameType.body(),
+                    color = if (status.second) colors.refused else colors.signText,
+                    modifier =
+                        Modifier
+                            .testTag(GAME_STATUS_TAG)
+                            .signboard()
+                            .padding(horizontal = Spacing.Md, vertical = Spacing.Xs),
+                )
+            }
             if (hasSuggestion) {
                 Row(horizontalArrangement = Arrangement.spacedBy(Spacing.Sm)) {
                     GameButton(stringResource(Res.string.game_suggestion_make), onMakeSuggestion)
@@ -660,7 +773,13 @@ private fun BuildControls(
             // The tray of parts, and beside it the one big thing to press.
             Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(Spacing.Sm)) {
                 Box(Modifier.weight(1f)) { ToolRow(level, tool, onTool, roomy = !narrow) }
-                TestButton(stringResource(Res.string.game_test), canTest, onTest, big = !narrow)
+                TestButton(
+                    stringResource(Res.string.game_test),
+                    canTest,
+                    onTest,
+                    big = !narrow,
+                    modifier = Modifier.tutorialTarget(TutorialTarget.Test),
+                )
             }
         }
     }
@@ -673,6 +792,7 @@ private fun TestButton(
     enabled: Boolean,
     onClick: () -> Unit,
     big: Boolean,
+    modifier: Modifier = Modifier,
 ) {
     val colors = gameColors()
     val interaction = remember { MutableInteractionSource() }
@@ -680,7 +800,7 @@ private fun TestButton(
     val sunk by animateDpAsState(if (pressed && enabled) TEST_DEPTH else 0.dp)
     val side = if (big) TEST_BIG else TEST_SMALL
     val off = if (enabled) 1f else TEST_OFF
-    Box(Modifier.padding(top = TEST_DEPTH).size(side).background(colors.actionSide.copy(alpha = off), RoundShape)) {
+    Box(modifier.padding(top = TEST_DEPTH).size(side).background(colors.actionSide.copy(alpha = off), RoundShape)) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
@@ -740,6 +860,7 @@ private fun ToolRow(
                 width = width,
                 roomy = roomy,
                 onClick = { onTool(GameTool.Build(type)) },
+                target = TutorialTarget.Tray(type),
             ) { partSign(type, colors) }
         }
         val remove = stringResource(Res.string.game_tool_remove)
@@ -788,6 +909,7 @@ private fun ToolButton(
     width: Dp,
     roomy: Boolean,
     onClick: () -> Unit,
+    target: TutorialTarget? = null,
     sign: androidx.compose.ui.graphics.drawscope.DrawScope.() -> Unit,
 ) {
     val colors = gameColors()
@@ -802,6 +924,7 @@ private fun ToolButton(
                 // The piece in hand lies on a lit plate with a thick edge; the others lie flat on the tray.
                 .background(if (selected) colors.button else Color.Transparent)
                 .border(if (selected) 2.5.dp else 0.dp, if (selected) colors.accent else Color.Transparent, ButtonShape)
+                .then(if (target != null) Modifier.tutorialTarget(target) else Modifier)
                 .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
                 .semantics { contentDescription = description }
                 .padding(vertical = Spacing.Xs, horizontal = Spacing.Xxs),
@@ -1032,13 +1155,22 @@ private fun ResultCard(
             }
         }
         if (won && onNext != null) {
-            GameButton(stringResource(Res.string.game_next), onNext, Modifier.fillMaxWidth(), GameButtonKind.ACTION)
-            GameButton(stringResource(Res.string.game_keep_building), onKeepBuilding, Modifier.fillMaxWidth())
+            GameButton(
+                stringResource(Res.string.game_next),
+                onNext,
+                Modifier.fillMaxWidth().tutorialTarget(TutorialTarget.Next),
+                GameButtonKind.ACTION,
+            )
+            GameButton(
+                stringResource(Res.string.game_keep_building),
+                onKeepBuilding,
+                Modifier.fillMaxWidth().tutorialTarget(TutorialTarget.KeepBuilding),
+            )
         } else {
             GameButton(
                 stringResource(Res.string.game_keep_building),
                 onKeepBuilding,
-                Modifier.fillMaxWidth(),
+                Modifier.fillMaxWidth().tutorialTarget(TutorialTarget.KeepBuilding),
                 GameButtonKind.ACTION,
             )
         }
@@ -1127,6 +1259,7 @@ private fun starPath(side: Float): Path {
 
 private val NARROW_SITE = 520.dp
 private val HUD_TOP = 72.dp
+private val TEST_SIGN = 64.dp
 private val NOTICE_ROOM = 26.dp
 private val TRAY_WIDE = 150.dp
 private val TRAY_NARROW = 250.dp

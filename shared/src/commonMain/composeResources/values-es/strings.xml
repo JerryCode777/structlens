@@ -968,4 +968,10 @@
     <string name="game_lesson_title">Lo que mostró este nivel</string>
     <string name="game_hint_title">Una pista del juego</string>
     <string name="game_hint_show">Ver una pista</string>
+    <string name="game_tutorial_skip">Saltar</string>
+    <string name="game_tutorial_pick_beam">Elige una viga de la bandeja.</string>
+    <string name="game_tutorial_watch">Mira…</string>
+    <string name="game_tutorial_pick_column">Elige otra vez una columna.</string>
+    <string name="game_tutorial_try_again">Todavía no. Pulsa Seguir construyendo y pon la columna bajo el centro.</string>
+    <string name="game_tutorial_keep_building">Pulsa Seguir construyendo.</string>
 </resources>
