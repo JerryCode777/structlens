@@ -24,15 +24,18 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -57,6 +60,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import io.github.jerrycode777.structlens.core.game.FIRM_NAME
+import io.github.jerrycode777.structlens.core.game.MAX_PLAYER_NAME
+import io.github.jerrycode777.structlens.core.game.playerNameOf
 import io.github.jerrycode777.structlens.designsystem.SettingsButton
 import io.github.jerrycode777.structlens.designsystem.Spacing
 import io.github.jerrycode777.structlens.designsystem.StructLensTheme
@@ -74,6 +80,16 @@ import io.github.jerrycode777.structlens.resources.game_mode_pro
 import io.github.jerrycode777.structlens.resources.game_mode_pro_line
 import io.github.jerrycode777.structlens.resources.game_mode_pro_note
 import io.github.jerrycode777.structlens.resources.game_name
+import io.github.jerrycode777.structlens.resources.game_name_cancel
+import io.github.jerrycode777.structlens.resources.game_name_change
+import io.github.jerrycode777.structlens.resources.game_name_field
+import io.github.jerrycode777.structlens.resources.game_name_line
+import io.github.jerrycode777.structlens.resources.game_name_none
+import io.github.jerrycode777.structlens.resources.game_name_note
+import io.github.jerrycode777.structlens.resources.game_name_question
+import io.github.jerrycode777.structlens.resources.game_name_save
+import io.github.jerrycode777.structlens.resources.game_name_skip
+import io.github.jerrycode777.structlens.resources.game_name_start
 import io.github.jerrycode777.structlens.resources.game_title_continue
 import io.github.jerrycode777.structlens.resources.game_title_play
 import io.github.jerrycode777.structlens.resources.game_title_play_next
@@ -93,6 +109,12 @@ internal const val GAME_TITLE_PLAY_TAG = "game-title-play"
 internal const val GAME_MODE_LEVELS_TAG = "game-mode-levels"
 internal const val GAME_MODE_FREE_TAG = "game-mode-free"
 internal const val GAME_MODE_PRO_TAG = "game-mode-pro"
+
+/** Who the player is in the story: the name they gave, or null, and their rank at the firm, in words. */
+internal data class GamePlayer(
+    val name: String?,
+    val rank: String,
+)
 
 /** Where the player has got to, as the title says it. */
 internal data class GameStanding(
@@ -120,6 +142,7 @@ internal data class GameStanding(
  * Nothing on this screen judges a real building. The professional mode is the screening as it is,
  * with its own disclaimer; its sign says that it gives no stars and runs no test.
  *
+ * @param player who the player is: shown at the top, and tapped to change the name with [onChangeName].
  * @param onReplayTutorial plays the tutorial again; null where there is none to replay.
  * @param animated false to draw the scene still, for tests and still pictures.
  */
@@ -135,6 +158,8 @@ internal fun GameTitleScreen(
     onLanguageChange: (AppLanguage) -> Unit,
     onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier,
+    player: GamePlayer? = null,
+    onChangeName: () -> Unit = {},
     onReplayTutorial: (() -> Unit)? = null,
     animated: Boolean = true,
 ) {
@@ -153,13 +178,15 @@ internal fun GameTitleScreen(
         val upright = maxHeight >= maxWidth
         val roomy = maxWidth >= ROOMY
         val horizon = if (upright) UPRIGHT_HORIZON else LYING_HORIZON
-        val skyOverWords = maxHeight * (UPRIGHT_HORIZON - SKY_OVER_WORDS)
+        // On a phone held upright everything must fit one screen, the professional mode included.
+        val compact = upright && !roomy
+        val skyOverWords = maxHeight * (if (compact) COMPACT_SKY else UPRIGHT_HORIZON - SKY_OVER_WORDS)
         // A picture of what the words already say.
         Canvas(Modifier.fillMaxSize().clearAndSetSemantics { }) {
             drawTitleScene(
                 colors = colors,
                 seconds = seconds,
-                horizon = horizon,
+                horizon = if (compact) COMPACT_HORIZON else horizon,
                 frameAt = if (upright) CENTRE else LYING_FRAME,
                 sunAt = if (upright) UPRIGHT_SUN else LYING_SUN,
             )
@@ -167,9 +194,11 @@ internal fun GameTitleScreen(
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(Spacing.Sm, Alignment.End),
+                horizontalArrangement = Arrangement.spacedBy(Spacing.Sm),
                 modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.Lg, vertical = Spacing.Sm),
             ) {
+                if (player != null) PlayerSign(player, onChangeName)
+                Box(Modifier.weight(1f))
                 // The language and the settings, on a small sign: cream by day and at dusk.
                 StructLensTheme(darkTheme = false) {
                     Row(
@@ -185,7 +214,10 @@ internal fun GameTitleScreen(
             Column(
                 horizontalAlignment = if (upright) Alignment.CenterHorizontally else Alignment.Start,
                 verticalArrangement =
-                    Arrangement.spacedBy(Spacing.Md, if (upright) Alignment.Bottom else Alignment.CenterVertically),
+                    Arrangement.spacedBy(
+                        if (compact) Spacing.Sm else Spacing.Md,
+                        if (upright) Alignment.Bottom else Alignment.CenterVertically,
+                    ),
                 modifier =
                     Modifier
                         .weight(1f)
@@ -196,51 +228,92 @@ internal fun GameTitleScreen(
                                 Modifier.fillMaxWidth(LYING_WORDS).fillMaxHeight()
                             },
                         ).verticalScroll(rememberScrollState())
-                        .padding(horizontal = if (upright) Spacing.Lg else Spacing.Section, vertical = Spacing.Md),
+                        .padding(
+                            horizontal = if (upright) Spacing.Lg else Spacing.Section,
+                            vertical = if (compact) Spacing.Xs else Spacing.Md,
+                        ),
             ) {
                 if (upright) {
                     // Room for the frame and its sky above the name.
                     Box(Modifier.size(1.dp, skyOverWords))
                 }
-                NameSign(upright, roomy)
+                NameSign(upright, roomy, withTagline = !compact)
                 PlayButton(standing, upright, onPlay)
-                FlowRow(
-                    horizontalArrangement =
-                        Arrangement.spacedBy(
-                            Spacing.Md,
-                            if (upright) Alignment.CenterHorizontally else Alignment.Start,
-                        ),
-                    verticalArrangement = Arrangement.spacedBy(Spacing.Md),
-                    modifier = Modifier.fillMaxWidth().padding(top = Spacing.Sm),
-                ) {
-                    ModeSign(
-                        tag = GAME_MODE_LEVELS_TAG,
-                        title = stringResource(Res.string.game_mode_levels),
-                        line = stringResource(Res.string.game_mode_levels_line, standing.levels),
-                        picture = ModePicture.LEVELS,
-                        onClick = onLevels,
-                    )
-                    val locked = standing.starsToFreeSite > 0
-                    ModeSign(
-                        tag = GAME_MODE_FREE_TAG,
-                        title = stringResource(Res.string.game_mode_free),
-                        line =
-                            if (locked) {
-                                stringResource(Res.string.game_mode_free_locked, standing.starsToFreeSite)
-                            } else {
-                                stringResource(Res.string.game_mode_free_line)
-                            },
-                        picture = ModePicture.FREE_SITE,
-                        onClick = onFreeSite.takeUnless { locked },
-                    )
-                    ModeSign(
-                        tag = GAME_MODE_PRO_TAG,
-                        title = stringResource(Res.string.game_mode_pro),
-                        line = stringResource(Res.string.game_mode_pro_line),
-                        note = stringResource(Res.string.game_mode_pro_note),
-                        picture = ModePicture.PROFESSIONAL,
-                        onClick = onProfessional,
-                    )
+                val locked = standing.starsToFreeSite > 0
+                val levelsLine = stringResource(Res.string.game_mode_levels_line, standing.levels)
+                val freeLine =
+                    if (locked) {
+                        stringResource(Res.string.game_mode_free_locked, standing.starsToFreeSite)
+                    } else {
+                        stringResource(Res.string.game_mode_free_line)
+                    }
+                val levels = stringResource(Res.string.game_mode_levels)
+                val free = stringResource(Res.string.game_mode_free)
+                val pro = stringResource(Res.string.game_mode_pro)
+                val proLine = stringResource(Res.string.game_mode_pro_line)
+                val proNote = stringResource(Res.string.game_mode_pro_note)
+                if (compact) {
+                    // Two small signs side by side, and the professional mode across under them.
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(Spacing.Sm),
+                        modifier = Modifier.fillMaxWidth().padding(top = Spacing.Xs),
+                    ) {
+                        ModeSign(
+                            GAME_MODE_LEVELS_TAG,
+                            levels,
+                            levelsLine,
+                            ModePicture.LEVELS,
+                            onLevels,
+                            Modifier.weight(1f),
+                            small = true,
+                        )
+                        ModeSign(
+                            GAME_MODE_FREE_TAG,
+                            free,
+                            freeLine,
+                            ModePicture.FREE_SITE,
+                            onFreeSite.takeUnless { locked },
+                            Modifier.weight(1f),
+                            small = true,
+                        )
+                    }
+                    WideModeSign(GAME_MODE_PRO_TAG, pro, proLine, proNote, ModePicture.PROFESSIONAL, onProfessional)
+                } else {
+                    FlowRow(
+                        horizontalArrangement =
+                            Arrangement.spacedBy(
+                                Spacing.Md,
+                                if (upright) Alignment.CenterHorizontally else Alignment.Start,
+                            ),
+                        verticalArrangement = Arrangement.spacedBy(Spacing.Md),
+                        modifier = Modifier.fillMaxWidth().padding(top = Spacing.Sm),
+                    ) {
+                        ModeSign(
+                            GAME_MODE_LEVELS_TAG,
+                            levels,
+                            levelsLine,
+                            ModePicture.LEVELS,
+                            onLevels,
+                            Modifier.width(MODE_WIDTH),
+                        )
+                        ModeSign(
+                            GAME_MODE_FREE_TAG,
+                            free,
+                            freeLine,
+                            ModePicture.FREE_SITE,
+                            onFreeSite.takeUnless { locked },
+                            Modifier.width(MODE_WIDTH),
+                        )
+                        ModeSign(
+                            GAME_MODE_PRO_TAG,
+                            pro,
+                            proLine,
+                            ModePicture.PROFESSIONAL,
+                            onProfessional,
+                            Modifier.width(MODE_WIDTH),
+                            note = proNote,
+                        )
+                    }
                 }
                 if (onReplayTutorial != null) {
                     GameButton(stringResource(Res.string.game_title_tutorial), onReplayTutorial)
@@ -256,12 +329,17 @@ internal fun GameTitleScreen(
 private fun NameSign(
     centred: Boolean,
     roomy: Boolean,
+    withTagline: Boolean = true,
 ) {
     val colors = gameColors()
     val align = if (centred) TextAlign.Center else TextAlign.Start
     Column(
         horizontalAlignment = if (centred) Alignment.CenterHorizontally else Alignment.Start,
-        modifier = Modifier.signboard().padding(horizontal = Spacing.Xl, vertical = Spacing.Md),
+        modifier =
+            Modifier.signboard().padding(
+                horizontal = Spacing.Xl,
+                vertical = if (withTagline) Spacing.Md else Spacing.Sm,
+            ),
     ) {
         Text(
             text = stringResource(Res.string.app_name).uppercase(),
@@ -279,12 +357,14 @@ private fun NameSign(
             color = colors.signText,
             textAlign = align,
         )
-        Text(
-            text = stringResource(Res.string.game_title_tagline),
-            style = GameType.body(),
-            color = colors.signTextSoft,
-            textAlign = align,
-        )
+        if (withTagline) {
+            Text(
+                text = stringResource(Res.string.game_title_tagline),
+                style = GameType.body(),
+                color = colors.signTextSoft,
+                textAlign = align,
+            )
+        }
     }
 }
 
@@ -364,6 +444,162 @@ private fun BigPlay(
     }
 }
 
+/**
+ * A mode on a sign across the screen: its picture on the left, its words beside it. On a phone the
+ * professional mode stands like this, so that what it says about itself is read whole.
+ */
+@Composable
+private fun WideModeSign(
+    tag: String,
+    title: String,
+    line: String,
+    note: String,
+    picture: ModePicture,
+    onClick: () -> Unit,
+) {
+    val colors = gameColors()
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(Spacing.Md),
+        verticalAlignment = Alignment.CenterVertically,
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .testTag(tag)
+                .signboard()
+                .clickable(onClick = onClick)
+                .semantics(mergeDescendants = true) {
+                    contentDescription = listOf(title, line, note).joinToString(". ")
+                    role = Role.Button
+                }.padding(Spacing.Sm),
+    ) {
+        Box(Modifier.size(SMALL_PICTURE)) {
+            Canvas(Modifier.matchParentSize()) { drawModePicture(picture, colors) }
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.Xxs), modifier = Modifier.weight(1f)) {
+            Text("$title · $line", style = GameType.button(), color = colors.signText)
+            Text(
+                text = note,
+                style = GameType.label().copy(fontWeight = FontWeight.Medium, fontSize = 11.sp, lineHeight = 14.sp),
+                color = colors.signTextSoft,
+            )
+        }
+    }
+}
+
+/** Who the player is: the builder's face, their name and their rank. Tapped, the name can be changed. */
+@Composable
+private fun PlayerSign(
+    player: GamePlayer,
+    onChangeName: () -> Unit,
+) {
+    val colors = gameColors()
+    val change = stringResource(Res.string.game_name_change)
+    val name = player.name ?: stringResource(Res.string.game_name_none)
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Spacing.Sm),
+        modifier =
+            Modifier
+                .testTag(GAME_PLAYER_TAG)
+                .signboard()
+                .clickable(onClickLabel = change, role = Role.Button, onClick = onChangeName)
+                .semantics(mergeDescendants = true) { contentDescription = "$name, ${player.rank}. $change" }
+                .padding(horizontal = Spacing.Sm, vertical = Spacing.Xs),
+    ) {
+        GameMascot(Modifier.size(MASCOT))
+        Column {
+            Text(name, style = GameType.button(), color = colors.signText, maxLines = 1)
+            Text(player.rank, style = GameType.label(), color = colors.signTextSoft, maxLines = 1)
+        }
+    }
+}
+
+/**
+ * The card that asks the player's name, over the title. The first time, before the tutorial, it can
+ * be skipped, and the story then calls the player "colleague"; later it changes the name, or not. The
+ * name is kept on this device only, and the card says so.
+ *
+ * @param firstTime true before the first day at the firm: the buttons are Start and Skip, else Save and Cancel.
+ * @param onDone the name as typed, or null when skipped or left empty: the story then uses its default.
+ */
+@Composable
+internal fun GameNameCard(
+    initial: String?,
+    firstTime: Boolean,
+    onDone: (String?) -> Unit,
+    onCancel: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors = gameColors()
+    var typed by remember { mutableStateOf(initial.orEmpty()) }
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier =
+            modifier
+                .fillMaxSize()
+                .background(colors.ink.copy(alpha = SCRIM))
+                // A tap beside the card does nothing: the card is answered with its buttons.
+                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = {})
+                .testTag(GAME_NAME_CARD_TAG),
+    ) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(Spacing.Md),
+            modifier =
+                Modifier
+                    .padding(Spacing.Lg)
+                    .widthIn(max = NAME_CARD_WIDTH)
+                    .signboard()
+                    .padding(Spacing.Lg),
+        ) {
+            GameMascot(Modifier.size(NAME_MASCOT))
+            Text(
+                text = stringResource(Res.string.game_name_question),
+                style = GameType.title(),
+                color = colors.signText,
+                textAlign = TextAlign.Center,
+            )
+            Text(
+                text = stringResource(Res.string.game_name_line, FIRM_NAME),
+                style = GameType.body(),
+                color = colors.signTextSoft,
+                textAlign = TextAlign.Center,
+            )
+            // A field of the app, light on the cream sign by day and at dusk.
+            StructLensTheme(darkTheme = false) {
+                OutlinedTextField(
+                    value = typed,
+                    onValueChange = { typed = it.take(MAX_PLAYER_NAME) },
+                    label = { Text(stringResource(Res.string.game_name_field)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth().testTag(GAME_NAME_FIELD_TAG),
+                )
+            }
+            Text(
+                text = stringResource(Res.string.game_name_note),
+                style = GameType.label(),
+                color = colors.signTextSoft,
+                textAlign = TextAlign.Center,
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.Md)) {
+                GameButton(
+                    text = stringResource(if (firstTime) Res.string.game_name_skip else Res.string.game_name_cancel),
+                    onClick = { if (firstTime) onDone(null) else onCancel() },
+                )
+                GameButton(
+                    text = stringResource(if (firstTime) Res.string.game_name_start else Res.string.game_name_save),
+                    onClick = { onDone(playerNameOf(typed)) },
+                    kind = GameButtonKind.ACTION,
+                )
+            }
+        }
+    }
+}
+
+internal const val GAME_PLAYER_TAG = "game-player"
+internal const val GAME_NAME_CARD_TAG = "game-name-card"
+internal const val GAME_NAME_FIELD_TAG = "game-name-field"
+
 /** The pictures on the signs of the modes. */
 internal enum class ModePicture { LEVELS, FREE_SITE, PROFESSIONAL }
 
@@ -378,7 +614,9 @@ private fun ModeSign(
     line: String,
     picture: ModePicture,
     onClick: (() -> Unit)?,
+    modifier: Modifier,
     note: String? = null,
+    small: Boolean = false,
 ) {
     val colors = gameColors()
     val words = listOfNotNull(title, line, note).joinToString(". ")
@@ -386,8 +624,7 @@ private fun ModeSign(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(Spacing.Xs),
         modifier =
-            Modifier
-                .width(MODE_WIDTH)
+            modifier
                 .testTag(tag)
                 .signboard()
                 .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
@@ -396,10 +633,10 @@ private fun ModeSign(
                     if (onClick != null) role = Role.Button
                 }.padding(Spacing.Md),
     ) {
-        Box(Modifier.size(MODE_PICTURE).alpha(if (onClick == null) LOCKED else 1f)) {
+        Box(Modifier.size(if (small) SMALL_PICTURE else MODE_PICTURE).alpha(if (onClick == null) LOCKED else 1f)) {
             Canvas(Modifier.matchParentSize()) { drawModePicture(picture, colors) }
         }
-        if (onClick == null) {
+        if (onClick == null && !small) {
             Canvas(Modifier.size(PADLOCK).clearAndSetSemantics { }) { drawPadlock(colors) }
         }
         Text(title, style = GameType.button(), color = colors.signText, textAlign = TextAlign.Center)
@@ -716,6 +953,13 @@ private val NAME_SMALL = 30.sp
 private val NAME_SMALL_LINE = 34.sp
 private val MODE_WIDTH = 164.dp
 private val MODE_PICTURE = 88.dp
+private val SMALL_PICTURE = 60.dp
+private val MASCOT = 34.dp
+private val NAME_MASCOT = 64.dp
+private val NAME_CARD_WIDTH = 440.dp
+private const val SCRIM = 0.45f
+private const val COMPACT_SKY = 0.17f
+private const val COMPACT_HORIZON = 0.27f
 private val PADLOCK = 22.dp
 private val BACK_SIZE: Dp = 44.dp
 private val PLAY_CORNER = 20.dp

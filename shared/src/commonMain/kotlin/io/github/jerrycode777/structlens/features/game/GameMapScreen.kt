@@ -55,6 +55,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.jerrycode777.structlens.core.game.GameLevel
+import io.github.jerrycode777.structlens.core.game.StoryCard
 import io.github.jerrycode777.structlens.designsystem.Spacing
 import io.github.jerrycode777.structlens.resources.Res
 import io.github.jerrycode777.structlens.resources.game_level_locked
@@ -83,6 +84,8 @@ internal const val GAME_MAP_TAG = "game-map"
  * @param titleOf the name of a level, or null while it has none.
  * @param starsOf the most stars a level was ever passed with; zero when it never was.
  * @param isOpen whether a level can be played.
+ * @param chapterOf the card of the chapter that [GameLevel] opens, or null for a level inside a chapter:
+ *   the card stands on the path before that level's plot, so the map reads as the story's chapters.
  * @param onBack the way back to the title of the game; null hides it.
  * @param animated false to draw the map still, for tests and still pictures.
  */
@@ -96,9 +99,15 @@ fun GameMapScreen(
     onBack: (() -> Unit)?,
     wide: Boolean,
     modifier: Modifier = Modifier,
+    chapterOf: (GameLevel) -> StoryCard? = { null },
     animated: Boolean = true,
 ) {
     val colors = gameColors()
+    // What stands along the path, in order: a chapter's card, then the plots of its levels.
+    val slots =
+        levels.flatMap { level ->
+            listOfNotNull(chapterOf(level)?.let { MapSlot.Chapter(it, level) }, MapSlot.Plot(level))
+        }
     // The plot the player has reached: the last one that is open.
     val reached = levels.lastOrNull(isOpen)
     Column(modifier.fillMaxSize().background(colors.ground).testTag(GAME_MAP_TAG)) {
@@ -131,23 +140,25 @@ fun GameMapScreen(
         BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
             val lying = maxWidth >= maxHeight
             val density = LocalDensity.current
-            val along = PLOT_STEP * levels.size + WORLD_MARGIN * 2
+            val along = PLOT_STEP * slots.size + WORLD_MARGIN * 2
             val across = if (lying) maxHeight else maxWidth
             val scroll = rememberScrollState()
             // How far the plots stand to either side of the middle of the path.
             val lane = ((across - PLOT_HEIGHT) / 2 - LANE_EDGE).coerceIn(0.dp, MOST_LANE)
 
-            /** Where the middle of the plot of the level at [index] is: along the path, and across it. */
+            /** Where the middle of what stands at [index] along the path is: along it, and across it. */
             fun place(index: Int): Pair<Dp, Dp> {
                 val forward = WORLD_MARGIN + PLOT_STEP * index + PLOT_STEP / 2
-                val side = across / 2 + lane * (if (index % 2 == 0) 1 else -1) * (if (lying) 1 else -1)
+                // A chapter's card stands on the path itself; the plots to either side of it, in turn.
+                val offPath = if (slots[index] is MapSlot.Chapter) 0.dp else lane
+                val side = across / 2 + offPath * (if (index % 2 == 0) 1 else -1) * (if (lying) 1 else -1)
                 // A track that climbs starts at the bottom of the window.
                 return (if (lying) forward else along - forward) to side
             }
             val window = if (lying) maxWidth else maxHeight
             // The map opens with the plot the player has reached in the middle of the window.
             LaunchedEffect(lying, reached?.id) {
-                val index = levels.indexOf(reached).coerceAtLeast(0)
+                val index = slots.indexOfFirst { it is MapSlot.Plot && it.level.id == reached?.id }.coerceAtLeast(0)
                 val target = place(index).first - window / 2
                 scroll.scrollTo(with(density) { target.roundToPx() }.coerceAtLeast(0))
             }
@@ -165,7 +176,7 @@ fun GameMapScreen(
                     .then(if (lying) Modifier.horizontalScroll(scroll) else Modifier.verticalScroll(scroll)),
             ) {
                 Box(if (lying) Modifier.size(along, across) else Modifier.size(across, along)) {
-                    val centres = levels.indices.map(::place)
+                    val centres = slots.indices.map(::place)
                     // The land and the path: a picture of what the plots already say.
                     Canvas(Modifier.matchParentSize().clearAndSetSemantics { }) {
                         drawLand(lying, colors)
@@ -176,8 +187,21 @@ fun GameMapScreen(
                             },
                         )
                     }
-                    levels.forEachIndexed { index, level ->
+                    slots.forEachIndexed { index, slot ->
                         val (forward, side) = centres[index]
+                        if (slot is MapSlot.Chapter) {
+                            ChapterSign(
+                                card = slot.card,
+                                modifier =
+                                    Modifier
+                                        .offset(
+                                            (if (lying) forward else side) - CHAPTER_WIDTH / 2,
+                                            (if (lying) side else forward) - CHAPTER_HEIGHT / 2,
+                                        ).testTag(GAME_CHAPTER_TAG + slot.opens.number),
+                            )
+                            return@forEachIndexed
+                        }
+                        val level = (slot as MapSlot.Plot).level
                         val x = (if (lying) forward else side) - PLOT_WIDTH / 2
                         val y = (if (lying) side else forward) - PLOT_HEIGHT / 2
                         val isReached = level.id == reached?.id
@@ -208,6 +232,52 @@ fun GameMapScreen(
         GameNoticeLine()
     }
 }
+
+/** What stands at one place along the path of the map. */
+private sealed interface MapSlot {
+    /** The card of a chapter, before the plot of [opens], the first level of that chapter. */
+    data class Chapter(
+        val card: StoryCard,
+        val opens: GameLevel,
+    ) : MapSlot
+
+    data class Plot(
+        val level: GameLevel,
+    ) : MapSlot
+}
+
+/** The card of a chapter of the story: a wide sign on the path, with its title and one line. */
+@Composable
+private fun ChapterSign(
+    card: StoryCard,
+    modifier: Modifier = Modifier,
+) {
+    val colors = gameColors()
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(Spacing.Xs),
+        modifier =
+            modifier
+                .width(CHAPTER_WIDTH)
+                .signboard()
+                .semantics(mergeDescendants = true) { contentDescription = "${card.title}. ${card.line}" }
+                .padding(Spacing.Md),
+    ) {
+        Text(card.title, style = GameType.title(), color = colors.signText, textAlign = TextAlign.Center)
+        Text(
+            text = card.line,
+            style = GameType.body(),
+            color = colors.signTextSoft,
+            textAlign = TextAlign.Center,
+            maxLines = 4,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+internal const val GAME_CHAPTER_TAG = "game-chapter-"
+private val CHAPTER_WIDTH = 220.dp
+private val CHAPTER_HEIGHT = 150.dp
 
 /** One plot of the map: the site of its level, and under it the sign with its number and stars. */
 @Composable

@@ -3,7 +3,10 @@ package io.github.jerrycode777.structlens.features.game
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.unit.Density
+import io.github.jerrycode777.structlens.core.game.Chapter
 import io.github.jerrycode777.structlens.core.game.GameLevels
+import io.github.jerrycode777.structlens.core.game.GameStory
+import io.github.jerrycode777.structlens.core.game.Rank
 import io.github.jerrycode777.structlens.core.game.levelText
 import io.github.jerrycode777.structlens.designsystem.StructLensTheme
 import io.github.jerrycode777.structlens.features.settings.AppLanguage
@@ -45,6 +48,11 @@ class GameFrontRenderTest {
                         language = language,
                         onLanguageChange = {},
                         onOpenSettings = {},
+                        player =
+                            GamePlayer(
+                                if (dark) "Lucía" else "Sam",
+                                GameStory.rankTitle(Rank.ENGINEER, language.content),
+                            ),
                         animated = false,
                     )
                 }
@@ -57,6 +65,11 @@ class GameFrontRenderTest {
                         onOpen = {},
                         onBack = {},
                         wide = size.first >= 800,
+                        chapterOf = { level ->
+                            Chapter.entries
+                                .firstOrNull { it.levels.first == level.number }
+                                ?.let { GameStory.chapterCard(it, language.content) }
+                        },
                         animated = false,
                     )
                 }

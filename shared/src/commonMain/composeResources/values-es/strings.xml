@@ -888,6 +888,7 @@
     <string name="game_coach_ask_again">Preguntar otra vez al entrenador</string>
     <string name="game_coach_asking">El entrenador está leyendo tu prueba…</string>
     <string name="game_coach_consent">Tu estructura y esta prueba se enviarán al proveedor de IA que configuraste. No se envía nada más.</string>
+    <string name="game_coach_consent_short">Envía tu estructura y esta prueba a tu IA.</string>
     <string name="game_coach_failed">El entrenador no pudo responder esta vez. Arriba está lo que mostró la propia prueba.</string>
     <string name="game_coach_limit">Ya se le preguntó al entrenador %1$d veces sobre esta prueba. Cambia la estructura y prueba otra vez.</string>
     <string name="game_coach_no_key">Un entrenador de IA también puede leer tu prueba cuando haya una IA configurada. El juego está completo sin él.</string>
@@ -921,6 +922,17 @@
     <string name="game_title_play_next">Sigue: nivel %1$d</string>
     <string name="game_title_play_training">Primero: la obra de práctica</string>
     <string name="game_back">Atrás</string>
+    <string name="game_name_question">¿Cómo te llamas?</string>
+    <string name="game_name_line">Hoy empiezas en %1$s. Así te llamarán los clientes.</string>
+    <string name="game_name_field">Tu nombre</string>
+    <string name="game_name_start">Empezar</string>
+    <string name="game_name_save">Guardar</string>
+    <string name="game_name_skip">Saltar</string>
+    <string name="game_name_cancel">Cancelar</string>
+    <string name="game_name_note">Se guarda solo en este dispositivo. Nunca se envía a ningún sitio, tampoco al entrenador de IA.</string>
+    <string name="game_name_change">Cambiar tu nombre</string>
+    <string name="game_name_none">Colega</string>
+    <string name="game_coach_more">Más</string>
     <string name="free_add_beam">Agregar viga</string>
     <string name="free_add_beam_hint">Arrastra de un extremo de la viga al otro. Puede ir sobre un muro.</string>
     <string name="free_beam">Viga</string>

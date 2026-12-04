@@ -485,4 +485,14 @@ class GameCoachTest {
             "the people came in" in GameCoachInstructions.TEXT && "when the wind grew" in GameCoachInstructions.TEXT,
         )
     }
+
+    @Test
+    fun theCoachIsTheFirmsSeniorAndNeitherKnowsNorAsksThePlayersName() {
+        val text = GameCoachInstructions.TEXT
+        assertTrue("senior of a small made-up firm" in text && "as a mentor" in text, text.take(400))
+        assertTrue("You do not know the player's name: never ask for one and never" in text)
+        // What the coach is given holds nothing of the player: only the level, the build and the run.
+        val data = gameCoachBrief(level, failing, failedRun).toString().lowercase()
+        for (word in listOf("player_name", "playername", "colleague", "colega")) assertFalse(word in data, word)
+    }
 }
