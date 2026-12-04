@@ -22,7 +22,13 @@ class ScriptedVisionAgent(
     private val explanationScript: (FindingExplanationRequest) -> AgentReply = { AgentReply.Proposal() },
     private val drawingScript: (DrawingReadingRequest) -> AgentReply = { AgentReply.Proposal() },
     private val planScript: (PlanInterpretationRequest) -> AgentReply = { AgentReply.Proposal() },
+    private val toolTurnScript: (ToolTurnRequest) -> AgentReply = { AgentReply.Proposal() },
 ) : VisionAgent {
+    private val toolTurnLog = mutableListOf<ToolTurnRequest>()
+
+    /** Every request for a turn with the caller's own rules and tools received so far. */
+    val toolTurnRequests: List<ToolTurnRequest> get() = toolTurnLog
+
     private val planLog = mutableListOf<PlanInterpretationRequest>()
 
     /** Every plan request received so far. */
@@ -57,6 +63,11 @@ class ScriptedVisionAgent(
     override suspend fun continueInterview(request: InterviewRequest): AgentReply {
         interviewLog += request
         return interviewScript(request)
+    }
+
+    override suspend fun runToolTurn(request: ToolTurnRequest): AgentReply {
+        toolTurnLog += request
+        return toolTurnScript(request)
     }
 
     override suspend fun interpretPlan(request: PlanInterpretationRequest): AgentReply {

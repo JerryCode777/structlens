@@ -649,6 +649,61 @@ Nothing leaves the device without the owner's agreement, and this is enforced in
 
 Create a `PhotoConsent` only in response to an explicit action of the owner for that photo.
 
+## The coach of the building game
+
+The building game is complete without a model: its engine (`core/game`) tests a structure and says
+whether it stands, what broke and when, and the stars. The coach only helps the player read that
+record. It is a separate turn with its own instructions (`GameCoachInstructions`, which do not
+start from the rules of the screening), its own brief (`gameCoachBrief`: the level, every part with
+its id and the test, and nothing of an assessment) and one tool, `give_game_hints`
+(`core/coach/GameCoachTools`). No tool of an assessment is offered in it, and its tool is in no
+assessment turn.
+
+The coach lives in `core/coach`, outside both `core/game` and `core/agent`: the game knows nothing
+of the app, and the agent code that serves assessments does not name the game (a test on the source
+files holds both). What the coach uses of `core/agent` is the transport only: `VisionAgent.runToolTurn`
+with a `ToolTurnRequest`, a turn whose instructions, data and tools all come from the caller, to which
+an adapter adds the language the owner reads and nothing else.
+
+| Field | What it is |
+| --- | --- |
+| `hints` | one to three, each `kind` (`WHAT_HAPPENED`, `WHERE_TO_LOOK`, `WHAT_TO_TRY`), `parts` (ids) and `text` (one sentence) |
+| `story` | optional, up to five, each `step` (an index of the timeline), `parts` and `text` |
+
+There is no field for a score, for stars or for whether the structure stands, so a model cannot say
+them through the tool, and what it writes outside the tool is dropped. Every call is held against the
+engine's record:
+
+- a part it names must be a part of this structure;
+- a `WHAT_HAPPENED` sentence may only point at parts that broke or reached 0.6 of their strength in
+  the test (`GameCoaching.WORKED_HARD`, a game value);
+- a story step must exist in the timeline, the steps must be told in order, and a part named at a
+  step must still have been standing then;
+- a sentence is one line of at most 220 characters, without any digit (the game shows the numbers the
+  test measured), and without wording about a real building, the player's home, a code, an engineer
+  or safety to live somewhere. Words such as "collapse" and "unstable" are allowed: in the game they
+  are events of a test.
+
+A refused call is told why and may be corrected, within three model calls in all; a reply in words
+is reminded once that only the tool counts. After that the coach has nothing to say and the player
+is told so.
+
+These checks make a hint be about this structure and this test. They do not make it good advice, and
+they cannot tell "worked hard" from "gave way" in the wording of a sentence. The next test, run by
+the engine, is what says whether an idea helped.
+
+Without a key, and before the player asks, the panel shows the game's own reading of the test
+(`gameReading`): fixed sentences in English and Spanish written from the record alone, with the same
+part ids for the screen to light up. It says what happened and where to look and proposes nothing to
+try. The two are headed for what they are: "From the test … No AI." and "The AI coach"; a scripted
+agent's hints carry the example label, and the game's reading is never shown under the AI's heading.
+
+The coach is asked only by the player, with the line that says what is sent beside the button
+(the level, the structure and the test; nothing else), at most three times for one test. A request
+is text only, with an output limit of 700 tokens; for the fixture level it is under 12,000
+characters, which a test asserts. What a live request costs and how long it takes has not been
+measured: no live coaching call has been made.
+
 ## Provider
 
 `OpenRouterAgent` calls OpenRouter's chat completions endpoint with Ktor. The client code is all

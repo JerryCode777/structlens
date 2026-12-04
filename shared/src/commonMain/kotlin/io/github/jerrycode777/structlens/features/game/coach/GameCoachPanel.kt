@@ -1,0 +1,286 @@
+package io.github.jerrycode777.structlens.features.game.coach
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import io.github.jerrycode777.structlens.core.coach.GameCoach
+import io.github.jerrycode777.structlens.core.coach.GameCoachOutcome
+import io.github.jerrycode777.structlens.core.coach.GameHintKind
+import io.github.jerrycode777.structlens.core.coach.gameReading
+import io.github.jerrycode777.structlens.core.game.GameBuild
+import io.github.jerrycode777.structlens.core.game.GameLevel
+import io.github.jerrycode777.structlens.core.game.GameRun
+import io.github.jerrycode777.structlens.core.game.RunOutcome
+import io.github.jerrycode777.structlens.designsystem.PrimaryButton
+import io.github.jerrycode777.structlens.designsystem.SecondaryButton
+import io.github.jerrycode777.structlens.designsystem.Spacing
+import io.github.jerrycode777.structlens.designsystem.StructLensCard
+import io.github.jerrycode777.structlens.features.settings.LocalAppLanguage
+import io.github.jerrycode777.structlens.resources.Res
+import io.github.jerrycode777.structlens.resources.free_open_settings
+import io.github.jerrycode777.structlens.resources.game_coach_ask
+import io.github.jerrycode777.structlens.resources.game_coach_ask_again
+import io.github.jerrycode777.structlens.resources.game_coach_asking
+import io.github.jerrycode777.structlens.resources.game_coach_consent
+import io.github.jerrycode777.structlens.resources.game_coach_failed
+import io.github.jerrycode777.structlens.resources.game_coach_from_ai
+import io.github.jerrycode777.structlens.resources.game_coach_from_ai_note
+import io.github.jerrycode777.structlens.resources.game_coach_from_test
+import io.github.jerrycode777.structlens.resources.game_coach_from_test_note
+import io.github.jerrycode777.structlens.resources.game_coach_kind_happened
+import io.github.jerrycode777.structlens.resources.game_coach_kind_look
+import io.github.jerrycode777.structlens.resources.game_coach_kind_try
+import io.github.jerrycode777.structlens.resources.game_coach_limit
+import io.github.jerrycode777.structlens.resources.game_coach_no_key
+import io.github.jerrycode777.structlens.resources.game_coach_scripted
+import io.github.jerrycode777.structlens.resources.game_coach_shows_parts
+import io.github.jerrycode777.structlens.resources.game_coach_story
+import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.stringResource
+
+internal const val GAME_COACH_TAG = "game-coach"
+
+/** The tag of a sentence card: "game-coach-test-0", "game-coach-ai-1", "game-coach-story-0". */
+internal const val GAME_COACH_CARD_TAG = "game-coach-"
+
+/**
+ * What the game says about one test, for the result screen to place where it likes.
+ *
+ * First the game's own reading of the test, written from the engine's record with no model: it is
+ * there at once and whether or not an AI is set up. Under it, when the player asks, the AI coach's
+ * hints and its story of the test, each checked against that same record before it is shown. The two
+ * are headed for what they are, so nothing written by the game reads as an AI's answer and nothing
+ * from a scripted agent reads as a live one. Neither decides anything: the engine tested the
+ * structure, and the next test decides about the next one.
+ *
+ * Tapping a sentence hands the ids of the parts it is about to [onHighlight]; tapping it again, or a
+ * new test, hands back an empty set.
+ *
+ * Asking sends the level, the structure and the test to the provider, and nothing else; the line
+ * beside the button says so, and pressing it is the player's agreement. The coach may be asked
+ * [MAX_ASKS] times about one test.
+ *
+ * @param coach asks the model; null when no AI is set up. The panel then says an AI coach exists,
+ *   offers the way to the settings when [onOpenSettings] is given, and is complete without it.
+ * @param startWith what the coach is taken to have answered already, for tests and still pictures.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun GameCoachPanel(
+    level: GameLevel,
+    build: GameBuild,
+    run: GameRun,
+    coach: GameCoach?,
+    onHighlight: (Set<String>) -> Unit,
+    modifier: Modifier = Modifier,
+    onOpenSettings: (() -> Unit)? = null,
+    startWith: GameCoachOutcome? = null,
+) {
+    val scope = rememberCoroutineScope()
+    val language = LocalAppLanguage.current.content
+    var outcome by remember(run) { mutableStateOf(startWith) }
+    var busy by remember(run) { mutableStateOf(false) }
+    var asked by remember(run) { mutableStateOf(0) }
+    var selected by remember(run) { mutableStateOf<String?>(null) }
+    // A new test starts with nothing lit up.
+    LaunchedEffect(run) { onHighlight(emptySet()) }
+
+    fun select(
+        key: String,
+        parts: List<String>,
+    ) {
+        selected = if (selected == key) null else key
+        onHighlight(if (selected == null) emptySet() else parts.toSet())
+    }
+
+    val reading = remember(level, build, run, language) { gameReading(level, build, run, language) }
+    val advice = outcome as? GameCoachOutcome.Advice
+    Column(
+        verticalArrangement = Arrangement.spacedBy(Spacing.Md),
+        modifier = modifier.fillMaxWidth().testTag(GAME_COACH_TAG),
+    ) {
+        Section(
+            title = stringResource(Res.string.game_coach_from_test),
+            note = stringResource(Res.string.game_coach_from_test_note),
+        ) {
+            reading.hints.forEachIndexed { index, hint ->
+                val key = "test-$index"
+                Sentence(key, hint.kind.label(), hint.text, hint.partIds, selected == key) { select(key, hint.partIds) }
+            }
+        }
+        if (advice != null) {
+            Section(
+                title = stringResource(Res.string.game_coach_from_ai),
+                note = stringResource(Res.string.game_coach_from_ai_note),
+                // A scripted agent's words are never shown as a live answer.
+                label = if (advice.isSynthetic) stringResource(Res.string.game_coach_scripted) else null,
+            ) {
+                advice.coaching.hints.forEachIndexed { index, hint ->
+                    val key = "ai-$index"
+                    Sentence(key, hint.kind.label(), hint.text, hint.partIds, selected == key) {
+                        select(key, hint.partIds)
+                    }
+                }
+                if (advice.coaching.story.isNotEmpty()) {
+                    Text(
+                        text = stringResource(Res.string.game_coach_story),
+                        style = MaterialTheme.typography.titleSmall,
+                        modifier = Modifier.padding(top = Spacing.Sm),
+                    )
+                    advice.coaching.story.forEachIndexed { index, step ->
+                        val key = "story-$index"
+                        Sentence(key, null, step.text, step.partIds, selected == key) { select(key, step.partIds) }
+                    }
+                }
+            }
+        }
+        if (outcome is GameCoachOutcome.Failed && !busy) {
+            Text(
+                text = stringResource(Res.string.game_coach_failed),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.error,
+            )
+        }
+        // A build that was not tested has no record to read: what is missing is said by the game.
+        val testable = run.outcome != RunOutcome.NOT_READY && run.steps.isNotEmpty()
+        if (coach == null) {
+            Text(
+                text = stringResource(Res.string.game_coach_no_key),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            if (onOpenSettings != null) SecondaryButton(stringResource(Res.string.free_open_settings), onOpenSettings)
+        } else if (testable) {
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(Spacing.Sm),
+                verticalArrangement = Arrangement.spacedBy(Spacing.Sm),
+                itemVerticalAlignment = Alignment.CenterVertically,
+            ) {
+                val ask = {
+                    busy = true
+                    asked++
+                    scope.launch {
+                        try {
+                            // Pressing the button, with the line beside it, is the agreement to send this test.
+                            outcome = coach.advise(level, build, run, ownerAgreedToShare = true)
+                            selected = null
+                            onHighlight(emptySet())
+                        } finally {
+                            busy = false
+                        }
+                    }
+                    Unit
+                }
+                val canAsk = !busy && asked < MAX_ASKS
+                if (advice == null) {
+                    PrimaryButton(stringResource(Res.string.game_coach_ask), ask, enabled = canAsk)
+                } else {
+                    SecondaryButton(stringResource(Res.string.game_coach_ask_again), ask, enabled = canAsk)
+                }
+                if (busy) {
+                    Text(stringResource(Res.string.game_coach_asking), style = MaterialTheme.typography.bodyMedium)
+                }
+            }
+            Text(
+                text =
+                    if (asked >= MAX_ASKS && !busy) {
+                        stringResource(Res.string.game_coach_limit, MAX_ASKS)
+                    } else if (coach.isLive) {
+                        stringResource(Res.string.game_coach_consent)
+                    } else {
+                        stringResource(Res.string.game_coach_scripted)
+                    },
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+/** How many times the coach may be asked about one test. Each is a request the player pays for. */
+const val MAX_ASKS = 3
+
+@Composable
+private fun Section(
+    title: String,
+    note: String,
+    label: String? = null,
+    content: @Composable () -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.Sm)) {
+        if (label != null) {
+            Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.tertiary)
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.Xs)) {
+            Text(title, style = MaterialTheme.typography.titleMedium)
+            Text(note, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        content()
+    }
+}
+
+/** One sentence. With parts to point at it can be tapped, and it says so. */
+@Composable
+private fun Sentence(
+    key: String,
+    kind: String?,
+    text: String,
+    parts: List<String>,
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
+    val hint = stringResource(Res.string.game_coach_shows_parts)
+    StructLensCard(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .testTag(GAME_COACH_CARD_TAG + key)
+                .semantics { this.selected = selected },
+        highlighted = selected,
+        onClick = onClick.takeIf { parts.isNotEmpty() },
+    ) {
+        Column(
+            verticalArrangement = Arrangement.spacedBy(Spacing.Xs),
+            modifier = Modifier.padding(Spacing.Md),
+        ) {
+            if (kind != null) {
+                Text(kind, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+            }
+            Text(text, style = MaterialTheme.typography.bodyLarge)
+            if (parts.isNotEmpty()) {
+                Text(
+                    hint,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun GameHintKind.label(): String =
+    stringResource(
+        when (this) {
+            GameHintKind.WHAT_HAPPENED -> Res.string.game_coach_kind_happened
+            GameHintKind.WHERE_TO_LOOK -> Res.string.game_coach_kind_look
+            GameHintKind.WHAT_TO_TRY -> Res.string.game_coach_kind_try
+        },
+    )
