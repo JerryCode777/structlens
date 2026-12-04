@@ -407,7 +407,7 @@ private class Simulation(
  * How far a joint may move, in cells, before the structure is taken to be falling. A game value: the
  * analysis assumes small movements, and half a cell is far outside that.
  */
-private const val GIVES_WAY = 1.0 * GameLevel.CELL
+internal const val GIVES_WAY = 1.0 * GameLevel.CELL
 
 /** True when this grid point lies on the straight part [part], ends included. */
 private fun GridPoint.liesOn(part: GamePart): Boolean =
@@ -558,7 +558,7 @@ private fun loadsOf(level: GameLevel): List<TestLoad> {
  * own; a pushed member is also checked against buckling over its own [length], with Euler's formula
  * for a member free to turn at both ends. The largest of the three is its use.
  */
-private fun useOf(
+internal fun useOf(
     type: PartType,
     forces: MemberForces,
     length: Double,

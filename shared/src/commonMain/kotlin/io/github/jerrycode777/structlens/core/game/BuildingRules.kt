@@ -214,7 +214,7 @@ private fun BuildingPart.maxLength(): Int =
         is BuildingPart.Slab -> type.maxSpan
     }
 
-/** True when this part takes the place of [other]: the same place for parts of a kind, and one wall or brace to a bay. */
+/** True when this part takes the place of [other]: the same place for a kind, and one wall or brace to a bay. */
 private fun BuildingPart.sitsOn(other: BuildingPart): Boolean =
     when (this) {
         is BuildingPart.Column -> {

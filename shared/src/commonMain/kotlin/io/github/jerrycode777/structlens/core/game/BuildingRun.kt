@@ -93,7 +93,8 @@ fun BuildingGrid.positionOf(node: GridNode): Point3 =
 
 /**
  * How far [at] has moved, in cells: [dx] along X from the frame of its X line, [dy] along Y from the
- * frame of its Y line, and [dz] up, the mean of what those two frames say. A plan draws dx and dy,
+ * frame of its Y line, and [dz] up, the sum of what those two frames say, since each shortens the
+ * columns by the share of the weight it carries. A plan draws dx and dy,
  * an elevation of an X line dx and dz, of a Y line dy and dz, the 3D view all three.
  */
 @Serializable
@@ -123,7 +124,7 @@ data class BuildingRunStep(
     val index: Int,
     val loadStep: Int,
     val phase: RunPhase,
-    /** Along which direction the wind blows or the ground shakes in this step; null for the dead load and the people. */
+    /** Along which direction the wind blows or the ground shakes; null for the dead load and the people. */
     val direction: Axis? = null,
     val phaseStep: Int = 0,
     val phaseSteps: Int = 0,
@@ -163,24 +164,6 @@ data class BuildingRun(
     /** Where every node ended: the shifts of the last step, or none when there was no step. */
     val finalShifts: List<NodeShift> get() = steps.lastOrNull()?.shifts.orEmpty()
 }
-
-/**
- * Tests [build] in [level].
- *
- * NOT YET A TEST: in this first slice it only checks the build. A build with gaps comes back
- * NOT_READY with them, and any other build also comes back NOT_READY, with no gaps and no steps,
- * until the frames are solved in the next slice. It never says that a building stands.
- */
-fun simulateBuilding(
-    level: BuildingLevel,
-    build: BuildingBuild,
-): BuildingRun =
-    BuildingRun(
-        levelId = level.id,
-        outcome = RunOutcome.NOT_READY,
-        gaps = buildingGapsOf(level, build),
-        cost = build.costIn(level.grid),
-    )
 
 /** The share of the plan beyond which a storey's stiffness is off its weight enough to be told (see [TwistNote]). */
 const val TWIST_WARNING_SHARE = 0.1
