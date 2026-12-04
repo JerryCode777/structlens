@@ -258,6 +258,64 @@ class GameFilmTest {
     }
 
     @Test
+    fun peopleComeInAsTheTestLetsThemAndLeaveBeforeABuildingFalls() {
+        // A level whose floors carry people, and a first try that falls.
+        val (level, build, run) =
+            assertNotNull(
+                GameLevels.all.firstNotNullOfOrNull { level ->
+                    val build = GameSolutions.byLevel.getValue(level.id).naive
+                    val run = simulate(level, build)
+                    val carries = level.floors.any { it.peoplePerCell > 0.0 }
+                    Triple(level, build, run).takeIf {
+                        carries && run.outcome == RunOutcome.COLLAPSES &&
+                            run.steps.any { it.live > 0.0 }
+                    }
+                },
+            )
+        val film = GamePlayback(level, level.given + build.parts, run)
+        val cells = level.floors.filter { it.peoplePerCell > 0.0 }.sumOf { it.toX - it.fromX }
+        assertEquals(cells * 2, film.people.size, "Two people for every cell of a floor that carries people")
+        assertTrue(film.cameIn.all { it < 0f }, "Nobody is in before the test")
+
+        val firstLive = run.steps.indexOfFirst { it.live > 0.0 }
+        film.play((firstLive + 1) * GameRun.STEP_MILLIS)
+        val inside = film.cameIn.count { it >= 0f }
+        assertTrue(inside in 1..film.people.size, "Some came in with the first people: $inside")
+
+        // To the end of the test, then: everybody leaves before anything falls.
+        film.play(run.steps.size * GameRun.STEP_MILLIS - (firstLive + 1) * GameRun.STEP_MILLIS + 32)
+        assertNull(film.fall)
+        film.play(1_000)
+        assertEquals(1f, film.fled)
+        assertNotNull(film.fall)
+    }
+
+    @Test
+    fun theWindAndThePeopleFollowTheTestsShares() {
+        val level = GameLevels.all.first { it.wind > 0.0 }
+        val build = GameSolutions.byLevel.getValue(level.id).solution
+        val run = simulate(level, build)
+        val film = GamePlayback(level, level.given + build.parts, run)
+        film.play(run.steps.size * GameRun.STEP_MILLIS)
+        assertEquals(
+            run.steps
+                .last()
+                .wind
+                .toFloat(),
+            film.wind,
+            1e-3f,
+        )
+        assertEquals(
+            run.steps
+                .last()
+                .live
+                .toFloat(),
+            film.live,
+            1e-3f,
+        )
+    }
+
+    @Test
     fun skippingRunsTheFilmToItsEnd() {
         val film = film(weak)
         assertFalse(film.finished)

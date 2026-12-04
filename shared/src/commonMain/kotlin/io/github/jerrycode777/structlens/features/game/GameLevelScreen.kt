@@ -141,6 +141,7 @@ internal const val GAME_TEST_TAG = "game-test"
 internal const val GAME_RESULT_TAG = "game-result"
 internal const val GAME_STATUS_TAG = "game-status"
 internal const val GAME_BUDGET_TAG = "game-budget"
+internal const val GAME_PHASES_TAG = "game-phases"
 
 /** What the coach of the game adds to a result. Filled by the coach's own file; the screen only gives it room. */
 typealias GameCoachSlot =
@@ -1077,12 +1078,21 @@ private fun TestOverlay(
     frame
     val colors = gameColors()
     val step = film.run.steps.getOrNull(film.step)
+    val now = step?.phase ?: RunPhase.DEAD
     val phase =
-        when (step?.phase) {
-            null, RunPhase.DEAD -> stringResource(Res.string.game_phase_weight)
-            RunPhase.LIVE -> stringResource(Res.string.game_phase_live, step.phaseStep, step.phaseSteps)
-            RunPhase.WIND -> stringResource(Res.string.game_phase_wind, step.phaseStep, step.phaseSteps)
-            RunPhase.QUAKE -> stringResource(Res.string.game_phase_shake, step.phaseStep, step.phaseSteps)
+        when (now) {
+            RunPhase.DEAD -> stringResource(Res.string.game_phase_weight)
+            RunPhase.LIVE -> stringResource(Res.string.game_phase_live, step?.phaseStep ?: 0, step?.phaseSteps ?: 0)
+            RunPhase.WIND -> stringResource(Res.string.game_phase_wind, step?.phaseStep ?: 0, step?.phaseSteps ?: 0)
+            RunPhase.QUAKE -> stringResource(Res.string.game_phase_shake, step?.phaseStep ?: 0, step?.phaseSteps ?: 0)
+        }
+    // The phases this level's test has, in their order: furniture always, then what the level adds.
+    val phases =
+        remember(film.run) {
+            film.run.steps
+                .map { it.phase }
+                .distinct()
+                .sortedBy { it.ordinal }
         }
     Box(Modifier.fillMaxSize().padding(start = Spacing.Sm, end = Spacing.Sm, top = HUD_TOP, bottom = NOTICE_ROOM)) {
         Column(
@@ -1094,7 +1104,8 @@ private fun TestOverlay(
                     ).signboard()
                     .padding(horizontal = Spacing.Md, vertical = Spacing.Xs),
         ) {
-            Text(phase, style = GameType.number(), color = colors.signText)
+            PhaseStrip(phases, now, phase)
+            Text(phase, style = GameType.label(), color = colors.signTextSoft)
             // Said only when it is so: at 1 the movement is drawn as the test found it.
             if (film.exaggeration > 1) {
                 Text(
@@ -1105,6 +1116,99 @@ private fun TestOverlay(
             }
         }
         GameButton(stringResource(Res.string.game_skip), onSkip, Modifier.align(Alignment.BottomEnd))
+    }
+}
+
+/**
+ * The loads of a test as a row of pictures, lit in turn: furniture, people, wind, quake. Those
+ * already applied stay lit, the one under way is ringed, and those to come are faint. [words], the
+ * phase on screen in words, is what a screen reader hears.
+ */
+@Composable
+private fun PhaseStrip(
+    phases: List<RunPhase>,
+    now: RunPhase,
+    words: String,
+) {
+    val colors = gameColors()
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(Spacing.Xs),
+        modifier = Modifier.testTag(GAME_PHASES_TAG).semantics(mergeDescendants = true) { contentDescription = words },
+    ) {
+        for (phase in phases) {
+            val done = phase.ordinal < now.ordinal
+            val here = phase == now
+            val ink = colors.signText.copy(alpha = if (done || here) 1f else PHASE_FAINT)
+            val fill =
+                when {
+                    here -> colors.coin
+                    done -> colors.coin.copy(alpha = PHASE_DONE)
+                    else -> Color.Transparent
+                }
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier =
+                    Modifier
+                        .size(PHASE_ICON)
+                        .clip(RoundShape)
+                        .background(fill)
+                        .border(if (here) 2.5.dp else 1.5.dp, ink, RoundShape),
+            ) {
+                Canvas(Modifier.size(PHASE_ICON * PHASE_PICTURE)) { phaseIcon(phase, ink) }
+            }
+        }
+    }
+}
+
+/** The small picture of a phase: a sofa, a person, the wind, the ground shaking. */
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.phaseIcon(
+    phase: RunPhase,
+    ink: Color,
+) {
+    val w = size.width
+    val h = size.height
+    val line = w * PHASE_LINE
+    when (phase) {
+        RunPhase.DEAD -> {
+            drawRect(
+                ink,
+                Offset(w * 0.1f, h * 0.45f),
+                androidx.compose.ui.geometry
+                    .Size(w * 0.8f, h * 0.25f),
+                style = Stroke(line),
+            )
+            drawRect(
+                ink,
+                Offset(w * 0.1f, h * 0.25f),
+                androidx.compose.ui.geometry
+                    .Size(w * 0.8f, h * 0.2f),
+                style = Stroke(line),
+            )
+            drawLine(ink, Offset(w * 0.2f, h * 0.7f), Offset(w * 0.2f, h * 0.85f), line)
+            drawLine(ink, Offset(w * 0.8f, h * 0.7f), Offset(w * 0.8f, h * 0.85f), line)
+        }
+
+        RunPhase.LIVE -> {
+            drawCircle(ink, w * 0.14f, Offset(w / 2, h * 0.22f), style = Stroke(line))
+            drawLine(ink, Offset(w / 2, h * 0.38f), Offset(w / 2, h * 0.65f), line, StrokeCap.Round)
+            drawLine(ink, Offset(w / 2, h * 0.65f), Offset(w * 0.3f, h * 0.92f), line, StrokeCap.Round)
+            drawLine(ink, Offset(w / 2, h * 0.65f), Offset(w * 0.7f, h * 0.92f), line, StrokeCap.Round)
+            drawLine(ink, Offset(w * 0.25f, h * 0.48f), Offset(w * 0.75f, h * 0.48f), line, StrokeCap.Round)
+        }
+
+        RunPhase.WIND -> {
+            for ((y, long) in listOf(0.28f to 0.75f, 0.5f to 0.9f, 0.72f to 0.6f)) {
+                drawLine(ink, Offset(w * 0.08f, h * y), Offset(w * long, h * y), line, StrokeCap.Round)
+            }
+        }
+
+        RunPhase.QUAKE -> {
+            val path = Path()
+            path.moveTo(0f, h * 0.55f)
+            for (i in 1..6) path.lineTo(w * i / 6f, h * if (i % 2 == 0) 0.55f else 0.3f)
+            drawPath(path, ink, style = Stroke(line, cap = StrokeCap.Round))
+            drawLine(ink, Offset(0f, h * 0.8f), Offset(w, h * 0.8f), line, StrokeCap.Round)
+        }
     }
 }
 
@@ -1164,9 +1268,10 @@ private fun ResultCard(
         }
         if (story != null) ClientReaction(story, seed = level.id, stood = won)
         if (won && level.scored) Stars(run.stars, Modifier.align(Alignment.CenterHorizontally), size = 44.dp, pop = pop)
-        // How the test went, in the game's own words: what broke first, how, and how it ended. In the
-        // tutorial its own one line says that, shorter, and this would only be more to read.
-        if (!training) {
+        // How the test went, in the game's own words: what broke first, how, and how it ended. Said
+        // once: where the coach's panel is there it says it, with the parts it is about to light up;
+        // in the tutorial its own one line says it, shorter.
+        if (!training && coach == null) {
             Text(
                 runSentence(level, build, run, LocalAppLanguage.current.content),
                 style = GameType.body(),
@@ -1303,6 +1408,11 @@ private fun starPath(side: Float): Path {
 private val NARROW_SITE = 520.dp
 private val HUD_TOP = 72.dp
 private val TEST_SIGN = 64.dp
+private val PHASE_ICON = 34.dp
+private const val PHASE_PICTURE = 0.62f
+private const val PHASE_FAINT = 0.35f
+private const val PHASE_DONE = 0.45f
+private const val PHASE_LINE = 0.1f
 private val NOTICE_ROOM = 26.dp
 private val TRAY_WIDE = 150.dp
 private val TRAY_NARROW = 250.dp

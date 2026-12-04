@@ -28,8 +28,8 @@ class GamePlayback(
     val level: GameLevel,
     val parts: List<GamePart>,
     val run: GameRun,
-    /** True to leave out what only decorates: the shake of the picture, the dust and the fall. */
-    private val calm: Boolean = false,
+    /** True to leave out what only decorates: the shake of the picture, the dust, the people, the wind and the fall. */
+    val calm: Boolean = false,
 ) {
     /** Every joint of the structure, in the order of the arrays below. */
     val joints: List<GridPoint> = parts.flatMap { it.shownCorners() }.distinct()
@@ -61,6 +61,27 @@ class GamePlayback(
     val brokenFor = FloatArray(parts.size) { -1f }
 
     var millis = 0f
+        private set
+
+    /** The share of the people who have come in now, 0 to 1, as the test has them. */
+    var live = 0f
+        private set
+
+    /** The share of the level's wind blowing now, 0 to 1, as the test has it. */
+    var wind = 0f
+        private set
+
+    /**
+     * The people of the test, one for each place on a floor that carries people: on which floor and
+     * where on it they stand, in the order they come in. Decoration: the engine knows only how many.
+     */
+    val people: List<Visitor> = visitorsOf(level)
+
+    /** For each person, the millis of the film when they came in, or a negative number while they have not. */
+    val cameIn = FloatArray(people.size) { -1f }
+
+    /** How far the people have got in leaving before a fall, from 0 to 1. */
+    var fled = 0f
         private set
 
     /** The step of the timeline on screen, from 0; the last one once the film is past its end. */
@@ -175,7 +196,14 @@ class GamePlayback(
             val from = if (at == 0) 0f else stepUse[at - 1][p]
             use[p] = from + (stepUse[at][p] - from) * t
         }
-        val shake = run.steps[at].shake.toFloat()
+        val here = run.steps[at]
+        val before0 = if (at == 0) null else run.steps[at - 1]
+        live = ((before0?.live ?: 0.0) + (here.live - (before0?.live ?: 0.0)) * t).toFloat()
+        wind = ((before0?.wind ?: 0.0) + (here.wind - (before0?.wind ?: 0.0)) * t).toFloat()
+        // The people the share has let in so far, each once, at the moment they first count.
+        val inside = (live * people.size + PEOPLE_SLACK).toInt().coerceAtMost(people.size)
+        for (k in 0 until inside) if (cameIn[k] < 0f) cameIn[k] = millis
+        val shake = here.shake.toFloat()
         groundShift = if (calm) 0f else -shake * GROUND_SWING * sin(into * TURN)
         // The steps whose end was passed since the last frame: their breaks happen now.
         val firstEnded = (before / GameRun.STEP_MILLIS).toInt()
@@ -215,6 +243,11 @@ class GamePlayback(
             if (!collapses && !calm) settle()
             // A structure that held is looked at for a moment; one that fell, without the fall, likewise.
             if (millis >= endMillis + HOLD_MILLIS && joltFor < 0f) finished = true
+            return
+        }
+        // Before a building comes down the people on it leave it, running to the nearer side.
+        if (fall == null && people.isNotEmpty() && cameIn.any { it >= 0f } && fled < 1f) {
+            fled = (fled + seconds / FLEE_SECONDS).coerceAtMost(1f)
             return
         }
         val falling = fall ?: startFall()
@@ -282,6 +315,8 @@ class GamePlayback(
         private const val MILLIS = 1000f
         private const val TURN = 6.2831855f
         private const val GROUND_SWING = 0.5f
+        private const val PEOPLE_SLACK = 1e-3f
+        private const val FLEE_SECONDS = 0.7f
         private const val CAMERA_SHARE = 0.45f
         private const val HOLD_MILLIS = 1_100f
         private const val SETTLE_MILLIS = 900f
@@ -403,3 +438,34 @@ class GameDust(
         private const val MASK = 0xFFFF
     }
 }
+
+/** A person of the test: the floor they stand on, at height [y], their place [x] on it, and the end they come in from. */
+class Visitor(
+    val x: Float,
+    val y: Int,
+    val fromX: Int,
+    val toX: Int,
+    val seed: Int,
+)
+
+/** Two people for each cell of a floor that carries people, in an order that spreads them over the floors. */
+internal fun visitorsOf(level: GameLevel): List<Visitor> {
+    val places = ArrayList<Visitor>()
+    for (floor in level.floors) {
+        if (floor.peoplePerCell <= 0.0) continue
+        for (cell in floor.fromX until floor.toX) {
+            for ((i, at) in listOf(VISITOR_LEFT, VISITOR_RIGHT).withIndex()) {
+                places += Visitor(cell + at, floor.y, floor.fromX, floor.toX, cell * 2 + i + floor.y * 5)
+            }
+        }
+    }
+    // Every other one from the end, so people fill all the floors at once rather than one after another.
+    return places
+        .withIndex()
+        .sortedBy { (i, _) -> (i * VISITOR_SPREAD) % places.size.coerceAtLeast(1) }
+        .map { it.value }
+}
+
+private const val VISITOR_LEFT = 0.3f
+private const val VISITOR_RIGHT = 0.72f
+private const val VISITOR_SPREAD = 7
