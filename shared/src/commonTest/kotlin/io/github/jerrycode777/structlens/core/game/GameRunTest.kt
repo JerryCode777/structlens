@@ -188,8 +188,8 @@ class GameRunTest {
         val level = GameLevels.all.first()
         val played = GameSolutions.byLevel.getValue(level.id)
         val first = simulate(level, played.solution)
-        assertEquals(2, first.stars, "it stands and is cheap, but its parts work harder than the calm star allows")
-        assertTrue(first.cost <= level.stars.thriftyCost && first.hardestUse > level.stars.calmUse)
+        assertEquals(1, first.stars, "it stands, at a price, with its columns working hard")
+        assertTrue(first.cost > level.stars.thriftyCost && first.hardestUse > level.stars.calmUse)
         val best = simulate(level, played.best)
         assertEquals(3, best.stars)
         assertTrue(best.cost <= level.stars.thriftyCost && best.hardestUse <= level.stars.calmUse)
@@ -198,7 +198,7 @@ class GameRunTest {
             3,
             simulate(level.copy(stars = StarRule(thriftyCost = 500, calmUse = 0.99)), played.solution).stars,
         )
-        assertEquals(1, simulate(level.copy(stars = StarRule(thriftyCost = 50, calmUse = 0.1)), played.solution).stars)
+        assertEquals(2, simulate(level.copy(stars = StarRule(thriftyCost = 50, calmUse = 0.99)), played.solution).stars)
         assertEquals(0, simulate(level, played.naive).stars)
     }
 

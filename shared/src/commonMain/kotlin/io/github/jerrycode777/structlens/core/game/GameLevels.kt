@@ -22,8 +22,8 @@ object GameLevels {
                 foundations = ground(0, 2, 4),
                 floors = listOf(FloorLoad(y = 2, fromX = 0, toX = 4, weightPerCell = 30.0)),
                 allowed = setOf(PartType.LIGHT_COLUMN, PartType.LIGHT_BEAM, PartType.HEAVY_BEAM),
-                budget = 150,
-                stars = StarRule(thriftyCost = 148, calmUse = 0.4),
+                budget = 130,
+                stars = StarRule(thriftyCost = 100, calmUse = 0.5),
             ),
             // 2. Two storeys: the columns below carry both floors.
             GameLevel(
@@ -38,8 +38,8 @@ object GameLevels {
                         FloorLoad(y = 4, fromX = 0, toX = 4, weightPerCell = 52.0),
                     ),
                 allowed = FRAME,
-                budget = 340,
-                stars = StarRule(thriftyCost = 320, calmUse = 0.73),
+                budget = 280,
+                stars = StarRule(thriftyCost = 230, calmUse = 0.82),
             ),
             // 3. The ground shakes: a frame that carries its weight is pushed sideways.
             GameLevel(
@@ -52,7 +52,7 @@ object GameLevels {
                 allowed = BRACED,
                 budget = 130,
                 shake = 1.35,
-                stars = StarRule(thriftyCost = 115, calmUse = 0.6),
+                stars = StarRule(thriftyCost = 100, calmUse = 0.85),
             ),
             // 4. Stiffness: it does not break, but it sways too far.
             GameLevel(
@@ -184,7 +184,7 @@ object GameLevels {
                 shake = 0.55,
                 stars = StarRule(thriftyCost = 505, calmUse = 0.83),
             ),
-            // 11. Walls and frame together: enough wall on every storey, and a frame that carries the weight.
+            // 11. Walls and frame together: a hall open from the ground to the roof, walls at both ends, a frame for the weight.
             GameLevel(
                 id = "walls-and-frame",
                 number = 11,
@@ -198,11 +198,11 @@ object GameLevels {
                         FloorLoad(y = 6, fromX = 0, toX = 8, weightPerCell = 10.0),
                     ),
                 pointLoads = listOf(PointLoad(GridPoint(4, 6), 50.0)),
-                keepOpen = listOf(GridArea(GridPoint(2, 0), GridPoint(6, 2))),
+                keepOpen = listOf(GridArea(GridPoint(2, 0), GridPoint(6, 6))),
                 allowed = WALLED,
-                budget = 800,
-                shake = 0.52,
-                stars = StarRule(thriftyCost = 775, calmUse = 0.8),
+                budget = 780,
+                shake = 0.5,
+                stars = StarRule(thriftyCost = 760, calmUse = 0.9),
             ),
             // 12. The last one: four storeys, everything allowed, little money.
             GameLevel(

@@ -197,15 +197,18 @@ private val LEVEL_WORDS: Map<String, LevelWords> =
             LevelWords(
                 title = "Walls and frame together" to "Muros y pórtico juntos",
                 goal =
-                    "A wide building with a tank on top and an open middle. Keep it standing." to
-                        "Un edificio ancho con un tanque arriba y el centro abierto. Mantenlo en pie.",
+                    "A wide building with a tank on top and a hall in the middle that stays open on every storey. " +
+                        "Keep it standing." to
+                        "Un edificio ancho con un tanque arriba y un salón al centro que queda abierto en todos " +
+                        "los pisos. Mantenlo en pie.",
                 lesson =
-                    "The frame carries the weight and the walls take the push. One stack of walls may not be enough." to
-                        "El pórtico carga el peso y los muros reciben el empuje. " +
-                        "Una sola pila de muros puede no bastar.",
+                    "The frame carries the weight and the walls take the push. Walls at one end only leave the " +
+                        "other end to the frame." to
+                        "El pórtico carga el peso y los muros reciben el empuje. Muros en un solo extremo dejan " +
+                        "el otro extremo al pórtico.",
                 hint =
-                    "Both ends of the building can be closed from the ground up." to
-                        "Los dos extremos del edificio pueden cerrarse desde el suelo.",
+                    "Close both ends from the ground up, and look at what the tank does to the column under it." to
+                        "Cierra los dos extremos desde el suelo, y mira qué le hace el tanque a la columna que tiene debajo.",
             ),
         "four-storeys" to
             LevelWords(

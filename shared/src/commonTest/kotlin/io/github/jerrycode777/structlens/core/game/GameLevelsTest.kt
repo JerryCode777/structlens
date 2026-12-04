@@ -96,6 +96,7 @@ class GameLevelsTest {
 
     @Test
     fun theFirstThreeLevelsAreWonWithOneMove() {
+        assertEquals(TUTORIAL_LEVELS, 3)
         // Level 1: one column under the middle of the long beam.
         assertEquals(
             RunOutcome.STANDS,
@@ -150,7 +151,7 @@ class GameLevelsTest {
             ) {
                 add("${level.id}: ${describe(run)}")
             }
-            if (run.stars !in 1..2) add("${level.id}: a first passing build has ${run.stars} stars")
+            if (run.stars !in 1..2) add("${level.id}: this stored answer has ${run.stars} stars")
             // Not on a knife's edge: it still stands with 3% more shaking, or 3% more weight where nothing shakes.
             val harder =
                 if (level.shake > 0.0) {
@@ -168,11 +169,90 @@ class GameLevelsTest {
             val best = played(level).best
             val run = simulate(level, best)
             if (run.stars != GameProgress.MAX_STARS || run.gaps.isNotEmpty()) add("${level.id} best: ${describe(run)}")
-            // It costs more than the first passing build: the third star is for doing more, not less.
-            if (best.cost <= played(level).solution.cost) add("${level.id}: the best build is no dearer than the first")
+            // After the first three levels it costs more than the first passing build: the third star
+            // is for doing more, not less.
+            if (level.number > TUTORIAL_LEVELS && best.cost <= played(level).solution.cost) {
+                add("${level.id}: the best build is no dearer than the first")
+            }
         }
 
+    @Test
+    fun theFirstThreeLevelsGiveThreeStarsForTheMoveTheyTeach() {
+        // Level 1: the column under the middle of the long beam.
+        val first = GameFixtures.level
+        assertEquals(
+            GameProgress.MAX_STARS,
+            simulate(first, GameFixtures.failingBuild.applying(GameFixtures.fix)).stars,
+        )
+        // Level 2: one heavier column under both floors. Level 3: one diagonal, either way.
+        for (level in GameLevels.all.subList(1, TUTORIAL_LEVELS)) {
+            val winning = GameSearch.oneMoveFrom(level).map { simulate(level, it.build) }.filter { it.passes() }
+            assertTrue(winning.isNotEmpty() && winning.all { it.stars == GameProgress.MAX_STARS }, level.id)
+        }
+        // From level 4 on, no single move takes three stars.
+        for (level in GameLevels.all.drop(TUTORIAL_LEVELS)) {
+            val stars = GameSearch.oneMoveFrom(level).map { simulate(level, it.build).stars }
+            assertTrue(stars.none { it == GameProgress.MAX_STARS }, "${level.id}: one move takes three stars")
+        }
+    }
+
+    /**
+     * A wall carries its push down to the ground, so in every stored answer each wall stands on
+     * foundations or on another wall of the same bay. Walls that stop above an open storey are what
+     * level 10 shows failing, and only a stored first try may have them.
+     */
+    @Test
+    fun inEveryStoredAnswerTheWallsReachTheGround() =
+        check { level ->
+            for ((name, build) in listOf("solution" to played(level).solution, "best" to played(level).best)) {
+                val walls = build.parts.filter { it.type.kind == PartKind.WALL }
+                for (wall in walls) {
+                    val low = minOf(wall.a.y, wall.b.y)
+                    val left = minOf(wall.a.x, wall.b.x)
+                    val right = maxOf(wall.a.x, wall.b.x)
+                    val onTheGround =
+                        GridPoint(left, low) in level.foundations && GridPoint(right, low) in level.foundations
+                    val onAWall =
+                        walls.any { below ->
+                            maxOf(below.a.y, below.b.y) == low &&
+                                minOf(below.a.x, below.b.x) == left && maxOf(below.a.x, below.b.x) == right
+                        }
+                    if (!onTheGround && !onAWall) add("${level.id} $name: the wall ${wall.id} stands on nothing")
+                }
+            }
+        }
+
+    @Test
+    fun wallsAtOneEndOnlyDoNotWinTheLevelAboutWallsAndFrameTogether() {
+        val level = GameLevels.byId("walls-and-frame")!!
+        val both = played(level).best
+        for (end in listOf(0, 6)) {
+            val oneEnd =
+                GameBuild(both.parts.filterNot { it.type.kind == PartKind.WALL && minOf(it.a.x, it.b.x) == end })
+            assertTrue(oneEnd.parts.count { it.type.kind == PartKind.WALL } == 3)
+            assertEquals(RunOutcome.COLLAPSES, simulate(level, oneEnd).outcome, "walls missing at x=$end")
+        }
+        // Nor does it stand on its walls alone: without the heavier column the tank's weight crushes the one under it.
+        val lightColumns =
+            GameBuild(
+                both.parts.map {
+                    if (it.type ==
+                        PartType.HEAVY_COLUMN
+                    ) {
+                        it.copy(type = PartType.LIGHT_COLUMN)
+                    } else {
+                        it
+                    }
+                },
+            )
+        assertEquals(RunOutcome.COLLAPSES, simulate(level, lightColumns).outcome)
+        // The middle stays open on every storey: no wall may go there.
+        val inTheHall = GamePart("hall", GridPoint(2, 2), GridPoint(4, 4), PartType.WALL)
+        assertEquals(EditRefusal.IN_AN_OPEN_AREA, checkPart(level, GameBuild(), inTheHall))
+    }
+
     private companion object {
+        const val TUTORIAL_LEVELS = 3
         const val MORE = 1.03
     }
 }
