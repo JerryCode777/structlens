@@ -524,6 +524,12 @@ class AppFlowUiTest {
             awaitText("LENGTHS THE OWNER DECLARED")
             awaitText("8 m · typed on a measure line of the drawing")
             awaitText("6 m · answered for a wall of the plan")
+            // The beams of the plan and the sizes the owner gave, with the one not known kept as that.
+            awaitText("The plan shows 3 beams.")
+            awaitText("TYPICAL SIZES, AS THE OWNER DECLARED THEM")
+            awaitText("Columns: 25 × 25 cm")
+            awaitText("Beams: 25 × 40 cm")
+            awaitText("? Walls: I don't know")
             awaitText("An AI model asked these questions about the owner's drawing.")
         }
 

@@ -246,6 +246,21 @@ class ReportPlanDeclarationsTest {
     }
 
     @Test
+    fun thePageOfTheShopExamplePrintsItsBeamsAndTheSizesItsOwnerGave() {
+        val shop = DemoAssessments.all.first { it.id == "demo-open-ground-floor" }
+        val html = page(shop)
+
+        assertTrue("<p>The plan shows 3 beams.</p>" in html)
+        assertTrue("<p class=\"mono\">TYPICAL SIZES, AS THE OWNER DECLARED THEM</p>" in html)
+        assertTrue("<li>Columns: 25 × 25 cm</li>\n<li>Beams: 25 × 40 cm</li>" in html)
+        assertTrue("<li class=\"unknown\">? Walls: I don&#39;t know</li>" in html)
+        assertTrue("no size was compared with a requirement" in html)
+        // What holds the house up is printed in words, not as a stored name.
+        assertTrue("<dd>Both columns with beams and the walls</dd>" in html)
+        assertFalse("COLUMNS_AND_BEAMS" in html || "BOTH" in html)
+    }
+
+    @Test
     fun thePageHasTheBlockWithUnknownAnswersMarkedAndEveryTextEscaped() {
         val html = page(assessment("4,25"))
 

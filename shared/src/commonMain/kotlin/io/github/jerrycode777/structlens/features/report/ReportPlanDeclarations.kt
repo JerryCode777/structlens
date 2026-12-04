@@ -72,7 +72,7 @@ internal fun PlanDeclarationsPanel(declarations: PlanDeclarations) {
         }
         declarations.beams?.let { Line(it, MaterialTheme.colorScheme.onSurface) }
         if (declarations.sizes.isNotEmpty()) {
-            MonoLabel(declarations.sizesHeading)
+            MonoLabel(declarations.sizesHeading.uppercase())
             declarations.sizes.forEach { size ->
                 if (size.isUnknown) {
                     Text(
@@ -181,7 +181,7 @@ internal fun StringBuilder.appendPlanDeclarations(
     }
     declarations.beams?.let { append("<p>${escapeHtml(it)}</p>\n") }
     if (declarations.sizes.isNotEmpty()) {
-        append("<p class=\"mono\">${escapeHtml(declarations.sizesHeading)}</p>\n<ul>\n")
+        append("<p class=\"mono\">${escapeHtml(declarations.sizesHeading.uppercase())}</p>\n<ul>\n")
         declarations.sizes.forEach { size ->
             if (size.isUnknown) {
                 append("<li class=\"unknown\">$UNKNOWN_ANSWER_MARK ${escapeHtml(sizeLine(size))}</li>\n")
