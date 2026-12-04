@@ -56,6 +56,35 @@ class GameBoundaryTest {
     }
 
     @Test
+    fun theGamesScreensAndItsThreeDViewReadNothingOfAnAssessment() {
+        // The game's 3D view may use the generic pieces of the sketch renderer (polygons, BSP, camera,
+        // boxes) but never the parts that raise a model from an assessment.
+        val screens = kotlinFiles("features/game")
+        assertTrue(screens.isNotEmpty(), "the game's screens were found")
+        val banned =
+            listOf(
+                "core.assessment",
+                "BuildingAssessment",
+                "ConfirmedPlan",
+                "BuildingModelSpec",
+                "ModelMesh",
+                "ModelPins",
+                "scene3d.ModelSpec",
+                "scene3d.MeshBuilder",
+                "buildModelMesh",
+            )
+        for (file in screens) {
+            val text = file.readText()
+            for (name in banned) assertTrue(name !in text, "${file.path} names $name")
+            val domain = text.lines().filter { it.startsWith("import io.github.jerrycode777.structlens.core.domain.") }
+            assertTrue(
+                domain.all { it.endsWith(".Language") || it.endsWith(".text") },
+                "${file.path} imports from the domain: $domain",
+            )
+        }
+    }
+
+    @Test
     fun thePlayersNameNeverReachesWhatIsSentToAnAiProvider() {
         // The coach builds its request from the level, the build and the test; the agent code sends it.
         for (folder in listOf("core/coach", "core/agent")) {
