@@ -17,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
@@ -27,12 +28,15 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsPropertyKey
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import io.github.jerrycode777.structlens.core.game.Axis
 import io.github.jerrycode777.structlens.core.game.BuildingGap
 import io.github.jerrycode777.structlens.core.game.BuildingGrid
 import io.github.jerrycode777.structlens.core.game.BuildingLevel
 import io.github.jerrycode777.structlens.core.game.BuildingPart
 import io.github.jerrycode777.structlens.core.game.FrameLine
+import io.github.jerrycode777.structlens.core.game.GridNode
 import io.github.jerrycode777.structlens.core.game.PartType
+import io.github.jerrycode777.structlens.core.game.PlanNode
 import io.github.jerrycode777.structlens.core.game.onLine
 import io.github.jerrycode777.structlens.core.game.partsOn
 import io.github.jerrycode777.structlens.features.game.GameColors
@@ -41,6 +45,7 @@ import io.github.jerrycode777.structlens.features.game.drawBar
 import io.github.jerrycode777.structlens.features.game.drawJoint
 import io.github.jerrycode777.structlens.features.game.drawPanel
 import io.github.jerrycode777.structlens.features.game.gameColors
+import io.github.jerrycode777.structlens.features.game.ofUse
 import io.github.jerrycode777.structlens.features.game.thicknessOf
 import io.github.jerrycode777.structlens.features.plan.freehand.CanvasView
 import kotlin.math.max
@@ -87,6 +92,9 @@ internal fun ElevationStage(
     colors: GameColors = gameColors(),
     // Parts lit by someone else than the player, such as the coach: drawn as chosen too.
     lit: Set<String> = emptySet(),
+    // A test being played back, and its step: the frame moves, and its parts take the colour of their use.
+    playback: BuildingPlayback? = null,
+    step: Int = 0,
 ) {
     val grid = level.grid
     val currentTool by rememberUpdatedState(tool)
@@ -183,29 +191,60 @@ internal fun ElevationStage(
             }
         }
 
+        // The point of node [i] along the line at level [k], where the test being played has moved it.
+        fun p(
+            i: Int,
+            k: Int,
+        ): Offset {
+            val base = at(along[i], grid.heightOf(k))
+            val node = grid.nodeOn(line, i)
+            val (dAlong, dUp) = playback?.shiftOn(line, step, GridNode(node.i, node.j, k)) ?: (0f to 0f)
+            return base + Offset(dAlong * cell, -dUp * cell)
+        }
+        val use = playback?.useAt(step).orEmpty()
+        val broken = playback?.brokenAt(step).orEmpty()
+
+        // A part's colour: its own, tinted by its use in a test, red once broken; a given part a little apart.
+        fun stateOf(part: BuildingPart): Color {
+            val rest = if (part.id in given) colors.given else colors.part
+            val tinted =
+                when {
+                    part.id in broken -> colors.breaking
+                    playback != null -> colors.ofUse((use[part.id] ?: 0.0).toFloat(), rest)
+                    else -> rest
+                }
+            return tinted.copy(alpha = if (part.id in hanging) blink else 1f)
+        }
+
+        fun indexOn(node: PlanNode) = if (line.axis == Axis.X) node.i else node.j
+
         val path = Path()
         // Walls and braces behind the frame.
         for (part in shown) {
-            val alpha = if (part.id in hanging) blink else 1f
             when (part) {
                 is BuildingPart.Wall -> {
                     val corners =
                         listOf(
-                            at(along[part.bay], grid.heightOf(part.storey)),
-                            at(along[part.bay + 1], grid.heightOf(part.storey)),
-                            at(along[part.bay + 1], grid.heightOf(part.storey + 1)),
-                            at(along[part.bay], grid.heightOf(part.storey + 1)),
+                            p(part.bay, part.storey),
+                            p(part.bay + 1, part.storey),
+                            p(
+                                part.bay + 1,
+                                part.storey + 1,
+                            ),
+                            p(part.bay, part.storey + 1),
                         )
-                    drawPanel(path, corners, cell, stateOf(part.id, given, colors).copy(alpha = alpha), colors)
+                    drawPanel(path, corners, cell, stateOf(part), colors, dashed = part.id in broken)
                     if (part.id in chosen) drawPath(path, colors.accent, style = Stroke(cell * SELECT))
                 }
 
                 is BuildingPart.Brace -> {
-                    val low = if (part.rising) along[part.bay] else along[part.bay + 1]
-                    val high = if (part.rising) along[part.bay + 1] else along[part.bay]
-                    val a = at(low, grid.heightOf(part.storey))
-                    val b = at(high, grid.heightOf(part.storey + 1))
-                    if (part.id in chosen) {
+                    val low = if (part.rising) part.bay else part.bay + 1
+                    val high = if (part.rising) part.bay + 1 else part.bay
+                    val a = p(low, part.storey)
+                    val b = p(high, part.storey + 1)
+                    if (part.id in
+                        chosen
+                    ) {
                         drawLine(
                             colors.accent,
                             a,
@@ -214,7 +253,7 @@ internal fun ElevationStage(
                             StrokeCap.Round,
                         )
                     }
-                    drawBar(PartType.BRACE, a, b, cell, stateOf(part.id, given, colors).copy(alpha = alpha), colors)
+                    drawBar(PartType.BRACE, a, b, cell, stateOf(part), colors, dashed = part.id in broken)
                 }
 
                 else -> {
@@ -224,45 +263,47 @@ internal fun ElevationStage(
         }
         // Slabs on this line, cut through: a thick strip over the bay, hatched where it is cut.
         for (part in shown.filterIsInstance<BuildingPart.Slab>()) {
-            val bay = if (line.axis == io.github.jerrycode777.structlens.core.game.Axis.X) part.bay.i else part.bay.j
-            val a = at(along[bay], grid.heightOf(part.level))
-            val b = at(along[bay + 1], grid.heightOf(part.level))
-            val top = a.y - cell * (SLAB_SEAT + SLAB)
+            val bay = if (line.axis == Axis.X) part.bay.i else part.bay.j
+            val a = p(bay, part.level)
+            val b = p(bay + 1, part.level)
+            val lift = Offset(0f, -cell * (SLAB_SEAT + SLAB / 2))
             val alpha = if (part.id in hanging) blink else 1f
-            drawRect(
-                colors.ink.copy(alpha = alpha),
-                Offset(a.x, top - cell * LINE),
-                Size(
-                    b.x - a.x,
-                    cell * SLAB + cell * LINE * 2,
-                ),
+            drawLine(colors.ink.copy(alpha = alpha), a + lift, b + lift, cell * SLAB + cell * LINE * 2)
+            drawLine(
+                (
+                    if (part.id in
+                        broken
+                    ) {
+                        colors.breaking
+                    } else {
+                        colors.slab
+                    }
+                ).copy(alpha = alpha),
+                a + lift,
+                b + lift,
+                cell * SLAB,
             )
-            drawRect(colors.slab.copy(alpha = alpha), Offset(a.x, top), Size(b.x - a.x, cell * SLAB))
-            var x = a.x + cell * HATCH
-            while (x < b.x) {
+            val length = (b - a).getDistance()
+            var t = HATCH * cell
+            while (t < length) {
+                val c = a + (b - a) * (t / length) + lift
                 drawLine(
                     colors.ink.copy(alpha = alpha * HATCH_ALPHA),
-                    Offset(x, top + cell * SLAB),
-                    Offset(x + cell * SLAB, top),
+                    c + Offset(-cell * SLAB / 2, cell * SLAB / 2),
+                    c + Offset(cell * SLAB / 2, -cell * SLAB / 2),
                     max(1f, cell * LINE),
                 )
-                x += cell * HATCH
+                t += cell * HATCH
             }
-            if (part.id in chosen) {
-                drawRect(
-                    colors.accent,
-                    Offset(a.x, top),
-                    Size(b.x - a.x, cell * SLAB),
-                    style =
-                        Stroke(cell * SELECT / 2),
-                )
-            }
+            if (part.id in chosen) drawLine(colors.accent, a + lift, b + lift, cell * SLAB, alpha = SELECT_ALPHA)
         }
         // Beams of this line, then columns.
         for (part in shown.filterIsInstance<BuildingPart.Beam>()) {
-            val a = at(along[part.bay], grid.heightOf(part.level))
-            val b = at(along[part.bay + 1], grid.heightOf(part.level))
-            if (part.id in chosen) {
+            val a = p(part.bay, part.level)
+            val b = p(part.bay + 1, part.level)
+            if (part.id in
+                chosen
+            ) {
                 drawLine(colors.accent, a, b, cell * (thicknessOf(part.type) + SELECT), StrokeCap.Round)
             }
             drawBar(
@@ -270,24 +311,23 @@ internal fun ElevationStage(
                 a,
                 b,
                 cell,
-                stateOf(part.id, given, colors).copy(
-                    alpha =
-                        if (part.id in
-                            hanging
-                        ) {
-                            blink
-                        } else {
-                            1f
-                        },
-                ),
+                stateOf(part),
                 colors,
+                dashed = part.id in broken,
+                strain =
+                    (
+                        use[part.id]
+                            ?: 0.0
+                    ).toFloat(),
             )
         }
         for (part in shown.filterIsInstance<BuildingPart.Column>()) {
-            val x = grid.positionOn(line, part.at) ?: continue
-            val a = at(x, grid.heightOf(part.storey))
-            val b = at(x, grid.heightOf(part.storey + 1))
-            if (part.id in chosen) {
+            val i = indexOn(part.at)
+            val a = p(i, part.storey)
+            val b = p(i, part.storey + 1)
+            if (part.id in
+                chosen
+            ) {
                 drawLine(colors.accent, a, b, cell * (thicknessOf(part.type) + SELECT), StrokeCap.Round)
             }
             drawBar(
@@ -295,24 +335,21 @@ internal fun ElevationStage(
                 a,
                 b,
                 cell,
-                stateOf(part.id, given, colors).copy(
-                    alpha =
-                        if (part.id in
-                            hanging
-                        ) {
-                            blink
-                        } else {
-                            1f
-                        },
-                ),
+                stateOf(part),
                 colors,
+                dashed = part.id in broken,
+                strain =
+                    (
+                        use[part.id]
+                            ?: 0.0
+                    ).toFloat(),
             )
         }
         // Beams crossing this line, cut: a small square at the node and floor where they meet it.
         for (part in parts.filterIsInstance<BuildingPart.Beam>().filter { it.line != line }) {
             for (end in listOf(grid.nodeOn(part.line, part.bay), grid.nodeOn(part.line, part.bay + 1))) {
-                val x = grid.positionOn(line, end) ?: continue
-                val c = at(x, grid.heightOf(part.level))
+                if (!end.onLine(line)) continue
+                val c = p(indexOn(end), part.level)
                 val half = cell * CUT / 2
                 drawRect(colors.part, Offset(c.x - half, c.y - half), Size(half * 2, half * 2))
                 drawRect(
@@ -341,15 +378,14 @@ internal fun ElevationStage(
                 .flatMap { part ->
                     when (part) {
                         is BuildingPart.Column -> {
-                            val x = grid.positionOn(line, part.at) ?: return@flatMap emptyList()
-                            listOf(x to grid.heightOf(part.storey), x to grid.heightOf(part.storey + 1))
+                            listOf(
+                                indexOn(part.at) to part.storey,
+                                indexOn(part.at) to part.storey + 1,
+                            )
                         }
 
                         is BuildingPart.Beam -> {
-                            listOf(
-                                along[part.bay] to grid.heightOf(part.level),
-                                along[part.bay + 1] to grid.heightOf(part.level),
-                            )
+                            listOf(part.bay to part.level, part.bay + 1 to part.level)
                         }
 
                         else -> {
@@ -357,7 +393,7 @@ internal fun ElevationStage(
                         }
                     }
                 }.toSet()
-        for ((x, y) in ends) drawJoint(at(x, y), cell, colors)
+        for ((i, k) in ends) drawJoint(p(i, k), cell, colors)
         // The level of each floor, a faint dashed line, so the storeys can be read.
         for (k in 1..grid.levels) {
             val y = at(0, grid.heightOf(k)).y
@@ -372,12 +408,6 @@ internal fun ElevationStage(
     }
 }
 
-private fun stateOf(
-    id: String,
-    given: Set<String>,
-    colors: GameColors,
-) = if (id in given) colors.given else colors.part
-
 private const val SIDE_ROOM = 1.2f
 private const val SKY_ROOM = 1.4f
 private const val GROUND_ROOM = 1.0f
@@ -388,6 +418,7 @@ private const val PLACE = 0.45f
 private const val PLACE_WIDE = 0.3f
 private const val PLACE_FILL = 0.18f
 private const val SELECT = 0.14f
+private const val SELECT_ALPHA = 0.6f
 private const val SLAB = 0.16f
 private const val SLAB_SEAT = 0.06f
 private const val HATCH = 0.3f

@@ -1047,4 +1047,6 @@
     <string name="game_building_slab_hint">Una losa se pone en la planta: toca un paño de la planta.</string>
     <string name="game_building_frame_hint">En un pórtico: toca el tramo vertical de un nudo para una columna, entre dos nudos para una viga, un paño para un muro o una diagonal.</string>
     <string name="game_building_view_3d">3D</string>
+    <string name="game_building_along_x">A lo largo de los ejes 1, 2…: de lado a lado.</string>
+    <string name="game_building_along_y">A lo largo de los ejes A, B…: de adelante hacia atrás.</string>
 </resources>
