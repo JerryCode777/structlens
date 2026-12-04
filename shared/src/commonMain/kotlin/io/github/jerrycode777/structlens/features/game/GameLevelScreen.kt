@@ -634,7 +634,7 @@ private fun statusOf(
  * whatever the theme of the app: the signs are the same by day and at dusk.
  */
 @Composable
-private fun HudTheme(content: @Composable () -> Unit) {
+internal fun HudTheme(content: @Composable () -> Unit) {
     StructLensTheme(darkTheme = false, content = content)
 }
 
@@ -864,7 +864,7 @@ private fun BuildControls(
 
 /** The one big round button of a level: test what was built. */
 @Composable
-private fun TestButton(
+internal fun TestButton(
     text: String,
     enabled: Boolean,
     onClick: () -> Unit,
@@ -981,7 +981,7 @@ private fun ToolRow(
 }
 
 @Composable
-private fun ToolButton(
+internal fun ToolButton(
     name: String,
     price: String?,
     description: String,
@@ -1023,7 +1023,7 @@ private fun ToolButton(
 }
 
 /** A small picture of a part of [type], in its own material, for its place on the tray. */
-private fun androidx.compose.ui.graphics.drawscope.DrawScope.partSign(
+internal fun androidx.compose.ui.graphics.drawscope.DrawScope.partSign(
     type: PartType,
     colors: GameColors,
 ) {
