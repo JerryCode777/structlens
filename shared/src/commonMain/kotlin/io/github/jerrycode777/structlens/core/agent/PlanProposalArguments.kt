@@ -96,7 +96,9 @@ private fun describe(
     if (failures.none { it.kind == PlanFailureKind.POINT_OUT_OF_RANGE }) return listed
     // The commonest slip of a model: percentages or pixels where fractions are expected. Saying the
     // range, and how far off the numbers are, lets the next call get it right.
-    val points = proposal.outline + proposal.walls.flatMap { listOf(it.a, it.b) } + proposal.columns + proposal.stairs
+    val points =
+        proposal.outline + proposal.walls.flatMap { listOf(it.a, it.b) } + proposal.columns + proposal.stairs +
+            proposal.beams.flatMap { listOf(it.a, it.b) }
     val largest =
         points.flatMap { listOf(it.x, it.y) }.filter { it.isFinite() }.maxOfOrNull { kotlin.math.abs(it) } ?: 0.0
     return listed + " " + expectedRange(largest)

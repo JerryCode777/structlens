@@ -20,6 +20,7 @@ import io.github.jerrycode777.structlens.core.domain.ProfileField
 import io.github.jerrycode777.structlens.core.domain.RoofShape
 import io.github.jerrycode777.structlens.core.domain.SettlementKind
 import io.github.jerrycode777.structlens.core.domain.StructuralIndicator
+import io.github.jerrycode777.structlens.core.domain.StructuralSystem
 import io.github.jerrycode777.structlens.core.domain.WallFinish
 import io.github.jerrycode777.structlens.core.domain.WallKind
 import kotlinx.serialization.json.JsonObject
@@ -113,6 +114,11 @@ internal object ToolSchemas {
                                     "SETTLEMENT_KIND: ${names<SettlementKind>()}. " +
                                     "ROOF_SHAPE: ${names<RoofShape>()}, as the owner describes the roof; it " +
                                     "only shapes the drawing of the home. " +
+                                    "STRUCTURAL_SYSTEM: ${names<StructuralSystem>()}, what the owner says " +
+                                    "holds the building up; never worked out from the material or a photo. " +
+                                    "COLUMN_SECTION, BEAM_SECTION: two whole centimetres as the owner said " +
+                                    "them, such as 25x40. WALL_THICKNESS: whole centimetres, such as 15. A " +
+                                    "size is only ever the owner's number, never an estimate from a picture. " +
                                     "DAMAGE_NOTE, REMOVAL_NOTE: the owner's own words about what happened, at most " +
                                     "$MAX_NOTE characters. Every other field: YES or NO. Any field: UNKNOWN.",
                             ),

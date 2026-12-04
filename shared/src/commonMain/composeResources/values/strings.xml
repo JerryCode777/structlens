@@ -839,4 +839,15 @@
         <item quantity="one">Your drawing has a column here that the plan does not show.</item>
         <item quantity="other">Your drawing has %1$d columns that the plan does not show.</item>
     </plurals>
+    <string name="field_structural_system">what holds the building up: columns and beams, or the walls themselves</string>
+    <string name="field_column_section">the typical size of the columns</string>
+    <string name="field_beam_section">the typical size of the beams</string>
+    <string name="field_wall_thickness">the typical thickness of the walls</string>
+    <string name="ask_structure_columns_and_beams">Columns and beams</string>
+    <string name="ask_structure_bearing_walls">The walls themselves</string>
+    <string name="ask_structure_both">Both</string>
+    <string name="ask_double_line_wall">Walls</string>
+    <string name="ask_double_line_beam">Beams</string>
+    <string name="ask_double_line_wall_with_beam">Walls with a beam on top</string>
+    <string name="free_conflict_structural_system">Here you answered that what holds the house up is: %1$s. Your details say: %2$s. Your details were not changed; the app will ask which is right.</string>
 </resources>

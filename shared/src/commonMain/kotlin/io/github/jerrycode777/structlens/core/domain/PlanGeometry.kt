@@ -116,20 +116,21 @@ internal fun planFailuresOf(proposal: PlanProposal): List<PlanFailure> {
     with(proposal) {
         val hasContent =
             outline.isNotEmpty() || walls.isNotEmpty() || openings.isNotEmpty() || columns.isNotEmpty() ||
-                stairs.isNotEmpty()
+                stairs.isNotEmpty() || beams.isNotEmpty()
         if (unreadable) {
             if (hasContent || storey != null) fail(PlanFailureKind.UNREADABLE_WITH_CONTENT)
             return failures
         }
         if (outline.size > PlanProposal.MAX_OUTLINE_POINTS || walls.size > PlanProposal.MAX_WALLS ||
             openings.size > PlanProposal.MAX_OPENINGS || columns.size > PlanProposal.MAX_COLUMNS ||
-            stairs.size > PlanProposal.MAX_STAIRS
+            stairs.size > PlanProposal.MAX_STAIRS || beams.size > PlanProposal.MAX_BEAMS
         ) {
             // Nothing else is looked at: checking an oversized proposal is work a refusal does not need.
             fail(PlanFailureKind.TOO_MANY_ITEMS)
             return failures
         }
-        val points = outline + walls.flatMap { listOf(it.a, it.b) } + columns + stairs
+        val points =
+            outline + walls.flatMap { listOf(it.a, it.b) } + columns + stairs + beams.flatMap { listOf(it.a, it.b) }
         if (points.any { !it.isNormalised() }) {
             fail(PlanFailureKind.POINT_OUT_OF_RANGE)
             return failures
@@ -141,8 +142,15 @@ internal fun planFailuresOf(proposal: PlanProposal): List<PlanFailure> {
         walls.forEachIndexed { index, wall ->
             if (distance(wall.a, wall.b) < SAME_PLACE) {
                 fail(PlanFailureKind.WALL_WITHOUT_LENGTH, index)
-            } else if (simple && !wall.liesWithin(outline)) {
+            } else if (simple && !liesWithin(wall.a, wall.b, outline)) {
                 fail(PlanFailureKind.WALL_OUTSIDE_OUTLINE, index)
+            }
+        }
+        beams.forEachIndexed { index, beam ->
+            if (distance(beam.a, beam.b) < SAME_PLACE) {
+                fail(PlanFailureKind.BEAM_WITHOUT_LENGTH, index)
+            } else if (simple && !liesWithin(beam.a, beam.b, outline)) {
+                fail(PlanFailureKind.BEAM_OUTSIDE_OUTLINE, index)
             }
         }
         if (simple) {
@@ -167,8 +175,12 @@ internal fun planFailuresOf(proposal: PlanProposal): List<PlanFailure> {
     return failures
 }
 
-/** True when the wall stays inside [outline] or on it: its ends and the points between them, sampled. */
-private fun ProposedWall.liesWithin(outline: List<PlanPoint>): Boolean =
+/** True when the stretch from [a] to [b] stays inside [outline] or on it: its ends and the points between them, sampled. */
+private fun liesWithin(
+    a: PlanPoint,
+    b: PlanPoint,
+    outline: List<PlanPoint>,
+): Boolean =
     (0..WALL_SAMPLES).all { step ->
         val along = step / WALL_SAMPLES.toDouble()
         insideOrOn(PlanPoint(a.x + along * (b.x - a.x), a.y + along * (b.y - a.y)), outline)

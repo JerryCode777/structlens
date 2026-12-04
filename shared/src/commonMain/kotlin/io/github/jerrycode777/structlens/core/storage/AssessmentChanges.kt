@@ -181,6 +181,22 @@ private val FOUNDATION =
 private val ROOF_SHAPE = ProfileFieldAccess({ it.roofShape }) { profile, value -> profile.copy(roofShape = value) }
 private val STOREYS_ALIKE =
     ProfileFieldAccess({ it.storeysAlike }) { profile, value -> profile.copy(storeysAlike = value) }
+private val STRUCTURAL_SYSTEM =
+    ProfileFieldAccess({ it.structuralSystem }) { profile, value -> profile.copy(structuralSystem = value) }
+
+// Each size is its own answer: a column section typed in the form does not undo a beam section answered meanwhile.
+private val COLUMN_SECTION =
+    ProfileFieldAccess({ it.memberSizes.column }) { profile, value ->
+        profile.copy(memberSizes = profile.memberSizes.copy(column = value))
+    }
+private val BEAM_SECTION =
+    ProfileFieldAccess({ it.memberSizes.beam }) { profile, value ->
+        profile.copy(memberSizes = profile.memberSizes.copy(beam = value))
+    }
+private val WALL_THICKNESS =
+    ProfileFieldAccess({ it.memberSizes.wallThicknessCm }) { profile, value ->
+        profile.copy(memberSizes = profile.memberSizes.copy(wallThicknessCm = value))
+    }
 private val HISTORY = ProfileFieldAccess({ it.history }) { profile, value -> profile.copy(history = value) }
 private val OPEN_GROUND_FLOOR =
     ProfileFieldAccess({ it.hasOpenGroundFloor }) { profile, value -> profile.copy(hasOpenGroundFloor = value) }
@@ -214,6 +230,10 @@ private val PROFILE_FIELDS: List<ProfileFieldAccess<*>> =
         ProfileFieldAccess({ it.siteContext }) { profile, value -> profile.copy(siteContext = value) },
         ROOF_SHAPE,
         STOREYS_ALIKE,
+        STRUCTURAL_SYSTEM,
+        COLUMN_SECTION,
+        BEAM_SECTION,
+        WALL_THICKNESS,
     )
 
 /** The questions of the profile form. The form can change these and the title, and nothing else. */
@@ -230,6 +250,10 @@ private val FORM_FIELDS: List<ProfileFieldAccess<*>> =
         OPEN_GROUND_FLOOR,
         ROOF_SHAPE,
         STOREYS_ALIKE,
+        STRUCTURAL_SYSTEM,
+        COLUMN_SECTION,
+        BEAM_SECTION,
+        WALL_THICKNESS,
     )
 
 /**

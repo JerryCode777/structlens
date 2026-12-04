@@ -73,6 +73,18 @@ data class BuildingProfile(
      * rule reads it, and it is not evidence that the storeys are in fact alike.
      */
     val storeysAlike: Answer = Answer.UNKNOWN,
+    /**
+     * What holds the building up, in the owner's plain terms (see [StructuralSystem]). It is kept
+     * beside [primaryMaterial] and neither is worked out from the other. The model of the home and
+     * the report show it; no rule reads it.
+     */
+    val structuralSystem: StructuralSystem = StructuralSystem.UNKNOWN,
+    /**
+     * The typical sizes the owner declared for columns, beams and walls. Nothing is declared by
+     * default and nothing fills one in. For the model of the home and the report only: no rule
+     * reads a size and none is compared with a requirement.
+     */
+    val memberSizes: MemberSizes = MemberSizes(),
 ) {
     /**
      * Where the building is, from whatever was declared. The structured [place] is used while it

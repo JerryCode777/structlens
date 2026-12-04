@@ -4,8 +4,11 @@ import io.github.jerrycode777.structlens.core.domain.Answer
 import io.github.jerrycode777.structlens.core.domain.BuildingProfile
 import io.github.jerrycode777.structlens.core.domain.BuildingUse
 import io.github.jerrycode777.structlens.core.domain.ConstructionMaterial
+import io.github.jerrycode777.structlens.core.domain.MemberKind
+import io.github.jerrycode777.structlens.core.domain.MemberSizes
 import io.github.jerrycode777.structlens.core.domain.ProfileField
 import io.github.jerrycode777.structlens.core.domain.RoofShape
+import io.github.jerrycode777.structlens.core.domain.StructuralSystem
 
 /**
  * Returns the profile with one answer replaced by what the owner said. "UNKNOWN" clears an answer:
@@ -86,6 +89,22 @@ internal fun BuildingProfile.withAnswer(
             copy(storeysAlike = enumValue<Answer>("value", value))
         }
 
+        ProfileField.STRUCTURAL_SYSTEM -> {
+            copy(structuralSystem = enumValue<StructuralSystem>("value", value))
+        }
+
+        ProfileField.COLUMN_SECTION -> {
+            copy(memberSizes = memberSizes.withSize(MemberKind.COLUMN, value))
+        }
+
+        ProfileField.BEAM_SECTION -> {
+            copy(memberSizes = memberSizes.withSize(MemberKind.BEAM, value))
+        }
+
+        ProfileField.WALL_THICKNESS -> {
+            copy(memberSizes = memberSizes.withSize(MemberKind.WALL, value))
+        }
+
         in CONTEXT_FIELDS -> {
             withContextAnswer(field, value)
         }
@@ -94,6 +113,22 @@ internal fun BuildingProfile.withAnswer(
             this
         }
     }
+
+/** A declared size in centimetres, as the domain reads it; "UNKNOWN" clears it. Out of range or not a size is rejected. */
+private fun MemberSizes.withSize(
+    member: MemberKind,
+    value: String,
+): MemberSizes {
+    if (value.equals(InspectionToolbox.UNKNOWN, ignoreCase = true)) return with(member, null)
+    val size =
+        MemberSizes.canonical(member, value)
+            ?: reject(
+                ToolRejection.INVALID_VALUE,
+                "Expected whole centimetres as the owner said them: two numbers such as 25x40 for a column or a " +
+                    "beam, one such as 15 for the thickness of a wall, or UNKNOWN.",
+            )
+    return with(member, size)
+}
 
 /** A country or region. The domain decides what reads as a place name; "UNKNOWN" clears the answer. */
 private fun placeName(value: String): String? {

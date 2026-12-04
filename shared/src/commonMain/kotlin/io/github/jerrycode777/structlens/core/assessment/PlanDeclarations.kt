@@ -46,6 +46,23 @@ data class PlanDeclarations(
     val note: String,
     /** Set when two declared lengths do not fit the drawing's proportions. It takes no side. */
     val disagreement: String? = null,
+    /**
+     * What the owner replied when the app asked the typical size of the columns, the beams and the
+     * walls of the plan, with "I don't know" kept as that. Declared and printed; never judged.
+     */
+    val sizes: List<ReportMemberSize> = emptyList(),
+    /** How many beams the confirmed plan shows, or null when it shows none. */
+    val beams: String? = null,
+)
+
+/** The typical size of one kind of member, as a report prints it: which members, and the owner's reply. */
+@Serializable
+data class ReportMemberSize(
+    /** "Columns", "Beams" or "Walls", in the report's language. */
+    val member: String,
+    /** The size with its unit, or that the owner does not know. */
+    val size: String,
+    val isUnknown: Boolean,
 )
 
 /**
@@ -59,7 +76,9 @@ fun planDeclarationsFor(
 ): PlanDeclarations? {
     val plan = assessment.confirmedPlan?.takeIf { it.isUsable } ?: return null
     val exchanges = plan.interview?.exchanges.orEmpty()
-    if (exchanges.isEmpty() && plan.declaredLengths.isEmpty()) return null
+    val sizes = plan.interview?.sizes.orEmpty()
+    val beams = plan.proposal.beams.size
+    if (exchanges.isEmpty() && plan.declaredLengths.isEmpty() && sizes.isEmpty() && beams == 0) return null
     return PlanDeclarations(
         exchanges = exchanges.map { it.forReport(language) },
         lengths =
@@ -69,15 +88,33 @@ fun planDeclarationsFor(
         note =
             language.text(
                 english =
-                    "An AI model asked these questions about the owner's drawing. The answers and the lengths are " +
-                        "what the owner declared: nothing was measured, and no length was used in a calculation " +
-                        "or in a finding.",
+                    "An AI model asked these questions about the owner's drawing. The answers, the lengths and " +
+                        "the sizes are what the owner declared: nothing was measured, no length or size was " +
+                        "used in a calculation or in a finding, and no size was compared with a requirement.",
                 spanish =
-                    "Un modelo de IA hizo estas preguntas sobre el dibujo del propietario. Las respuestas y las " +
-                        "longitudes son lo que el propietario declaró: nada se midió, y ninguna longitud se usó " +
-                        "en un cálculo ni en un hallazgo.",
+                    "Un modelo de IA hizo estas preguntas sobre el dibujo del propietario. Las respuestas, las " +
+                        "longitudes y los tamaños son lo que el propietario declaró: nada se midió, ninguna " +
+                        "longitud ni tamaño se usó en un cálculo ni en un hallazgo, y ningún tamaño se comparó " +
+                        "con un requisito.",
             ),
         disagreement = (plan.scale() as? PlanScale.Disagreeing)?.let { lengthsDisagree(it, language) },
+        sizes =
+            sizes.map { reply ->
+                ReportMemberSize(
+                    member = memberWord(reply.member, language).substringAfter(' ').replaceFirstChar(Char::uppercase),
+                    size =
+                        reply.value?.let { sizeText(reply.member, it) }
+                            ?: language.text(english = "I don't know", spanish = "No lo sé"),
+                    isUnknown = reply.value == null,
+                )
+            },
+        beams =
+            beams.takeIf { it > 0 }?.let {
+                language.text(
+                    english = if (it == 1) "The plan shows 1 beam." else "The plan shows $it beams.",
+                    spanish = if (it == 1) "La planta muestra 1 viga." else "La planta muestra $it vigas.",
+                )
+            },
     )
 }
 
@@ -100,6 +137,14 @@ private fun PlanExchange.forReport(language: Language): ReportPlanExchange {
             // The choices about the roof are stored as names; a report prints them as words.
             question.answers == PlanQuestionSubject.ROOF_SHAPE -> {
                 roofWord(value, language).replaceFirstChar(Char::uppercase)
+            }
+
+            question.answers == PlanQuestionSubject.STRUCTURAL_SYSTEM -> {
+                structuralSystemWord(value, language).replaceFirstChar(Char::uppercase)
+            }
+
+            question.answers == PlanQuestionSubject.DOUBLE_LINES -> {
+                doubleLineWord(value, language).replaceFirstChar(Char::uppercase)
             }
 
             value == PlanAnswer.YES && question.kind == PlanQuestionKind.YES_NO -> {

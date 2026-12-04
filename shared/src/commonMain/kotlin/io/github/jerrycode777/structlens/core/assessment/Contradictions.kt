@@ -13,7 +13,9 @@ import io.github.jerrycode777.structlens.core.domain.ProfileField
 import io.github.jerrycode777.structlens.core.domain.RoofShape
 import io.github.jerrycode777.structlens.core.domain.StructuralIndicator
 import io.github.jerrycode777.structlens.core.domain.StructuralObservation
+import io.github.jerrycode777.structlens.core.domain.field
 import io.github.jerrycode777.structlens.core.domain.planAnswerConflicts
+import io.github.jerrycode777.structlens.core.domain.planSizeConflicts
 import io.github.jerrycode777.structlens.core.domain.text
 import kotlinx.serialization.Serializable
 
@@ -229,7 +231,43 @@ fun detectContradictions(
                     ),
             )
         },
-    ) + planAnswerContradictions(assessment, language)
+    ) + planAnswerContradictions(assessment, language) + planSizeContradictions(assessment, language)
+}
+
+/**
+ * One contradiction for each size given on the way to the plan that differs from the size the
+ * details hold for the same kind of member (see [planSizeConflicts]). Two numbers of the owner's
+ * that differ, and nothing else: no size is compared with anything but the owner's other number.
+ */
+private fun planSizeContradictions(
+    assessment: BuildingAssessment,
+    language: Language,
+): List<Contradiction> {
+    val interview = assessment.confirmedPlan?.takeIf { it.isUsable }?.interview
+    return assessment.profile.planSizeConflicts(interview).map { conflict ->
+        val member = memberWord(conflict.member, language)
+        val declared = sizeText(conflict.member, conflict.declared)
+        val answered = sizeText(conflict.member, conflict.answered)
+        Contradiction(
+            id = "$PLAN_ANSWER_DISAGREES_ID:${conflict.member.name.lowercase()}-size",
+            kind = ContradictionKind.OWNER_STATEMENTS_DISAGREE,
+            description =
+                language.text(
+                    english =
+                        "The typical size of the $member is declared as $declared, and $answered was answered " +
+                            "while the plan was worked out.",
+                    spanish =
+                        "Se declaró que el tamaño típico de $member es $declared, y al trabajar la planta se " +
+                            "respondió $answered.",
+                ),
+            suggestedQuestion =
+                language.text(
+                    english = "Which is the usual size of the $member, $declared or $answered?",
+                    spanish = "¿Cuál es el tamaño habitual de $member, $declared o $answered?",
+                ),
+            profileFields = setOf(conflict.member.field),
+        )
+    }
 }
 
 /**
@@ -289,6 +327,31 @@ private fun planAnswerContradictions(
                         ),
                     profileFields = setOf(ProfileField.ROOF_SHAPE),
                 )
+            }
+
+            PlanQuestionSubject.STRUCTURAL_SYSTEM -> {
+                val declared = structuralSystemWord(conflict.declared, language)
+                val answered = structuralSystemWord(conflict.answered, language)
+                Contradiction(
+                    id = "$PLAN_ANSWER_DISAGREES_ID:structural-system",
+                    kind = ContradictionKind.OWNER_STATEMENTS_DISAGREE,
+                    description =
+                        language.text(
+                            english =
+                                "What holds the building up is declared as $declared, and a question about " +
+                                    "the drawing was answered with $answered.",
+                            spanish =
+                                "Se declaró que lo que sostiene el edificio son $declared, y una pregunta " +
+                                    "sobre el dibujo se respondió con $answered.",
+                        ),
+                    suggestedQuestion = structuralSystemQuestion(language),
+                    profileFields = setOf(ProfileField.STRUCTURAL_SYSTEM),
+                )
+            }
+
+            // Not a fact of the details: planAnswerConflicts never reports it.
+            PlanQuestionSubject.DOUBLE_LINES -> {
+                error("An answer about double lines cannot differ from the details")
             }
 
             PlanQuestionSubject.STOREYS_ALIKE -> {
