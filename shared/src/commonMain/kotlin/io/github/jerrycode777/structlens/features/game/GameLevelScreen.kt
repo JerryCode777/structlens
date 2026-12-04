@@ -37,6 +37,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -44,11 +45,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import io.github.jerrycode777.structlens.core.domain.Language
 import io.github.jerrycode777.structlens.core.game.EditRefusal
 import io.github.jerrycode777.structlens.core.game.GameBuild
 import io.github.jerrycode777.structlens.core.game.GameLevel
-import io.github.jerrycode777.structlens.core.game.GameNotice
 import io.github.jerrycode777.structlens.core.game.GameRun
 import io.github.jerrycode777.structlens.core.game.GridPoint
 import io.github.jerrycode777.structlens.core.game.PartKind
@@ -56,7 +55,9 @@ import io.github.jerrycode777.structlens.core.game.PartType
 import io.github.jerrycode777.structlens.core.game.RunOutcome
 import io.github.jerrycode777.structlens.core.game.RunPhase
 import io.github.jerrycode777.structlens.core.game.checkPart
+import io.github.jerrycode777.structlens.core.game.gameNotice
 import io.github.jerrycode777.structlens.core.game.gapsOf
+import io.github.jerrycode777.structlens.core.game.runSentence
 import io.github.jerrycode777.structlens.core.game.simulate
 import io.github.jerrycode777.structlens.designsystem.BackButton
 import io.github.jerrycode777.structlens.designsystem.Dimens
@@ -92,7 +93,6 @@ import io.github.jerrycode777.structlens.resources.game_price
 import io.github.jerrycode777.structlens.resources.game_proposal_cost
 import io.github.jerrycode777.structlens.resources.game_result_collapses
 import io.github.jerrycode777.structlens.resources.game_result_cost
-import io.github.jerrycode777.structlens.resources.game_result_hardest
 import io.github.jerrycode777.structlens.resources.game_result_stands
 import io.github.jerrycode777.structlens.resources.game_result_sways
 import io.github.jerrycode777.structlens.resources.game_skip
@@ -103,7 +103,6 @@ import io.github.jerrycode777.structlens.resources.game_tool_build
 import io.github.jerrycode777.structlens.resources.game_tool_remove
 import io.github.jerrycode777.structlens.resources.game_watch_again
 import org.jetbrains.compose.resources.stringResource
-import kotlin.math.roundToInt
 
 internal const val GAME_TEST_TAG = "game-test"
 internal const val GAME_RESULT_TAG = "game-result"
@@ -188,6 +187,16 @@ fun GameLevelScreen(
 
     BoxWithConstraints(modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
         val narrow = maxWidth < NARROW_SITE
+        // While a result is told, the structure is shown in what the card leaves free, not under it.
+        val cardRight = with(LocalDensity.current) { (RESULT_CARD + Spacing.Sm).toPx() }
+        val cardBottom = with(LocalDensity.current) { (RESULT_SHEET + Spacing.Sm).toPx() }
+        LaunchedEffect(phase == LevelPhase.RESULT, narrow) {
+            if (phase == LevelPhase.RESULT) {
+                view.fitBeside(level, if (narrow) 0f else cardRight, if (narrow) cardBottom else 0f)
+            } else {
+                view.fitBeside(level, 0f, 0f)
+            }
+        }
         Column(Modifier.fillMaxSize()) {
             LevelHeader(level, title, build.cost, onBack)
             Box(Modifier.weight(1f).fillMaxWidth()) {
@@ -318,9 +327,8 @@ private fun statusOf(
 /** The sentence every screen of the game carries, in the language of the app. */
 @Composable
 internal fun GameNoticeLine(modifier: Modifier = Modifier) {
-    val notice = if (LocalAppLanguage.current.content == Language.SPANISH) GameNotice.SPANISH else GameNotice.ENGLISH
     Text(
-        text = notice,
+        text = gameNotice(LocalAppLanguage.current.content),
         style = MaterialTheme.typography.labelSmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier =
@@ -502,8 +510,19 @@ private fun ToolRow(
             val name = type.label()
             ToolButton(
                 name = name,
-                detail = stringResource(Res.string.game_price, type.costPerUnit),
-                description = stringResource(Res.string.game_tool_build, name),
+                // Where the tools are small the price is its number alone; the words are in the description.
+                detail =
+                    if (roomy) {
+                        stringResource(
+                            Res.string.game_price,
+                            type.costPerUnit,
+                        )
+                    } else {
+                        type.costPerUnit.toString()
+                    },
+                description =
+                    stringResource(Res.string.game_tool_build, name) + ". " +
+                        stringResource(Res.string.game_price, type.costPerUnit),
                 selected = tool == GameTool.Build(type),
                 roomy = roomy,
                 onClick = { onTool(GameTool.Build(type)) },
@@ -680,11 +699,14 @@ private fun TestOverlay(
                     .padding(horizontal = Spacing.Md, vertical = Spacing.Xs),
         ) {
             Text(phase, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
-            Text(
-                text = stringResource(Res.string.game_exaggerated, film.exaggeration),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            // Said only when it is so: at 1 the movement is drawn as the test found it.
+            if (film.exaggeration > 1) {
+                Text(
+                    text = stringResource(Res.string.game_exaggerated, film.exaggeration),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
         SecondaryButton(stringResource(Res.string.game_skip), onSkip, Modifier.align(Alignment.BottomEnd))
     }
@@ -727,18 +749,17 @@ private fun ResultCard(
     ) {
         Text(headline, style = MaterialTheme.typography.headlineSmall, color = scheme.onSurface)
         if (run.outcome == RunOutcome.STANDS) Stars(run.stars)
+        // How the test went, in the game's own words: what broke first, how, and how it ended.
+        Text(
+            text = runSentence(level, build, run, LocalAppLanguage.current.content),
+            style = MaterialTheme.typography.bodyLarge,
+            color = scheme.onSurface,
+        )
         Text(
             text = stringResource(Res.string.game_result_cost, run.cost, level.budget),
             style = MaterialTheme.typography.bodyMedium,
             color = scheme.onSurfaceVariant,
         )
-        if (run.hardestPartId != null) {
-            Text(
-                text = stringResource(Res.string.game_result_hardest, (run.hardestUse * PERCENT).roundToInt()),
-                style = MaterialTheme.typography.bodyMedium,
-                color = scheme.onSurfaceVariant,
-            )
-        }
         if (fell) {
             Text(
                 text = stringResource(Res.string.game_fall_note),
@@ -814,7 +835,7 @@ internal fun Modifier.panel(): Modifier =
         .border(Dimens.Hairline, MaterialTheme.colorScheme.outlineVariant, StructLensShapes.Card)
 
 private val NARROW_SITE = 520.dp
-private val TOOL = 60.dp
+private val TOOL = 68.dp
 private val ROOMY_TOOL = 84.dp
 private val BUDGET_BAR = 96.dp
 private val RESULT_CARD = 340.dp
@@ -827,7 +848,6 @@ private const val SIGN_LINE = 0.1f
 private const val SIGN_BRACE = 1.6f
 private const val NANOS_IN_MILLI = 1_000_000f
 private const val LONGEST_FRAME_MILLIS = 50f
-private const val PERCENT = 100
 private const val MOST_STARS = 3
 private const val STAR_POINTS = 5
 private const val STAR_INNER = 0.42f

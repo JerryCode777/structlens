@@ -20,9 +20,8 @@ import androidx.compose.ui.unit.dp
 import io.github.jerrycode777.structlens.core.game.GameBuild
 import io.github.jerrycode777.structlens.core.game.GameLevels
 import io.github.jerrycode777.structlens.core.game.GameNotice
-import io.github.jerrycode777.structlens.core.game.GamePart
 import io.github.jerrycode777.structlens.core.game.GameRun
-import io.github.jerrycode777.structlens.core.game.GridPoint
+import io.github.jerrycode777.structlens.core.game.GameSolutions
 import io.github.jerrycode777.structlens.core.game.PartType
 import io.github.jerrycode777.structlens.core.game.RunOutcome
 import io.github.jerrycode777.structlens.designsystem.StructLensTheme
@@ -97,8 +96,11 @@ class GameLevelUiTest {
         waitForIdle()
     }
 
-    private fun ComposeUiTest.pick(description: String) {
-        onNode(hasContentDescription(description) and hasClickAction()).performClick()
+    private fun ComposeUiTest.pick(
+        description: String,
+        substring: Boolean = false,
+    ) {
+        onNode(hasContentDescription(description, substring = substring) and hasClickAction()).performClick()
         waitForIdle()
     }
 
@@ -107,34 +109,10 @@ class GameLevelUiTest {
         waitForIdle()
     }
 
-    private fun part(
-        id: String,
-        ax: Int,
-        ay: Int,
-        bx: Int,
-        by: Int,
-        type: PartType,
-    ) = GamePart(id, GridPoint(ax, ay), GridPoint(bx, by), type)
-
-    private val weak =
-        GameBuild(
-            listOf(
-                part("a", 0, 0, 0, 2, PartType.LIGHT_COLUMN),
-                part("b", 4, 0, 4, 2, PartType.LIGHT_COLUMN),
-                part("c", 0, 2, 4, 2, PartType.LIGHT_BEAM),
-            ),
-        )
-
-    private val sound =
-        GameBuild(
-            listOf(
-                part("a", 0, 0, 0, 2, PartType.LIGHT_COLUMN),
-                part("m", 2, 0, 2, 2, PartType.LIGHT_COLUMN),
-                part("b", 4, 0, 4, 2, PartType.LIGHT_COLUMN),
-                part("c", 0, 2, 2, 2, PartType.LIGHT_BEAM),
-                part("d", 2, 2, 4, 2, PartType.LIGHT_BEAM),
-            ),
-        )
+    // The game's own stored builds for its first level: a first try that must not pass, and one that stands.
+    private val played = GameSolutions.byLevel.getValue(level.id)
+    private val weak = played.naive
+    private val sound = played.solution
 
     @Test
     fun aDragBuildsAPartAndTheBudgetFollows() =
@@ -179,7 +157,7 @@ class GameLevelUiTest {
             assertEquals(1, count("A floor has no beam under it yet"))
             onNode(hasTestTag(GAME_TEST_TAG)).assertIsNotEnabled()
 
-            pick("Build with: Light beam")
+            pick("Build with: Light beam.", substring = true)
             drag(0, 2, 4, 2)
             onNode(hasTestTag(GAME_TEST_TAG)).assertIsEnabled()
             assertEquals(0, count("A floor has no beam under it yet"))
@@ -189,21 +167,30 @@ class GameLevelUiTest {
     fun undoRedoRemoveAndClearChangeTheBuild() =
         runComposeUiTest {
             show(build = weak)
-            onNode(hasContentDescription("The site of the level, with 3 parts built")).assertExists()
+            onNode(hasContentDescription("The site of the level, with ${weak.parts.size} parts built")).assertExists()
 
             pick("Remove")
-            onNode(hasTestTag(GAME_STAGE_TAG)).performTouchInput { click((cell(0, 1))) }
+            // A tap on the middle of the first part of the build.
+            val first = weak.parts.first()
+            val middle = (cell(first.a.x, first.a.y) + cell(first.b.x, first.b.y)) / 2f
+            onNode(hasTestTag(GAME_STAGE_TAG)).performTouchInput { click(middle) }
             waitForIdle()
-            onNode(hasContentDescription("The site of the level, with 2 parts built")).assertExists()
+            onNode(
+                hasContentDescription("The site of the level, with ${weak.parts.size - 1} parts built"),
+            ).assertExists()
 
             press("Undo")
-            onNode(hasContentDescription("The site of the level, with 3 parts built")).assertExists()
+            onNode(hasContentDescription("The site of the level, with ${weak.parts.size} parts built")).assertExists()
             press("Redo")
-            onNode(hasContentDescription("The site of the level, with 2 parts built")).assertExists()
+            onNode(
+                hasContentDescription("The site of the level, with ${weak.parts.size - 1} parts built"),
+            ).assertExists()
             press("Clear")
             onNode(hasContentDescription("The site of the level, with 0 parts built")).assertExists()
             press("Undo")
-            onNode(hasContentDescription("The site of the level, with 2 parts built")).assertExists()
+            onNode(
+                hasContentDescription("The site of the level, with ${weak.parts.size - 1} parts built"),
+            ).assertExists()
         }
 
     @Test
@@ -222,7 +209,7 @@ class GameLevelUiTest {
             )
 
             press("Keep building")
-            onNode(hasContentDescription("The site of the level, with 3 parts built")).assertExists()
+            onNode(hasContentDescription("The site of the level, with ${weak.parts.size} parts built")).assertExists()
             onNode(hasTestTag(GAME_TEST_TAG)).assertIsEnabled()
         }
 
@@ -274,28 +261,37 @@ class GameLevelUiTest {
             show(AppLanguage.SPANISH, build = weak)
 
             assertEquals(1, count(GameNotice.SPANISH))
-            onNode(hasContentDescription("Construir con: Columna ligera")).assertExists()
+            onNode(hasContentDescription("Construir con: Columna ligera", substring = true)).assertExists()
             onNode(hasText("Probar") and hasClickAction()).performClick()
             waitUntil("the result to be told", TIMEOUT) { count("Se cayó") > 0 }
             assertEquals(1, count("Seguir construyendo"))
         }
 
     @Test
-    fun onAPhoneTheSameLevelIsBuiltAndTested() =
+    fun onAPhoneTheSameLevelIsBuiltByHandAndTested() =
         runComposeUiTest {
             show(width = 400)
 
-            drag(0, 0, 0, 2)
-            drag(2, 0, 2, 2)
-            drag(4, 0, 4, 2)
-            pick("Build with: Light beam")
-            drag(0, 2, 2, 2)
-            drag(2, 2, 4, 2)
+            // Every part of the game's stored solution, dragged from its one end to its other.
+            for (part in sound.parts) {
+                pick("Build with: " + NAMES.getValue(part.type) + ".", substring = true)
+                drag(part.a.x, part.a.y, part.b.x, part.b.y)
+            }
+            onNode(hasContentDescription("The site of the level, with ${sound.parts.size} parts built")).assertExists()
             onNode(hasTestTag(GAME_TEST_TAG)).performClick()
             waitUntil("the result to be told", TIMEOUT) { count("It stands") > 0 }
         }
 
     private companion object {
         const val TIMEOUT = 10_000L
+        val NAMES =
+            mapOf(
+                PartType.LIGHT_COLUMN to "Light column",
+                PartType.HEAVY_COLUMN to "Heavy column",
+                PartType.LIGHT_BEAM to "Light beam",
+                PartType.HEAVY_BEAM to "Heavy beam",
+                PartType.BRACE to "Brace",
+                PartType.WALL to "Wall",
+            )
     }
 }

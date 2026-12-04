@@ -1,5 +1,6 @@
 package io.github.jerrycode777.structlens.features.game
 
+import io.github.jerrycode777.structlens.core.game.CollapseKind
 import io.github.jerrycode777.structlens.core.game.GameLevel
 import io.github.jerrycode777.structlens.core.game.GamePart
 import io.github.jerrycode777.structlens.core.game.GameRun
@@ -214,7 +215,8 @@ class GamePlayback(
 
     private fun startFall(): FallSimulation {
         val broken = run.breaks.mapTo(HashSet()) { it.partId }
-        val started = fallOf(level, parts, run.steps.lastOrNull(), broken, exaggeration.toFloat())
+        val whole = run.collapse == CollapseKind.OVERWHELMED
+        val started = fallOf(level, parts, run.steps.lastOrNull(), broken, exaggeration.toFloat(), whole)
         fall = started
         joltFor = 0f
         return started

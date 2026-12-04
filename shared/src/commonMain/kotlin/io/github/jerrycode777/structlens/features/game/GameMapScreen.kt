@@ -72,7 +72,7 @@ fun GameMapScreen(
         ) {
             item(span = { GridItemSpan(maxLineSpan) }) {
                 Row(
-                    verticalAlignment = Alignment.CenterVertically,
+                    verticalAlignment = Alignment.Top,
                     horizontalArrangement = Arrangement.spacedBy(Spacing.Md),
                 ) {
                     if (onBack != null) BackButton(stringResource(Res.string.back), onBack)

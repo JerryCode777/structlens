@@ -128,6 +128,8 @@ fun fallOf(
     brokenIds: Set<String>,
     /** How much larger than solved the movements of [last] are shown, so the fall starts from what is on screen. */
     exaggeration: Float = 1f,
+    /** True when the structure was overwhelmed all at once: then nothing holds, not even its feet. */
+    wholly: Boolean = false,
 ): FallSimulation {
     val shift = last?.shifts.orEmpty().associateBy { it.at }
     val joints = parts.flatMap { it.fallCorners() }.distinct()
@@ -139,7 +141,7 @@ fun fallOf(
         pointOf[joint] = xs.size
         xs += joint.x + (shift[joint]?.dx ?: 0.0).toFloat() * exaggeration
         ys += joint.y + (shift[joint]?.dy ?: 0.0).toFloat() * exaggeration
-        pins += joint.y == 0 && joint in level.foundations
+        pins += !wholly && joint.y == 0 && joint in level.foundations
     }
     val sticks = ArrayList<FallStick>()
 
@@ -194,7 +196,7 @@ fun fallOf(
     // The lean the test ended with, carried on as the first movement of the fall.
     val lean = shift.values.sumOf { it.dx }
     val side = if (lean != 0.0) lean.toFloat() else sideOf(parts)
-    val push = (if (side < 0f) -1f else 1f) * FIRST_PUSH
+    val push = (if (side < 0f) -1f else 1f) * FIRST_PUSH * (if (wholly) WHOLE_PUSH else 1f)
     val previousX =
         FloatArray(x.size) { i ->
             if (pins[i]) {
@@ -221,5 +223,6 @@ private fun GamePart.fallCorners(): List<GridPoint> =
 
 private const val BROKEN_PIECE = 0.46f
 private const val FIRST_PUSH = 0.035f
+private const val WHOLE_PUSH = 3f
 private const val SEED = 17
 private const val MULTIPLIER = 31

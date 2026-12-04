@@ -76,12 +76,29 @@ internal class StageViewState {
 
     val zoomPercent: Int get() = view.zoomPercent(fitScale)
 
+    /** What is kept clear of the level at the right and at the bottom of the stage, in pixels: a card lies there. */
+    private var keptRight = 0f
+    private var keptBottom = 0f
+
     /** Shows the whole of [level], with room for the ground under it and the sky over it. */
     fun fit(level: GameLevel) {
         if (size.width == 0 || size.height == 0) return
-        view = fitView(level, size.width.toFloat(), size.height.toFloat())
+        val width = (size.width - keptRight).coerceAtLeast(size.width * LEAST_SHARE)
+        val height = (size.height - keptBottom).coerceAtLeast(size.height * LEAST_SHARE)
+        view = fitView(level, width, height)
         fitScale = view.scale
         moved = false
+    }
+
+    /** Fits [level] into what is left of the stage beside a card [right] pixels wide or over one [bottom] pixels tall. */
+    fun fitBeside(
+        level: GameLevel,
+        right: Float,
+        bottom: Float,
+    ) {
+        keptRight = right
+        keptBottom = bottom
+        fit(level)
     }
 
     /** Fits again when the stage changes size, unless the player has chosen a view of their own. */
@@ -128,6 +145,7 @@ internal fun fitView(
 }
 
 private const val SIDE_ROOM = 1.2f
+private const val LEAST_SHARE = 0.4f
 private const val SKY_ROOM = 1.6f
 private const val GROUND_ROOM = 1.1f
 
@@ -339,8 +357,22 @@ private fun DrawScope.drawFilm(
             return view.cell(fall.x[point], fall.y[point])
         }
         val index = playback.indexOf(joint)
-        if (index < 0) return view.cell(joint.x.toFloat(), joint.y.toFloat())
-        return view.cell(joint.x + playback.dx[index], joint.y + playback.dy[index])
+        if (index >= 0) return view.cell(joint.x + playback.dx[index], joint.y + playback.dy[index])
+        // A point along a beam, where a floor lies on it, moves as the beam does between its two ends.
+        for (part in playback.parts) {
+            if (part.type.kind != PartKind.BEAM || part.a.y != joint.y) continue
+            val low = min(part.a.x, part.b.x)
+            val high = max(part.a.x, part.b.x)
+            if (joint.x !in low..high) continue
+            val a = playback.indexOf(part.a)
+            val b = playback.indexOf(part.b)
+            val t = (joint.x - part.a.x).toFloat() / (part.b.x - part.a.x)
+            return view.cell(
+                joint.x + playback.dx[a] + (playback.dx[b] - playback.dx[a]) * t,
+                joint.y + playback.dy[a] + (playback.dy[b] - playback.dy[a]) * t,
+            )
+        }
+        return view.cell(joint.x.toFloat(), joint.y.toFloat())
     }
     // What had to be carried rides on the structure while it stands, and is gone once it falls.
     if (fall == null) {

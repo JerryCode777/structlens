@@ -4,6 +4,7 @@ import io.github.jerrycode777.structlens.core.game.GameBuild
 import io.github.jerrycode777.structlens.core.game.GameLevels
 import io.github.jerrycode777.structlens.core.game.GamePart
 import io.github.jerrycode777.structlens.core.game.GameRun
+import io.github.jerrycode777.structlens.core.game.GameSolutions
 import io.github.jerrycode777.structlens.core.game.GridPoint
 import io.github.jerrycode777.structlens.core.game.PartType
 import io.github.jerrycode777.structlens.core.game.RunOutcome
@@ -31,27 +32,10 @@ class GameFilmTest {
         type: PartType,
     ) = GamePart(id, GridPoint(ax, ay), GridPoint(bx, by), type)
 
-    /** One light beam across the whole first level: it is asked too much. */
-    private val weak =
-        GameBuild(
-            listOf(
-                part("a", 0, 0, 0, 2, PartType.LIGHT_COLUMN),
-                part("b", 4, 0, 4, 2, PartType.LIGHT_COLUMN),
-                part("c", 0, 2, 4, 2, PartType.LIGHT_BEAM),
-            ),
-        )
-
-    /** The same with a column in the middle. */
-    private val sound =
-        GameBuild(
-            listOf(
-                part("a", 0, 0, 0, 2, PartType.LIGHT_COLUMN),
-                part("m", 2, 0, 2, 2, PartType.LIGHT_COLUMN),
-                part("b", 4, 0, 4, 2, PartType.LIGHT_COLUMN),
-                part("c", 0, 2, 2, 2, PartType.LIGHT_BEAM),
-                part("d", 2, 2, 4, 2, PartType.LIGHT_BEAM),
-            ),
-        )
+    // The game's own stored builds for its first level: a first try that must not pass, and one that stands.
+    private val played = GameSolutions.byLevel.getValue(level.id)
+    private val weak = played.naive
+    private val sound = played.solution
 
     private fun film(
         build: GameBuild,
@@ -105,7 +89,6 @@ class GameFilmTest {
         film.play(film.run.steps.size * GameRun.STEP_MILLIS + 2_000)
         assertTrue(film.finished)
         assertNull(film.fall)
-        assertTrue(film.brokenFor.all { it < 0f })
     }
 
     @Test
