@@ -35,6 +35,11 @@ data class GameProgress(
     val levels: Map<String, LevelRecord> = emptyMap(),
     /** True once the player has finished the tutorial, or chosen to skip it. Files from before the tutorial load as false. */
     val tutorialDone: Boolean = false,
+    /**
+     * The name the player gave, for the story's words (see [playerNameOf]). Kept on this device only:
+     * it is never part of what is sent to an AI provider. Null until given; files from before it load as null.
+     */
+    val playerName: String? = null,
 ) {
     /** The stars earned in the level with [levelId]; zero while it has not been passed. */
     fun starsOf(levelId: String): Int = levels[levelId]?.stars ?: 0
@@ -66,6 +71,7 @@ data class GameProgress(
     /** This progress without what a file written by hand might hold: levels that do not exist, stars out of range. */
     fun normalized(): GameProgress =
         copy(
+            playerName = playerNameOf(playerName),
             levels =
                 levels
                     .filter { (id, record) ->
@@ -116,6 +122,14 @@ class GameProgressStore(
         writing.withLock {
             val next = state.value.after(run)
             if (next != state.value) save(next)
+        }
+    }
+
+    /** Keeps [raw] as the player's name, cleaned by [playerNameOf]; null or blank forgets it. */
+    suspend fun setPlayerName(raw: String?) {
+        writing.withLock {
+            val name = playerNameOf(raw)
+            if (name != state.value.playerName) save(state.value.copy(playerName = name))
         }
     }
 

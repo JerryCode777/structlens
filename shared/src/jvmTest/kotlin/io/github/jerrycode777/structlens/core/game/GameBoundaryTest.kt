@@ -56,6 +56,20 @@ class GameBoundaryTest {
     }
 
     @Test
+    fun thePlayersNameNeverReachesWhatIsSentToAnAiProvider() {
+        // The coach builds its request from the level, the build and the test; the agent code sends it.
+        for (folder in listOf("core/coach", "core/agent")) {
+            for (file in kotlinFiles(folder)) {
+                val text = file.readText()
+                assertTrue(
+                    "playerName" !in text && "GameProgress" !in text,
+                    "${file.path} reads the player's name or progress",
+                )
+            }
+        }
+    }
+
+    @Test
     fun theRuleEngineAndTheStoredAssessmentsKnowNothingOfTheGame() {
         for (folder in listOf(
             "core/assessment",
