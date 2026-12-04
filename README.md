@@ -2,21 +2,35 @@
 
 **Structural Intelligence for Everyone.**
 
-In many parts of the world, families build and expand their homes without access to structural
-engineering expertise. StructLens is a Kotlin Multiplatform app that guides a homeowner through a
-preliminary structural screening and explains what a professional should verify first.
+StructLens is a building game for anyone, and a tool for professionals, in one Kotlin Multiplatform app.
 
-> StructLens provides preliminary structural screening and educational guidance. It does not certify
-> structural safety or replace an on-site assessment by a qualified structural engineer. Its rules are a
-> prototype and have not been validated by independent professionals.
+**The game.** You are a young structural engineer starting at a small, made-up firm, Viga & Vaivén. Each
+level is a commission from a made-up client: a reading room full of books, a bakery whose front must stay
+open, a theatre with a water tank on the roof. You give the building its structure on a grid, seen from
+the front, and press Test: the furniture goes in, then the people, then the wind blows and drops,
+then the ground shakes. A real plane-frame solver loads what you built; it stands, or a part breaks and the building
+comes down. An AI coach can read the test with you, and every change it suggests is checked by the same
+rules as yours. The game is complete without any AI, and it is a game: its physics is simplified, its
+numbers are game values, and it says nothing about a real building.
 
-The owner starts by drawing the home's floor plan with a finger. An AI model asks what the drawing does
-not show, the home appears as a model, and photos, the place and a few answers fill in the rest. A
-deterministic rule engine then says what a professional should check first.
+**Professional mode.** For a real home, an AI model reads a floor plan drawn by hand and asks what the
+drawing does not show; photos, the place and the owner's answers fill in the rest; and a deterministic
+rule engine lists what an engineer should check first, with the source of every statement. No AI
+decides a finding, and nothing in it is a verdict on the building.
 
-One codebase runs on Android, Desktop (JVM) and iOS. The domain model, the rule engine, persistence and
-the whole user interface are shared Kotlin. Platform code is limited to the launchers, the camera and
-photo picker, the locale switch, voice and the storage of the provider key.
+> Professional mode provides preliminary structural screening and educational guidance. It does not
+> certify structural safety or replace an on-site assessment by a qualified structural engineer. Its
+> rules are a prototype and have not been validated by independent professionals. The game simulates
+> only its own made-up buildings and never the home being assessed.
+
+The decided order of the app is a title screen, the tutorial (the first day at the firm), the levels,
+and professional mode reached from the title. **In this build the app still opens on the drawing board
+of professional mode**, with the game one tap away; the tutorial is in the game. What has and has not
+been verified is listed under "What was verified, and what was not".
+
+One codebase runs on Android, Desktop (JVM) and iOS. The solver, the levels, the story, the rule engine,
+persistence and the whole user interface are shared Kotlin. Platform code is limited to the launchers,
+the camera and photo picker, the locale switch, voice and the storage of the provider key.
 
 ## Screens
 
@@ -74,6 +88,80 @@ still shows the older one.
 | --- | --- |
 | ![A structure whose open ground floor gave way, falling](docs/images/game-fall.png) | ![The same structure fallen, with the result beside it](docs/images/game-fallen.png) |
 | **The fall is decoration.** The test ends at the last state it solved; what is drawn after "it cannot stand" is a small deterministic animation and decides nothing. | The result says so in words: "The fall is only for show". |
+
+## The game
+
+The game is called "Build it, test it". The player gives a made-up building its structure on a grid,
+seen from the front, presses Test, and watches it stand or fall. A tutorial on a one-bay training site
+comes first: two columns and a beam, a test in which the beam breaks once the people come in, and one
+more column that makes it stand. Then twelve levels teach, in order, how a building is given its
+structure: a beam on two columns, two storeys, the wind, stiffness, an open ground floor, a heavy tank
+on the roof, a tall first storey, a short column, and then walls: where they go, that they reach the
+ground, and how they work with a frame. A free site, in three sizes, lets the player build anything and
+switch the people, the wind and the shaking on and off; it gives no stars.
+
+**The story.** The player gives a name (kept on the device, never sent to any AI provider) and starts
+at Viga & Vaivén, an invented firm. The levels are grouped in three chapters (first jobs, taller
+buildings, walls), each level is a commission from an invented client with one thing they insist on,
+which is the level's lesson ("the ground floor must stay open: it will be my bakery"), and the client
+says something after a win and after a collapse. Stars earn ranks, from junior engineer to partner.
+None of the firm, its people or its clients stands for a real company, person or place. A test holds
+every client's demand to what the level really is.
+
+**Why the game and professional mode belong together.** Professional mode tells an owner what an
+engineer should look at first; it can name an open ground floor or a short column, but it cannot make
+anyone feel why they matter. The game does that part, with the same ideas and none of the owner's data. It is also all shared Kotlin: the
+solver, the levels, the screens and the fall are in `commonMain`.
+
+**How it is kept apart from professional mode.** The game tests only the made-up buildings of its levels,
+never the home being assessed. Its code (`core/game`) imports nothing of the app but the two
+languages, the rule engine and the stored assessments do not name the game, and a test reads the source
+files to hold both. Progress is kept in a file of its own. Every stiffness, strength, weight and price
+is a game value in game units, with no number from a building code, and every game screen carries the
+sentence "A game with simplified physics. It says nothing about a real building." Passing a level is
+not a check of any real design.
+
+**The solver, and how it is tested.** A level is a plane frame solved by the direct stiffness method:
+three unknowns at each joint, one linear solve for each load. Columns and beams bend; a brace is a
+pinned bar and a wall is two crossed pinned struts, both described in one file (`WallsAndBraces.kt`).
+A test goes through up to four phases: the dead load (the floors with their furniture and finishes),
+the people coming in, the wind from one side growing step by step, and the ground shaking harder step
+by step, one way and then the other. The furniture and the people stay to the end; the wind drops
+before the ground shakes, so the two sideways loads are tested one after the other, never together,
+and the people are still in when the ground shakes. After each solve the part used
+furthest beyond its game strength breaks, the frame is solved again without it, and so on until it
+holds or cannot stand. The wind and the shaking are game values too: no pressure, load factor or
+combination comes from any standard. The solver is tested against closed-form cases from any textbook of
+structural analysis (a cantilever, a beam on two supports, a beam held at both ends, a portal frame
+pushed sideways, a braced truss, and frames that cannot stand, which are refused). It is linear,
+first order and quasi-static, and the collapse is a chain of brittle breaks: the table of what that
+leaves out is in [docs/METHODOLOGY_AND_SAFETY.md](docs/METHODOLOGY_AND_SAFETY.md#the-building-game).
+
+**Levels checked by search.** Nobody play-tested the levels, so the tests play them: the plain light
+frame a first player builds, every build one move away from it, and the heaviest parts everywhere. For
+every level the plain frame must fall, and still fall with 15% less wind and shaking; where the lesson is about
+arrangement, buying heavier parts must not win; a stored answer must pass with a margin; and a stored
+build must take three stars. In every stored answer the walls reach the ground.
+
+**The coach.** After a test the game says in fixed sentences what broke first, how and when. With a
+provider key the player may also ask an AI coach, which can only point at parts of this structure and
+steps of this test and propose one change; the change is an ordinary edit checked by the level's rules,
+the coach applies nothing, and only the next test says whether it helped. See
+[docs/AI_AGENT.md](docs/AI_AGENT.md#the-coach-of-the-building-game). The game is complete without it.
+
+**What was never played or seen moving.** The levels are proven winnable and losable by stored builds
+and by the search above, not by a person: whether they are fun, fair or too hard has not been tried.
+The screens are driven by headless tests (building by dragging, the test, the result, the coach's
+card, a phone-sized layout, Spanish) and the fall is tested as numbers (it comes to rest, it is the
+same every time, a broken part falls as two pieces). Nobody is recorded as having watched the fall on
+a screen, on a desktop or on a device, and no live coaching call has been made. The tutorial's screen,
+the story's words on screen and the phases drawn as people, wind and shaking are being built by another
+part of the team; what of them is in this build was not checked for this text.
+
+## Professional mode
+
+The rest of this README up to "What works today" describes professional mode: the screening of a real
+home from a drawing, photos and answers. Inside, it works as before.
 
 ## Why
 
@@ -154,58 +242,6 @@ confirmed plan; the built-in examples show a read plan without a key.
 
 If a sign of possible immediate danger is reported, the inspection stops asking for photographs and shows
 conservative safety guidance instead.
-
-## The building game
-
-StructLens has a second mode beside the screening: a game called "Build it, test it", opened from the
-start screen and from the rail. The player gives a made-up building its structure on a grid, seen from
-the front, presses Test, and watches it stand or fall. Twelve levels teach, in order, how a building is
-given its structure: a beam on two columns, two storeys, the ground shaking, stiffness, an open ground
-floor, a heavy tank on the roof, a tall first storey, a short column, and then walls: where they go,
-that they reach the ground, and how they work with a frame.
-
-**Why it belongs here.** The screening tells an owner what a professional should look at first; it can
-name an open ground floor or a short column, but it cannot make anyone feel why they matter. The game
-does that part, with the same ideas and none of the owner's data. It is also all shared Kotlin: the
-solver, the levels, the screens and the fall are in `commonMain`.
-
-**How it is kept apart from the screening.** The game tests only the made-up buildings of its levels,
-never the home being assessed. Its code (`core/game`) imports nothing of the app but the two
-languages, the rule engine and the stored assessments do not name the game, and a test reads the source
-files to hold both. Progress is kept in a file of its own. Every stiffness, strength, weight and price
-is a game value in game units, with no number from a building code, and every game screen carries the
-sentence "A game with simplified physics. It says nothing about a real building." Passing a level is
-not a check of any real design.
-
-**The solver, and how it is tested.** A level is a plane frame solved by the direct stiffness method:
-three unknowns at each joint, one linear solve for each load. Columns and beams bend; a brace is a
-pinned bar and a wall is two crossed pinned struts, both described in one file (`WallsAndBraces.kt`).
-The test loads the frame with its weight, then with a sideways push that grows step by step; the part
-used furthest beyond its game strength breaks, the frame is solved again without it, and so on until
-it holds or cannot stand. The solver is tested against closed-form cases from any textbook of
-structural analysis (a cantilever, a beam on two supports, a beam held at both ends, a portal frame
-pushed sideways, a braced truss, and frames that cannot stand, which are refused). It is linear,
-first order and quasi-static, and the collapse is a chain of brittle breaks: the table of what that
-leaves out is in [docs/METHODOLOGY_AND_SAFETY.md](docs/METHODOLOGY_AND_SAFETY.md#the-building-game).
-
-**Levels checked by search.** Nobody play-tested the levels, so the tests play them: the plain light
-frame a first player builds, every build one move away from it, and the heaviest parts everywhere. For
-every level the plain frame must fall, and still fall with 15% less shaking; where the lesson is about
-arrangement, buying heavier parts must not win; a stored answer must pass with a margin; and a stored
-build must take three stars. In every stored answer the walls reach the ground.
-
-**The coach.** After a test the game says in fixed sentences what broke first, how and when. With a
-provider key the player may also ask an AI coach, which can only point at parts of this structure and
-steps of this test and propose one change; the change is an ordinary edit checked by the level's rules,
-the coach applies nothing, and only the next test says whether it helped. See
-[docs/AI_AGENT.md](docs/AI_AGENT.md#the-coach-of-the-building-game). The game is complete without it.
-
-**What was never played or seen moving.** The levels are proven winnable and losable by stored builds
-and by the search above, not by a person: whether they are fun, fair or too hard has not been tried.
-The screens are driven by headless tests (building by dragging, the test, the result, the coach's
-card, a phone-sized layout, Spanish) and the fall is tested as numbers (it comes to rest, it is the
-same every time, a broken part falls as two pieces). Nobody is recorded as having watched the fall on
-a screen, on a desktop or on a device, and no live coaching call has been made.
 
 ## What works today
 
@@ -414,7 +450,7 @@ Later builds are much faster.
 ./gradlew :shared:jvmTest
 ```
 
-Runs the shared test suite on the JVM: 1411 tests at commit `f9d5b6f`, 97 of them for the game and its
+Runs the shared test suite on the JVM: 1439 tests at commit `c1a38d4`, 125 of them for the game and its
 coach. The `ui` test package holds 143 of
 them: user-interface tests that drive the real app or one of its components without a window, so they
 also run on a machine with no display. More tests of single screens, such as the whiteboard, the plan
@@ -502,7 +538,7 @@ assessment named "Untitled building" in the simulator app.
 Three kinds of evidence are kept apart here: what the automated tests check on every change, what was
 done by hand once on an earlier build and not repeated, and what has never been run.
 
-**Checked on every change, at commit `f9d5b6f`:** `spotlessCheck`, the whole test suite on the JVM, the
+**Checked on every change, at commit `c1a38d4`:** `spotlessCheck`, the whole test suite on the JVM, the
 desktop compilation, the Android debug build and the iOS simulator compilation of the shared code. These
 run on a Mac; the tests, the formatting check and the desktop and Android builds also run in CI on
 `ubuntu-latest`, without a display.
@@ -596,35 +632,36 @@ cat iosApp/iosApp/*.swift | wc -l          # the iOS launcher
 cat iosApp/iosAppUITests/*.swift | wc -l   # the iOS UI tests
 ```
 
-Result at commit `f9d5b6f` (lines include blank lines and comments):
+Result at commit `c1a38d4` (lines include blank lines and comments):
 
 | Source set | Kotlin lines | Files | What it contains |
 | --- | ---: | ---: | --- |
-| `shared/src/commonMain` | 59,454 | 255 | Domain, rule engine, agent, provider client, storage, evidence, the 3D model, the game and its solver, all UI |
+| `shared/src/commonMain` | 62,620 | 260 | Domain, rule engine, agent, provider client, storage, evidence, the 3D model, the game and its solver, all UI |
 | `shared/src/androidMain` | 260 | 5 | Camera launcher, locale switch, key storage in the Android Keystore, voice |
 | `shared/src/jvmMain` | 125 | 5 | Camera launcher (none on desktop), locale switch, key storage in a user-only file, voice (unavailable) |
 | `shared/src/iosMain` | 144 | 6 | Camera launcher, locale switch, in-memory key storage, read-aloud, `MainViewController` |
 | `androidApp` | 33 | 1 | `MainActivity` |
 | `desktopApp` | 92 | 2 | `main()`, the window and its icon |
-| **Production Kotlin** | **60,108** | **274** | |
-| `shared/src/commonTest` | 36,053 | 140 | Shared tests, including the UI tests |
-| `shared/src/jvmTest` | 2,004 | 16 | JVM-only tests |
+| **Production Kotlin** | **63,274** | **279** | |
+| `shared/src/commonTest` | 36,940 | 145 | Shared tests, including the UI tests |
+| `shared/src/jvmTest` | 2,018 | 16 | JVM-only tests |
 
-`commonMain` holds 59,454 of the 60,108 production Kotlin lines: **98.9%**. The iOS launcher adds 30 lines
-of Swift, and its UI tests 162 more. Of the 38,057 lines of Kotlin tests, 36,053 (94.7%) are in `commonTest`
+`commonMain` holds 62,620 of the 63,274 production Kotlin lines: **99.0%**. The iOS launcher adds 30 lines
+of Swift, and its UI tests 162 more. Of the 38,958 lines of Kotlin tests, 36,940 (94.8%) are in `commonTest`
 and run against the same shared code.
 
 The code was also scanned for the Kotlin coding conventions (public declarations without KDoc, constant
-naming, wildcard imports, non-null assertions, over-long lines, leftover TODOs, files over 450 lines):
-at the last full scan, across 176 Kotlin files, it reported nothing. The code has grown to 430 files since
-then and the scan has not been repeated in full; by line count alone, thirty production files are now
-over 450 lines (`AnnotatedPhoto.kt`, `AppScaffold.kt`, `AssessmentDestinations.kt`, `BuildingModel3d.kt`,
-`DemoHomes.kt`, `FindingsScreen.kt`, `FreehandPlan.kt`, `InspectionAssistant.kt`, `InspectionScreen.kt`,
+naming, wildcard imports, non-null assertions, over-long lines, leftover TODOs, files over 450 lines): at
+the last full scan, across 176 Kotlin files, it reported nothing. The code has grown to 440 files since
+then and the scan has not been repeated in full; by line count alone, 36 production files are now over
+450 lines (`AnnotatedPhoto.kt`, `AppScaffold.kt`, `AssessmentDestinations.kt`, `BuildingModel3d.kt`,
+`Components.kt`, `DemoHomes.kt`, `FindingsScreen.kt`, `FreehandPlan.kt`, `GameCoachTools.kt`,
+`GameFall.kt`, `GameKit.kt`, `GameLevelScreen.kt`, `GamePaint.kt`, `GameRun.kt`, `GameStage.kt`,
+`GameStory.kt`, `GameTutorial.kt`, `GameWords.kt`, `InspectionAssistant.kt`, `InspectionScreen.kt`,
 `InspectionToolbox.kt`, `LocationPicker.kt`, `MeshBuilder.kt`, `ModelOverlay.kt`, `ModelRenderer.kt`,
 `OpenRouterAgent.kt`, `PathUi.kt`, `PeruDepartmentMap.kt`, `PlanInterview.kt`, `PlanQuestionStep.kt`,
-`PlanSketchRule.kt`, `PlanWhiteboard.kt`, `ProfileScreen.kt`, `ProposalEditing.kt`, `ReportScreen.kt`,
-`ToolSchemas.kt`, `Components.kt`, `GameCoachTools.kt`, `GameLevelScreen.kt`, `GameStage.kt` and
-`GameWords.kt`). Formatting is enforced by ktlint through Spotless.
+`PlanSketchRule.kt`, `PlanWhiteboard.kt`, `ProfileScreen.kt`, `ProposalEditing.kt`, `ReportScreen.kt` and
+`ToolSchemas.kt`). Formatting is enforced by ktlint through Spotless.
 
 ## Project layout
 

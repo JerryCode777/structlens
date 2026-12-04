@@ -1,6 +1,25 @@
 # Architecture
 
-## Principle: the AI proposes, the engine decides
+## Two modes in one app
+
+StructLens is a building game first and a professional tool second, and the two share no data.
+
+- **The game** (`core/game`, `core/coach`, `features/game`): a story of commissions from invented
+  clients, a tutorial, twelve levels and a free site. A build is tested by a plane-frame solver in up to
+  four phases (dead load, people, wind, shaking; the wind drops before the ground shakes, so the two
+  are never tested together); the engine itself decides what stands, and an
+  optional AI coach only reads the record. Everything in it is a game value and none of it describes a
+  real building. See "The building game" in [METHODOLOGY_AND_SAFETY.md](METHODOLOGY_AND_SAFETY.md).
+- **Professional mode** (everything else below): an AI reads a hand-drawn plan of a real home and asks
+  what it does not show, and a deterministic rule engine lists what an engineer should check first.
+  It gives no stars and no stand-or-fall verdict, and the game's engine never simulates a drawn or
+  assessed home: `core/game` imports nothing of an assessment, and a test reads the sources to hold it.
+
+The order the app is heading for is a title screen, the tutorial, the levels, and professional mode
+reached from the title. In this build the app still opens on professional mode's drawing board, with
+the game one tap away.
+
+## Principle of professional mode: the AI proposes, the engine decides
 
 ```
 Drawing / photos / answers ──► AI agent ──(typed tools)──► Domain state ──► Rule engine ──► Findings ──► Report
@@ -248,8 +267,9 @@ Core, with no user interface:
 - `core/demo` — the labelled synthetic cases, each built once per language.
 - `core/game` — the building game, apart from everything above: a plane-frame solver by the direct
   stiffness method (`FrameSolver.kt`), the game's parts, levels and edit rules, the test of a build as
-  a timeline of solved states and breaks (`simulate`), the game's words in two languages, and the
-  player's progress in a file of its own. Pure Kotlin with game values only; it reads nothing of an
+  a timeline of solved states and breaks in four phases (`simulate`), the tutorial as data
+  (`Tutorial.kt`), free sites (`FreeSiteSize`), the story of the firm and its clients (`GameStory.kt`),
+  the game's words in two languages, and the player's progress and name in a file of its own. Pure Kotlin with game values only; it reads nothing of an
   assessment. See "The building game" in [METHODOLOGY_AND_SAFETY.md](METHODOLOGY_AND_SAFETY.md).
 - `core/coach` — the game's optional AI coach. It sits outside `core/game`, which knows nothing of
   the app, and outside `core/agent`, whose assessment turns do not name the game; it borrows only the

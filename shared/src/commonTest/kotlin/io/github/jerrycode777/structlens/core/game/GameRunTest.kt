@@ -136,11 +136,8 @@ class GameRunTest {
                     RunPhase.WIND
                 ) {
                     step.phaseStep.toDouble() / level.windSteps
-                } else if (step.phase ==
-                    RunPhase.QUAKE
-                ) {
-                    1.0
                 } else {
+                    // The wind drops before the ground shakes: the two never act together.
                     0.0
                 }
             assertTrue(abs(step.live - people) < 1e-12 && abs(step.wind - wind) < 1e-12, "step ${step.index}")
@@ -173,14 +170,22 @@ class GameRunTest {
                 .first()
         val drift = run.steps.filter { it.phase == RunPhase.WIND }.map { s -> s.shifts.single { it.at == top }.dx }
         assertTrue(drift.zipWithNext().all { (a, b) -> b > a } && drift.first() > 0.0)
-        // Shaken to the left the top moves further left than the wind alone would leave it.
-        val left =
+        // With the wind gone the building comes back: shaken to the right and to the left, the top moves
+        // the same distance either way from where the furniture and the people leave it.
+        val (right, left) =
+            run.steps.filter { it.phase == RunPhase.QUAKE }.takeLast(2).map { step ->
+                step.shifts.single { it.at == top }.dx
+            }
+        val still =
             run.steps
-                .last { it.phase == RunPhase.QUAKE }
+                .last { it.phase == RunPhase.LIVE }
                 .shifts
                 .single { it.at == top }
                 .dx
-        assertTrue(left < drift.last())
+        assertTrue(
+            right > still && left < still && abs((right - still) + (left - still)) < 1e-9,
+            "$right, $left, $still",
+        )
         // A level with only the dead load and the people has one step for each.
         val first = GameLevels.all.first()
         assertEquals(1 + first.liveSteps, simulate(first, GameSolutions.byLevel.getValue("first-beam").best).steps.size)
