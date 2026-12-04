@@ -35,6 +35,8 @@ data class PartBreak(
     val phase: RunPhase = RunPhase.DEAD,
     /** The step within that phase, from 1, or 0 for [RunPhase.DEAD]. */
     val phaseStep: Int = 0,
+    /** In a building level, along which direction the wind or the shaking came; null otherwise. */
+    val direction: Axis? = null,
 )
 
 /** How far the joint at [at] has moved, in world units (see [GameLevel.CELL]): [dx] to the right, [dy] up. */
