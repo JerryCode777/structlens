@@ -356,7 +356,7 @@ internal fun GameMascot(modifier: Modifier = Modifier) {
 }
 
 /** The small pictures the game's round buttons carry. */
-internal enum class GameIcon { UNDO, REDO, ZOOM_OUT, ZOOM_IN, FIT, CLEAR }
+internal enum class GameIcon { BACK, UNDO, REDO, ZOOM_OUT, ZOOM_IN, FIT, CLEAR }
 
 /**
  * A round button that is a picture: undo, zoom, clear. [description] is what it says to whoever
@@ -431,6 +431,18 @@ internal fun GameIconButton(
                     }
                 }
 
+                GameIcon.BACK -> {
+                    // A chevron pointing back.
+                    drawLine(ink, Offset(w * BACK_TIP_X, h / 2), Offset(w * BACK_END_X, h * ICON_SIDE), line, round)
+                    drawLine(
+                        ink,
+                        Offset(w * BACK_TIP_X, h / 2),
+                        Offset(w * BACK_END_X, h * (1 - ICON_SIDE)),
+                        line,
+                        round,
+                    )
+                }
+
                 GameIcon.CLEAR -> {
                     // A bin: a lid, and a body with two ribs.
                     drawLine(
@@ -497,3 +509,6 @@ private const val MASCOT_EYE_Y = 0.2f
 private const val MASCOT_HAT_TOP = 1.25f
 private const val MASCOT_BRIM_Y = 0.3f
 private const val MASCOT_BRIM = 1.3f
+
+private const val BACK_TIP_X = 0.32f
+private const val BACK_END_X = 0.62f

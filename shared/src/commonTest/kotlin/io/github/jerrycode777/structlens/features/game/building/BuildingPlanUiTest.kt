@@ -1,0 +1,206 @@
+package io.github.jerrycode777.structlens.features.game.building
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.test.ComposeUiTest
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.compose.ui.unit.dp
+import io.github.jerrycode777.structlens.core.game.BuildingBuild
+import io.github.jerrycode777.structlens.core.game.BuildingEdit
+import io.github.jerrycode777.structlens.core.game.GameNotice
+import io.github.jerrycode777.structlens.core.game.PartType
+import io.github.jerrycode777.structlens.core.game.PlanBay
+import io.github.jerrycode777.structlens.core.game.PlanNode
+import io.github.jerrycode777.structlens.core.game.SlabType
+import io.github.jerrycode777.structlens.core.game.buildingGapsOf
+import io.github.jerrycode777.structlens.features.game.GAME_TEST_TAG
+import io.github.jerrycode777.structlens.features.game.cell
+import io.github.jerrycode777.structlens.features.settings.AppLanguage
+import io.github.jerrycode777.structlens.ui.setContentIn
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
+
+@OptIn(ExperimentalTestApi::class)
+class BuildingPlanUiTest {
+    private val site = PreviewBuildingSite
+    private val grid = site.grid
+
+    private fun ComposeUiTest.show(
+        build: BuildingBuild = BuildingBuild(),
+        language: AppLanguage = AppLanguage.ENGLISH,
+    ) {
+        setContentIn(language) {
+            Box(Modifier.requiredSize(1000.dp, 700.dp)) {
+                BuildingPlanScreen(site, "A first building", onBack = {}, initialBuild = build, reducedMotion = true)
+            }
+        }
+        waitForIdle()
+    }
+
+    private fun ComposeUiTest.count(text: String): Int =
+        onAllNodes(hasText(text, substring = true)).fetchSemanticsNodes().size
+
+    /** Where node [node] of the plan is on screen, as the plan itself says. */
+    private fun ComposeUiTest.at(node: PlanNode): Offset =
+        onNode(hasTestTag(PLAN_STAGE_TAG))
+            .fetchSemanticsNode()
+            .config[PlanViewKey]
+            .cell(grid.xs[node.i].toFloat(), grid.ys[node.j].toFloat())
+
+    private fun ComposeUiTest.tap(point: Offset) {
+        onNode(hasTestTag(PLAN_STAGE_TAG)).performTouchInput { click(point) }
+        waitForIdle()
+    }
+
+    private fun ComposeUiTest.pick(name: String) {
+        onNode(hasContentDescription("Build with: $name", substring = true)).performClick()
+        waitForIdle()
+    }
+
+    private fun ComposeUiTest.planSays(parts: Int) =
+        onNode(hasTestTag(PLAN_STAGE_TAG) and hasContentDescription(", $parts parts", substring = true)).assertExists()
+
+    private fun complete(): BuildingBuild {
+        val columns =
+            grid.xs.indices.flatMap { i ->
+                grid.ys.indices.map { j ->
+                    BuildingEdit.Add(
+                        partFor(PlanTool.Column(PartType.LIGHT_COLUMN), PlanTarget.Node(PlanNode(i, j)), 0)!!,
+                    )
+                }
+            }
+        val upper =
+            grid.xs.indices.flatMap { i ->
+                grid.ys.indices.map { j ->
+                    BuildingEdit.Add(
+                        partFor(PlanTool.Column(PartType.LIGHT_COLUMN), PlanTarget.Node(PlanNode(i, j)), 1)!!,
+                    )
+                }
+            }
+        // Every line of both floors, front and back across, and each Y line front to back.
+        val lines =
+            listOf(PlanNode(0, 0) to PlanNode(2, 0), PlanNode(0, 1) to PlanNode(2, 1)) +
+                grid.xs.indices.map { PlanNode(it, 0) to PlanNode(it, 1) }
+        val beams =
+            (1..2)
+                .flatMap { level ->
+                    lines.flatMap { (a, b) ->
+                        beamsBetween(a, b, level, PartType.HEAVY_BEAM)
+                    }
+                }.map { BuildingEdit.Add(it) }
+        val slabs =
+            (0..1).flatMap { storey ->
+                listOf(PlanBay(0, 0), PlanBay(1, 0)).map {
+                    BuildingEdit.Add(partFor(PlanTool.Slab(SlabType.THIN_SLAB), PlanTarget.Bay(it), storey)!!)
+                }
+            }
+        val build = assertNotNull(applyAll(site, BuildingBuild(), columns + upper + beams + slabs).first)
+        assertEquals(emptyList(), buildingGapsOf(site, build), "The fixture has nothing missing")
+        return build
+    }
+
+    @Test
+    fun aTapOnACrossingBuildsAColumnAndASecondTapChoosesItInsteadOfBuildingAgain() =
+        runComposeUiTest {
+            show()
+            planSays(0)
+            tap(at(PlanNode(1, 0)))
+            planSays(1)
+            tap(at(PlanNode(1, 0)))
+            planSays(1)
+        }
+
+    @Test
+    fun aBeamIsBuiltByTwoTapsAlongALineOneForEachBay() =
+        runComposeUiTest {
+            val columns =
+                grid.xs.indices.map {
+                    partFor(PlanTool.Column(PartType.LIGHT_COLUMN), PlanTarget.Node(PlanNode(it, 0)), 0)!!
+                }
+            show(BuildingBuild(columns))
+            pick("Light beam")
+            tap(at(PlanNode(0, 0)))
+            assertEquals(1, count("Now tap where the beam ends"))
+            tap(at(PlanNode(2, 0)))
+            planSays(columns.size + 2)
+        }
+
+    @Test
+    fun aBeamIsBuiltByADragAlongALineToo() =
+        runComposeUiTest {
+            val columns =
+                grid.ys.indices.map {
+                    partFor(PlanTool.Column(PartType.LIGHT_COLUMN), PlanTarget.Node(PlanNode(0, it)), 0)!!
+                }
+            show(BuildingBuild(columns))
+            pick("Light beam")
+            val from = at(PlanNode(0, 0))
+            val to = at(PlanNode(0, 1))
+            onNode(hasTestTag(PLAN_STAGE_TAG)).performTouchInput {
+                down(from)
+                for (step in 1..8) {
+                    advanceEventTime(16)
+                    moveTo(from + (to - from) * (step / 8f))
+                }
+                up()
+            }
+            waitForIdle()
+            planSays(columns.size + 1)
+        }
+
+    @Test
+    fun eachStoreyHasItsOwnPlan() =
+        runComposeUiTest {
+            show()
+            tap(at(PlanNode(0, 0)))
+            planSays(1)
+            onNode(hasTestTag(BUILDING_STOREY_TAG + 1)).performClick()
+            waitForIdle()
+            onNode(
+                hasTestTag(PLAN_STAGE_TAG) and hasContentDescription("storey 1, 0 parts", substring = true),
+            ).assertExists()
+        }
+
+    @Test
+    fun aTestOfAnUnfinishedBuildingSaysWhatIsMissingAndNeverGivesAResult() =
+        runComposeUiTest {
+            show()
+            onNode(hasTestTag(GAME_TEST_TAG)).performClick()
+            waitForIdle()
+            assertEquals(1, count("still keep it from a test"))
+            onNode(hasTestTag(BUILDING_NOT_READY_TAG)).assertDoesNotExist()
+            assertEquals(0, count("It stands") + count("It fell"))
+        }
+
+    @Test
+    fun aCompleteBuildingIsToldTheTestIsNotInThisVersionYet() =
+        runComposeUiTest {
+            show(complete())
+            onNode(hasTestTag(GAME_TEST_TAG)).performClick()
+            waitForIdle()
+            onNode(hasTestTag(BUILDING_NOT_READY_TAG)).assertExists()
+            assertEquals(1, count("not in this version of the game yet"))
+            assertEquals(0, count("It stands") + count("It fell"))
+            assertEquals(1, count(GameNotice.ENGLISH))
+        }
+
+    @Test
+    fun theNoteThatTheTestIsNotHereYetIsInSpanishToo() =
+        runComposeUiTest {
+            show(complete(), AppLanguage.SPANISH)
+            onNode(hasTestTag(GAME_TEST_TAG)).performClick()
+            waitForIdle()
+            assertTrue(count("aún no está en esta versión del juego") == 1)
+        }
+}
