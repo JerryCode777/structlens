@@ -1039,6 +1039,4 @@
     <string name="game_building_plan_hint">Toca un cruce para una columna, arrastra por una línea para una viga, toca un paño para una losa.</string>
     <string name="game_building_beam_from">Ahora toca dónde termina la viga: los puntos encendidos se alcanzan.</string>
     <string name="game_building_plan_description">Planta de %1$s, %2$d piezas</string>
-    <string name="game_building_gaps">%1$d cosas aún impiden la prueba: mira las marcas rojas en la planta.</string>
-    <string name="game_building_not_ready">No falta nada. La prueba de edificios enteros aún no está en esta versión del juego.</string>
 </resources>

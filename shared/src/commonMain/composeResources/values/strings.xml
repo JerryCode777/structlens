@@ -1039,6 +1039,4 @@
     <string name="game_building_plan_hint">Tap a crossing for a column, drag along a line for a beam, tap a bay for a slab.</string>
     <string name="game_building_beam_from">Now tap where the beam ends: the lit points can be reached.</string>
     <string name="game_building_plan_description">Plan of %1$s, %2$d parts</string>
-    <string name="game_building_gaps">%1$d things still keep it from a test: see the red marks on the plan.</string>
-    <string name="game_building_not_ready">Nothing is missing. The test of whole buildings is not in this version of the game yet.</string>
 </resources>
