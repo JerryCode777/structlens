@@ -900,6 +900,27 @@
     <string name="game_coach_change_remove">Take away %1$s.</string>
     <string name="game_coach_change_unknown">The coach does not know whether this will hold. If you make the change, the test decides.</string>
     <string name="game_coach_change_show">Show it on the board</string>
+    <string name="game_title_tagline">Give a building its frame. Then shake the ground.</string>
+    <string name="game_title_play">Play</string>
+    <plurals name="game_title_continue">
+        <item quantity="one">Level %1$d · %2$d star</item>
+        <item quantity="other">Level %1$d · %2$d stars</item>
+    </plurals>
+    <string name="game_map_title">The building sites</string>
+    <string name="game_map_here">You are here</string>
+    <string name="game_map_plot">Level %1$d: %2$s</string>
+    <string name="game_mode_levels">Levels</string>
+    <string name="game_mode_levels_line">%1$d sites, one after another</string>
+    <string name="game_mode_free">Free site</string>
+    <string name="game_mode_free_line">Build anything, shake it</string>
+    <string name="game_mode_free_locked">Opens with %1$d stars</string>
+    <string name="game_mode_pro">Professional mode</string>
+    <string name="game_mode_pro_line">Structure a real house</string>
+    <string name="game_mode_pro_note">Draw your own home: an AI reads the plan and a checklist says what an engineer should look at. No stars and no test here.</string>
+    <string name="game_title_tutorial">Replay the tutorial</string>
+    <string name="game_title_play_next">Next: level %1$d</string>
+    <string name="game_title_play_training">First: the training site</string>
+    <string name="game_back">Back</string>
     <string name="free_add_beam">Add a beam</string>
     <string name="free_add_beam_hint">Drag from one end of the beam to the other. It may run along a wall.</string>
     <string name="free_beam">Beam</string>

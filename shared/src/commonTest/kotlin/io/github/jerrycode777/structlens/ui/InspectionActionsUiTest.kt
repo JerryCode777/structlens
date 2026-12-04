@@ -15,6 +15,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.isNotEnabled
 import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
@@ -62,6 +63,13 @@ class InspectionActionsUiTest {
                 App(dataDirectory = dataDirectory.toString(), settings = AppSettings(language))
             }
         }
+        enterProfessionalMode()
+    }
+
+    /** The app opens on the title of the game; the screening is its professional mode, one tap away. */
+    private fun ComposeUiTest.enterProfessionalMode() {
+        waitUntil("the title of the game", TIMEOUT_MILLIS) { count(hasTestTag("game-mode-pro")) > 0 }
+        onNodeWithTag("game-mode-pro").performScrollTo().performClick()
     }
 
     private fun save(assessment: BuildingAssessment) {

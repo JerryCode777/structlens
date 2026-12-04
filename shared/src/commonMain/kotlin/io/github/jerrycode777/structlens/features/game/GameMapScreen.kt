@@ -1,54 +1,90 @@
 package io.github.jerrycode777.structlens.features.game
 
+import androidx.compose.animation.core.withInfiniteAnimationFrameNanos
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.GridItemSpan
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.jerrycode777.structlens.core.game.GameLevel
-import io.github.jerrycode777.structlens.designsystem.BackButton
 import io.github.jerrycode777.structlens.designsystem.Spacing
-import io.github.jerrycode777.structlens.designsystem.StructLensCard
-import io.github.jerrycode777.structlens.designsystem.StructLensShapes
 import io.github.jerrycode777.structlens.resources.Res
-import io.github.jerrycode777.structlens.resources.back
 import io.github.jerrycode777.structlens.resources.game_level_locked
-import io.github.jerrycode777.structlens.resources.game_level_number
-import io.github.jerrycode777.structlens.resources.game_map_subtitle
-import io.github.jerrycode777.structlens.resources.game_name
+import io.github.jerrycode777.structlens.resources.game_map_here
+import io.github.jerrycode777.structlens.resources.game_map_plot
+import io.github.jerrycode777.structlens.resources.game_map_title
+import io.github.jerrycode777.structlens.resources.game_stars
 import org.jetbrains.compose.resources.stringResource
+import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.sin
 
 internal const val GAME_LEVEL_CARD_TAG = "game-level-"
+internal const val GAME_MAP_TAG = "game-map"
 
 /**
- * The levels of the game, each as a plot with its site drawn on it, its stars, and whether it is
- * open yet. A level opens with one star in the one before it; a locked one says so and does nothing.
+ * The levels of the game as a place: plots along a path, each a small building site drawn from its
+ * level, with a sign that carries its number and its stars. A plot that is not open yet stands behind
+ * a fence and says which level opens it; the one the player has reached hops a little and is marked.
+ * A level opens with one star in the one before it.
+ *
+ * In a window that lies down the path is a street that runs to the right; in one that stands up it is
+ * a track that climbs, with the first level at the bottom. Either way it scrolls, and it opens with
+ * the plot the player has reached in view.
  *
  * @param titleOf the name of a level, or null while it has none.
  * @param starsOf the most stars a level was ever passed with; zero when it never was.
  * @param isOpen whether a level can be played.
- * @param onBack the way out of the game, shown where no rail offers one; null hides it.
+ * @param onBack the way back to the title of the game; null hides it.
+ * @param animated false to draw the map still, for tests and still pictures.
  */
 @Composable
 fun GameMapScreen(
@@ -60,97 +96,301 @@ fun GameMapScreen(
     onBack: (() -> Unit)?,
     wide: Boolean,
     modifier: Modifier = Modifier,
+    animated: Boolean = true,
 ) {
-    val edge = if (wide) Spacing.Section else Spacing.Lg
-    Column(modifier.fillMaxSize()) {
-        LazyVerticalGrid(
-            columns = GridCells.Adaptive(minSize = 240.dp),
-            contentPadding = PaddingValues(horizontal = edge, vertical = if (wide) 28.dp else Spacing.Lg),
-            horizontalArrangement = Arrangement.spacedBy(Spacing.Lg),
-            verticalArrangement = Arrangement.spacedBy(Spacing.Lg),
-            modifier = Modifier.weight(1f),
+    val colors = gameColors()
+    // The plot the player has reached: the last one that is open.
+    val reached = levels.lastOrNull(isOpen)
+    Column(modifier.fillMaxSize().background(colors.ground).testTag(GAME_MAP_TAG)) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Spacing.Md),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .background(colors.skyTop)
+                    .padding(horizontal = if (wide) Spacing.Xl else Spacing.Lg, vertical = Spacing.Sm),
         ) {
-            item(span = { GridItemSpan(maxLineSpan) }) {
-                Row(
-                    verticalAlignment = Alignment.Top,
-                    horizontalArrangement = Arrangement.spacedBy(Spacing.Md),
-                ) {
-                    if (onBack != null) BackButton(stringResource(Res.string.back), onBack)
-                    Column(verticalArrangement = Arrangement.spacedBy(Spacing.Xxs)) {
-                        Text(
-                            text = stringResource(Res.string.game_name),
-                            style =
-                                if (wide) {
-                                    MaterialTheme.typography.displaySmall
-                                } else {
-                                    MaterialTheme.typography.headlineMedium
-                                },
-                            color = MaterialTheme.colorScheme.onBackground,
+            if (onBack != null) GameBackButton(onBack)
+            Text(
+                text = stringResource(Res.string.game_map_title),
+                style = if (wide) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Black,
+                color = colors.signText,
+                modifier = Modifier.signboard().padding(horizontal = Spacing.Md, vertical = Spacing.Xxs),
+            )
+            Box(Modifier.weight(1f))
+            Text(
+                text = "★ ${levels.sumOf(starsOf)} / ${levels.size * STARS_A_LEVEL}",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                color = colors.signText,
+                modifier = Modifier.signboard().padding(horizontal = Spacing.Md, vertical = Spacing.Xxs),
+            )
+        }
+        BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+            val lying = maxWidth >= maxHeight
+            val density = LocalDensity.current
+            val along = PLOT_STEP * levels.size + WORLD_MARGIN * 2
+            val across = if (lying) maxHeight else maxWidth
+            val scroll = rememberScrollState()
+            // How far the plots stand to either side of the middle of the path.
+            val lane = ((across - PLOT_HEIGHT) / 2 - LANE_EDGE).coerceIn(0.dp, MOST_LANE)
+
+            /** Where the middle of the plot of the level at [index] is: along the path, and across it. */
+            fun place(index: Int): Pair<Dp, Dp> {
+                val forward = WORLD_MARGIN + PLOT_STEP * index + PLOT_STEP / 2
+                val side = across / 2 + lane * (if (index % 2 == 0) 1 else -1) * (if (lying) 1 else -1)
+                // A track that climbs starts at the bottom of the window.
+                return (if (lying) forward else along - forward) to side
+            }
+            val window = if (lying) maxWidth else maxHeight
+            // The map opens with the plot the player has reached in the middle of the window.
+            LaunchedEffect(lying, reached?.id) {
+                val index = levels.indexOf(reached).coerceAtLeast(0)
+                val target = place(index).first - window / 2
+                scroll.scrollTo(with(density) { target.roundToPx() }.coerceAtLeast(0))
+            }
+            var seconds by remember { mutableStateOf(0f) }
+            if (animated) {
+                LaunchedEffect(Unit) {
+                    // An endless animation: tests stop it, so they can wait for the screen to settle.
+                    val start = withInfiniteAnimationFrameNanos { it }
+                    while (true) seconds = withInfiniteAnimationFrameNanos { (it - start) / NANOS_IN_A_SECOND }
+                }
+            }
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .then(if (lying) Modifier.horizontalScroll(scroll) else Modifier.verticalScroll(scroll)),
+            ) {
+                Box(if (lying) Modifier.size(along, across) else Modifier.size(across, along)) {
+                    val centres = levels.indices.map(::place)
+                    // The land and the path: a picture of what the plots already say.
+                    Canvas(Modifier.matchParentSize().clearAndSetSemantics { }) {
+                        drawLand(lying, colors)
+                        drawTrack(
+                            colors,
+                            centres.map { (forward, side) ->
+                                if (lying) Offset(forward.toPx(), side.toPx()) else Offset(side.toPx(), forward.toPx())
+                            },
                         )
-                        Text(
-                            text = stringResource(Res.string.game_map_subtitle),
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    }
+                    levels.forEachIndexed { index, level ->
+                        val (forward, side) = centres[index]
+                        val x = (if (lying) forward else side) - PLOT_WIDTH / 2
+                        val y = (if (lying) side else forward) - PLOT_HEIGHT / 2
+                        val isReached = level.id == reached?.id
+                        // The plot the player has reached hops: up quickly, down, and a short rest.
+                        val hop =
+                            if (isReached && animated) {
+                                val beat = seconds % HOP_EVERY
+                                if (beat < HOP_TIME) -HOP * abs(sin(PI.toFloat() * beat / HOP_TIME)) else 0f
+                            } else {
+                                0f
+                            }
+                        Plot(
+                            level = level,
+                            title = titleOf(level),
+                            stars = starsOf(level),
+                            open = isOpen(level),
+                            reached = isReached,
+                            onOpen = { onOpen(level) },
+                            modifier =
+                                Modifier
+                                    .offset(x, y)
+                                    .graphicsLayer { translationY = hop * density.density },
                         )
                     }
                 }
-            }
-            items(levels, key = { it.id }) { level ->
-                LevelCard(level, titleOf(level), starsOf(level), isOpen(level)) { onOpen(level) }
             }
         }
         GameNoticeLine()
     }
 }
 
+/** One plot of the map: the site of its level, and under it the sign with its number and stars. */
 @Composable
-private fun LevelCard(
+private fun Plot(
     level: GameLevel,
     title: String?,
     stars: Int,
     open: Boolean,
+    reached: Boolean,
     onOpen: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
-    val scheme = MaterialTheme.colorScheme
-    StructLensCard(
+    val locked = stringResource(Res.string.game_level_locked, level.number - 1)
+    val named = stringResource(Res.string.game_map_plot, level.number, title.orEmpty())
+    val earned = stringResource(Res.string.game_stars, stars)
+    val here = stringResource(Res.string.game_map_here)
+    val colors = gameColors()
+    val words =
+        if (open) {
+            listOfNotNull(
+                named,
+                earned,
+                here.takeIf { reached },
+            ).joinToString(". ")
+        } else {
+            "$named. $locked"
+        }
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
         modifier =
-            Modifier
-                .fillMaxWidth()
-                .testTag(
-                    GAME_LEVEL_CARD_TAG + level.id,
-                ).alpha(if (open) 1f else LOCKED_ALPHA),
-        onClick = onOpen.takeIf { open },
+            modifier
+                .size(PLOT_WIDTH, PLOT_HEIGHT)
+                .testTag(GAME_LEVEL_CARD_TAG + level.id)
+                .clip(RoundedCornerShape(PLOT_CORNER))
+                .then(if (open) Modifier.clickable(onClick = onOpen) else Modifier)
+                .semantics(mergeDescendants = true) {
+                    contentDescription = words
+                    if (open) role = Role.Button
+                },
     ) {
-        Column {
-            LevelPicture(level, Modifier.fillMaxWidth().aspectRatio(PICTURE_RATIO).clip(StructLensShapes.Card))
-            Column(verticalArrangement = Arrangement.spacedBy(Spacing.Xs), modifier = Modifier.padding(Spacing.Lg)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        text = stringResource(Res.string.game_level_number, level.number),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = scheme.onSurfaceVariant,
-                        modifier = Modifier.weight(1f),
-                    )
-                    if (open) Stars(stars, size = 18.dp)
-                }
-                if (title != null) {
-                    Text(
-                        text = title,
-                        style = MaterialTheme.typography.titleMedium,
-                        color = scheme.onSurface,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-                if (!open) {
-                    Text(
-                        text = stringResource(Res.string.game_level_locked, level.number - 1),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = scheme.onSurfaceVariant,
-                    )
-                }
+        // The mark over the plot the player has reached; the others keep the room so all plots line up.
+        Box(Modifier.height(FLAG_HEIGHT), contentAlignment = Alignment.Center) {
+            if (reached) {
+                Text(
+                    text = here,
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = colors.actionText,
+                    modifier =
+                        Modifier
+                            .background(colors.action, RoundedCornerShape(FLAG_CORNER))
+                            .border(2.dp, colors.ink, RoundedCornerShape(FLAG_CORNER))
+                            .padding(horizontal = Spacing.Sm, vertical = Spacing.Xxs),
+                )
             }
         }
+        // The plot has ground of its own, so the path does not show through a site that is faded.
+        Box(
+            Modifier
+                .size(
+                    PLOT_WIDTH,
+                    SITE_HEIGHT,
+                ).background(colors.groundDeep, RoundedCornerShape(PLOT_CORNER))
+                .border(2.dp, colors.ink, RoundedCornerShape(PLOT_CORNER)),
+        ) {
+            LevelPicture(
+                level,
+                Modifier
+                    .matchParentSize()
+                    .clip(RoundedCornerShape(PLOT_CORNER))
+                    .alpha(if (open) 1f else LOCKED_ALPHA),
+            )
+            // A plot that is not open yet stands behind a fence.
+            if (!open) Canvas(Modifier.matchParentSize()) { drawFence(colors) }
+        }
+        // The sign: a board on a post, with the number of the level and what was earned there.
+        Box(Modifier.width(POST_WIDTH).height(POST_HEIGHT).background(colors.ink))
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(Spacing.Xxs),
+            modifier =
+                Modifier
+                    .width(SIGN_WIDTH)
+                    .signboard()
+                    .padding(horizontal = Spacing.Sm, vertical = Spacing.Xs),
+        ) {
+            Text(
+                text = if (title.isNullOrBlank()) "${level.number}" else "${level.number} · $title",
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.Bold,
+                color = colors.signText,
+                textAlign = TextAlign.Center,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (open) {
+                Stars(stars, size = STAR_SIZE)
+            } else {
+                Text(
+                    text = locked,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = colors.signTextSoft,
+                    textAlign = TextAlign.Center,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+    }
+}
+
+/** The land the path crosses: sky and hills behind a street, or terraces under a track that climbs. */
+private fun DrawScope.drawLand(
+    lying: Boolean,
+    colors: GameColors,
+) {
+    if (lying) {
+        val horizon = size.height * STREET_HORIZON
+        drawRect(Brush.verticalGradient(listOf(colors.skyTop, colors.skyBottom), endY = horizon))
+        val hills = Path()
+        hills.moveTo(0f, horizon)
+        val steps = (size.width / HILL_STEP.toPx()).toInt().coerceAtLeast(2)
+        for (step in 0..steps) {
+            val wave = (sin(step * HILL_TURN) + 1) / 2
+            hills.lineTo(size.width * step / steps, horizon - size.height * HILL_RISE * (HILL_FLOOR + wave))
+        }
+        hills.lineTo(size.width, horizon)
+        hills.close()
+        drawPath(hills, colors.hillNear)
+        drawRect(colors.grass, Offset(0f, horizon), Size(size.width, GRASS_STRIP.toPx()))
+        drawRect(colors.ground, Offset(0f, horizon + GRASS_STRIP.toPx()), Size(size.width, size.height - horizon))
+    } else {
+        // Terraces: one band of ground for each stretch of the climb, darker and lighter in turn.
+        val band = PLOT_STEP.toPx()
+        var top = 0f
+        var dark = false
+        while (top < size.height) {
+            drawRect(
+                if (dark) colors.groundDeep else colors.ground,
+                Offset(0f, top),
+                Size(size.width, band),
+            )
+            top += band
+            dark = !dark
+        }
+    }
+}
+
+/** The path, from plot to plot through [points], as a soft line with a darker edge. */
+private fun DrawScope.drawTrack(
+    colors: GameColors,
+    points: List<Offset>,
+) {
+    if (points.size < 2) return
+    val track = Path()
+    track.moveTo(points.first().x, points.first().y)
+    for ((from, to) in points.zipWithNext()) {
+        // A bend between two plots, so the path winds instead of zigzagging.
+        val middle = Offset((from.x + to.x) / 2, (from.y + to.y) / 2)
+        track.quadraticTo(from.x, from.y, middle.x, middle.y)
+        track.quadraticTo(middle.x, middle.y, to.x, to.y)
+    }
+    val edge = Stroke(TRACK_WIDTH.toPx() + TRACK_EDGE.toPx() * 2, cap = StrokeCap.Round, join = StrokeJoin.Round)
+    drawPath(track, colors.ink, style = edge)
+    drawPath(
+        track,
+        colors.pebble,
+        style = Stroke(TRACK_WIDTH.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round),
+    )
+}
+
+/** A fence across the front of a plot: posts and two rails. */
+private fun DrawScope.drawFence(colors: GameColors) {
+    val post = FENCE_POST.toPx()
+    val top = size.height * FENCE_TOP
+    val gap = size.width / FENCE_POSTS
+    for (rail in listOf(FENCE_HIGH_RAIL, FENCE_LOW_RAIL)) {
+        val y = top + (size.height - top) * rail
+        drawLine(colors.loadBand, Offset(0f, y), Offset(size.width, y), post, StrokeCap.Round)
+    }
+    for (index in 0..FENCE_POSTS) {
+        val x = (gap * index).coerceIn(post / 2, size.width - post / 2)
+        drawLine(colors.load, Offset(x, top), Offset(x, size.height), post, StrokeCap.Round)
     }
 }
 
@@ -164,7 +404,7 @@ internal fun LevelPicture(
 ) {
     val colors = gameColors()
     val path = remember { Path() }
-    // A picture of what the card already says in words.
+    // A picture of what the plot already says in words.
     Canvas(modifier.clearAndSetSemantics { }) {
         val view = fitView(level, size.width, size.height)
         drawSite(level, view, colors)
@@ -173,5 +413,37 @@ internal fun LevelPicture(
     }
 }
 
-private const val PICTURE_RATIO = 1.6f
-private const val LOCKED_ALPHA = 0.55f
+private const val NANOS_IN_A_SECOND = 1_000_000_000f
+private const val STARS_A_LEVEL = 3
+private const val LOCKED_ALPHA = 0.45f
+private const val STREET_HORIZON = 0.3f
+private const val HILL_TURN = 0.9f
+private const val HILL_RISE = 0.09f
+private const val HILL_FLOOR = 0.4f
+private const val HOP = 10f
+private const val HOP_EVERY = 2.2f
+private const val HOP_TIME = 0.7f
+private const val FENCE_TOP = 0.45f
+private const val FENCE_HIGH_RAIL = 0.3f
+private const val FENCE_LOW_RAIL = 0.7f
+private const val FENCE_POSTS = 6
+private val HILL_STEP = 40.dp
+private val GRASS_STRIP = 10.dp
+private val PLOT_STEP = 204.dp
+private val WORLD_MARGIN = 48.dp
+private val PLOT_WIDTH = 168.dp
+private val SITE_HEIGHT = 112.dp
+private val FLAG_HEIGHT = 26.dp
+private val POST_HEIGHT = 8.dp
+private val PLOT_HEIGHT = 236.dp
+private val LANE_EDGE = 12.dp
+private val MOST_LANE = 120.dp
+private val PLOT_CORNER = 14.dp
+private val FLAG_CORNER = 8.dp
+private val SIGN_CORNER = 8.dp
+private val SIGN_WIDTH = 156.dp
+private val POST_WIDTH = 8.dp
+private val STAR_SIZE = 18.dp
+private val TRACK_WIDTH = 22.dp
+private val TRACK_EDGE = 3.dp
+private val FENCE_POST = 5.dp

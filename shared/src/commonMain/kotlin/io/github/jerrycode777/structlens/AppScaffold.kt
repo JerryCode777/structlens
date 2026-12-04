@@ -120,7 +120,12 @@ internal fun AppScaffold(
         SystemBarIcons(current, onSystemBarAppearanceChange)
 
         when {
+            // The front door: the title of the game, with the way to the screening of a real house on it.
             current == Screen.Welcome -> {
+                GameTitleDestination(shown)
+            }
+
+            current == Screen.Start -> {
                 DrawStartScreen(
                     drawing = state.startDrawing,
                     onDrawingChange = state::drawOnStart,
@@ -137,7 +142,8 @@ internal fun AppScaffold(
                     photoStart = shown.photoStart,
                     onOpenAssessments = { navigator.open(Screen.Assessments) },
                     onOpenSettings = { navigator.open(Screen.Settings) },
-                    onPlay = { navigator.open(Screen.Game) },
+                    // The game stands on the title, not on this board: "back" from its map leads to the title.
+                    onPlay = { navigator.jumpTo(Screen.Game) },
                     // To the list with the row of examples in view, not into one of them.
                     onOpenExamples = {
                         state.showExamplesOnList = true
@@ -151,6 +157,16 @@ internal fun AppScaffold(
                 Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
                     GameLevelDestination(shown, current)
                 }
+            }
+
+            // The map is the game's too: no rail of the screening around it.
+            current == Screen.Game -> {
+                Box(Modifier.fillMaxSize()) { GameMapDestination(shown) }
+            }
+
+            // The settings opened from the game: on their own, with their own way back to it.
+            current == Screen.Settings && navigator.previous.isOfTheGame() -> {
+                NarrowLayout(shown.withoutRail())
             }
 
             wide -> {
@@ -170,6 +186,13 @@ internal fun AppScaffold(
         FullColourBars(current)
     }
 }
+
+/** True for the screens of the game: its title, its map and its levels. */
+private fun Screen?.isOfTheGame(): Boolean = this == Screen.Welcome || this == Screen.Game || this is Screen.GameLevel
+
+/** What is shown, laid out as on a phone: no rail, and each screen with its own way back. */
+private fun Shown.withoutRail(): Shown =
+    Shown(state, current, assessment, assessments, wide = false, language, hasKey, fileTransfer, photoStart)
 
 /** The wide layout: the ink navigation rail and the destination beside it. */
 @Composable
@@ -412,8 +435,10 @@ private fun SystemBarIcons(
     current: Screen,
     onSystemBarAppearanceChange: (SystemBarAppearance) -> Unit,
 ) {
+    // The game's screens follow the theme: dark icons over the day sky, light ones at dusk.
+    val fullColour = current == Screen.Start || current is Screen.Evidence
     val appearance =
-        if (current == Screen.Welcome || current is Screen.Evidence || isSystemInDarkTheme()) {
+        if (fullColour || isSystemInDarkTheme()) {
             SystemBarAppearance.LIGHT_ICONS
         } else {
             SystemBarAppearance.DARK_ICONS

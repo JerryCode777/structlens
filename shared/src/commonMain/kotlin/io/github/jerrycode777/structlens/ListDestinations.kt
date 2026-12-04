@@ -48,8 +48,8 @@ internal fun AssessmentsDestination(shown: Shown) {
         // Every assessment opens on its overview: the steps in order and the one to do now.
         onOpen = { navigator.openOverview(it.id) },
         photoStart = shown.photoStart,
-        // The board that starts the app is the root under every screen.
-        onDraw = { navigator.jumpTo() },
+        // The board where the screening starts, which stands under every screen of the professional mode.
+        onDraw = { navigator.jumpTo(Screen.Start) },
         focusExamples = state.showExamplesOnList,
         onExamplesFocused = { state.showExamplesOnList = false },
         onNew = { state.openProfile(state.store.newAssessment(), isNew = true) },

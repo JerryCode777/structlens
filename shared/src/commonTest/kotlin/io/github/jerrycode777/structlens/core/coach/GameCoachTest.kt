@@ -457,4 +457,32 @@ class GameCoachTest {
             assertIs<GameCoachOutcome.Failed>(GameCoach(alone).advise(level, failing, failedRun, offerChange = true))
             assertTrue("never that it works" in GameCoachInstructions.TEXT)
         }
+
+    @Test
+    fun theBriefSaysInWhichPhaseOfTheTestEachStepAndEachBreakCame() {
+        val brief = gameCoachBrief(level, failing, failedRun)
+        val test = brief.getValue("test").jsonObject
+        val broke =
+            test
+                .getValue("breaks")
+                .jsonArray
+                .single()
+                .jsonObject
+        val first = assertNotNull(failedRun.firstBreak)
+        assertEquals("\"${first.phase.name}\"", broke.getValue("phase").toString())
+        assertEquals(first.phaseStep.toString(), broke.getValue("phase_step").toString())
+        val step =
+            test
+                .getValue("timeline")
+                .jsonArray
+                .first()
+                .jsonObject
+        for (field in listOf("phase", "phase_step", "phase_steps", "live", "wind", "shake")) {
+            assertTrue(field in step, "Each step says $field")
+        }
+        assertTrue("four phases" in test.getValue("timeline_note").toString())
+        assertTrue(
+            "the people came in" in GameCoachInstructions.TEXT && "when the wind grew" in GameCoachInstructions.TEXT,
+        )
+    }
 }

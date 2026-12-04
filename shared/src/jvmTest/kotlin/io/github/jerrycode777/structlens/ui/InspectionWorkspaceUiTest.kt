@@ -7,10 +7,13 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.runDesktopComposeUiTest
 import io.github.jerrycode777.structlens.App
 import io.github.jerrycode777.structlens.core.agent.AgentReply
@@ -61,6 +64,12 @@ class InspectionWorkspaceUiTest {
         onAllNodes(matcher).onFirst().performClick()
     }
 
+    /** The app opens on the title of the game; the screening is its professional mode, one tap away. */
+    private fun ComposeUiTest.enterProfessionalMode() {
+        waitUntil("the title of the game", TIMEOUT_MILLIS) { count(hasTestTag("game-mode-pro")) > 0 }
+        onNodeWithTag("game-mode-pro").performScrollTo().performClick()
+    }
+
     private fun ComposeUiTest.openInspection(
         language: AppLanguage,
         title: String,
@@ -69,6 +78,7 @@ class InspectionWorkspaceUiTest {
         setContentIn(language) {
             App(dataDirectory = dataDirectory.toString(), settings = AppSettings(language), agentOverride = agent)
         }
+        enterProfessionalMode()
         tap(if (language == AppLanguage.ENGLISH) "My assessments" else "Mis evaluaciones")
         tap(title)
         // Every assessment opens on its summary; the photos are its first step.
