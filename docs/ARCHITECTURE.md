@@ -5,7 +5,8 @@
 StructLens is a building game first and a professional tool second, and the two share no data.
 
 - **The game** (`core/game`, `core/coach`, `features/game`): a story of commissions from invented
-  clients, a tutorial, twelve levels and a free site. A build is tested by a plane-frame solver in up to
+  clients, a tutorial, twelve elevation levels, three whole-building levels in plan with storeys (each
+  line of the plan solved as a flat frame) and a free site. A build is tested by a plane-frame solver in up to
   four phases (dead load, people, wind, shaking; the wind drops before the ground shakes, so the two
   are never tested together); the engine itself decides what stands, and an
   optional AI coach only reads the record. Everything in it is a game value and none of it describes a
@@ -269,8 +270,11 @@ Core, with no user interface:
   stiffness method (`FrameSolver.kt`), the game's parts, levels and edit rules, the test of a build as
   a timeline of solved states and breaks in four phases (`simulate`), the tutorial as data
   (`Tutorial.kt`), free sites (`FreeSiteSize`), the story of the firm and its clients (`GameStory.kt`),
-  the game's words in two languages, and the player's progress and name in a file of its own. Pure Kotlin with game values only; it reads nothing of an
-  assessment. See "The building game" in [METHODOLOGY_AND_SAFETY.md](METHODOLOGY_AND_SAFETY.md).
+  the game's words in two languages, and the player's progress and name in a file of its own. The
+  whole buildings are here too: the model on a grid in plan with storeys (`GameBuilding.kt`), its edit
+  rules and gaps (`BuildingRules.kt`), its test as one frame for each line (`BuildingSimulation.kt`),
+  its levels (`BuildingLevels.kt`) and words (`BuildingWords.kt`). Pure Kotlin with game values only;
+  it reads nothing of an assessment. See "The building game" in [METHODOLOGY_AND_SAFETY.md](METHODOLOGY_AND_SAFETY.md).
 - `core/coach` — the game's optional AI coach. It sits outside `core/game`, which knows nothing of
   the app, and outside `core/agent`, whose assessment turns do not name the game; it borrows only the
   transport of a tool turn. Its hints and its one proposed change are held against the test's record
@@ -409,8 +413,19 @@ uses `assessment`, `demo` and `domain`; `assessment` uses `knowledge` and `domai
     values, and never the home being assessed: `core/game` imports nothing of the domain but the two
     languages, the rule engine does not name it, and a test holds both on the source files. Its
     solver is a real linear frame solver, tested against closed-form cases, and its collapse is a
-    chain of brittle breaks, said to be a simplification wherever the game is described. It is an
-    elevation in two dimensions, so what only shows in plan (a building twisting) is not taught.
+    chain of brittle breaks, said to be a simplification wherever the game is described. It began as
+    an elevation in two dimensions, so what only shows in plan (a building twisting) was not taught.
+22. **Whole buildings are flat frames tied by their floors, not a 3D solver.** The owner asked for
+    slabs and for a building edited in plan and in elevation, with a 3D view. The building is one model
+    on a grid in plan with storeys, and the three views draw it with shared ids. It is tested with the
+    plane-frame solver already proven, one frame for each line of the plan: a column is in two frames
+    and sums their push, a slab is a weight shared out to its beams and a floor that moves as one piece,
+    and each floor's sideways push is shared among the frames along it by their stiffness, exactly for a
+    floor that does not turn. A 3D frame solver with twisting floors was weighed and not built in the time
+    left: it would be new and unproven where this reuses a tested solver, and the cross-check between a
+    building's frame and the same frame as an elevation level would be lost. What the shortcut leaves
+    out, twisting, is not hidden: a storey whose stiffness stands off its weight gets a warning in words,
+    which never changes a result. The elevation levels stay as the first chapters, on the same solver.
 
 ## SOLID in this codebase
 
