@@ -527,6 +527,32 @@ the turn returns a fixed notice instead (`InspectionAssistant.WITHHELD_MESSAGE`)
 Messages are plain text. The instructions ask for no Markdown, and `InspectionAssistant` removes
 bold, code and heading marks if a model uses them anyway.
 
+### The language the model writes in
+
+The model is told the language the app is shown in, by name, in every turn: at the end of the system
+message (`AgentInstructions.languageNote`) and, for the freehand plan, again in the text of each
+round, because a round remembers nothing of the one before. In most turns the owner writes nothing
+the model could take a language from (a drawing, a photo, the opening question of the interview),
+and a model left to guess writes in the language of the instructions, which is English. The adapter
+reads the language at each call, so changing it in Settings applies to the next call. In the
+interview, an owner who clearly writes in another language is answered in theirs.
+
+The note also says what is not text for the owner: names of tools and fields, ids and the values
+listed for a field stay as listed. A model that translates one anyway (`CANTIDAD` for `COUNT`) gets
+the call refused with the allowed values, like any other value outside a closed list.
+
+What the app compares is never in a language. A yes or no is stored as `yes` or `no`, the roof as
+`FLAT` or `SLOPED` (the app supplies those two whatever the model listed), a count as digits, and
+each is said in the language of the screen or the report when it is shown. What a person or a model
+wrote stays as it was written: the text of a question, the choices a model offered for a question
+that settles no fact of the building, an observation's description, a typed answer. The app does
+not translate stored text, so after a change of language earlier questions and descriptions are
+shown in the language they were written in, and a question still waiting for the owner is not asked
+again in the new one. Starting the reading over asks afresh.
+
+This is an instruction to the model, not a guarantee: the app does not check which language a text
+is in.
+
 ## Untrusted input
 
 Text inside a photo, text returned by a tool, captions and earlier descriptions are data. Three

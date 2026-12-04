@@ -1,9 +1,12 @@
 package io.github.jerrycode777.structlens.core.agent
 
 import io.github.jerrycode777.structlens.core.agent.openrouter.planRoundNote
+import io.github.jerrycode777.structlens.core.assessment.planDeclarationsFor
 import io.github.jerrycode777.structlens.core.domain.Answer
 import io.github.jerrycode777.structlens.core.domain.BuildingAssessment
 import io.github.jerrycode777.structlens.core.domain.DeclaredLengthSource
+import io.github.jerrycode777.structlens.core.domain.Language
+import io.github.jerrycode777.structlens.core.domain.PlanAnswer
 import io.github.jerrycode777.structlens.core.domain.PlanDimension
 import io.github.jerrycode777.structlens.core.domain.PlanDrawing
 import io.github.jerrycode777.structlens.core.domain.PlanInterview
@@ -20,6 +23,7 @@ import io.github.jerrycode777.structlens.core.domain.ProposedWall
 import io.github.jerrycode777.structlens.core.domain.RoofShape
 import io.github.jerrycode777.structlens.core.domain.WallKind
 import io.github.jerrycode777.structlens.core.domain.confirmedPlanOf
+import io.github.jerrycode777.structlens.core.domain.withPlanAnswers
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -831,4 +835,92 @@ class PlanInterviewAgentTest {
         }
 
     // endregion
+
+    @Test
+    fun aRoundAskedInSpanishKeepsEveryValueTheAppComparesAndTheOwnersWordsAsTheyWereWritten() {
+        fun spanish(
+            text: String,
+            kind: PlanQuestionKind,
+            choices: List<String> = emptyList(),
+            answers: String? = null,
+        ): JsonObject {
+            val question = ScriptedVisionAgent.planQuestion(text, kind, choices = choices)
+            return if (answers == null) question else question.with("answers", JsonPrimitive(answers))
+        }
+        val round =
+            ask(
+                spanish("¿Cuántos pisos tiene la casa?", PlanQuestionKind.COUNT, answers = "STOREYS"),
+                // A model writing in Spanish lists the roof's choices in Spanish too.
+                spanish(
+                    "¿El techo es plano o inclinado?",
+                    PlanQuestionKind.CHOICE,
+                    listOf("Plano", "Inclinado"),
+                    "ROOF_SHAPE",
+                ),
+                spanish(
+                    "¿Los otros pisos tienen los mismos muros?",
+                    PlanQuestionKind.YES_NO,
+                    answers = "STOREYS_ALIKE",
+                ),
+                spanish(
+                    "¿Qué son los rectángulos pequeños sobre los muros?",
+                    PlanQuestionKind.CHOICE,
+                    listOf("Ventanas", "Puertas", "Columnas"),
+                ),
+            )
+
+        val execution = toolbox.execute(round, assessment, TurnScope.PlanInterpretation)
+        assertIs<ToolOutcome.Accepted>(execution.outcome)
+        val asked = assertNotNull(execution.assessment.planInterview)
+        val (storeysAsked, roofAsked, alikeAsked, marksAsked) = asked.pending
+
+        // The question is the model's Spanish; what the app compares is not in any language.
+        assertEquals("¿El techo es plano o inclinado?", roofAsked.text)
+        assertEquals(PlanQuestionSubject.ROOF_SHAPE_CHOICES, roofAsked.choices)
+        assertEquals(listOf("Ventanas", "Puertas", "Columnas"), marksAsked.choices)
+        // A translated name of a kind or of a fact is refused, not guessed at.
+        assertRejected(
+            ToolRejection.INVALID_VALUE,
+            ask(
+                JsonObject(round.questionAt(0) + ("kind" to JsonPrimitive("CANTIDAD"))),
+            ),
+        )
+        assertRejected(
+            ToolRejection.INVALID_VALUE,
+            ask(
+                JsonObject(round.questionAt(1) + ("answers" to JsonPrimitive("TECHO"))),
+            ),
+        )
+
+        val answered =
+            assertNotNull(
+                asked
+                    .answering(storeysAsked.id, "2")
+                    ?.answering(roofAsked.id, RoofShape.SLOPED.name)
+                    ?.answering(alikeAsked.id, PlanAnswer.YES)
+                    ?.answering(marksAsked.id, "Ventanas"),
+            )
+        // The Spanish label of the roof is not an answer: only the stored name is.
+        assertNull(asked.answering(roofAsked.id, "Inclinado"))
+
+        val settled = assessment.profile.withPlanAnswers(answered)
+        assertEquals(2, settled.profile.storeys)
+        assertEquals(RoofShape.SLOPED, settled.profile.roofShape)
+        assertEquals(Answer.YES, settled.profile.storeysAlike)
+        assertTrue(settled.conflicts.isEmpty())
+
+        // Later, with the app in English: what the app stored by name is said in English; what the
+        // model asked and what the owner chose from its list stay as they were written.
+        val plan =
+            assertNotNull(confirmedPlanOf(drawing, proposal, PlanProposer.AI_INFERENCE, answered.matchedTo(proposal)))
+        val confirmed = assessment.copy(confirmedPlan = plan)
+        val english = assertNotNull(planDeclarationsFor(confirmed, Language.ENGLISH))
+        assertEquals(listOf("2", "Sloped", "Yes", "Ventanas"), english.exchanges.map { it.answer })
+        assertEquals("¿Cuántos pisos tiene la casa?", english.exchanges.first().question)
+        val inSpanish = assertNotNull(planDeclarationsFor(confirmed, Language.SPANISH))
+        assertEquals(listOf("2", "Inclinado", "Sí", "Ventanas"), inSpanish.exchanges.map { it.answer })
+    }
+
+    private fun ToolCall.questionAt(index: Int): JsonObject =
+        arguments.getValue("questions").jsonArray[index].jsonObject
 }

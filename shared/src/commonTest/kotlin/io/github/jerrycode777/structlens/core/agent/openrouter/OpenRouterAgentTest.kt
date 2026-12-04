@@ -67,6 +67,7 @@ class OpenRouterAgentTest {
     private fun agent(
         vararg responses: Pair<HttpStatusCode, String>,
         settings: OpenRouterSettings? = OpenRouterSettings(apiKey = key),
+        language: () -> String? = { null },
     ): OpenRouterAgent {
         val remaining = ArrayDeque(responses.toList())
         val engine =
@@ -75,7 +76,7 @@ class OpenRouterAgentTest {
                 val (status, body) = remaining.removeFirst()
                 respond(body, status, headersOf(HttpHeaders.ContentType, "application/json"))
             }
-        return OpenRouterAgent(HttpClient(engine)) { settings }
+        return OpenRouterAgent(HttpClient(engine), language) { settings }
     }
 
     private fun bodyOf(request: HttpRequestData): JsonObject {
@@ -158,7 +159,7 @@ class OpenRouterAgentTest {
                     }
             assertEquals(listOf("ask_about_plan", "propose_plan_from_drawing"), offered)
             val messages = body.getValue("messages").jsonArray.map { it.jsonObject }
-            assertEquals(AgentInstructions.PLAN_INTERPRETATION, messages[0].text("content"))
+            assertTrue(messages[0].text("content").startsWith(AgentInstructions.PLAN_INTERPRETATION))
             val content = messages[1].getValue("content").jsonArray.map { it.jsonObject }
             assertTrue("the strokes" in content[0].text("text"))
             assertTrue(
@@ -601,5 +602,88 @@ class OpenRouterAgentTest {
             )
             agent(says("A wall.")).analysePhoto(PhotoAnalysisRequest(photo, tools))
             assertEquals(1500, bodyOf(requests.last()).getValue("max_tokens").jsonPrimitive.int)
+        }
+
+    /** The system message and the last user text of a request, which is where a model is told its language. */
+    private fun instructionsOf(request: HttpRequestData): Pair<String, String> {
+        val messages = bodyOf(request).getValue("messages").jsonArray.map { it.jsonObject }
+        val user = messages.last { it.text("role") == "user" }.getValue("content")
+        val said =
+            if (user is JsonPrimitive) {
+                user.content
+            } else {
+                user.jsonArray
+                    .map { it.jsonObject }
+                    .first { it.text("type") == "text" }
+                    .text("text")
+            }
+        return messages.first().text("content") to said
+    }
+
+    @Test
+    fun everyTurnTellsTheModelTheLanguageTheAppIsShownInAndAChangeAppliesToTheNextCall() =
+        runTest {
+            val spanish = "Language: the owner reads Spanish. Write in Spanish everything the owner will read"
+            var shownIn = "Spanish"
+            val unreadable =
+                toolCallJson(
+                    "call_1",
+                    "propose_plan_from_drawing",
+                    """{"unreadable":true,"outline":[],"walls":[],"openings":[],"columns":[]}""",
+                )
+            val agent =
+                agent(
+                    ok(callsMessage(unreadable)),
+                    ok(callsMessage(unreadable)),
+                    ok(toolCallMessage),
+                    says("¿Cuántos pisos tiene?"),
+                    says("Significa que conviene revisarlo."),
+                    ok(callsMessage(unreadable)),
+                    language = { shownIn },
+                )
+            val planTools = InspectionToolbox().planDefinitions
+            val brief = JsonObject(emptyMap())
+            val asked =
+                checkNotNull(
+                    PlanInterview()
+                        .asking(PlanQuestion("r1-q1", "How many columns are there?", PlanQuestionKind.COUNT))
+                        ?.answering("r1-q1", "4"),
+                )
+
+            // The first round of a plan and a later one: each is a request of its own and says it again.
+            agent.interpretPlan(PlanInterpretationRequest(brief, null, planTools, questionsLeft = 4))
+            agent.interpretPlan(PlanInterpretationRequest(brief, null, planTools, interview = asked, questionsLeft = 4))
+            agent.analysePhoto(PhotoAnalysisRequest(photo, tools))
+            agent.continueInterview(InterviewRequest(emptyList(), tools))
+            agent.explainFinding(
+                FindingExplanationRequest("Crack", "Basis", emptyList(), emptyList(), emptyList(), "Check", null, null),
+            )
+
+            val (firstRound, laterRound, photoTurn, interviewTurn, explanation) = requests.map(::instructionsOf)
+            listOf(firstRound, laterRound).forEach { (system, user) ->
+                assertTrue(spanish in system, system.takeLast(400))
+                assertTrue(spanish in user, "The round itself says it too: " + user.takeLast(400))
+                assertTrue("never translated" in user)
+            }
+            assertTrue(spanish in photoTurn.first)
+            assertTrue(spanish in interviewTurn.first)
+            assertFalse("language the owner writes in" in interviewTurn.first, "One rule about the language, not two")
+            assertTrue("Answer in Spanish." in explanation.second)
+
+            // The language is read at each call, not when the agent was built.
+            shownIn = "English"
+            agent.interpretPlan(PlanInterpretationRequest(brief, null, planTools, questionsLeft = 4))
+            val (system, user) = instructionsOf(requests.last())
+            assertTrue("the owner reads English" in system && "the owner reads English" in user)
+            assertFalse("Spanish" in system + user)
+        }
+
+    @Test
+    fun anAgentThatWasNotToldTheLanguageSaysSoInsteadOfNamingOne() =
+        runTest {
+            agent(says("How many storeys does it have?")).continueInterview(InterviewRequest(emptyList(), tools))
+
+            val (system, _) = instructionsOf(requests.single())
+            assertTrue("the app did not say which language the owner reads" in system)
         }
 }
