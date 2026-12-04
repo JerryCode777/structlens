@@ -65,12 +65,6 @@ data class PlanProposal(
     /** True when the drawing could not be read as a plan. Nothing else is then proposed. */
     val unreadable: Boolean = false,
 ) {
-    /**
-     * Checks this proposal against everything a plan must satisfy and says every way it fails:
-     * a closed outline that does not cross itself, every point within 0..1, walls, beams, columns and
-     * stairs inside the outline or on it, openings on a wall that exists, counts within the limits. A proposal is
-     * never corrected here: it is accepted whole or refused with the reasons.
-     */
     /** The kinds of member this plan shows, which are the ones a typical size is worth asking for. */
     val memberKinds: Set<MemberKind>
         get() =
@@ -80,6 +74,12 @@ data class PlanProposal(
                 if (walls.isNotEmpty()) add(MemberKind.WALL)
             }
 
+    /**
+     * Checks this proposal against everything a plan must satisfy and says every way it fails:
+     * a closed outline that does not cross itself, every point within 0..1, walls, beams, columns and
+     * stairs inside the outline or on it, openings on a wall that exists, counts within the limits. A proposal is
+     * never corrected here: it is accepted whole or refused with the reasons.
+     */
     fun validated(): PlanValidation {
         val failures = planFailuresOf(this)
         return if (failures.isEmpty()) PlanValidation.Valid(this) else PlanValidation.Invalid(failures)

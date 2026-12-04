@@ -37,13 +37,13 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import io.github.jerrycode777.structlens.core.domain.BuildingProfile
+import io.github.jerrycode777.structlens.core.domain.DoubleLineMeaning
 import io.github.jerrycode777.structlens.core.domain.PlanAnswer
 import io.github.jerrycode777.structlens.core.domain.PlanDimension
 import io.github.jerrycode777.structlens.core.domain.PlanDrawing
 import io.github.jerrycode777.structlens.core.domain.PlanQuestion
 import io.github.jerrycode777.structlens.core.domain.PlanQuestionKind
 import io.github.jerrycode777.structlens.core.domain.PlanQuestionSubject
-import io.github.jerrycode777.structlens.core.domain.DoubleLineMeaning
 import io.github.jerrycode777.structlens.core.domain.RoofShape
 import io.github.jerrycode777.structlens.core.domain.StructuralSystem
 import io.github.jerrycode777.structlens.designsystem.Dimens
@@ -54,15 +54,12 @@ import io.github.jerrycode777.structlens.designsystem.Spacing
 import io.github.jerrycode777.structlens.designsystem.StructLensShapes
 import io.github.jerrycode777.structlens.designsystem.StructLensTheme
 import io.github.jerrycode777.structlens.resources.Res
-import io.github.jerrycode777.structlens.resources.ask_structure_columns_and_beams
-import io.github.jerrycode777.structlens.resources.ask_structure_bearing_walls
-import io.github.jerrycode777.structlens.resources.ask_structure_both
-import io.github.jerrycode777.structlens.resources.ask_double_line_wall
-import io.github.jerrycode777.structlens.resources.ask_double_line_beam
-import io.github.jerrycode777.structlens.resources.ask_double_line_wall_with_beam
 import io.github.jerrycode777.structlens.resources.ask_answer_field
 import io.github.jerrycode777.structlens.resources.ask_back
 import io.github.jerrycode777.structlens.resources.ask_confirm
+import io.github.jerrycode777.structlens.resources.ask_double_line_beam
+import io.github.jerrycode777.structlens.resources.ask_double_line_wall
+import io.github.jerrycode777.structlens.resources.ask_double_line_wall_with_beam
 import io.github.jerrycode777.structlens.resources.ask_example
 import io.github.jerrycode777.structlens.resources.ask_fewer
 import io.github.jerrycode777.structlens.resources.ask_from_ai
@@ -77,6 +74,9 @@ import io.github.jerrycode777.structlens.resources.ask_recorded
 import io.github.jerrycode777.structlens.resources.ask_recorded_unknown
 import io.github.jerrycode777.structlens.resources.ask_roof_flat
 import io.github.jerrycode777.structlens.resources.ask_roof_sloped
+import io.github.jerrycode777.structlens.resources.ask_structure_bearing_walls
+import io.github.jerrycode777.structlens.resources.ask_structure_both
+import io.github.jerrycode777.structlens.resources.ask_structure_columns_and_beams
 import io.github.jerrycode777.structlens.resources.ask_unknown
 import io.github.jerrycode777.structlens.resources.ask_wall_marked
 import io.github.jerrycode777.structlens.resources.ask_yes
@@ -236,7 +236,6 @@ private fun shownAnswer(
         else -> value
     }
 
-/** A roof shape as it is stored, said in the screen's language; anything else is shown as it is. */
 /**
  * A stored choice in the owner's words. The choices of a question that settles a fact are stored as
  * language-free names; any other question's choices are the model's own words and are shown as they are.
@@ -274,6 +273,7 @@ internal fun choiceLabel(
         }
     }
 
+/** A roof shape as it is stored, said in the screen's language; anything else is shown as it is. */
 @Composable
 internal fun roofLabel(stored: String): String =
     when (stored) {
