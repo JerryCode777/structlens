@@ -26,6 +26,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -152,6 +153,8 @@ private fun EvidenceThumbnail(
  *
  * @param prominent true where this card is the whole step: it gets a headline and its buttons one
  *   under the other, the camera first.
+ * @param wide true where a prominent card has room to put the buttons beside the words instead of
+ *   under them. It says the same things; nothing is added to fill the room.
  */
 @Composable
 internal fun NextPhotoCard(
@@ -159,6 +162,7 @@ internal fun NextPhotoCard(
     session: InspectionSession?,
     modifier: Modifier = Modifier,
     prominent: Boolean = false,
+    wide: Boolean = false,
 ) {
     val scheme = MaterialTheme.colorScheme
     val subject = request.subject.label().uppercase()
@@ -167,14 +171,7 @@ internal fun NextPhotoCard(
             PhotoRequestReason.NOT_PHOTOGRAPHED -> stringResource(Res.string.inspection_next_photo, subject)
             PhotoRequestReason.RETAKE_NEEDED -> stringResource(Res.string.inspection_retake, subject)
         }
-    Column(
-        verticalArrangement = Arrangement.spacedBy(if (prominent) Spacing.Md else 10.dp),
-        modifier =
-            modifier
-                .fillMaxWidth()
-                .background(scheme.primaryContainer, StructLensShapes.Card)
-                .padding(if (prominent) Spacing.Xl else 14.dp),
-    ) {
+    val words: @Composable () -> Unit = {
         MonoLabel(title, color = scheme.onPrimaryContainer)
         if (prominent) {
             Text(
@@ -186,6 +183,33 @@ internal fun NextPhotoCard(
         // Purpose and guidance are the rule engine's own words, shared with the AI agent.
         Text(text = request.purpose, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurface)
         Text(text = request.guidance, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurface)
+    }
+    val card =
+        modifier
+            .fillMaxWidth()
+            .background(scheme.primaryContainer, StructLensShapes.Card)
+            .padding(if (prominent) Spacing.Xl else 14.dp)
+    if (prominent && wide && session != null) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(Spacing.Section),
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = card.testTag(WIDE_FIRST_PHOTO_TAG),
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.Md), modifier = Modifier.weight(1f)) { words() }
+            Column(
+                verticalArrangement = Arrangement.spacedBy(Spacing.Sm),
+                modifier = Modifier.width(WideCaptureWidth),
+            ) {
+                StackedCaptureButtons(request, session)
+            }
+        }
+        return
+    }
+    Column(
+        verticalArrangement = Arrangement.spacedBy(if (prominent) Spacing.Md else 10.dp),
+        modifier = card,
+    ) {
+        words()
         if (session != null) {
             val take = { session.takePhoto(request.subject) }
             val choose = { session.choosePhoto(request.subject) }
@@ -194,12 +218,7 @@ internal fun NextPhotoCard(
             val enabled = !session.isBusy
             if (prominent) {
                 Column(verticalArrangement = Arrangement.spacedBy(Spacing.Sm), modifier = Modifier.fillMaxWidth()) {
-                    if (session.canTakePhoto) {
-                        PrimaryButton(takeText, take, Modifier.fillMaxWidth(), enabled = enabled)
-                        SecondaryButton(chooseText, choose, Modifier.fillMaxWidth(), enabled = enabled)
-                    } else {
-                        PrimaryButton(chooseText, choose, Modifier.fillMaxWidth(), enabled = enabled)
-                    }
+                    StackedCaptureButtons(request, session)
                 }
             } else {
                 Row(horizontalArrangement = Arrangement.spacedBy(Spacing.Sm)) {
@@ -215,6 +234,31 @@ internal fun NextPhotoCard(
         }
     }
 }
+
+/** The capture buttons one under the other, the camera first where there is one. */
+@Composable
+private fun StackedCaptureButtons(
+    request: PhotoRequest,
+    session: InspectionSession,
+) {
+    val take = { session.takePhoto(request.subject) }
+    val choose = { session.choosePhoto(request.subject) }
+    val chooseText = stringResource(Res.string.inspection_choose_photo)
+    val enabled = !session.isBusy
+    if (session.canTakePhoto) {
+        val takeText = stringResource(Res.string.inspection_take_photo)
+        PrimaryButton(takeText, take, Modifier.fillMaxWidth(), enabled = enabled)
+        SecondaryButton(chooseText, choose, Modifier.fillMaxWidth(), enabled = enabled)
+    } else {
+        PrimaryButton(chooseText, choose, Modifier.fillMaxWidth(), enabled = enabled)
+    }
+}
+
+/** Tag of the first-photo card when it is laid out for a wide window, for tests. */
+internal const val WIDE_FIRST_PHOTO_TAG = "first-photo-wide"
+
+/** How wide the buttons are beside the words of a wide first-photo card. */
+private val WideCaptureWidth = 300.dp
 
 /** The other photos still missing, as dashed rows. Tapping one makes it the next photo. */
 @OptIn(ExperimentalLayoutApi::class)
