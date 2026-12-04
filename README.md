@@ -158,9 +158,11 @@ frame a first player builds, every build one move away from it, and the heaviest
 every level the plain frame must fall, and still fall with 15% less wind and shaking; where the lesson is about
 arrangement, buying heavier parts must not win; a stored answer must pass with a margin; and a stored
 build must take three stars. In every stored answer the walls reach the ground. The three whole-building
-levels are not searched: each is held to a list of tempting half-answers that must fail and one fair
-answer that must stand with a margin and take three stars, so a cheap answer outside the list is not
-ruled out. A frame of a building and the same frame built as an elevation level give the same result to
+levels are held to a smaller search: from the plain light frame, every single move (one part heavier,
+one wall or one brace in any bay of any line and storey) must lose, except in "Two rooms", whose lesson
+is that one move and which only a heavier part on its middle line may win; the heaviest frame must not
+win; tempting half-answers must fail; and a stored answer must stand with a margin and take three
+stars. A frame of a building and the same frame built as an elevation level give the same result to
 nine decimal places under the weight, the people and the wind, and within 1% under the shaking.
 
 **The coach.** After a test the game says in fixed sentences what broke first, how and when. With a
@@ -470,9 +472,8 @@ Later builds are much faster.
 ./gradlew :shared:jvmTest
 ```
 
-Runs the shared test suite on the JVM: 1541 tests at commit `5e487cb`, 219 of them in the game's packages
-(its engine, its coach and its screens). At that commit two of them failed: tests of the plan editor
-written against the first, stub version of the whole-building engine, which its lane is changing. The
+Runs the shared test suite on the JVM: 1551 tests at commit `d903261`, 229 of them in the game's packages
+(its engine, its coach and its screens). The
 `ui` test package holds 146 of
 them: user-interface tests that drive the real app or one of its components without a window, so they
 also run on a machine with no display. More tests of single screens, such as the whiteboard, the plan
@@ -560,7 +561,7 @@ assessment named "Untitled building" in the simulator app.
 Three kinds of evidence are kept apart here: what the automated tests check on every change, what was
 done by hand once on an earlier build and not repeated, and what has never been run.
 
-**Checked on every change, at commit `5e487cb`:** `spotlessCheck`, the whole test suite on the JVM, the
+**Checked on every change, at commit `d903261`:** `spotlessCheck`, the whole test suite on the JVM, the
 desktop compilation, the Android debug build and the iOS simulator compilation of the shared code. These
 run on a Mac; the tests, the formatting check and the desktop and Android builds also run in CI on
 `ubuntu-latest`, without a display.
@@ -655,27 +656,27 @@ cat iosApp/iosApp/*.swift | wc -l          # the iOS launcher
 cat iosApp/iosAppUITests/*.swift | wc -l   # the iOS UI tests
 ```
 
-Result at commit `5e487cb` (lines include blank lines and comments):
+Result at commit `d903261` (lines include blank lines and comments):
 
 | Source set | Kotlin lines | Files | What it contains |
 | --- | ---: | ---: | --- |
-| `shared/src/commonMain` | 70,373 | 277 | Domain, rule engine, agent, provider client, storage, evidence, the 3D model, the game and its solver, all UI |
+| `shared/src/commonMain` | 70,856 | 279 | Domain, rule engine, agent, provider client, storage, evidence, the 3D model, the game and its solver, all UI |
 | `shared/src/androidMain` | 260 | 5 | Camera launcher, locale switch, key storage in the Android Keystore, voice |
 | `shared/src/jvmMain` | 125 | 5 | Camera launcher (none on desktop), locale switch, key storage in a user-only file, voice (unavailable) |
 | `shared/src/iosMain` | 144 | 6 | Camera launcher, locale switch, in-memory key storage, read-aloud, `MainViewController` |
 | `androidApp` | 33 | 1 | `MainActivity` |
 | `desktopApp` | 92 | 2 | `main()`, the window and its icon |
-| **Production Kotlin** | **71,027** | **296** | |
-| `shared/src/commonTest` | 39,814 | 160 | Shared tests, including the UI tests |
+| **Production Kotlin** | **71,510** | **298** | |
+| `shared/src/commonTest` | 40,218 | 162 | Shared tests, including the UI tests |
 | `shared/src/jvmTest` | 2,281 | 18 | JVM-only tests |
 
-`commonMain` holds 70,373 of the 71,027 production Kotlin lines: **99.1%**. The iOS launcher adds 30 lines
-of Swift, and its UI tests 162 more. Of the 42,095 lines of Kotlin tests, 39,814 (94.6%) are in `commonTest`
+`commonMain` holds 70,856 of the 71,510 production Kotlin lines: **99.1%**. The iOS launcher adds 30 lines
+of Swift, and its UI tests 162 more. Of the 42,499 lines of Kotlin tests, 40,218 (94.6%) are in `commonTest`
 and run against the same shared code.
 
 The code was also scanned for the Kotlin coding conventions (public declarations without KDoc, constant
 naming, wildcard imports, non-null assertions, over-long lines, leftover TODOs, files over 450 lines): at
-the last full scan, across 176 Kotlin files, it reported nothing. The code has grown to 474 files since
+the last full scan, across 176 Kotlin files, it reported nothing. The code has grown to 478 files since
 then and the scan has not been repeated in full; by line count alone, 44 production files are now over
 450 lines (`AnnotatedPhoto.kt`, `AppScaffold.kt`, `AssessmentDestinations.kt`, `BuildingModel3d.kt`,
 `BuildingPlanScreen.kt`, `BuildingSimulation.kt`, `Components.kt`, `DemoHomes.kt`, `FindingsScreen.kt`,

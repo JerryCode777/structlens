@@ -526,13 +526,17 @@ corner column under two frames shortens under the weight of both, that a push al
 frame along Y still, that a floor moves the same on every frame, that a stiffer frame takes more, and
 that a lopsided building gets the warning and a balanced one does not.
 
-**How the whole-building levels are checked.** The search used for the elevation levels was not
-carried over. Each of the three levels is instead held to a list of tempting half-answers that must
+**How the whole-building levels are checked.** A smaller search than the elevation levels' one plays
+them: from the plain light frame, every build one move away (one part made heavier, one wall or one
+brace either way in any bay of any line and storey) must lose, except in "Two rooms", whose lesson is
+that one move: there only a heavier part on its middle line may win. The frame of the heaviest parts
+everywhere must not win any of them (in the corner shop it costs more than the budget). Each level is
+also held to a list of tempting half-answers that must
 fail (the plain frame; in the windy tower, heavy columns without walls, walls along one direction only,
 one wall each way, walls with light columns beside them; in the corner shop, a heavier middle line
 without walls, walls at the sides only) and to one fair answer that must stand with every part below
-90% of its strength and the sway below 90% of the limit, and earn three stars. A cheap answer outside
-that list could exist; the tests do not rule it out. None of these levels has been played by a person.
+90% of its strength and the sway below 90% of the limit, and earn three stars. A cheap answer two or
+more moves away could exist; the search does not go that far. None of these levels has been played by a person.
 
 **The story around the levels.** The player is a young engineer at an invented firm, and each level
 is a commission from an invented client with one demand, which is the level's lesson. The story is
