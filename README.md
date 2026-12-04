@@ -55,9 +55,10 @@ which are schematic. Neither the form nor the model judges a size.
 StructLens also holds a game, beside the screening and apart from it: the player gives a made-up
 building a structure on a grid, presses "Test it", and watches it stand or fall. **It is a game with
 simplified physics and says nothing about a real building**; every screen of it says so, it reads no
-assessment and no assessment reads it. These too are headless renders (1280 x 800 dp, English, dark),
-not captures of a device, and nothing in them was seen moving: the frames of a test and of a fall
-were stepped by a test clock.
+assessment and no assessment reads it. These too are headless renders (1280 x 800 dp, English), not
+captures of a device, and nothing in them was seen moving: the frames of a test and of a fall were
+stepped by a test clock. The picture of the levels was rendered before the game got its own look and
+still shows the older one.
 
 | The levels | A level being built |
 | --- | --- |
