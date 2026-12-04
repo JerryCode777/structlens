@@ -3,13 +3,16 @@ package io.github.jerrycode777.structlens.core.coach
 import io.github.jerrycode777.structlens.core.agent.AgentFailure
 import io.github.jerrycode777.structlens.core.agent.AgentReply
 import io.github.jerrycode777.structlens.core.agent.AgentStep
+import io.github.jerrycode777.structlens.core.agent.ToolCall
 import io.github.jerrycode777.structlens.core.agent.ToolOutcome
 import io.github.jerrycode777.structlens.core.agent.ToolTurnRequest
 import io.github.jerrycode777.structlens.core.agent.VisionAgent
+import io.github.jerrycode777.structlens.core.game.BuildingBuild
+import io.github.jerrycode777.structlens.core.game.BuildingLevel
+import io.github.jerrycode777.structlens.core.game.BuildingRun
 import io.github.jerrycode777.structlens.core.game.GameBuild
 import io.github.jerrycode777.structlens.core.game.GameLevel
 import io.github.jerrycode777.structlens.core.game.GameRun
-import io.github.jerrycode777.structlens.core.game.RunOutcome
 
 /** How asking the coach ended. */
 sealed interface GameCoachOutcome {
@@ -60,13 +63,38 @@ class GameCoach(
         run: GameRun,
         ownerAgreedToShare: Boolean = false,
         offerChange: Boolean = false,
+    ): GameCoachOutcome =
+        advise(
+            test = coachTestOf(level, build, run),
+            ownerAgreedToShare = ownerAgreedToShare,
+            proposeChange = if (offerChange) ({ call -> GameCoachTools.proposeChange(call, level, build) }) else null,
+        )
+
+    /**
+     * Coaches a test of a whole building. No change is offered here: a building's changes are made
+     * in its plan and elevations, and the coach only talks.
+     */
+    suspend fun advise(
+        level: BuildingLevel,
+        build: BuildingBuild,
+        run: BuildingRun,
+        ownerAgreedToShare: Boolean = false,
+    ): GameCoachOutcome = advise(coachTestOf(level, build, run), ownerAgreedToShare, proposeChange = null)
+
+    /**
+     * Coaches [test]. With [proposeChange] the model is offered the change tool, and every change it
+     * puts forward goes through that check before it is kept.
+     */
+    suspend fun advise(
+        test: CoachTest,
+        ownerAgreedToShare: Boolean = false,
+        proposeChange: ((ToolCall) -> Pair<ToolOutcome, GameChange?>)? = null,
     ): GameCoachOutcome {
+        val offerChange = proposeChange != null
         if (!agent.isSynthetic && !ownerAgreedToShare) return GameCoachOutcome.Failed(AgentFailure.CONSENT_REQUIRED)
         // A build that was not tested has no record to coach from: what is missing is already said by the game.
-        if (run.outcome == RunOutcome.NOT_READY || run.steps.isEmpty()) {
-            return GameCoachOutcome.Failed(AgentFailure.REQUEST_REJECTED, NOTHING_TESTED)
-        }
-        val data = DATA_INTRODUCTION + gameCoachBrief(level, build, run).toString()
+        if (!test.tested) return GameCoachOutcome.Failed(AgentFailure.REQUEST_REJECTED, NOTHING_TESTED)
+        val data = DATA_INTRODUCTION + test.brief.toString()
         val steps = mutableListOf<AgentStep>()
         var remind = false
         repeat(MAX_STEPS) {
@@ -94,13 +122,13 @@ class GameCoach(
             var coaching: GameCoaching? = null
             var change: GameChange? = null
             for (call in proposal.toolCalls.take(MAX_CALLS_PER_STEP)) {
-                if (offerChange && call.name == GameCoachTools.PROPOSE_GAME_CHANGE) {
+                if (proposeChange != null && call.name == GameCoachTools.PROPOSE_GAME_CHANGE) {
                     // One change at most: a second one in the same reply is not looked at.
-                    val (outcome, proposed) = GameCoachTools.proposeChange(call, level, build)
+                    val (outcome, proposed) = proposeChange(call)
                     outcomes += outcome
                     change = change ?: proposed
                 } else {
-                    val (outcome, said) = GameCoachTools.execute(call, level, build, run)
+                    val (outcome, said) = GameCoachTools.execute(call, test)
                     outcomes += outcome
                     coaching = coaching ?: said
                 }

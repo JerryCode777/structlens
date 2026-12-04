@@ -128,4 +128,38 @@ class GameBuildingSceneTest {
         assertEquals(P3(6f, 0f, -0f), column.a, "A node the run does not move stays where it was built")
         assertEquals(mapOf("beam" to 1.2f, "slab" to 0.9f), usesOf(run))
     }
+
+    @Test
+    fun aRealTestMovesTheBuildingAndLeavesSlabsWithoutAShareOfStrength() {
+        // A frame of four heavy columns and two heavy beams under a slab, pushed by the wind along X and Y.
+        val one = BuildingGrid(xs = listOf(0, 4), ys = listOf(0, 2), storeys = listOf(3))
+        val windy =
+            level.copy(
+                id = "windy",
+                grid = one,
+                given = emptyList(),
+                foundations = one.xs.indices.flatMap { i -> one.ys.indices.map { j -> PlanNode(i, j) } },
+                wind = 1.0,
+                windAlong = listOf(Axis.X, Axis.Y),
+            )
+        val frame =
+            BuildingBuild(
+                one.xs.indices.flatMap { i ->
+                    one.ys.indices.map { j -> BuildingPart.Column("c$i$j", PlanNode(i, j), 0, PartType.HEAVY_COLUMN) }
+                } +
+                    listOf(0, 1).map { BuildingPart.Beam("b$it", FrameLine(Axis.X, it), 0, 1, PartType.HEAVY_BEAM) } +
+                    BuildingPart.Slab("slab", PlanBay(0, 0), 1, SlabType.THIN_SLAB),
+            )
+        val run = simulateBuilding(windy, frame)
+        assertEquals(RunOutcome.STANDS, run.outcome)
+
+        val built = buildingScene(windy, frame)
+        val tested = buildingScene(windy, frame, run, exaggeration = 50f)
+        val head = { scene: GameScene -> (scene.solids.first { it.partId == "c10" } as GameSolid.Bar).b }
+        assertTrue(head(built) != head(tested), "The top of a column moved with the test: ${head(tested)}")
+        // Slabs are not analysed: no share of strength, so they keep their own colour.
+        val uses = usesOf(run)
+        assertTrue("slab" !in uses)
+        assertTrue(uses.keys.any { it.startsWith("c") })
+    }
 }
