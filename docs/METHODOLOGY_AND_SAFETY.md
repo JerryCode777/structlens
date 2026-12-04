@@ -410,6 +410,54 @@ numbers it used and says what it does not conclude.
   analysis, their photographs are drawings, and none can be exported or imported. No demo case stages an
   emergency.
 
+## The building game
+
+StructLens also holds a game, beside the screening and apart from it. In it the player gives a made-up
+building its structure, a test loads it, and it stands or falls. It exists to teach, by playing, a few
+ideas about how a building is given its structure: where columns and beams go, why a building pushed
+sideways needs bracing or walls, why an open ground floor or a short column is where trouble starts.
+
+**A game with simplified physics. It says nothing about a real building.** That sentence is on every
+screen of the game, and it is meant literally:
+
+- **Only made-up buildings.** The game tests the buildings of its own levels and what a player builds
+  freely on an empty grid. It never tests the home being assessed. The code of the game (`core/game`)
+  does not know what an assessment, a confirmed plan or a profile is, the rule engine does not know
+  the game exists, and a test checks both on the source files. A player's progress is kept in a file
+  of its own.
+- **Every number is a game value.** The stiffness, the strength, the weight, the shaking and the price
+  of everything in the game are in game units and were chosen so that each level shows its idea. None
+  is a property of a real material, none is taken from a building code, and none was checked by an
+  engineer. They are named constants in `PartType` and `GameLevels`.
+- **Passing a level proves nothing about a design.** Three stars mean that a made-up frame held a
+  made-up load in a simplified calculation. It is not a check of any real structure, and the game
+  never says a building is safe.
+
+**What is real in it is the method.** A level is a plane frame seen from the front, and the test solves
+it with the direct stiffness method of a first course in structural analysis: three unknowns at each
+joint, a stiffness matrix put together from the members, one linear solve for each load. Columns and
+beams are joined rigidly and bend; a brace is a pinned bar; a wall is two crossed pinned struts in its
+bay, a simple stand-in for a panel and nothing finer. The solver is tested against cases whose answers
+are in every textbook: a cantilever with a load at its tip, a beam on two supports and one held at both
+ends under a spread load, a portal frame pushed sideways, a truss braced by a diagonal, and frames
+that cannot stand, which are refused instead of solved.
+
+**What is simplified, and how far:**
+
+| In the game | What a real analysis would add |
+| --- | --- |
+| Linear and elastic: a part is as stiff under a large load as under a small one, and breaks all at once | Yielding, cracking and the gradual loss of stiffness before failure |
+| Small movements, first order | The extra bending when weight moves sideways with the building |
+| The shaking is a sideways push that grows step by step, one way and then the other, as a share of every weight | A building's own way of swinging, and everything that depends on time |
+| A part breaks when the force along it and its bending together, the force across it, or Euler buckling over its length between joints passes its strength; the hardest-worked part is removed and the frame is solved again | How real members and their joints fail, redistribute and fall |
+| A structure whose joints would move more than a cell is taken to be falling, and nothing more is calculated | The fall itself. What the screen shows falling is an animation, not a calculation |
+| One flat frame seen from the front | The third direction: a building twisting because its walls are not balanced in plan cannot be shown, and no level pretends to |
+
+The verdict of a test is data: which part broke first, how, at which step, and how it ended. The plain
+sentences that tell it, in English and Spanish, are built from that data alone; an AI coach, where one
+is set up, may explain a test and suggest a change, but its suggestion is an ordinary change checked by
+the same rules as the player's, and it invents neither levels nor results.
+
 ## Limitations
 
 - Photographs show surfaces only. Reinforcement, material strength, foundations and soil cannot be seen.

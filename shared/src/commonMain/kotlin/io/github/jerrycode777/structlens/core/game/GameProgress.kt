@@ -1,0 +1,145 @@
+package io.github.jerrycode777.structlens.core.game
+
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import kotlinx.io.IOException
+import kotlinx.io.buffered
+import kotlinx.io.files.FileSystem
+import kotlinx.io.files.Path
+import kotlinx.io.files.SystemFileSystem
+import kotlinx.io.readString
+import kotlinx.io.writeString
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.SerializationException
+import kotlinx.serialization.json.Json
+
+/** The best a player has done in one level: the most stars, and the cheapest build that stood. */
+@Serializable
+data class LevelRecord(
+    val stars: Int,
+    val bestCost: Int,
+)
+
+/**
+ * How far a player has come in the game: a record for each level they have passed. It is the game's
+ * own and has nothing to do with any assessment.
+ */
+@Serializable
+data class GameProgress(
+    val levels: Map<String, LevelRecord> = emptyMap(),
+) {
+    /** The stars earned in the level with [levelId]; zero while it has not been passed. */
+    fun starsOf(levelId: String): Int = levels[levelId]?.stars ?: 0
+
+    /** All the stars earned. */
+    val totalStars: Int get() = levels.values.sumOf { it.stars }
+
+    /** True when [level] can be played: the first level always, any other once the one before it has been passed. */
+    fun isUnlocked(level: GameLevel): Boolean {
+        val before = GameLevels.all.firstOrNull { it.number == level.number - 1 } ?: return true
+        return starsOf(before.id) > 0
+    }
+
+    /**
+     * This progress after [run]. Only a run of one of the game's levels that stands counts; the most
+     * stars and the lowest cost of a standing build are kept, each on its own.
+     */
+    fun after(run: GameRun): GameProgress {
+        if (run.outcome != RunOutcome.STANDS || run.stars < 1 || GameLevels.byId(run.levelId) == null) return this
+        val before = levels[run.levelId]
+        val record =
+            LevelRecord(
+                stars = maxOf(run.stars.coerceAtMost(MAX_STARS), before?.stars ?: 0),
+                bestCost = minOf(run.cost, before?.bestCost ?: run.cost),
+            )
+        return copy(levels = levels + (run.levelId to record))
+    }
+
+    /** This progress without what a file written by hand might hold: levels that do not exist, stars out of range. */
+    fun normalized(): GameProgress =
+        GameProgress(
+            levels
+                .filter { (id, record) ->
+                    GameLevels.byId(id) != null && record.stars in 1..MAX_STARS &&
+                        record.bestCost >= 0
+                },
+        )
+
+    companion object {
+        const val MAX_STARS = 3
+    }
+}
+
+/**
+ * Keeps the [GameProgress] in one file of its own, [file], beside the app's other data and apart
+ * from the assessments. Screens observe [progress]; call [load] once before showing it.
+ */
+class GameProgressStore(
+    private val file: Path,
+    private val fileSystem: FileSystem = SystemFileSystem,
+    private val dispatcher: CoroutineDispatcher = Dispatchers.Default,
+) {
+    private val state = MutableStateFlow(GameProgress())
+    private val writing = Mutex()
+
+    val progress: StateFlow<GameProgress> = state.asStateFlow()
+
+    /** Reads the file. A missing or unreadable file is no progress, never an error. */
+    suspend fun load() {
+        state.value =
+            withContext(dispatcher) {
+                try {
+                    if (!fileSystem.exists(file)) return@withContext GameProgress()
+                    val text = fileSystem.source(file).buffered().use { it.readString() }
+                    JSON.decodeFromString(GameProgress.serializer(), text).normalized()
+                } catch (_: IOException) {
+                    GameProgress()
+                } catch (_: SerializationException) {
+                    GameProgress()
+                } catch (_: IllegalArgumentException) {
+                    GameProgress()
+                }
+            }
+    }
+
+    /** Counts [run] towards the progress and saves it when it changed anything. */
+    suspend fun record(run: GameRun) {
+        writing.withLock {
+            val next = state.value.after(run)
+            if (next != state.value) save(next)
+        }
+    }
+
+    /** Forgets all progress. */
+    suspend fun reset() {
+        writing.withLock { save(GameProgress()) }
+    }
+
+    private suspend fun save(progress: GameProgress) {
+        withContext(dispatcher) {
+            file.parent?.let(fileSystem::createDirectories)
+            // Written beside the file and moved over it, so an interrupted save leaves the last good one.
+            val pending = Path(file.parent ?: Path("."), file.name + ".saving")
+            fileSystem
+                .sink(
+                    pending,
+                ).buffered()
+                .use { it.writeString(JSON.encodeToString(GameProgress.serializer(), progress)) }
+            fileSystem.atomicMove(pending, file)
+        }
+        state.value = progress
+    }
+
+    companion object {
+        /** The name of the file the progress is kept in. */
+        const val FILE_NAME = "game-progress.json"
+
+        private val JSON = Json { ignoreUnknownKeys = true }
+    }
+}
