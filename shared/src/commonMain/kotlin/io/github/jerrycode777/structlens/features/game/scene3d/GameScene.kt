@@ -249,18 +249,28 @@ private fun panel(
     var nz = ax * by - ay * bx
     val length = sqrt(nx * nx + ny * ny + nz * nz)
     if (length <= 0f) return
-    val h = thickness / 2 / length
-    nx *= h
-    ny *= h
-    nz *= h
-    val front = corners.map { floatArrayOf(it.x + nx, it.y + ny, it.z + nz) }
-    val back = corners.map { floatArrayOf(it.x - nx, it.y - ny, it.z - nz) }
     val middle =
         P3(
             corners.sumOf { it.x.toDouble() }.toFloat() / 4,
             corners.sumOf { it.y.toDouble() }.toFloat() / 4,
             corners.sumOf { it.z.toDouble() }.toFloat() / 4,
         )
+    // Corners moved off one plane are set back onto the plane through their middle, square to that
+    // normal: every face is then flat, which the depth sort needs to cut by it at all.
+    val ux = nx / length
+    val uy = ny / length
+    val uz = nz / length
+    val flat =
+        corners.map {
+            val off = (it.x - middle.x) * ux + (it.y - middle.y) * uy + (it.z - middle.z) * uz
+            P3(it.x - off * ux, it.y - off * uy, it.z - off * uz)
+        }
+    val h = thickness / 2 / length
+    nx *= h
+    ny *= h
+    nz *= h
+    val front = flat.map { floatArrayOf(it.x + nx, it.y + ny, it.z + nz) }
+    val back = flat.map { floatArrayOf(it.x - nx, it.y - ny, it.z - nz) }
     polys += outward(front, middle, middle, group)
     polys += outward(back, middle, middle, group)
     for (index in 0 until PANEL_CORNERS) {

@@ -44,25 +44,7 @@ internal fun buildingScene(
         return P3((rest.x + dx).toFloat(), (rest.z + dz).toFloat(), -(rest.y + dy).toFloat())
     }
     val solids = mutableListOf<GameSolid>()
-    // The ground, a little wider than the grid on every side.
-    val width = grid.xs.last().toFloat()
-    val depth = grid.ys.last().toFloat()
-    solids +=
-        GameSolid.Block(
-            null,
-            SolidKind.GROUND,
-            listOf(
-                P2(-MARGIN, MARGIN),
-                P2(width + MARGIN, MARGIN),
-                P2(width + MARGIN, -depth - MARGIN),
-                P2(
-                    -MARGIN,
-                    -depth - MARGIN,
-                ),
-            ),
-            -GROUND,
-            0f,
-        )
+    solids += groundOf(level)
     val given = level.given.map { it.id }.toSet()
     for (part in level.given + build.parts) {
         val nodes = part.nodesIn(grid).map(::at)
@@ -133,31 +115,61 @@ internal fun buildingScene(
     val loads = level.loads.filter { it.dead > 0.0 }
     for (slab in (level.given + build.parts).filterIsInstance<BuildingPart.Slab>()) {
         if (loads.none { it.level == slab.level && (it.bays == null || slab.bay in it.bays) }) continue
-        val corners = slab.nodesIn(grid).map(::at)
-        val floor = corners.maxOf { it.y } + SLAB / 2
-        val x0 = corners.minOf { it.x }
-        val x1 = corners.maxOf { it.x }
-        val z0 = corners.minOf { it.z }
-        val z1 = corners.maxOf { it.z }
-        for (item in 0 until FURNITURE_PER_SLAB) {
-            val cx = x0 + (x1 - x0) * (item + 1) / (FURNITURE_PER_SLAB + 1)
-            val cz = (z0 + z1) / 2
-            solids +=
-                GameSolid.Block(
-                    null,
-                    SolidKind.FURNITURE,
-                    listOf(
-                        P2(cx - CRATE, cz - CRATE),
-                        P2(cx + CRATE, cz - CRATE),
-                        P2(cx + CRATE, cz + CRATE),
-                        P2(cx - CRATE, cz + CRATE),
-                    ),
-                    floor,
-                    floor + CRATE * 2,
-                )
-        }
+        solids += furnitureOn(slab.nodesIn(grid).map(::at))
     }
     return GameScene(solids)
+}
+
+/** The ground under [level], a little wider than its grid on every side. */
+internal fun groundOf(level: BuildingLevel): GameSolid {
+    val width =
+        level.grid.xs
+            .last()
+            .toFloat()
+    val depth =
+        level.grid.ys
+            .last()
+            .toFloat()
+    return GameSolid.Block(
+        null,
+        SolidKind.GROUND,
+        listOf(
+            P2(-MARGIN, MARGIN),
+            P2(width + MARGIN, MARGIN),
+            P2(width + MARGIN, -depth - MARGIN),
+            P2(-MARGIN, -depth - MARGIN),
+        ),
+        -GROUND,
+        0f,
+    )
+}
+
+/** The furniture standing on a slab whose corners are [corners]: blocks in a row across its middle. */
+internal fun furnitureOn(corners: List<P3>): List<GameSolid> {
+    val floor = corners.maxOf { it.y } + SLAB / 2
+    val x0 = corners.minOf { it.x }
+    val x1 = corners.maxOf { it.x }
+    val z0 = corners.minOf { it.z }
+    val z1 = corners.maxOf { it.z }
+    return (0 until FURNITURE_PER_SLAB).map { item ->
+        val cx = x0 + (x1 - x0) * (item + 1) / (FURNITURE_PER_SLAB + 1)
+        val cz = (z0 + z1) / 2
+        GameSolid.Block(
+            null,
+            SolidKind.FURNITURE,
+            listOf(
+                P2(cx - CRATE, cz - CRATE),
+                P2(cx + CRATE, cz - CRATE),
+                P2(cx + CRATE, cz + CRATE),
+                P2(
+                    cx - CRATE,
+                    cz + CRATE,
+                ),
+            ),
+            floor,
+            floor + CRATE * 2,
+        )
+    }
 }
 
 /** The highest share of its strength each part reached in [run], by id: what the view colours after a test. */
@@ -170,18 +182,18 @@ internal fun usesOf(run: BuildingRun?): Map<String, Float> {
 }
 
 /** How thick a part of [type] is drawn: a heavy part thicker than a light one. Not to scale. */
-private fun sideOf(type: PartType): Float = if (type.name.startsWith("HEAVY")) HEAVY else LIGHT
+internal fun sideOf(type: PartType): Float = if (type.name.startsWith("HEAVY")) HEAVY else LIGHT
 
-private const val MARGIN = 1.5f
-private const val GROUND = 0.4f
+internal const val MARGIN = 1.5f
+internal const val GROUND = 0.4f
 private const val LIGHT = 0.3f
 private const val HEAVY = 0.42f
-private const val BRACE = 0.16f
-private const val WALL = 0.24f
-private const val SLAB = 0.2f
+internal const val BRACE = 0.16f
+internal const val WALL = 0.24f
+internal const val SLAB = 0.2f
 private const val GLASS = 0.06f
 
 /** How much of its bay a pane of glass fills, so it stands clear of the columns and beam around it. */
 private const val GLASS_SPAN = 0.86f
-private const val CRATE = 0.28f
-private const val FURNITURE_PER_SLAB = 2
+internal const val CRATE = 0.28f
+internal const val FURNITURE_PER_SLAB = 2

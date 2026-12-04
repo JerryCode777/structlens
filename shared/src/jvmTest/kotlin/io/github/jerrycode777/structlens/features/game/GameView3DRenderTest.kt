@@ -6,7 +6,11 @@ import androidx.compose.material3.Surface
 import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Density
+import io.github.jerrycode777.structlens.core.game.BuildingFixtures
+import io.github.jerrycode777.structlens.core.game.BuildingLevels
+import io.github.jerrycode777.structlens.core.game.simulateBuilding
 import io.github.jerrycode777.structlens.designsystem.StructLensTheme
+import io.github.jerrycode777.structlens.features.game.scene3d.BuildingFall
 import io.github.jerrycode777.structlens.features.game.scene3d.GameCamera
 import io.github.jerrycode777.structlens.features.game.scene3d.GameSceneFixtures
 import io.github.jerrycode777.structlens.features.game.scene3d.GameView3D
@@ -76,6 +80,38 @@ class GameView3DRenderTest {
         }
     }
 
+    @Test
+    fun drawABuildingComingDownAsAStrip() {
+        val folder = System.getenv("STRUCTLENS_RENDER_DIR")?.takeIf { it.isNotBlank() }?.let(::File) ?: return
+        folder.mkdirs()
+        val rooms = checkNotNull(BuildingLevels.byId("two-rooms"))
+        val plain = BuildingFixtures.frame(rooms)
+        val fall = checkNotNull(BuildingFall.make(rooms, plain, simulateBuilding(rooms, plain)))
+        val camera = GameCamera(yaw = 0.5f, pitch = 0.45f, zoom = 1.1f)
+        val times = listOf(0f, 0.25f, 0.5f, 0.75f, 1f, 1.5f, 2f, 3f)
+        val frames =
+            times.map { seconds ->
+                while (fall.steps * FALL_STEP_SECONDS < seconds && !fall.finished) fall.step()
+                val mesh = buildGameMesh(fall.scene())
+                val scene =
+                    ImageComposeScene(STRIP_WIDTH, STRIP_HEIGHT, Density(1f)) {
+                        StructLensTheme {
+                            GameView3D(mesh, camera, {}, null, {}, "", Modifier.fillMaxSize())
+                        }
+                    }
+                try {
+                    scene.render(0)
+                } finally {
+                    scene.close()
+                }
+            }
+        val strip =
+            org.jetbrains.skia.Surface
+                .makeRasterN32Premul(STRIP_WIDTH * frames.size, STRIP_HEIGHT)
+        frames.forEachIndexed { index, image -> strip.canvas.drawImage(image, (index * STRIP_WIDTH).toFloat(), 0f) }
+        File(folder, "game-3d-fall-strip.png").writeBytes(checkNotNull(strip.makeImageSnapshot().encodeToData()).bytes)
+    }
+
     private fun render(
         file: File,
         dark: Boolean,
@@ -103,5 +139,7 @@ class GameView3DRenderTest {
         const val WIDTH = 1280
         const val HEIGHT = 800
         const val FRAME = 16_000_000L
+        const val STRIP_WIDTH = 420
+        const val STRIP_HEIGHT = 340
     }
 }

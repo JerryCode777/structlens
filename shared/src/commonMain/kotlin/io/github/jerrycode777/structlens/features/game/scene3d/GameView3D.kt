@@ -10,10 +10,12 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -28,6 +30,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
 import io.github.jerrycode777.structlens.core.game.BuildingBuild
 import io.github.jerrycode777.structlens.core.game.BuildingLevel
 import io.github.jerrycode777.structlens.core.game.BuildingRun
@@ -36,6 +39,7 @@ import io.github.jerrycode777.structlens.features.building.scene3d.BspNode
 import io.github.jerrycode777.structlens.features.building.scene3d.CameraPose
 import io.github.jerrycode777.structlens.features.building.scene3d.MeshPoly
 import io.github.jerrycode777.structlens.features.building.scene3d.Viewpoint
+import io.github.jerrycode777.structlens.features.game.FALL_STEP_SECONDS
 import io.github.jerrycode777.structlens.features.game.GameColors
 import io.github.jerrycode777.structlens.features.game.GameIcon
 import io.github.jerrycode777.structlens.features.game.GameIconButton
@@ -49,6 +53,7 @@ import io.github.jerrycode777.structlens.resources.game_3d_fit
 import io.github.jerrycode777.structlens.resources.game_3d_zoom_in
 import io.github.jerrycode777.structlens.resources.game_3d_zoom_out
 import io.github.jerrycode777.structlens.resources.game_exaggerated
+import io.github.jerrycode777.structlens.resources.game_fall_note
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.max
 import kotlin.math.min
@@ -426,9 +431,40 @@ internal fun GameBuilding3D(
     modifier: Modifier = Modifier,
     run: BuildingRun? = null,
     exaggeration: Float = 1f,
+    reducedMotion: Boolean = false,
 ) {
+    // After a collapse the building comes down, for show only; with reduced motion it lies where it ends.
+    val fall = remember(level, build, run) { BuildingFall.make(level, build, run) }
+    var fell by remember(fall) { mutableStateOf(0) }
+    LaunchedEffect(fall, reducedMotion) {
+        if (fall == null) return@LaunchedEffect
+        if (reducedMotion) {
+            fall.settle()
+            fell++
+            return@LaunchedEffect
+        }
+        var last = withFrameNanos { it }
+        var owed = 0f
+        while (!fall.finished) {
+            withFrameNanos { now ->
+                owed += (now - last) / NANOS_A_SECOND
+                last = now
+            }
+            while (owed >= FALL_STEP_SECONDS && !fall.finished) {
+                fall.step()
+                owed -= FALL_STEP_SECONDS
+            }
+            fell++
+        }
+    }
     val mesh =
-        remember(level, build, run, exaggeration) { buildGameMesh(buildingScene(level, build, run, exaggeration)) }
+        remember(level, build, run, exaggeration, fell) {
+            if (fall != null && fell > 0) {
+                buildGameMesh(fall.scene())
+            } else {
+                buildGameMesh(buildingScene(level, build, run, exaggeration))
+            }
+        }
     val uses = remember(run) { usesOf(run) }
     val broken =
         remember(run) {
@@ -463,6 +499,22 @@ internal fun GameBuilding3D(
                         .align(Alignment.TopStart)
                         .padding(Spacing.Sm)
                         .testTag(GAME_3D_EXAGGERATED_TAG)
+                        .signboard()
+                        .padding(horizontal = Spacing.Sm, vertical = Spacing.Xxs),
+            )
+        }
+        // The fall is decoration, and says so, as the frame's does.
+        if (fall != null) {
+            Text(
+                text = stringResource(Res.string.game_fall_note),
+                style = GameType.label(),
+                color = colors.signText,
+                modifier =
+                    Modifier
+                        .align(Alignment.BottomStart)
+                        .padding(Spacing.Sm)
+                        .padding(end = FALL_NOTE_ROOM)
+                        .testTag(GAME_3D_FALL_NOTE_TAG)
                         .signboard()
                         .padding(horizontal = Spacing.Sm, vertical = Spacing.Xxs),
             )
@@ -502,6 +554,11 @@ internal fun GameBuilding3D(
 internal fun buildingExaggeration(run: BuildingRun?): Int = run?.let { BuildingPlayback(it).exaggeration } ?: 1
 
 internal const val GAME_3D_EXAGGERATED_TAG = "game-3d-exaggerated"
+internal const val GAME_3D_FALL_NOTE_TAG = "game-3d-fall-note"
+private const val NANOS_A_SECOND = 1_000_000_000f
+
+/** Room kept clear on the right of the fall's note for the zoom buttons. */
+private val FALL_NOTE_ROOM = 56.dp
 private const val ZOOM_STEP = 1.25f
 
 private const val GLASS_SHINE = 0.35f
