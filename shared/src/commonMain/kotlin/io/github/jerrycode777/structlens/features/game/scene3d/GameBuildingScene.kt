@@ -104,6 +104,30 @@ internal fun buildingScene(
                 }
             }
     }
+    // A shop front the client keeps open: a pane of glass in each such bay, set in from the frame
+    // around it. It belongs to no part, so a tap goes through it to the frame.
+    for (open in level.keepOpen) {
+        val corners = BuildingPart.Wall("", open.line, open.bay, open.storey).nodesIn(grid).map(::at)
+        val middle =
+            P3(
+                corners
+                    .map {
+                        it.x
+                    }.average()
+                    .toFloat(),
+                corners.map { it.y }.average().toFloat(),
+                corners.map { it.z }.average().toFloat(),
+            )
+        val inset =
+            corners.map {
+                P3(
+                    middle.x + (it.x - middle.x) * GLASS_SPAN,
+                    middle.y + (it.y - middle.y) * GLASS_SPAN,
+                    middle.z + (it.z - middle.z) * GLASS_SPAN,
+                )
+            }
+        solids += GameSolid.Panel(null, SolidKind.GLASS, inset, GLASS)
+    }
     // The weight a floor carries, as furniture standing on each slab of a storey that has one.
     val loaded =
         level.loads
@@ -158,5 +182,9 @@ private const val HEAVY = 0.42f
 private const val BRACE = 0.16f
 private const val WALL = 0.24f
 private const val SLAB = 0.2f
+private const val GLASS = 0.06f
+
+/** How much of its bay a pane of glass fills, so it stands clear of the columns and beam around it. */
+private const val GLASS_SPAN = 0.86f
 private const val CRATE = 0.28f
 private const val FURNITURE_PER_SLAB = 2

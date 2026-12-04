@@ -153,11 +153,26 @@ class GameFrontTest {
         }
 
     @Test
+    fun oneStarMoreIsSaidInTheSingular() =
+        runComposeUiTest {
+            showTitle(standing(toFreeSite = 1))
+            assertTrue("Opens with 1 more star" in words(GAME_MODE_FREE_TAG), words(GAME_MODE_FREE_TAG))
+            assertFalse("1 more stars" in words(GAME_MODE_FREE_TAG))
+        }
+
+    @Test
+    fun oneStarMoreIsSaidInTheSingularInSpanishToo() =
+        runComposeUiTest {
+            showTitle(standing(toFreeSite = 1), shownIn = AppLanguage.SPANISH)
+            assertTrue("Se abre con 1 estrella más" in words(GAME_MODE_FREE_TAG), words(GAME_MODE_FREE_TAG))
+        }
+
+    @Test
     fun theFreeSiteWaitsForAFewStarsAndThenOpens() =
         runComposeUiTest {
             showTitle(standing(toFreeSite = 2))
 
-            assertTrue("Opens with 2 stars" in words(GAME_MODE_FREE_TAG), words(GAME_MODE_FREE_TAG))
+            assertTrue("Opens with 2 more stars" in words(GAME_MODE_FREE_TAG), words(GAME_MODE_FREE_TAG))
             assertEquals(0, onAllNodes(hasTestTag(GAME_MODE_FREE_TAG) and hasClickAction()).fetchSemanticsNodes().size)
             press(GAME_MODE_FREE_TAG)
             assertTrue(pressed.isEmpty(), "A locked mode does nothing")

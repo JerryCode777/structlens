@@ -35,10 +35,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -49,6 +52,7 @@ import androidx.compose.ui.unit.dp
 import io.github.jerrycode777.structlens.core.game.Axis
 import io.github.jerrycode777.structlens.core.game.BuildingBuild
 import io.github.jerrycode777.structlens.core.game.BuildingEdit
+import io.github.jerrycode777.structlens.core.game.BuildingGrid
 import io.github.jerrycode777.structlens.core.game.BuildingLevel
 import io.github.jerrycode777.structlens.core.game.BuildingPart
 import io.github.jerrycode777.structlens.core.game.BuildingRun
@@ -61,6 +65,7 @@ import io.github.jerrycode777.structlens.core.game.PartKind
 import io.github.jerrycode777.structlens.core.game.PartType
 import io.github.jerrycode777.structlens.core.game.PlanNode
 import io.github.jerrycode777.structlens.core.game.RunOutcome
+import io.github.jerrycode777.structlens.core.game.RunOutcome.STANDS
 import io.github.jerrycode777.structlens.core.game.RunPhase
 import io.github.jerrycode777.structlens.core.game.SlabType
 import io.github.jerrycode777.structlens.core.game.buildingGapSentence
@@ -71,6 +76,7 @@ import io.github.jerrycode777.structlens.core.game.lineLabel
 import io.github.jerrycode777.structlens.core.game.partsOn
 import io.github.jerrycode777.structlens.core.game.simulateBuilding
 import io.github.jerrycode777.structlens.core.game.twistSentence
+import io.github.jerrycode777.structlens.designsystem.QuietButton
 import io.github.jerrycode777.structlens.designsystem.Spacing
 import io.github.jerrycode777.structlens.features.game.ButtonShape
 import io.github.jerrycode777.structlens.features.game.ClientDialogue
@@ -88,14 +94,20 @@ import io.github.jerrycode777.structlens.features.game.LearnedRibbon
 import io.github.jerrycode777.structlens.features.game.Mentor
 import io.github.jerrycode777.structlens.features.game.NoteCard
 import io.github.jerrycode777.structlens.features.game.PriceTag
+import io.github.jerrycode777.structlens.features.game.ProvideTutorialTargets
 import io.github.jerrycode777.structlens.features.game.Stars
+import io.github.jerrycode777.structlens.features.game.TUTORIAL_LINE_TAG
+import io.github.jerrycode777.structlens.features.game.TUTORIAL_SKIP_TAG
 import io.github.jerrycode777.structlens.features.game.TestButton
 import io.github.jerrycode777.structlens.features.game.ToolButton
+import io.github.jerrycode777.structlens.features.game.TutorialTarget
+import io.github.jerrycode777.structlens.features.game.cell
 import io.github.jerrycode777.structlens.features.game.gameColors
 import io.github.jerrycode777.structlens.features.game.label
 import io.github.jerrycode777.structlens.features.game.partSign
 import io.github.jerrycode777.structlens.features.game.sentence
 import io.github.jerrycode777.structlens.features.game.signboard
+import io.github.jerrycode777.structlens.features.game.tutorialTarget
 import io.github.jerrycode777.structlens.features.settings.LocalAppLanguage
 import io.github.jerrycode777.structlens.resources.Res
 import io.github.jerrycode777.structlens.resources.board_redo
@@ -135,6 +147,7 @@ import io.github.jerrycode777.structlens.resources.game_skip
 import io.github.jerrycode777.structlens.resources.game_test
 import io.github.jerrycode777.structlens.resources.game_tool_build
 import io.github.jerrycode777.structlens.resources.game_tool_remove
+import io.github.jerrycode777.structlens.resources.game_tutorial_skip
 import io.github.jerrycode777.structlens.resources.game_why
 import io.github.jerrycode777.structlens.resources.game_why_close
 import org.jetbrains.compose.resources.stringResource
@@ -175,6 +188,10 @@ internal fun BuildingPlanScreen(
     initialBuild: BuildingBuild = BuildingBuild(),
     reducedMotion: Boolean = false,
     playerName: String? = null,
+    // The tutorial, when this building is it: its hand and its line, and where the player goes when it is done or left.
+    guide: BuildingGuide? = null,
+    onGuideDone: () -> Unit = {},
+    onSkipGuide: () -> Unit = onBack,
     view3d: (@Composable (BuildingBuild, BuildingRun?, String?, (String?) -> Unit, Modifier) -> Unit)? = null,
 ) {
     // The colours of the site, taken before the signs set their own light theme.
@@ -182,7 +199,8 @@ internal fun BuildingPlanScreen(
     val language = LocalAppLanguage.current.content
     // The client's job, read before building, as on the elevation levels.
     val story = remember(level.id, language, playerName) { GameStory.commission(level.id)?.text(language, playerName) }
-    var taken by remember(level.id) { mutableStateOf(story == null) }
+    // The tutorial has no client: the first day is its own story.
+    var taken by remember(level.id) { mutableStateOf(story == null || guide != null) }
     // Parts the coach points at, lit in both views.
     var lit by remember(level.id) { mutableStateOf(emptySet<String>()) }
     val grid = level.grid
@@ -192,7 +210,7 @@ internal fun BuildingPlanScreen(
     var storey by remember(level.id) { mutableStateOf(0) }
     var line by remember(level.id) { mutableStateOf(grid.lines.first()) }
     var pane by remember(level.id) { mutableStateOf(BuildingPane.PLAN) }
-    var tool by remember(level.id) { mutableStateOf(firstTool(level)) }
+    var tool by remember(level.id) { mutableStateOf(guide?.startTool ?: firstTool(level)) }
     var anchor by remember(level.id) { mutableStateOf<PlanNode?>(null) }
     var selected by remember(level.id) { mutableStateOf<String?>(null) }
     var refusal by remember(level.id) { mutableStateOf<EditRefusal?>(null) }
@@ -221,6 +239,29 @@ internal fun BuildingPlanScreen(
         } else {
             playback?.run?.hardestLines?.firstOrNull { it.axis == way } ?: FrameLine(way, 0)
         }
+    var guideAt by remember(level.id) { mutableStateOf(0) }
+    val guideStep = guide?.steps?.getOrNull(guideAt)
+    // The tutorial's line: what to do now, or, while a test plays, what to watch.
+    val guideLine =
+        if (playing) {
+            guide
+                ?.steps
+                ?.take(guideAt + 1)
+                ?.filterIsInstance<BuildingGuideStep.Test>()
+                ?.lastOrNull()
+                ?.watching
+        } else {
+            guideStep?.line
+        }
+    LaunchedEffect(guide, tool, build, run, pane) {
+        if (guide != null) {
+            guideAt =
+                guide.advanced(
+                    guideAt,
+                    BuildingGuideState(tool, build, tested = run != null, shown3d = pane == BuildingPane.THREE_D),
+                )
+        }
+    }
     LaunchedEffect(run, playing) {
         if (playing && playback != null) {
             clock.snapTo(0f)
@@ -346,303 +387,377 @@ internal fun BuildingPlanScreen(
         }
     }
 
-    HudTheme {
-        BoxWithConstraints(modifier.fillMaxSize().background(colors.grass)) {
-            val narrow = maxWidth < NARROW
-            val split = maxWidth >= SPLIT
-            val plan: @Composable (Modifier) -> Unit = { m ->
-                Row(m) {
-                    PlanStage(
-                        level = level,
-                        parts = parts,
-                        storey = storey,
-                        tool = tool,
-                        places = planPlaces,
-                        anchor = anchor,
-                        beamEnds = ends,
-                        selected = selected,
-                        lit = lit,
-                        gaps = gaps,
-                        description =
-                            stringResource(
-                                Res.string.game_building_plan_description,
-                                storeyName(storey),
-                                parts.count { it.isOnStorey(storey) },
-                            ),
-                        still = reducedMotion,
-                        onTap = onPlanTap,
-                        onBeam = { a, b ->
-                            (tool as? BuildingTool.Beam)?.let { beam ->
-                                tryEdits(beamsBetween(a, b, ceilingOf(storey), beam.type).map { BuildingEdit.Add(it) })
-                            }
-                            anchor = null
-                        },
-                        onLine = {
-                            line = it
-                            if (!split) pane = BuildingPane.FRAME
-                        },
-                        onMissed = { if (tool == BuildingTool.Brace) wrongView = tool },
-                        modifier = Modifier.weight(1f).fillMaxHeight(),
-                        colors = colors,
-                        playback = playback,
-                        step = step,
-                    )
-                    StoreyPicker(
-                        storeys = grid.levels,
-                        storey = storey,
-                        onStorey = {
-                            storey = it
-                            anchor = null
-                        },
-                        modifier = Modifier.align(Alignment.CenterVertically).padding(Spacing.Xs),
-                    )
-                }
-            }
-            val frame: @Composable (Modifier) -> Unit = { m ->
-                Column(m) {
-                    LinePicker(grid.lines, shownLine, { line = it }, Modifier.padding(horizontal = Spacing.Sm))
-                    ElevationStage(
-                        level = level,
-                        parts = parts,
-                        line = shownLine,
-                        tool = tool,
-                        places = framePlaces,
-                        selected = selected,
-                        lit = lit,
-                        gaps = gaps,
-                        description =
-                            stringResource(
-                                Res.string.game_building_frame_description,
-                                lineLabel(shownLine),
-                                parts.partsOn(shownLine, grid).size,
-                            ),
-                        onTap = onFrameTap,
-                        onMissed = { if (tool is BuildingTool.Slab) wrongView = tool },
-                        still = reducedMotion,
-                        modifier = Modifier.weight(1f).fillMaxWidth(),
-                        colors = colors,
-                        playback = playback,
-                        step = step,
-                    )
-                }
-            }
-            Column(Modifier.fillMaxSize()) {
-                Header(title, cost, level.budget, narrow, onBack, undone.isNotEmpty(), redone.isNotEmpty(), {
-                    redone = listOf(build) + redone
-                    build = undone.last()
-                    undone = undone.dropLast(1)
-                    refusal = null
-                    run = null
-                }, {
-                    undone = undone + build
-                    build = redone.first()
-                    redone = redone.drop(1)
-                    refusal = null
-                    run = null
-                })
-                if (!split) {
-                    PaneTabs(
-                        pane,
-                        lineLabel(shownLine),
-                        view3d != null,
-                        { pane = it },
-                        Modifier.padding(horizontal = Spacing.Sm),
-                    )
-                }
-                Box(Modifier.weight(1f).fillMaxWidth()) {
-                    val solid: @Composable (Modifier) -> Unit = { m ->
-                        view3d?.invoke(build, run, selected, { id -> choose(parts.firstOrNull { it.id == id }) }, m)
+    ProvideTutorialTargets(active = guide != null) { targets ->
+        HudTheme {
+            var rootAt by remember { mutableStateOf(Offset.Zero) }
+            BoxWithConstraints(
+                modifier
+                    .fillMaxSize()
+                    .background(colors.grass)
+                    .onGloballyPositioned { rootAt = it.boundsInRoot().topLeft },
+            ) {
+                val narrow = maxWidth < NARROW
+                val split = maxWidth >= SPLIT
+                val plan: @Composable (Modifier) -> Unit = { m ->
+                    Row(m) {
+                        PlanStage(
+                            level = level,
+                            parts = parts,
+                            storey = storey,
+                            tool = tool,
+                            places = planPlaces,
+                            anchor = anchor,
+                            beamEnds = ends,
+                            selected = selected,
+                            lit = lit,
+                            gaps = gaps,
+                            description =
+                                stringResource(
+                                    Res.string.game_building_plan_description,
+                                    storeyName(storey),
+                                    parts.count { it.isOnStorey(storey) },
+                                ),
+                            still = reducedMotion,
+                            onTap = onPlanTap,
+                            onBeam = { a, b ->
+                                (tool as? BuildingTool.Beam)?.let { beam ->
+                                    val beams = beamsBetween(a, b, ceilingOf(storey), beam.type)
+                                    tryEdits(beams.map { BuildingEdit.Add(it) })
+                                }
+                                anchor = null
+                            },
+                            onLine = {
+                                line = it
+                                if (!split) pane = BuildingPane.FRAME
+                            },
+                            onMissed = { if (tool == BuildingTool.Brace) wrongView = tool },
+                            modifier = Modifier.weight(1f).fillMaxHeight().tutorialTarget(TutorialTarget.Plan),
+                            colors = colors,
+                            playback = playback,
+                            step = step,
+                        )
+                        StoreyPicker(
+                            storeys = grid.levels,
+                            storey = storey,
+                            onStorey = {
+                                storey = it
+                                anchor = null
+                            },
+                            modifier = Modifier.align(Alignment.CenterVertically).padding(Spacing.Xs),
+                        )
                     }
-                    if (split) {
-                        Row(Modifier.fillMaxSize()) {
-                            plan(Modifier.weight(PLAN_SHARE).fillMaxHeight())
-                            // The frame, or the building in 3D in its place.
-                            Column(Modifier.weight(1f - PLAN_SHARE).fillMaxHeight()) {
-                                if (view3d != null) {
-                                    Row(
-                                        horizontalArrangement = Arrangement.spacedBy(Spacing.Xs),
-                                        modifier = Modifier.padding(horizontal = Spacing.Sm).selectableGroup(),
-                                    ) {
-                                        Chip(
-                                            stringResource(Res.string.game_building_view_frame, lineLabel(shownLine)),
-                                            pane != BuildingPane.THREE_D,
-                                            BUILDING_TAB_FRAME_TAG,
-                                            small = true,
+                }
+                val frame: @Composable (Modifier) -> Unit = { m ->
+                    Column(m) {
+                        LinePicker(grid.lines, shownLine, { line = it }, Modifier.padding(horizontal = Spacing.Sm))
+                        ElevationStage(
+                            level = level,
+                            parts = parts,
+                            line = shownLine,
+                            tool = tool,
+                            places = framePlaces,
+                            selected = selected,
+                            lit = lit,
+                            gaps = gaps,
+                            description =
+                                stringResource(
+                                    Res.string.game_building_frame_description,
+                                    lineLabel(shownLine),
+                                    parts.partsOn(shownLine, grid).size,
+                                ),
+                            onTap = onFrameTap,
+                            onMissed = { if (tool is BuildingTool.Slab) wrongView = tool },
+                            still = reducedMotion,
+                            modifier = Modifier.weight(1f).fillMaxWidth(),
+                            colors = colors,
+                            playback = playback,
+                            step = step,
+                        )
+                    }
+                }
+                Column(Modifier.fillMaxSize()) {
+                    Header(title, cost, level.budget, narrow, onBack, undone.isNotEmpty(), redone.isNotEmpty(), {
+                        redone = listOf(build) + redone
+                        build = undone.last()
+                        undone = undone.dropLast(1)
+                        refusal = null
+                        run = null
+                    }, {
+                        undone = undone + build
+                        build = redone.first()
+                        redone = redone.drop(1)
+                        refusal = null
+                        run = null
+                    })
+                    if (!split) {
+                        PaneTabs(
+                            pane,
+                            lineLabel(shownLine),
+                            view3d != null,
+                            { pane = it },
+                            Modifier.padding(horizontal = Spacing.Sm),
+                        )
+                    }
+                    Box(Modifier.weight(1f).fillMaxWidth()) {
+                        val solid: @Composable (Modifier) -> Unit = { m ->
+                            view3d?.invoke(build, run, selected, { id -> choose(parts.firstOrNull { it.id == id }) }, m)
+                        }
+                        if (split) {
+                            Row(Modifier.fillMaxSize()) {
+                                plan(Modifier.weight(PLAN_SHARE).fillMaxHeight())
+                                // The frame, or the building in 3D in its place.
+                                Column(Modifier.weight(1f - PLAN_SHARE).fillMaxHeight()) {
+                                    if (view3d != null) {
+                                        Row(
+                                            horizontalArrangement = Arrangement.spacedBy(Spacing.Xs),
+                                            modifier = Modifier.padding(horizontal = Spacing.Sm).selectableGroup(),
                                         ) {
-                                            pane = BuildingPane.FRAME
-                                        }
-                                        Chip(
-                                            stringResource(Res.string.game_building_view_3d),
-                                            pane == BuildingPane.THREE_D,
-                                            BUILDING_TAB_3D_TAG,
-                                            small = true,
-                                        ) {
-                                            pane = BuildingPane.THREE_D
+                                            val frameLabel = lineLabel(shownLine)
+                                            val frameName =
+                                                stringResource(Res.string.game_building_view_frame, frameLabel)
+                                            Chip(
+                                                frameName,
+                                                pane != BuildingPane.THREE_D,
+                                                BUILDING_TAB_FRAME_TAG,
+                                                small = true,
+                                            ) {
+                                                pane = BuildingPane.FRAME
+                                            }
+                                            Chip(
+                                                stringResource(Res.string.game_building_view_3d),
+                                                pane == BuildingPane.THREE_D,
+                                                BUILDING_TAB_3D_TAG,
+                                                small = true,
+                                                target = TutorialTarget.ThreeD,
+                                            ) {
+                                                pane = BuildingPane.THREE_D
+                                            }
                                         }
                                     }
+                                    if (pane == BuildingPane.THREE_D &&
+                                        view3d != null
+                                    ) {
+                                        solid(Modifier.weight(1f).fillMaxWidth())
+                                    } else {
+                                        frame(Modifier.weight(1f).fillMaxWidth())
+                                    }
                                 }
-                                if (pane == BuildingPane.THREE_D &&
-                                    view3d != null
-                                ) {
-                                    solid(Modifier.weight(1f).fillMaxWidth())
-                                } else {
-                                    frame(Modifier.weight(1f).fillMaxWidth())
-                                }
-                            }
-                        }
-                    } else {
-                        when (pane) {
-                            BuildingPane.PLAN -> plan(Modifier.fillMaxSize())
-                            BuildingPane.FRAME -> frame(Modifier.fillMaxSize())
-                            BuildingPane.THREE_D -> solid(Modifier.fillMaxSize())
-                        }
-                    }
-                    if (!taken && story != null) {
-                        // On a short screen the job scrolls, so its button is always reachable.
-                        Box(
-                            Modifier.align(Alignment.Center).verticalScroll(rememberScrollState()).padding(Spacing.Md),
-                        ) {
-                            ClientDialogue(story, level.id, { taken = true })
-                        }
-                    }
-                    run?.takeIf { it.outcome != RunOutcome.NOT_READY && !playing }?.let { done ->
-                        ResultCard(
-                            run = done,
-                            words = buildingRunSentence(level, build, done, language),
-                            twists = done.twist.map { twistSentence(it, language) },
-                            budget = level.budget,
-                            scored = level.scored,
-                            story = story,
-                            seed = level.id,
-                            lesson = lesson,
-                            hint = hint,
-                            onNext = onNext,
-                            pop = !reducedMotion,
-                            coach = coach?.let { slot -> { slot(build, done) { lit = it } } },
-                            onKeepBuilding = {
-                                run = null
-                                lit = emptySet()
-                            },
-                            modifier = Modifier.align(Alignment.TopEnd).padding(Spacing.Sm),
-                        )
-                    }
-                }
-                Row(
-                    verticalAlignment = Alignment.Bottom,
-                    horizontalArrangement = Arrangement.spacedBy(Spacing.Sm),
-                    modifier =
-                        Modifier.fillMaxWidth().padding(
-                            start = Spacing.Sm,
-                            end = Spacing.Sm,
-                            bottom = Spacing.Xs,
-                        ),
-                ) {
-                    Column(verticalArrangement = Arrangement.spacedBy(Spacing.Xs), modifier = Modifier.weight(1f)) {
-                        val playedStep = playback?.step(step)
-                        val words =
-                            when {
-                                playing && playedStep != null -> {
-                                    phaseWords(playedStep)
-                                }
-
-                                refusal != null -> {
-                                    refusal!!.sentence(kindOf(tool))
-                                }
-
-                                gaps.isNotEmpty() -> {
-                                    buildingGapSentence(gaps.first(), level, build, language)
-                                }
-
-                                wrongView == BuildingTool.Brace -> {
-                                    stringResource(Res.string.game_building_brace_hint)
-                                }
-
-                                wrongView is BuildingTool.Slab -> {
-                                    stringResource(Res.string.game_building_slab_hint)
-                                }
-
-                                anchor != null -> {
-                                    stringResource(Res.string.game_building_beam_from)
-                                }
-
-                                tool == BuildingTool.Brace || (!split && pane == BuildingPane.FRAME) -> {
-                                    stringResource(Res.string.game_building_frame_hint)
-                                }
-
-                                // Before anything is built, the goal of the level; then how to build.
-                                brief != null && build.parts.isEmpty() && !asked -> {
-                                    brief
-                                }
-
-                                else -> {
-                                    stringResource(Res.string.game_building_plan_hint)
-                                }
-                            }
-                        Text(
-                            words,
-                            style = GameType.body(),
-                            color = if (refusal != null) colors.refused else colors.signText,
-                            modifier =
-                                Modifier
-                                    .widthIn(max = STATUS_WIDTH)
-                                    .testTag(BUILDING_STATUS_TAG)
-                                    .signboard()
-                                    .padding(horizontal = Spacing.Sm, vertical = Spacing.Xs),
-                        )
-                        if (playing && playback != null) {
-                            // While it plays: how much larger the movement is drawn, and the way to the end.
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(Spacing.Sm),
-                            ) {
-                                Text(
-                                    stringResource(Res.string.game_exaggerated, playback.exaggeration),
-                                    style = GameType.label(),
-                                    color = colors.signTextSoft,
-                                    modifier =
-                                        Modifier.weight(1f, fill = false).signboard().padding(
-                                            horizontal = Spacing.Sm,
-                                            vertical = Spacing.Xs,
-                                        ),
-                                )
-                                GameButton(
-                                    stringResource(Res.string.game_skip),
-                                    { playing = false },
-                                    Modifier.testTag(BUILDING_SKIP_TAG),
-                                )
                             }
                         } else {
-                            BuildingToolRow(level, tool, cost, narrow) {
-                                tool = it
-                                anchor = null
-                                refusal = null
-                                wrongView = null
+                            when (pane) {
+                                BuildingPane.PLAN -> plan(Modifier.fillMaxSize())
+                                BuildingPane.FRAME -> frame(Modifier.fillMaxSize())
+                                BuildingPane.THREE_D -> solid(Modifier.fillMaxSize())
                             }
                         }
-                    }
-                    TestButton(
-                        stringResource(Res.string.game_test),
-                        enabled = !playing,
-                        onClick = {
-                            asked = true
-                            refusal = null
-                            // Core's solver runs here, on the press, never while building.
-                            val tested = simulateBuilding(level, build)
-                            run = tested
-                            if (tested.outcome != RunOutcome.NOT_READY) {
-                                onResult(tested)
-                                // The frame that worked hardest is the one to look at, with its hardest part chosen.
-                                tested.hardestLines.firstOrNull()?.let { line = it }
-                                selected = tested.hardestPartId
-                                // The test plays in the frame that matters; on a phone that is its tab.
-                                playing = !reducedMotion && tested.steps.isNotEmpty()
-                                if (!split && pane == BuildingPane.PLAN) pane = BuildingPane.FRAME
+                        if (!taken && story != null) {
+                            // On a short screen the job scrolls, so its button is always reachable.
+                            Box(
+                                Modifier
+                                    .align(Alignment.Center)
+                                    .verticalScroll(rememberScrollState())
+                                    .padding(Spacing.Md),
+                            ) {
+                                ClientDialogue(story, level.id, { taken = true })
                             }
-                        },
-                        big = !narrow,
+                        }
+                        // In the tutorial the result waits while the player looks at the building in 3D.
+                        val looking = guideStep is BuildingGuideStep.Look3d
+                        val told = run?.takeIf { it.outcome != RunOutcome.NOT_READY && !playing && !looking }
+                        told?.let { done ->
+                            ResultCard(
+                                run = done,
+                                words = buildingRunSentence(level, build, done, language),
+                                twists = done.twist.map { twistSentence(it, language) },
+                                budget = level.budget,
+                                scored = level.scored,
+                                story = story,
+                                seed = level.id,
+                                lesson = lesson,
+                                hint = hint,
+                                onNext = if (guide == null) onNext else onGuideDone.takeIf { done.outcome == STANDS },
+                                pop = !reducedMotion,
+                                coach = coach?.let { slot -> { slot(build, done) { lit = it } } },
+                                onKeepBuilding = {
+                                    if (guideStep is BuildingGuideStep.KeepBuilding) guideAt++
+                                    run = null
+                                    lit = emptySet()
+                                },
+                                modifier = Modifier.align(Alignment.TopEnd).padding(Spacing.Sm),
+                            )
+                        }
+                    }
+                    Row(
+                        verticalAlignment = Alignment.Bottom,
+                        horizontalArrangement = Arrangement.spacedBy(Spacing.Sm),
+                        modifier =
+                            Modifier.fillMaxWidth().padding(
+                                start = Spacing.Sm,
+                                end = Spacing.Sm,
+                                bottom = Spacing.Xs,
+                            ),
+                    ) {
+                        Column(verticalArrangement = Arrangement.spacedBy(Spacing.Xs), modifier = Modifier.weight(1f)) {
+                            val playedStep = playback?.step(step)
+                            if (guideLine != null) {
+                                // In the tutorial its line takes the place of the how-to, with the way out beside it.
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(Spacing.Xs),
+                                    modifier =
+                                        Modifier
+                                            .widthIn(max = STATUS_WIDTH)
+                                            .signboard()
+                                            .padding(
+                                                start = Spacing.Sm,
+                                                end = Spacing.Xxs,
+                                                top = Spacing.Xxs,
+                                                bottom = Spacing.Xxs,
+                                            ),
+                                ) {
+                                    Text(
+                                        guideLine,
+                                        style = GameType.body(),
+                                        color = colors.signText,
+                                        modifier = Modifier.weight(1f, fill = false).testTag(TUTORIAL_LINE_TAG),
+                                    )
+                                    QuietButton(
+                                        text = stringResource(Res.string.game_tutorial_skip),
+                                        onClick = onSkipGuide,
+                                        contentColor = colors.signTextSoft,
+                                        modifier = Modifier.testTag(TUTORIAL_SKIP_TAG),
+                                    )
+                                }
+                            }
+                            val told = refusal != null || gaps.isNotEmpty() || wrongView != null
+                            val words =
+                                when {
+                                    playing && playedStep != null -> {
+                                        phaseWords(playedStep)
+                                    }
+
+                                    refusal != null -> {
+                                        refusal!!.sentence(kindOf(tool))
+                                    }
+
+                                    gaps.isNotEmpty() -> {
+                                        buildingGapSentence(gaps.first(), level, build, language)
+                                    }
+
+                                    wrongView == BuildingTool.Brace -> {
+                                        stringResource(Res.string.game_building_brace_hint)
+                                    }
+
+                                    wrongView is BuildingTool.Slab -> {
+                                        stringResource(Res.string.game_building_slab_hint)
+                                    }
+
+                                    anchor != null -> {
+                                        stringResource(Res.string.game_building_beam_from)
+                                    }
+
+                                    tool == BuildingTool.Brace || (!split && pane == BuildingPane.FRAME) -> {
+                                        stringResource(Res.string.game_building_frame_hint)
+                                    }
+
+                                    // Before anything is built, the goal of the level; then how to build.
+                                    brief != null && build.parts.isEmpty() && !asked -> {
+                                        brief
+                                    }
+
+                                    else -> {
+                                        stringResource(Res.string.game_building_plan_hint)
+                                    }
+                                }
+                            if (guideLine == null || (told && !playing)) {
+                                Text(
+                                    words,
+                                    style = GameType.body(),
+                                    color = if (refusal != null) colors.refused else colors.signText,
+                                    modifier =
+                                        Modifier
+                                            .widthIn(max = STATUS_WIDTH)
+                                            .testTag(BUILDING_STATUS_TAG)
+                                            .signboard()
+                                            .padding(horizontal = Spacing.Sm, vertical = Spacing.Xs),
+                                )
+                            }
+                            if (playing && playback != null) {
+                                // While it plays: how much larger the movement is drawn, and the way to the end.
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(Spacing.Sm),
+                                ) {
+                                    Text(
+                                        stringResource(Res.string.game_exaggerated, playback.exaggeration),
+                                        style = GameType.label(),
+                                        color = colors.signTextSoft,
+                                        modifier =
+                                            Modifier.weight(1f, fill = false).signboard().padding(
+                                                horizontal = Spacing.Sm,
+                                                vertical = Spacing.Xs,
+                                            ),
+                                    )
+                                    GameButton(
+                                        stringResource(Res.string.game_skip),
+                                        { playing = false },
+                                        Modifier.testTag(BUILDING_SKIP_TAG),
+                                    )
+                                }
+                            } else {
+                                BuildingToolRow(level, tool, cost, narrow) {
+                                    tool = it
+                                    anchor = null
+                                    refusal = null
+                                    wrongView = null
+                                }
+                            }
+                        }
+                        TestButton(
+                            stringResource(Res.string.game_test),
+                            enabled = !playing,
+                            onClick = {
+                                asked = true
+                                refusal = null
+                                // Core's solver runs here, on the press, never while building.
+                                val tested = simulateBuilding(level, build)
+                                run = tested
+                                if (tested.outcome != RunOutcome.NOT_READY) {
+                                    onResult(tested)
+                                    // The frame that worked hardest is the one to look at, its hardest part chosen.
+                                    tested.hardestLines.firstOrNull()?.let { line = it }
+                                    selected = tested.hardestPartId
+                                    // The test plays in the frame that matters; on a phone that is its tab.
+                                    playing = !reducedMotion && tested.steps.isNotEmpty()
+                                    if (!split && pane == BuildingPane.PLAN) pane = BuildingPane.FRAME
+                                }
+                            },
+                            big = !narrow,
+                            modifier = Modifier.tutorialTarget(TutorialTarget.Test),
+                        )
+                    }
+                    GameNoticeLine()
+                }
+                if (guide != null && targets != null) {
+                    // On a phone the hand works on the plan; the 3D step brings its own tab.
+                    LaunchedEffect(guideStep) {
+                        val onPlan = guideStep is BuildingGuideStep.Place || guideStep is BuildingGuideStep.Take
+                        if (!split && onPlan) pane = BuildingPane.PLAN
+                    }
+                    val at =
+                        if (playing) {
+                            null
+                        } else {
+                            guidePoint(guideStep, targets, grid, anchor)?.minus(rootAt)
+                        }
+                    BuildingGuideLayer(
+                        line = null,
+                        at = at,
+                        still = reducedMotion,
+                        onSkip = onSkipGuide,
+                        top = GUIDE_TOP,
                     )
                 }
-                GameNoticeLine()
             }
         }
     }
@@ -719,7 +834,12 @@ private fun PaneTabs(
             onPane(BuildingPane.FRAME)
         }
         if (solid) {
-            Chip(stringResource(Res.string.game_building_view_3d), pane == BuildingPane.THREE_D, BUILDING_TAB_3D_TAG) {
+            Chip(
+                stringResource(Res.string.game_building_view_3d),
+                pane == BuildingPane.THREE_D,
+                BUILDING_TAB_3D_TAG,
+                target = TutorialTarget.ThreeD,
+            ) {
                 onPane(BuildingPane.THREE_D)
             }
         }
@@ -764,6 +884,7 @@ private fun Chip(
     on: Boolean,
     tag: String,
     small: Boolean = false,
+    target: TutorialTarget? = null,
     onClick: () -> Unit,
 ) {
     val colors = gameColors()
@@ -777,6 +898,7 @@ private fun Chip(
                 .background(if (on) colors.action else colors.button, ButtonShape)
                 .border(if (on) 2.5.dp else 1.5.dp, colors.ink, ButtonShape)
                 .testTag(tag)
+                .then(if (target != null) Modifier.tutorialTarget(target) else Modifier)
                 .selectable(selected = on, role = Role.Tab, onClick = onClick)
                 .padding(horizontal = Spacing.Sm, vertical = Spacing.Xxs),
     ) {
@@ -857,12 +979,17 @@ private fun ResultCard(
         }
         if (won && lesson != null) LearnedRibbon(lesson)
         if (won && onNext != null) {
-            GameButton(stringResource(Res.string.game_next), onNext, Modifier.fillMaxWidth(), GameButtonKind.ACTION)
+            GameButton(
+                stringResource(Res.string.game_next),
+                onNext,
+                Modifier.fillMaxWidth().tutorialTarget(TutorialTarget.Next),
+                GameButtonKind.ACTION,
+            )
         } else {
             GameButton(
                 stringResource(Res.string.game_keep_building),
                 onKeepBuilding,
-                Modifier.fillMaxWidth(),
+                Modifier.fillMaxWidth().tutorialTarget(TutorialTarget.KeepBuilding),
                 GameButtonKind.ACTION,
             )
         }
@@ -979,10 +1106,20 @@ private fun BuildingToolRow(
                 roomy = !narrow,
                 onClick = { onTool(each) },
                 dear = unit > left,
+                target = TutorialTarget.Tool(each.toString()),
             ) { toolSign(each, colors) }
         }
         val remove = stringResource(Res.string.game_tool_remove)
-        ToolButton(remove, null, remove, tool == BuildingTool.Remove, width, !narrow, { onTool(BuildingTool.Remove) }) {
+        ToolButton(
+            remove,
+            null,
+            remove,
+            tool == BuildingTool.Remove,
+            width,
+            !narrow,
+            { onTool(BuildingTool.Remove) },
+            target = TutorialTarget.Tool(BuildingTool.Remove.toString()),
+        ) {
             val inset = size.minDimension * SIGN_INSET
             val far = Offset(size.width - inset, size.height - inset)
             drawLine(colors.refused, Offset(inset, inset), far, size.minDimension * SIGN_LINE, StrokeCap.Round)
@@ -1156,3 +1293,52 @@ private fun phaseWords(step: BuildingRunStep): String {
         }
     return if (way == null) phase else "$phase. $way"
 }
+
+/** Where the hand of the tutorial points for [step], on the screen, or null when it points at nothing. */
+private fun guidePoint(
+    step: BuildingGuideStep?,
+    targets: Map<TutorialTarget, Rect>,
+    grid: BuildingGrid,
+    anchor: PlanNode?,
+): Offset? {
+    fun onPlan(cell: Offset): Offset? {
+        val plan = targets[TutorialTarget.Plan] ?: return null
+        return plan.topLeft + planView(grid, plan.width, plan.height).cell(cell.x, cell.y)
+    }
+    return when (step) {
+        null -> {
+            null
+        }
+
+        is BuildingGuideStep.Pick -> {
+            targets[TutorialTarget.Tool(step.tool.toString())]?.center
+        }
+
+        is BuildingGuideStep.Place -> {
+            val beam = step.part as? BuildingPart.Beam
+            onPlan(if (beam != null) grid.beamPoint(beam, anchor) else grid.pointOf(step.part))
+        }
+
+        is BuildingGuideStep.Take -> {
+            onPlan(grid.pointOf(step.part))
+        }
+
+        is BuildingGuideStep.Test -> {
+            targets[TutorialTarget.Test]?.center
+        }
+
+        is BuildingGuideStep.KeepBuilding -> {
+            targets[TutorialTarget.KeepBuilding]?.center
+        }
+
+        is BuildingGuideStep.Look3d -> {
+            targets[TutorialTarget.ThreeD]?.center
+        }
+
+        is BuildingGuideStep.Finish -> {
+            targets[TutorialTarget.Next]?.center
+        }
+    }
+}
+
+private val GUIDE_TOP = 64.dp
