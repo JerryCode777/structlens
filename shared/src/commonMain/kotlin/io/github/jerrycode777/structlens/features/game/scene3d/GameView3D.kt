@@ -1,0 +1,418 @@
+package io.github.jerrycode777.structlens.features.game.scene3d
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectTransformGestures
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import io.github.jerrycode777.structlens.core.game.BuildingBuild
+import io.github.jerrycode777.structlens.core.game.BuildingLevel
+import io.github.jerrycode777.structlens.core.game.BuildingRun
+import io.github.jerrycode777.structlens.features.building.scene3d.BspNode
+import io.github.jerrycode777.structlens.features.building.scene3d.CameraPose
+import io.github.jerrycode777.structlens.features.building.scene3d.MeshPoly
+import io.github.jerrycode777.structlens.features.building.scene3d.Viewpoint
+import io.github.jerrycode777.structlens.features.game.GameColors
+import io.github.jerrycode777.structlens.features.game.gameColors
+import io.github.jerrycode777.structlens.features.game.ofUse
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.tan
+
+internal const val GAME_VIEW_3D_TAG = "game-view-3d"
+
+/** Where the game's building is looked at from: turned, raised and how near, the target being the middle of the scene. */
+internal data class GameCamera(
+    val yaw: Float = CameraPose.DEFAULT_YAW,
+    val pitch: Float = CameraPose.DEFAULT_PITCH,
+    /** How near, as a share of the distance that fits the whole scene: above 1 is nearer. */
+    val zoom: Float = 1f,
+) {
+    /** The camera turned by a drag of [dx], [dy] pixels on a picture [height] pixels tall. */
+    fun turned(
+        dx: Float,
+        dy: Float,
+        height: Float,
+    ): GameCamera {
+        val perPixel = TURN_PER_HEIGHT / height.coerceAtLeast(1f)
+        return copy(
+            yaw = yaw - dx * perPixel,
+            pitch = (pitch + dy * perPixel).coerceIn(CameraPose.MIN_PITCH, CameraPose.MAX_PITCH),
+        )
+    }
+
+    /** The camera nearer by [factor], within its limits. */
+    fun zoomed(factor: Float): GameCamera = copy(zoom = (zoom * factor).coerceIn(MIN_ZOOM, MAX_ZOOM))
+
+    companion object {
+        const val MIN_ZOOM = 0.5f
+        const val MAX_ZOOM = 4f
+        private const val TURN_PER_HEIGHT = 3f
+    }
+}
+
+/**
+ * The game's building in three dimensions: turned by a drag, brought nearer by a pinch or the wheel,
+ * and a part chosen by a tap, which [onSelect] hands on so that the plan and the elevation choose the
+ * same part. [selectedPartId] is drawn with a coral outline.
+ *
+ * After a test, [useOf] gives how hard each part worked, and the part is drawn in the game's colours
+ * for that, on its material; [broken] parts are drawn faint. Nothing here judges anything: it draws
+ * what the engine measured.
+ *
+ * @param modifier sizes the view; it has no size of its own.
+ * @param camera where it is looked at from; the caller keeps it so that it survives a new mesh.
+ * @param description what the picture shows, for whoever does not see it.
+ */
+@Composable
+internal fun GameView3D(
+    mesh: GameMesh,
+    camera: GameCamera,
+    onCamera: (GameCamera) -> Unit,
+    selectedPartId: String?,
+    onSelect: (String?) -> Unit,
+    description: String,
+    modifier: Modifier = Modifier,
+    useOf: (String) -> Float? = { null },
+    broken: Set<String> = emptySet(),
+) {
+    val colors = gameColors()
+    val viewpoint = remember { Viewpoint() }
+    val painter = remember { GamePainter() }
+    var size by remember { mutableStateOf(androidx.compose.ui.geometry.Size.Zero) }
+    val current by androidx.compose.runtime.rememberUpdatedState(camera)
+    Canvas(
+        modifier
+            .testTag(GAME_VIEW_3D_TAG)
+            .semantics { contentDescription = description }
+            .pointerInput(mesh) {
+                detectTransformGestures { _, pan, zoom, _ ->
+                    var next = current.turned(pan.x, pan.y, size.height)
+                    if (zoom != 1f) next = next.zoomed(zoom)
+                    onCamera(next)
+                }
+            }.pointerInput(mesh) {
+                // The wheel brings the building nearer or takes it away, a step for each notch.
+                awaitPointerEventScope {
+                    while (true) {
+                        val event = awaitPointerEvent()
+                        if (event.type != PointerEventType.Scroll) continue
+                        val notches = event.changes.sumOf { it.scrollDelta.y.toDouble() }.toFloat()
+                        if (notches != 0f) {
+                            onCamera(current.zoomed(if (notches < 0) WHEEL_STEP else 1f / WHEEL_STEP))
+                            event.changes.forEach { it.consume() }
+                        }
+                    }
+                }
+            }.pointerInput(mesh) {
+                detectTapGestures { at ->
+                    place(viewpoint, mesh.scene, current, size.width, size.height)
+                    onSelect(pick(mesh, viewpoint, at.x, at.y))
+                }
+            },
+    ) {
+        size = this.size
+        place(viewpoint, mesh.scene, camera, this.size.width, this.size.height)
+        painter.draw(this, mesh, viewpoint, colors, selectedPartId, useOf, broken)
+    }
+}
+
+/** Sets [viewpoint] for [camera] on a picture of [width] × [height]: the whole scene fits at zoom 1. */
+internal fun place(
+    viewpoint: Viewpoint,
+    scene: GameScene,
+    camera: GameCamera,
+    width: Float,
+    height: Float,
+) {
+    // The distance at which a sphere round the whole scene fits the narrower side of the picture.
+    val narrower = min(width, height).coerceAtLeast(1f)
+    val halfAngle = CameraPose.FIELD_OF_VIEW / 2 * (narrower / height.coerceAtLeast(1f))
+    val fits = scene.radius / tan(halfAngle).coerceAtLeast(MIN_TAN) * FIT_MARGIN
+    viewpoint.set(
+        yaw = camera.yaw,
+        pitch = camera.pitch,
+        distance = max(fits / camera.zoom, scene.radius * NEAREST),
+        targetX = scene.centre.x,
+        targetY = scene.centre.y,
+        targetZ = scene.centre.z,
+        width = width,
+        height = height,
+        middle = height / 2f,
+    )
+}
+
+/**
+ * The part under the point ([x], [y]) of the picture: the nearest polygon whose picture holds the
+ * point, found by walking the tree from the eye outwards. Null for the sky, the ground and furniture.
+ */
+internal fun pick(
+    mesh: GameMesh,
+    viewpoint: Viewpoint,
+    x: Float,
+    y: Float,
+): String? {
+    val buffer = FloatArray(MAX_CORNERS * 2)
+    var hit: MeshPoly? = null
+
+    fun visit(node: BspNode?) {
+        if (node == null || hit != null) return
+        val side = node.nx * viewpoint.eyeX + node.ny * viewpoint.eyeY + node.nz * viewpoint.eyeZ - node.d
+        // Nearest first: the side the eye is on, then the polygons of the plane, then the far side.
+        val near = if (side >= 0f) node.front else node.back
+        val far = if (side >= 0f) node.back else node.front
+        visit(near)
+        if (hit != null) return
+        for (poly in node.polys) {
+            if (!facesEye(poly, viewpoint)) continue
+            val count = viewpoint.projectClipped(poly.xyz, poly.size, buffer)
+            if (count >= 3 && contains(buffer, count, x, y)) {
+                hit = poly
+                return
+            }
+        }
+        visit(far)
+    }
+    visit(mesh.tree)
+    val group = hit?.group ?: return null
+    return mesh.scene.solids
+        .getOrNull(group)
+        ?.partId
+}
+
+/** True when the polygon's outer side is turned towards the eye. */
+private fun facesEye(
+    poly: MeshPoly,
+    viewpoint: Viewpoint,
+): Boolean = poly.nx * viewpoint.eyeX + poly.ny * viewpoint.eyeY + poly.nz * viewpoint.eyeZ - poly.d > 0f
+
+/** True when ([x], [y]) is inside the polygon of [count] points in [points], two numbers each. */
+private fun contains(
+    points: FloatArray,
+    count: Int,
+    x: Float,
+    y: Float,
+): Boolean {
+    var inside = false
+    var j = count - 1
+    for (i in 0 until count) {
+        val xi = points[2 * i]
+        val yi = points[2 * i + 1]
+        val xj = points[2 * j]
+        val yj = points[2 * j + 1]
+        if ((yi > y) != (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) inside = !inside
+        j = i
+    }
+    return inside
+}
+
+/**
+ * Draws a [GameMesh] from the back to the front, one filled path for each polygon that faces the eye,
+ * with its edges in the game's ink. One instance keeps its buffers from frame to frame.
+ */
+internal class GamePainter {
+    private val buffer = FloatArray(MAX_CORNERS * 2)
+    private val path = Path()
+
+    private val edgePath = Path()
+
+    /** The edges of [poly] marked as edges of the building, as separate strokes from the projected points. */
+    private fun edgesOf(
+        poly: MeshPoly,
+        count: Int,
+    ): Path {
+        edgePath.reset()
+        for (index in 0 until count) {
+            if (poly.edges and (1 shl index) == 0) continue
+            val next = (index + 1) % count
+            edgePath.moveTo(buffer[2 * index], buffer[2 * index + 1])
+            edgePath.lineTo(buffer[2 * next], buffer[2 * next + 1])
+        }
+        return edgePath
+    }
+
+    /** How many polygons the last frame drew: for tests and for the budget. */
+    var drawn = 0
+        private set
+
+    fun draw(
+        scope: DrawScope,
+        mesh: GameMesh,
+        viewpoint: Viewpoint,
+        colors: GameColors,
+        selectedPartId: String?,
+        useOf: (String) -> Float?,
+        broken: Set<String>,
+    ) {
+        drawn = 0
+        val edge = Stroke(width = EDGE_WIDTH * scope.density, cap = StrokeCap.Round, join = StrokeJoin.Round)
+        val selectedEdge =
+            Stroke(width = SELECTED_WIDTH * scope.density, cap = StrokeCap.Round, join = StrokeJoin.Round)
+
+        fun visit(node: BspNode?) {
+            if (node == null) return
+            val side = node.nx * viewpoint.eyeX + node.ny * viewpoint.eyeY + node.nz * viewpoint.eyeZ - node.d
+            // Farthest first: what is behind the plane from the eye, then the plane, then what is in front.
+            val far = if (side >= 0f) node.back else node.front
+            val near = if (side >= 0f) node.front else node.back
+            visit(far)
+            for (poly in node.polys) {
+                if (!facesEye(poly, viewpoint)) continue
+                val count = viewpoint.projectClipped(poly.xyz, poly.size, buffer)
+                if (count < 3) continue
+                path.reset()
+                path.moveTo(buffer[0], buffer[1])
+                for (index in 1 until count) path.lineTo(buffer[2 * index], buffer[2 * index + 1])
+                path.close()
+                val solid = mesh.scene.solids.getOrNull(poly.group)
+                val part = solid?.partId
+                val faint = part != null && part in broken
+                val alpha = if (faint) BROKEN_ALPHA else 1f
+                scope.drawPath(path, fill(poly, solid, colors, part?.let(useOf)), alpha = alpha)
+                val selected = part != null && part == selectedPartId
+                // Only the edges of the building get a line: not the seams the tree cut into a face. A face
+                // cut by the eye's near plane has lost its edge order and is outlined whole.
+                val lines = if (count == poly.size) edgesOf(poly, count) else path
+                scope.drawPath(
+                    lines,
+                    if (selected) colors.action else colors.ink,
+                    alpha = if (selected) 1f else alpha * EDGE_ALPHA,
+                    style = if (selected) selectedEdge else edge,
+                )
+                drawn++
+            }
+            visit(near)
+        }
+        visit(mesh.tree)
+    }
+}
+
+/**
+ * The colour of one face: its material, lighter on top and darker on the sides turned from the
+ * light, which is the game's one shading; after a test, warmed by how hard its part worked, on that
+ * material, so the picture still reads without colour.
+ */
+private fun fill(
+    poly: MeshPoly,
+    solid: GameSolid?,
+    colors: GameColors,
+    use: Float?,
+): Color {
+    val kind = solid?.kind ?: SolidKind.SLAB
+    val base =
+        when (kind) {
+            SolidKind.COLUMN, SolidKind.BEAM -> if (solid?.given == true) colors.given else colors.part
+            SolidKind.BRACE -> colors.steel
+            SolidKind.WALL -> colors.brick
+            SolidKind.SLAB -> colors.slab
+            SolidKind.FURNITURE -> colors.load
+            SolidKind.GROUND -> if (poly.ny > TOP) colors.grass else colors.ground
+        }
+    val worked = if (use != null) colors.ofUse(use, base) else base
+    return when {
+        // The upper face: the lighter edge of the kit.
+        poly.ny > TOP -> {
+            if (use == null &&
+                (kind == SolidKind.COLUMN || kind == SolidKind.BEAM)
+            ) {
+                colors.partLight
+            } else {
+                lerp(worked, Color.White, TOP_LIGHT)
+            }
+        }
+
+        poly.ny < -TOP -> {
+            lerp(worked, colors.ink, UNDER_SHADE)
+        }
+
+        // The sides: the one facing the light a little lighter than the one across from it.
+        poly.nx * LIGHT_X + poly.nz * LIGHT_Z > 0f -> {
+            worked
+        }
+
+        else -> {
+            lerp(worked, colors.ink, SIDE_SHADE)
+        }
+    }
+}
+
+private const val MAX_CORNERS = 16
+private const val FIT_MARGIN = 1.15f
+private const val NEAREST = 1.2f
+private const val MIN_TAN = 0.05f
+private const val WHEEL_STEP = 1.12f
+private const val TOP = 0.7f
+private const val TOP_LIGHT = 0.18f
+private const val UNDER_SHADE = 0.35f
+private const val SIDE_SHADE = 0.16f
+private const val LIGHT_X = 0.6f
+private const val LIGHT_Z = 0.8f
+private const val EDGE_WIDTH = 1.3f
+private const val SELECTED_WIDTH = 3.5f
+private const val EDGE_ALPHA = 0.85f
+private const val BROKEN_ALPHA = 0.3f
+
+/**
+ * The building of a level of the game in three dimensions, as the player has built it: what the plan
+ * and the elevation show, from any side. The mesh is made again only when the level, the build or
+ * the run changes; turning and zooming only look at it again. The camera is kept here.
+ *
+ * After a test, [run] colours every part by the most of its strength it used and draws broken parts
+ * faint; its final shape is drawn with its movement [exaggeration] times larger. Without a run, or
+ * before the engine has steps to give, the building is drawn as built.
+ *
+ * @param selectedPartId the part chosen in the plan, the elevation or here: drawn outlined in coral.
+ * @param onSelect the part tapped here, or null for a tap on nothing.
+ * @param modifier sizes the view; it has no size of its own.
+ */
+@Composable
+internal fun GameBuilding3D(
+    level: BuildingLevel,
+    build: BuildingBuild,
+    selectedPartId: String?,
+    onSelect: (String?) -> Unit,
+    description: String,
+    modifier: Modifier = Modifier,
+    run: BuildingRun? = null,
+    exaggeration: Float = 1f,
+) {
+    val mesh =
+        remember(level, build, run, exaggeration) { buildGameMesh(buildingScene(level, build, run, exaggeration)) }
+    val uses = remember(run) { usesOf(run) }
+    val broken =
+        remember(run) {
+            run
+                ?.breaks
+                .orEmpty()
+                .map { it.partId }
+                .toSet()
+        }
+    var camera by remember(level.id) { mutableStateOf(GameCamera()) }
+    GameView3D(
+        mesh = mesh,
+        camera = camera,
+        onCamera = { camera = it },
+        selectedPartId = selectedPartId,
+        onSelect = onSelect,
+        description = description,
+        modifier = modifier,
+        useOf = { uses[it] },
+        broken = broken,
+    )
+}

@@ -1,0 +1,131 @@
+package io.github.jerrycode777.structlens.features.game.scene3d
+
+import io.github.jerrycode777.structlens.core.game.Axis
+import io.github.jerrycode777.structlens.core.game.BreakMode
+import io.github.jerrycode777.structlens.core.game.BuildingBuild
+import io.github.jerrycode777.structlens.core.game.BuildingGrid
+import io.github.jerrycode777.structlens.core.game.BuildingLevel
+import io.github.jerrycode777.structlens.core.game.BuildingPart
+import io.github.jerrycode777.structlens.core.game.BuildingRun
+import io.github.jerrycode777.structlens.core.game.BuildingRunStep
+import io.github.jerrycode777.structlens.core.game.FrameLine
+import io.github.jerrycode777.structlens.core.game.GridNode
+import io.github.jerrycode777.structlens.core.game.NodeShift
+import io.github.jerrycode777.structlens.core.game.PartBreak
+import io.github.jerrycode777.structlens.core.game.PartType
+import io.github.jerrycode777.structlens.core.game.PlanBay
+import io.github.jerrycode777.structlens.core.game.PlanNode
+import io.github.jerrycode777.structlens.core.game.RunOutcome
+import io.github.jerrycode777.structlens.core.game.RunPhase
+import io.github.jerrycode777.structlens.core.game.SlabType
+import io.github.jerrycode777.structlens.core.game.StarRule
+import io.github.jerrycode777.structlens.core.game.StoreyLoad
+import io.github.jerrycode777.structlens.core.game.simulateBuilding
+import io.github.jerrycode777.structlens.features.building.scene3d.Viewpoint
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+/** The 3D scene of a building of the game, made from its grid and its parts. */
+class GameBuildingSceneTest {
+    // Two bays along X (3 and 3 cells), one along Y (3 cells), one storey of 3.
+    private val grid = BuildingGrid(xs = listOf(0, 3, 6), ys = listOf(0, 3), storeys = listOf(3))
+    private val x0 = FrameLine(Axis.X, 0)
+    private val level =
+        BuildingLevel(
+            id = "test-3d",
+            number = 13,
+            grid = grid,
+            foundations = grid.xs.indices.flatMap { i -> grid.ys.indices.map { j -> PlanNode(i, j) } },
+            given = listOf(BuildingPart.Column("given", PlanNode(0, 0), 0, PartType.HEAVY_COLUMN)),
+            loads = listOf(StoreyLoad(level = 1, dead = 4.0, people = 2.0)),
+            allowed = PartType.entries.toSet(),
+            budget = 5_000,
+            stars = StarRule(thriftyCost = 1_000, calmUse = 0.6),
+        )
+    private val build =
+        BuildingBuild(
+            listOf(
+                BuildingPart.Column("c-right", PlanNode(2, 0), 0, PartType.LIGHT_COLUMN),
+                BuildingPart.Beam("beam", x0, 0, 1, PartType.LIGHT_BEAM),
+                BuildingPart.Wall("wall", x0, 1, 0),
+                BuildingPart.Brace("brace", FrameLine(Axis.Y, 2), 0, 0),
+                BuildingPart.Slab("slab", PlanBay(0, 0), 1, SlabType.THIN_SLAB),
+            ),
+        )
+
+    @Test
+    fun everyPartBecomesOneSolidWhereItsNodesAreWithTheFrontOfTheBuildingTowardsTheViewer() {
+        val scene = buildingScene(level, build)
+        val byId = scene.solids.filter { it.partId != null }.associateBy { it.partId }
+
+        assertEquals(setOf("given", "c-right", "beam", "wall", "brace", "slab"), byId.keys)
+        assertTrue(byId.getValue("given").given)
+        val column = byId.getValue("c-right") as GameSolid.Bar
+        // Plan x stays x, height becomes y, and plan y runs away from the viewer.
+        assertEquals(P3(6f, 0f, -0f), column.a)
+        assertEquals(P3(6f, 3f, -0f), column.b)
+        val wall = byId.getValue("wall") as GameSolid.Panel
+        assertEquals(listOf(P3(3f, 0f, -0f), P3(6f, 0f, -0f), P3(6f, 3f, -0f), P3(3f, 0f + 3f, -0f)), wall.corners)
+        val slab = byId.getValue("slab") as GameSolid.Panel
+        assertTrue(slab.corners.all { it.y == 3f })
+        assertTrue(slab.corners.any { it.z == -3f }, "The back of the slab is away from the viewer")
+        // A storey that carries weight has its furniture, on the slab.
+        val furniture = scene.solids.filter { it.kind == SolidKind.FURNITURE }
+        assertTrue(furniture.isNotEmpty())
+        assertTrue(furniture.all { (it as GameSolid.Block).y0 > 3f })
+        // The mesh carries every part, each face of it tied to its part.
+        val mesh = buildGameMesh(scene)
+        val view = Viewpoint().also { place(it, scene, GameCamera(yaw = 0f, pitch = 0.2f), 800f, 600f) }
+        val at = P3(6f, 1.5f, 0f)
+        assertEquals("c-right", pick(mesh, view, view.screenX(at.x, at.y, at.z), view.screenY(at.x, at.y, at.z)))
+    }
+
+    @Test
+    fun aRunWithoutStepsLeavesTheBuildingAsBuiltAndNothingColoured() {
+        // The engine only checks builds in this slice: nothing has moved and nothing is used.
+        val run = simulateBuilding(level, build)
+        assertEquals(RunOutcome.NOT_READY, run.outcome)
+        assertEquals(buildingScene(level, build), buildingScene(level, build, run, exaggeration = 20f))
+        assertTrue(usesOf(run).isEmpty())
+    }
+
+    @Test
+    fun afterATestEveryNodeStandsWhereItEndedItsMovementEnlargedAndEachPartKeepsItsHighestUse() {
+        // A made-up run: the top of the right column moved half a cell along X and a little down.
+        val head = GridNode(2, 0, 1)
+        val run =
+            BuildingRun(
+                levelId = level.id,
+                outcome = RunOutcome.COLLAPSES,
+                steps =
+                    listOf(
+                        BuildingRunStep(
+                            0,
+                            0,
+                            RunPhase.DEAD,
+                            shifts = emptyList(),
+                            use =
+                                mapOf(
+                                    "beam" to 0.4,
+                                    "slab" to 0.9,
+                                ),
+                        ),
+                        BuildingRunStep(
+                            1,
+                            1,
+                            RunPhase.LIVE,
+                            shifts = listOf(NodeShift(head, dx = 0.05, dy = 0.0, dz = -0.01)),
+                            use = mapOf("beam" to 1.2, "slab" to 0.5),
+                        ),
+                    ),
+                breaks = listOf(PartBreak("beam", BreakMode.BENDING, 1)),
+            )
+        val scene = buildingScene(level, build, run, exaggeration = 10f)
+        val column = scene.solids.first { it.partId == "c-right" } as GameSolid.Bar
+        assertEquals(6.5f, column.b.x, 1e-4f)
+        assertEquals(2.9f, column.b.y, 1e-4f)
+        assertEquals(P3(6f, 0f, -0f), column.a, "A node the run does not move stays where it was built")
+        assertEquals(mapOf("beam" to 1.2f, "slab" to 0.9f), usesOf(run))
+    }
+}
