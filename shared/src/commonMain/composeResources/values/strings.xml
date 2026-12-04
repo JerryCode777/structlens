@@ -24,8 +24,8 @@
     <string name="assessments_subtitle">A first look at your home or small building, with photos and a short conversation.</string>
     <string name="assessments_new">New assessment</string>
     <string name="assessments_count">YOUR ASSESSMENTS · %1$d</string>
-    <string name="assessments_hero_title">Take a photo and get a list of what a professional should check</string>
-    <string name="assessments_hero_body">A photo and a few answers are enough to start. Or open an assessment you saved to go through its findings and its report.</string>
+    <string name="assessments_hero_title">Draw your house and get a list of what a professional should check</string>
+    <string name="assessments_hero_body">A drawing, a photo and a few answers are enough to start. Or open an assessment you saved to go through its model, its findings and its report.</string>
     <string name="assessment_untitled">Untitled building</string>
     <string name="assessment_code">A-%1$s</string>
     <string name="assessment_saved">SAVED</string>

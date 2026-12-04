@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
@@ -47,6 +48,7 @@ import io.github.jerrycode777.structlens.designsystem.StructLensShapes
 import io.github.jerrycode777.structlens.designsystem.StructLensTheme
 import io.github.jerrycode777.structlens.designsystem.StructLensType.footnote
 import io.github.jerrycode777.structlens.designsystem.StructLensType.priorityHeadline
+import io.github.jerrycode777.structlens.designsystem.fadeWhereItGoesOn
 import io.github.jerrycode777.structlens.features.building.BuildingModelPicture
 import io.github.jerrycode777.structlens.features.inspection.EvidenceImageLoader
 import io.github.jerrycode777.structlens.features.inspection.EvidencePhoto
@@ -165,8 +167,11 @@ private fun CompactFindings(
     quickProfile: QuickProfile?,
     imageLoader: EvidenceImageLoader?,
 ) {
+    val listState = rememberLazyListState()
+    val page = MaterialTheme.colorScheme.background
     LazyColumn(
-        modifier = Modifier.fillMaxSize(),
+        state = listState,
+        modifier = Modifier.fillMaxSize().fadeWhereItGoesOn(page) { listState.canScrollForward },
         contentPadding = PaddingValues(Spacing.Xl),
         verticalArrangement = Arrangement.spacedBy(Spacing.Lg),
     ) {
@@ -224,9 +229,15 @@ private fun WideFindings(
     val selected = result.findings.getOrNull(selectedIndex)
     val hairline = MaterialTheme.colorScheme.outlineVariant
 
+    val listState = rememberLazyListState()
+    val stageScroll = rememberScrollState()
+    val page = MaterialTheme.colorScheme.background
     Row(Modifier.fillMaxSize()) {
         LazyColumn(
-            modifier = Modifier.width(ListPaneWidth).fillMaxHeight(),
+            state = listState,
+            // The way on stays in a bar under this list: its end fades so a card under the bar reads as more to scroll.
+            modifier =
+                Modifier.width(ListPaneWidth).fillMaxHeight().fadeWhereItGoesOn(page) { listState.canScrollForward },
             contentPadding = PaddingValues(horizontal = Spacing.Xl, vertical = Spacing.Xxl),
             verticalArrangement = Arrangement.spacedBy(Spacing.Md),
         ) {
@@ -279,7 +290,8 @@ private fun WideFindings(
                 Modifier
                     .weight(1f)
                     .fillMaxHeight()
-                    .verticalScroll(rememberScrollState())
+                    .fadeWhereItGoesOn(page) { stageScroll.canScrollForward }
+                    .verticalScroll(stageScroll)
                     // Beside the list alone the stage is narrow, and wide margins would leave the house little.
                     .padding(horizontal = if (showDetailPane) Spacing.Section else Spacing.Xl, vertical = 28.dp),
         ) {

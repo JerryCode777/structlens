@@ -28,6 +28,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -1240,6 +1241,18 @@ class AppFlowUiTest {
             awaitText("Is the front of the shop open from side to side, with no wall?")
         }
 
+    @Test
+    fun theListOfAssessmentsInvitesToDrawAsTheStartDoes() =
+        runComposeUiTest {
+            launchApp()
+            awaitText(WELCOME_TITLE)
+            click("My assessments")
+
+            awaitText("Draw your house and get a list of what a professional should check")
+            assertEquals(0, count(hasText("Take a photo and get a list", substring = true)))
+            assertTrue(count(hasText("Draw a new house") and hasClickAction()) > 0)
+        }
+
     /** The magnification the board shows between its two zoom buttons. */
     private fun ComposeUiTest.boardZoom(): String =
         onNodeWithTag("plan-whiteboard-zoom-level")
@@ -1579,6 +1592,9 @@ class AppFlowUiTest {
             click("Evaluaciones")
             // With an assessment of their own, the examples come after it.
             scrollToText("EVALUACIONES DE EJEMPLO")
+            // The heading can be on screen with its cards still under the edge: the page is slid up to them.
+            onAllNodes(hasScrollToNodeAction()).onFirst().performTouchInput { swipeUp() }
+            waitForIdle()
             click("Casa familiar de dos pisos (demo sintética)")
             click("Hallazgos")
             awaitText("PRIORIDAD GENERAL DE REVISIÓN")
