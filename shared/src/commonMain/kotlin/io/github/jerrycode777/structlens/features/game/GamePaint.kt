@@ -152,7 +152,7 @@ internal fun DrawScope.drawSite(
 }
 
 /** A line of soft hills standing on the horizon. */
-private fun DrawScope.drawHills(
+internal fun DrawScope.drawHills(
     groundTop: Float,
     cell: Float,
     colour: Color,
@@ -481,10 +481,10 @@ private const val STATE_MIX = 0.72f
 private const val SUN = 0.9f
 private const val SUN_X = 0.84f
 private const val SUN_Y = 0.24f
-private const val FAR_HILL = 1.9f
-private const val FAR_WAVE = 2.6f
-private const val NEAR_HILL = 1.0f
-private const val NEAR_WAVE = 1.7f
+internal const val FAR_HILL = 1.9f
+internal const val FAR_WAVE = 2.6f
+internal const val NEAR_HILL = 1.0f
+internal const val NEAR_WAVE = 1.7f
 private const val BASE_HILL = 0.25f
 private const val DOT = 0.03f
 private const val OUTLINE = 0.02f

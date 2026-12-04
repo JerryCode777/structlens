@@ -35,6 +35,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.dp
 import io.github.jerrycode777.structlens.core.game.Axis
 import io.github.jerrycode777.structlens.core.game.BuildingGap
 import io.github.jerrycode777.structlens.core.game.BuildingGrid
@@ -392,39 +393,45 @@ private fun DrawScope.drawPlot(
     view: CanvasView,
     colors: GameColors,
 ) {
-    drawRect(colors.grass)
     val cell = view.scale
+    // The site sheet: a sheet of the firm's paper, held up in front of the scene.
+    val edge = SHEET_EDGE.toPx()
+    val sheet = Size(size.width - edge * 2, size.height - edge * 2)
+    drawRoundRect(
+        colors.ink.copy(alpha = SHADOW),
+        Offset(edge, edge + SHEET_DROP.toPx()),
+        sheet,
+        CornerRadius(SHEET_ROUND.toPx()),
+    )
+    drawRoundRect(colors.sign, Offset(edge, edge), sheet, CornerRadius(SHEET_ROUND.toPx()))
+    drawRoundRect(
+        colors.ink,
+        Offset(edge, edge),
+        sheet,
+        CornerRadius(SHEET_ROUND.toPx()),
+        style = Stroke(SHEET_LINE.toPx()),
+    )
+    // The lot seen from above, cut open: soil, a darker rim.
     val low = view.cell(-PLOT_MARGIN, grid.ys.last() + PLOT_MARGIN)
     val high = view.cell(grid.xs.last() + PLOT_MARGIN, -PLOT_MARGIN)
-    drawRoundRect(
-        colors.ground.copy(alpha = PLOT_ALPHA),
-        low,
-        Size(high.x - low.x, high.y - low.y),
-        CornerRadius(cell * PLOT_ROUND),
-    )
-    val dash = PathEffect.dashPathEffect(floatArrayOf(cell * DASH, cell * DASH / 2))
+    val lot = Size(high.x - low.x, high.y - low.y)
+    drawRoundRect(colors.ground, low, lot, CornerRadius(cell * PLOT_ROUND))
+    drawRoundRect(colors.groundDeep, low, lot, CornerRadius(cell * PLOT_ROUND), style = Stroke(max(2f, cell * RIM)))
+    // The lines of the grid as string lines between stakes, as on a site.
     val line = max(1f, cell * GRID_LINE)
-    for (y in grid.ys) {
-        drawLine(
-            colors.ink.copy(alpha = GRID_ALPHA),
-            view.cell(-LINE_OVER, y.toFloat()),
-            view.cell(grid.xs.last() + LINE_OVER, y.toFloat()),
-            line,
-            pathEffect = dash,
-        )
+
+    fun string(
+        a: Offset,
+        b: Offset,
+    ) {
+        drawLine(colors.sign.copy(alpha = STRING_ALPHA), a, b, line)
+        for (end in listOf(a, b)) {
+            val half = max(2f, cell * STAKE)
+            drawRect(colors.groundDeep, Offset(end.x - half, end.y - half), Size(half * 2, half * 2))
+        }
     }
-    for (x in grid.xs) {
-        drawLine(
-            colors.ink.copy(alpha = GRID_ALPHA),
-            view.cell(x.toFloat(), -LINE_OVER),
-            view.cell(
-                x.toFloat(),
-                grid.ys.last() + LINE_OVER,
-            ),
-            line,
-            pathEffect = dash,
-        )
-    }
+    for (y in grid.ys) string(view.cell(-LINE_OVER, y.toFloat()), view.cell(grid.xs.last() + LINE_OVER, y.toFloat()))
+    for (x in grid.xs) string(view.cell(x.toFloat(), -LINE_OVER), view.cell(x.toFloat(), grid.ys.last() + LINE_OVER))
 }
 
 /** The name of each line on a small sign at its end: X lines at the left, Y lines at the front. */
@@ -594,8 +601,16 @@ internal fun BuildingGrid.lineNamedAt(
             }?.let { FrameLine(Axis.Y, it) }
 
 private const val SIGN_REACH = 0.45f
-private const val PLAN_ROOM = 1.4f
+private const val PLAN_ROOM = 1.6f
 private const val PLOT_MARGIN = 0.7f
+private const val RIM = 0.05f
+private const val STAKE = 0.06f
+private const val STRING_ALPHA = 0.85f
+private const val SHADOW = 0.25f
+private val SHEET_EDGE = 6.dp
+private val SHEET_DROP = 4.dp
+private val SHEET_ROUND = 14.dp
+private val SHEET_LINE = 2.dp
 private const val PLOT_ROUND = 0.4f
 private const val PLOT_ALPHA = 0.55f
 private const val LINE_OVER = 0.5f

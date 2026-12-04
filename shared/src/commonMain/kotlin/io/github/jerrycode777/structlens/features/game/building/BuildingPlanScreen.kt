@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -39,9 +40,11 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -87,6 +90,8 @@ import io.github.jerrycode777.structlens.features.game.ButtonShape
 import io.github.jerrycode777.structlens.features.game.ClientDialogue
 import io.github.jerrycode777.structlens.features.game.ClientReaction
 import io.github.jerrycode777.structlens.features.game.FALL_STEP_SECONDS
+import io.github.jerrycode777.structlens.features.game.FAR_HILL
+import io.github.jerrycode777.structlens.features.game.FAR_WAVE
 import io.github.jerrycode777.structlens.features.game.FallSimulation
 import io.github.jerrycode777.structlens.features.game.GAME_WHY_TAG
 import io.github.jerrycode777.structlens.features.game.GameButton
@@ -100,6 +105,8 @@ import io.github.jerrycode777.structlens.features.game.GoalStrip
 import io.github.jerrycode777.structlens.features.game.HudTheme
 import io.github.jerrycode777.structlens.features.game.LearnedRibbon
 import io.github.jerrycode777.structlens.features.game.Mentor
+import io.github.jerrycode777.structlens.features.game.NEAR_HILL
+import io.github.jerrycode777.structlens.features.game.NEAR_WAVE
 import io.github.jerrycode777.structlens.features.game.NoteCard
 import io.github.jerrycode777.structlens.features.game.PriceTag
 import io.github.jerrycode777.structlens.features.game.ProvideTutorialTargets
@@ -111,6 +118,7 @@ import io.github.jerrycode777.structlens.features.game.TestButton
 import io.github.jerrycode777.structlens.features.game.ToolButton
 import io.github.jerrycode777.structlens.features.game.TutorialTarget
 import io.github.jerrycode777.structlens.features.game.cell
+import io.github.jerrycode777.structlens.features.game.drawHills
 import io.github.jerrycode777.structlens.features.game.gameColors
 import io.github.jerrycode777.structlens.features.game.label
 import io.github.jerrycode777.structlens.features.game.partSign
@@ -127,6 +135,10 @@ import io.github.jerrycode777.structlens.resources.game_building_along_x
 import io.github.jerrycode777.structlens.resources.game_building_along_y
 import io.github.jerrycode777.structlens.resources.game_building_beam_from
 import io.github.jerrycode777.structlens.resources.game_building_brace_hint
+import io.github.jerrycode777.structlens.resources.game_building_floor_0
+import io.github.jerrycode777.structlens.resources.game_building_floor_1
+import io.github.jerrycode777.structlens.resources.game_building_floor_2
+import io.github.jerrycode777.structlens.resources.game_building_floor_3
 import io.github.jerrycode777.structlens.resources.game_building_frame_description
 import io.github.jerrycode777.structlens.resources.game_building_frame_hint
 import io.github.jerrycode777.structlens.resources.game_building_frames
@@ -467,11 +479,27 @@ internal fun BuildingPlanScreen(
     ProvideTutorialTargets(active = guide != null) { targets ->
         HudTheme {
             var rootAt by remember { mutableStateOf(Offset.Zero) }
+            var groundAt by remember { mutableStateOf(0f) }
             BoxWithConstraints(
                 modifier
                     .fillMaxSize()
-                    .background(colors.grass)
-                    .onGloballyPositioned { rootAt = it.boundsInRoot().topLeft },
+                    // The game's world behind the whole screen: sky, hills and the ground the tray stands on.
+                    .drawBehind {
+                        drawRect(Brush.verticalGradient(listOf(colors.skyTop, colors.skyBottom)))
+                        val groundTop = if (groundAt > 0f) groundAt else size.height * GROUND_SHARE
+                        val unit = size.minDimension / SCENE_CELLS
+                        drawHills(groundTop, unit, colors.hillFar, FAR_HILL, FAR_WAVE, 0f)
+                        drawHills(groundTop, unit, colors.hillNear, NEAR_HILL, NEAR_WAVE, HILL_SHIFT)
+                        drawRect(colors.ground, Offset(0f, groundTop), Size(size.width, size.height - groundTop))
+                        drawRect(
+                            colors.grass,
+                            Offset(0f, groundTop - unit * GRASS_BAND),
+                            Size(
+                                size.width,
+                                unit * GRASS_BAND,
+                            ),
+                        )
+                    }.onGloballyPositioned { rootAt = it.boundsInRoot().topLeft },
             ) {
                 val narrow = maxWidth < NARROW
                 val split = maxWidth >= SPLIT
@@ -597,7 +625,13 @@ internal fun BuildingPlanScreen(
                     // Under the header the job comes first, over plan and tray; the way back stays free.
                     Box(Modifier.weight(1f).fillMaxWidth()) {
                         Column(Modifier.fillMaxSize()) {
-                            Box(Modifier.weight(1f).fillMaxWidth()) {
+                            Box(
+                                Modifier
+                                    .weight(1f)
+                                    .fillMaxWidth()
+                                    // Where the scene's ground starts: under the panes, where the tray stands.
+                                    .onGloballyPositioned { groundAt = it.boundsInRoot().bottom - rootAt.y },
+                            ) {
                                 val solid: @Composable (Modifier) -> Unit = { m ->
                                     val pick: (String?) -> Unit = { id -> choose(parts.firstOrNull { it.id == id }) }
                                     view3d?.invoke(build, run, selected, pick, m)
@@ -981,7 +1015,7 @@ private fun Header(
             }
             Row(
                 horizontalArrangement = Arrangement.spacedBy(Spacing.Xxs),
-                modifier = Modifier.signboard().padding(Spacing.Xxs),
+                modifier = Modifier.testTag(BUILDING_HISTORY_TAG).signboard().padding(Spacing.Xxs),
             ) {
                 GameIconButton(stringResource(Res.string.board_undo), GameIcon.UNDO, onUndo, canUndo)
                 GameIconButton(stringResource(Res.string.board_redo), GameIcon.REDO, onRedo, canRedo)
@@ -991,6 +1025,7 @@ private fun Header(
 }
 
 internal const val BUILDING_BUDGET_TAG = "building-budget"
+internal const val BUILDING_HISTORY_TAG = "building-history"
 private const val COIN_TICK_MILLIS = 500
 private const val SCRIM = 0.35f
 private const val BAR_BACK = 0.25f
@@ -1230,7 +1265,12 @@ private fun StoreyPicker(
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(Spacing.Xxs),
-        modifier = modifier.signboard().selectableGroup().padding(Spacing.Xs),
+        modifier =
+            modifier
+                .width(IntrinsicSize.Max)
+                .signboard()
+                .selectableGroup()
+                .padding(Spacing.Xs),
     ) {
         Text(stringResource(Res.string.game_building_storeys), style = GameType.label(), color = colors.signTextSoft)
         for (s in (0 until storeys).reversed()) {
@@ -1240,14 +1280,22 @@ private fun StoreyPicker(
                 contentAlignment = Alignment.Center,
                 modifier =
                     Modifier
-                        .size(CHIP)
+                        .fillMaxWidth()
+                        .heightIn(min = CHIP)
                         .background(if (on) colors.action else colors.button, ButtonShape)
                         .border(if (on) 2.5.dp else 1.5.dp, colors.ink, ButtonShape)
                         .testTag(BUILDING_STOREY_TAG + s)
                         .semantics { contentDescription = name }
                         .selectable(selected = on, role = Role.RadioButton) { onStorey(s) },
             ) {
-                Text("$s", style = GameType.button(), color = if (on) colors.actionText else colors.signText)
+                // The floor by its name, as people say it: ground, first, second.
+                Text(
+                    floorLabel(s),
+                    style = GameType.label(),
+                    color = if (on) colors.actionText else colors.signText,
+                    maxLines = 1,
+                    modifier = Modifier.padding(horizontal = Spacing.Xs),
+                )
             }
         }
     }
@@ -1618,3 +1666,19 @@ private const val FLEE_MILLIS = 700
 private const val FALL_MOST_SECONDS = 7f
 private const val NANOS = 1_000_000_000f
 private const val MILLIS = 1_000f
+
+@Composable
+private fun floorLabel(storey: Int): String =
+    stringResource(
+        when (storey) {
+            0 -> Res.string.game_building_floor_0
+            1 -> Res.string.game_building_floor_1
+            2 -> Res.string.game_building_floor_2
+            else -> Res.string.game_building_floor_3
+        },
+    )
+
+private const val GROUND_SHARE = 0.78f
+private const val SCENE_CELLS = 12f
+private const val GRASS_BAND = 0.12f
+private const val HILL_SHIFT = 1.7f
