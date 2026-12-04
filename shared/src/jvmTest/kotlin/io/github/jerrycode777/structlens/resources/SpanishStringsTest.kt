@@ -94,6 +94,8 @@ class SpanishStringsTest {
                 "board_room_patio",
                 "board_measure_unknown",
                 "board_measure_value",
+                // "3D" reads the same in both languages.
+                "game_building_view_3d",
             )
 
         const val MIN_EXPECTED_ENTRIES = 200

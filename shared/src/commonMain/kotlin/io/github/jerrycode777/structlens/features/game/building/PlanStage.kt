@@ -6,6 +6,8 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.runtime.Composable
@@ -50,6 +52,7 @@ import io.github.jerrycode777.structlens.features.game.drawBar
 import io.github.jerrycode777.structlens.features.game.gameColors
 import io.github.jerrycode777.structlens.features.game.thicknessOf
 import io.github.jerrycode777.structlens.features.plan.freehand.CanvasView
+import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
 
@@ -89,7 +92,7 @@ internal fun PlanStage(
     level: BuildingLevel,
     parts: List<BuildingPart>,
     storey: Int,
-    tool: PlanTool,
+    tool: BuildingTool,
     places: List<PlanTarget>,
     anchor: PlanNode?,
     beamEnds: List<PlanNode>,
@@ -98,6 +101,8 @@ internal fun PlanStage(
     description: String,
     onTap: (PlanTarget) -> Unit,
     onBeam: (PlanNode, PlanNode) -> Unit,
+    onLine: (FrameLine) -> Unit,
+    onMissed: () -> Unit,
     modifier: Modifier = Modifier,
     still: Boolean = false,
     // Parts lit by someone else than the player, such as the coach: drawn as chosen too.
@@ -111,8 +116,11 @@ internal fun PlanStage(
     val currentTool by rememberUpdatedState(tool)
     val currentTap by rememberUpdatedState(onTap)
     val currentBeam by rememberUpdatedState(onBeam)
+    val currentLine by rememberUpdatedState(onLine)
+    val currentMissed by rememberUpdatedState(onMissed)
     var view by remember { mutableStateOf(CanvasView()) }
     var dragFrom by remember { mutableStateOf<Offset?>(null) }
+    var pressedAt by remember { mutableStateOf<Offset?>(null) }
     var dragTo by remember { mutableStateOf<Offset?>(null) }
     // What still hangs blinks, slowly, unless the player asked for less motion.
     val blink =
@@ -134,12 +142,22 @@ internal fun PlanStage(
             }.pointerInput(grid) {
                 detectTapGestures { at ->
                     val point = view.planAt(at)
-                    grid.targetAt(point.x, point.y, currentTool)?.let { currentTap(it) }
+                    // A line's name sign opens its frame; anywhere else is a place on the plan.
+                    val named = grid.lineNamedAt(point.x, point.y)
+                    val target = grid.targetAt(point.x, point.y, currentTool)
+                    when {
+                        named != null -> currentLine(named)
+                        target != null -> currentTap(target)
+                        else -> currentMissed()
+                    }
                 }
+            }.pointerInput(grid) {
+                // Where the finger came down: a drag is only told once it has moved past the slop.
+                awaitEachGesture { pressedAt = awaitFirstDown(requireUnconsumed = false).position }
             }.pointerInput(grid) {
                 detectDragGestures(
                     onDragStart = { at ->
-                        dragFrom = at
+                        dragFrom = pressedAt ?: at
                         dragTo = at
                     },
                     onDrag = { change, _ -> dragTo = change.position },
@@ -148,7 +166,7 @@ internal fun PlanStage(
                         val to = dragTo?.let { view.planAt(it) }
                         val a = from?.let { grid.nodeAt(it.x, it.y) }
                         val b = to?.let { grid.nodeAt(it.x, it.y) }
-                        if (currentTool is PlanTool.Beam && a != null && b != null && a != b) currentBeam(a, b)
+                        if (currentTool is BuildingTool.Beam && a != null && b != null && a != b) currentBeam(a, b)
                         dragFrom = null
                         dragTo = null
                     },
@@ -327,7 +345,7 @@ internal fun PlanStage(
         // A beam being dragged: a line from where the drag began to the finger.
         val from = dragFrom
         val to = dragTo
-        if (from != null && to != null && tool is PlanTool.Beam) {
+        if (from != null && to != null && tool is BuildingTool.Beam) {
             drawLine(colors.accent, from, to, cell * thicknessOf(tool.type), StrokeCap.Round, alpha = DRAG_ALPHA)
         }
     }
@@ -527,6 +545,21 @@ private fun edgeEnds(
         view.cell(grid.xs[b.i].toFloat(), grid.ys[b.j].toFloat())
 }
 
+/** The line whose name sign is at [x], [y] on the plan (in cells), or null. */
+internal fun BuildingGrid.lineNamedAt(
+    x: Float,
+    y: Float,
+): FrameLine? =
+    ys.indices
+        .firstOrNull {
+            abs(x + NAME_OUT) <= SIGN_REACH && abs(y - ys[it]) <= SIGN_REACH
+        }?.let { FrameLine(Axis.X, it) }
+        ?: xs.indices
+            .firstOrNull {
+                abs(y + NAME_OUT) <= SIGN_REACH && abs(x - xs[it]) <= SIGN_REACH
+            }?.let { FrameLine(Axis.Y, it) }
+
+private const val SIGN_REACH = 0.45f
 private const val PLAN_ROOM = 1.4f
 private const val PLOT_MARGIN = 0.7f
 private const val PLOT_ROUND = 0.4f

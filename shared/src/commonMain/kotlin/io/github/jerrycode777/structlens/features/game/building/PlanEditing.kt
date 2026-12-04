@@ -26,23 +26,28 @@ import kotlin.math.min
  * of what may be built is core's (checkBuildingEdit); nothing here decides it.
  */
 
-/** What the player has in hand in the plan. A brace is not here: core places it in an elevation only. */
-internal sealed interface PlanTool {
+/**
+ * What the player has in hand, in the plan and in an elevation alike. Core says which view each part
+ * is placed in: a slab only in plan, a brace only in an elevation.
+ */
+internal sealed interface BuildingTool {
     data class Column(
         val type: PartType,
-    ) : PlanTool
+    ) : BuildingTool
 
     data class Beam(
         val type: PartType,
-    ) : PlanTool
+    ) : BuildingTool
 
-    data object Wall : PlanTool
+    data object Wall : BuildingTool
+
+    data object Brace : BuildingTool
 
     data class Slab(
         val type: SlabType,
-    ) : PlanTool
+    ) : BuildingTool
 
-    data object Remove : PlanTool
+    data object Remove : BuildingTool
 }
 
 /** A place on the plan a tap can mean: a crossing of two lines, one side of a bay on a line, or a bay. */
@@ -109,23 +114,28 @@ internal fun BuildingPart.isOnStorey(storey: Int): Boolean =
 internal fun BuildingGrid.targetAt(
     x: Float,
     y: Float,
-    tool: PlanTool,
+    tool: BuildingTool,
     reach: Float = NODE_REACH,
 ): PlanTarget? =
     when (tool) {
-        is PlanTool.Column, is PlanTool.Beam -> {
+        is BuildingTool.Column, is BuildingTool.Beam -> {
             nodeAt(x, y, reach)?.let { PlanTarget.Node(it) }
         }
 
-        PlanTool.Wall -> {
+        BuildingTool.Wall -> {
             edgeAt(x, y, reach)
         }
 
-        is PlanTool.Slab -> {
+        // A brace is placed in an elevation only.
+        BuildingTool.Brace -> {
+            null
+        }
+
+        is BuildingTool.Slab -> {
             bayAt(x, y)?.let { PlanTarget.Bay(it) }
         }
 
-        PlanTool.Remove -> {
+        BuildingTool.Remove -> {
             nodeAt(x, y, reach)?.let { PlanTarget.Node(it) } ?: edgeAt(x, y, reach)
                 ?: bayAt(x, y)?.let { PlanTarget.Bay(it) }
         }
@@ -242,20 +252,20 @@ internal fun beamsBetween(
 
 /** The part [tool] puts at [target] on the plan of [storey], or null when it puts nothing there. */
 internal fun partFor(
-    tool: PlanTool,
+    tool: BuildingTool,
     target: PlanTarget,
     storey: Int,
 ): BuildingPart? =
     when {
-        tool is PlanTool.Column && target is PlanTarget.Node -> {
+        tool is BuildingTool.Column && target is PlanTarget.Node -> {
             BuildingPart.Column(columnId(target.at, storey), target.at, storey, tool.type)
         }
 
-        tool is PlanTool.Wall && target is PlanTarget.Edge -> {
+        tool is BuildingTool.Wall && target is PlanTarget.Edge -> {
             BuildingPart.Wall(wallId(target.line, target.bay, storey), target.line, target.bay, storey)
         }
 
-        tool is PlanTool.Slab && target is PlanTarget.Bay -> {
+        tool is BuildingTool.Slab && target is PlanTarget.Bay -> {
             val level = ceilingOf(storey)
             BuildingPart.Slab(slabId(target.bay, level), target.bay, level, tool.type)
         }
@@ -315,29 +325,29 @@ internal fun beamEndsFrom(
 internal fun placesFor(
     level: BuildingLevel,
     build: BuildingBuild,
-    tool: PlanTool,
+    tool: BuildingTool,
     storey: Int,
 ): List<PlanTarget> {
     val grid = level.grid
     val targets: List<PlanTarget> =
         when (tool) {
-            is PlanTool.Column -> {
+            is BuildingTool.Column -> {
                 grid.xs.indices.flatMap { i ->
                     grid.ys.indices.map { j -> PlanTarget.Node(PlanNode(i, j)) }
                 }
             }
 
-            PlanTool.Wall -> {
+            BuildingTool.Wall -> {
                 grid.lines.flatMap { line ->
                     (0 until grid.baysOn(line)).map { PlanTarget.Edge(line, it) }
                 }
             }
 
-            is PlanTool.Slab -> {
+            is BuildingTool.Slab -> {
                 grid.allBaysOf().map { PlanTarget.Bay(it) }
             }
 
-            is PlanTool.Beam, PlanTool.Remove -> {
+            is BuildingTool.Beam, BuildingTool.Brace, BuildingTool.Remove -> {
                 emptyList()
             }
         }

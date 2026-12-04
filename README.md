@@ -111,9 +111,13 @@ same solver; a slab is a weight shared out to the beams at its edges and a floor
 never analysed as a plate; a sideways push at each floor is shared among the frames along it by their
 stiffness, without twisting; and the twist warning never changes a result. The details and what they
 leave out are in [docs/METHODOLOGY_AND_SAFETY.md](docs/METHODOLOGY_AND_SAFETY.md#whole-buildings-plan-elevation-and-3d).
-In this build the engine, the three levels, their story, a plan editor (one storey at a time) and the
-game's 3D view of a building are merged, each with its tests, but the plan editor and the 3D view are not
-yet reachable from the game's map, and there is no elevation editor yet.
+The levels are on the game's map after chapter three. A building is edited in plan, one storey at a
+time, and in the elevation of one line at once: side by side on a wide screen, as tabs on a phone, with
+one selection shared by both and one tray. A slab is laid only in plan and a brace only in an elevation,
+and its span is drawn from the shape of its bay, never chosen. The client's job comes first, and the
+result tells the client's reaction, the stars and core's sentence about the test, with the twist warning
+under the buttons. The game's 3D view takes the elevation's place, or a third tab, when the screen is
+handed it; in this build the map's route does not hand it yet.
 
 **The story.** The player gives a name (kept on the device, never sent to any AI provider) and starts
 at Viga & Vaivén, an invented firm. The levels are grouped in four chapters (first jobs, taller
@@ -584,7 +588,7 @@ run on a Mac; the tests, the formatting check and the desktop and Android builds
 | Import and export of an assessment file | Yes: the file format, limits and fresh ids | | The platform file dialogs |
 | English and Spanish | Yes: every screen test names its language; engine text is compared across languages | | A review of the Spanish by a second reader |
 | The building game: solver, levels, test, progress | Yes: the solver against closed-form cases; every elevation level lost by the plain frame and won by stored builds, by search; the timeline of a test; the wall between the game and the screening, on the source files | | By a person: no level was play-tested |
-| Whole buildings: frames per line, slabs, floors shared out, twist warning, levels 13 to 15 | Yes: a frame of a building against the same frame as an elevation level; slab shares, a column under two frames, a floor moving as one piece, by hand-worked numbers; each level's half-answers lost and a fair answer won with three stars; the twist warning on a lopsided building and not on a balanced one | | By a person; the plan editor and the 3D view are not reachable from the map in this build, and no elevation editor exists yet |
+| Whole buildings: frames per line, slabs, floors shared out, twist warning, levels 13 to 15 | Yes: a frame of a building against the same frame as an elevation level; slab shares, a column under two frames, a floor moving as one piece, by hand-worked numbers; each level's half-answers lost and a fair answer won with three stars; the twist warning on a lopsided building and not on a balanced one | | By a person; the plan and elevation editors are reachable from the map and tested headless, never played on a device in this build; the 3D view is not handed to the editor by the route yet |
 | The game's screens and the fall | Yes, headless: building by dragging, refusals, the test, the result and its stars, a phone-sized layout, Spanish; the fall as numbers | | Watched on a screen, anywhere; on a device |
 | The game's coach | Yes, with a scripted agent: every hint and proposed change held against the test's record and the level's rules | | With a live model |
 | Voice | Compiles on every platform | | Everywhere |

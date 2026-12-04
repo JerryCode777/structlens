@@ -33,7 +33,7 @@ class PlanEditingTest {
             budget = 2_000,
             stars = StarRule(thriftyCost = 1_000, calmUse = 0.6),
         )
-    private val beam = PlanTool.Beam(PartType.LIGHT_BEAM)
+    private val beam = BuildingTool.Beam(PartType.LIGHT_BEAM)
 
     private fun columns(storey: Int = 0) =
         grid.xs.indices.flatMap { i ->
@@ -44,23 +44,23 @@ class PlanEditingTest {
 
     @Test
     fun aTapMeansTheNodeTheEdgeOrTheBayNearestToItForThePartInHand() {
-        val column = PlanTool.Column(PartType.LIGHT_COLUMN)
+        val column = BuildingTool.Column(PartType.LIGHT_COLUMN)
         assertEquals(PlanTarget.Node(PlanNode(1, 0)), grid.targetAt(3.2f, 0.3f, column))
         assertNull(grid.targetAt(1.5f, 1.5f, column), "The middle of a bay is no crossing")
-        assertEquals(PlanTarget.Edge(FrameLine(Axis.X, 1), 0), grid.targetAt(1.5f, 2.8f, PlanTool.Wall))
-        assertEquals(PlanTarget.Edge(FrameLine(Axis.Y, 2), 0), grid.targetAt(5.9f, 1.4f, PlanTool.Wall))
-        assertEquals(PlanTarget.Bay(PlanBay(1, 0)), grid.targetAt(4.5f, 1.5f, PlanTool.Slab(SlabType.THIN_SLAB)))
-        assertNull(grid.targetAt(7.5f, 1.5f, PlanTool.Slab(SlabType.THIN_SLAB)), "Outside the grid there is no bay")
+        assertEquals(PlanTarget.Edge(FrameLine(Axis.X, 1), 0), grid.targetAt(1.5f, 2.8f, BuildingTool.Wall))
+        assertEquals(PlanTarget.Edge(FrameLine(Axis.Y, 2), 0), grid.targetAt(5.9f, 1.4f, BuildingTool.Wall))
+        assertEquals(PlanTarget.Bay(PlanBay(1, 0)), grid.targetAt(4.5f, 1.5f, BuildingTool.Slab(SlabType.THIN_SLAB)))
+        assertNull(grid.targetAt(7.5f, 1.5f, BuildingTool.Slab(SlabType.THIN_SLAB)), "Outside the grid there is no bay")
     }
 
     @Test
     fun aPartsIdSaysWhereItIsSoEveryViewNamesItTheSame() {
-        val wall = partFor(PlanTool.Wall, PlanTarget.Edge(FrameLine(Axis.Y, 1), 0), storey = 1)
+        val wall = partFor(BuildingTool.Wall, PlanTarget.Edge(FrameLine(Axis.Y, 1), 0), storey = 1)
         assertEquals("w-Y1-0-1", wall?.id)
-        val slab = partFor(PlanTool.Slab(SlabType.THICK_SLAB), PlanTarget.Bay(PlanBay(1, 0)), storey = 0)
+        val slab = partFor(BuildingTool.Slab(SlabType.THICK_SLAB), PlanTarget.Bay(PlanBay(1, 0)), storey = 0)
         // The slab over the ground storey lies at level 1.
         assertEquals(BuildingPart.Slab("s-1-0-1", PlanBay(1, 0), 1, SlabType.THICK_SLAB), slab)
-        assertNull(partFor(PlanTool.Wall, PlanTarget.Node(PlanNode(0, 0)), 0), "A wall is not built on a crossing")
+        assertNull(partFor(BuildingTool.Wall, PlanTarget.Node(PlanNode(0, 0)), 0), "A wall is not built on a crossing")
     }
 
     @Test
@@ -109,12 +109,12 @@ class PlanEditingTest {
 
     @Test
     fun thePlacesLitForAToolAreTheOnesCoreLetsItBuild() {
-        val all = placesFor(level, BuildingBuild(), PlanTool.Column(PartType.LIGHT_COLUMN), storey = 0)
+        val all = placesFor(level, BuildingBuild(), BuildingTool.Column(PartType.LIGHT_COLUMN), storey = 0)
         assertEquals(6, all.size)
-        val oneTaken = placesFor(level, BuildingBuild(columns().take(1)), PlanTool.Column(PartType.LIGHT_COLUMN), 0)
+        val oneTaken = placesFor(level, BuildingBuild(columns().take(1)), BuildingTool.Column(PartType.LIGHT_COLUMN), 0)
         assertEquals(5, oneTaken.size)
         // A wall can go on each of the seven sides of the two bays.
-        assertEquals(7, placesFor(level, BuildingBuild(), PlanTool.Wall, 0).size)
+        assertEquals(7, placesFor(level, BuildingBuild(), BuildingTool.Wall, 0).size)
         assertTrue(placesFor(level, BuildingBuild(), beam, 0).isEmpty(), "Beams light their ends, not places")
     }
 
@@ -147,7 +147,7 @@ class PlanEditingTest {
                     PlanNode(2, 0) to PlanNode(2, 1),
                 ).flatMap { (a, b) -> beamsBetween(a, b, 1, PartType.LIGHT_BEAM).map { BuildingEdit.Add(it) } } +
                 listOf(PlanBay(0, 0), PlanBay(1, 0)).mapNotNull { bay ->
-                    partFor(PlanTool.Slab(SlabType.THIN_SLAB), PlanTarget.Bay(bay), 0)?.let { BuildingEdit.Add(it) }
+                    partFor(BuildingTool.Slab(SlabType.THIN_SLAB), PlanTarget.Bay(bay), 0)?.let { BuildingEdit.Add(it) }
                 }
         build = assertNotNull(applyAll(level, build, edits).first)
         assertEquals(emptyList(), buildingGapsOf(level, build))
