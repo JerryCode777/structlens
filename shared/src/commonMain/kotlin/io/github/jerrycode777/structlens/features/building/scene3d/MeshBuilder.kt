@@ -31,7 +31,7 @@ internal fun buildModelMesh(spec: BuildingModelSpec): ModelMesh {
 }
 
 private fun floorOutline(spec: BuildingModelSpec): List<P2> =
-    if (spec.wallsKnown) grown(spec.outline, ModelMesh.EXTERIOR_HALF + FLOOR_OVERHANG) else spec.outline
+    if (spec.wallsKnown) grown(spec.outline, spec.sizes.exteriorHalf + FLOOR_OVERHANG) else spec.outline
 
 /** The layers of [spec] before their trees are built, from the ground up. */
 internal fun modelLayers(spec: BuildingModelSpec): List<LayerDraft> {
@@ -170,18 +170,19 @@ private fun LayerDraft.planWalls(
     val width = spec.outline.maxOf { it.x } - spec.outline.minOf { it.x }
     val depth = spec.outline.maxOf { it.z } - spec.outline.minOf { it.z }
     val snap = (maxOf(width, depth) * SNAP_SHARE).coerceIn(MIN_SNAP, MAX_SNAP)
-    val pieces = wallPieces(lines, ModelMesh.EXTERIOR_HALF, ModelMesh.INTERIOR_HALF, snap)
+    val pieces = wallPieces(lines, spec.sizes.exteriorHalf, spec.sizes.interiorHalf, snap)
     val bands = WallBands(yBase, yTop)
     val course = courseOf(spec.material)
     for (piece in pieces) wall(piece, bands, storey, course, spec.outline)
     for (column in spec.columns) {
-        val half = ModelMesh.COLUMN_HALF
+        val halfWidth = spec.sizes.columnWidth / 2
+        val halfDepth = spec.sizes.columnDepth / 2
         val square =
             listOf(
-                P2(column.x - half, column.z - half),
-                P2(column.x + half, column.z - half),
-                P2(column.x + half, column.z + half),
-                P2(column.x - half, column.z + half),
+                P2(column.x - halfWidth, column.z - halfDepth),
+                P2(column.x + halfWidth, column.z - halfDepth),
+                P2(column.x + halfWidth, column.z + halfDepth),
+                P2(column.x - halfWidth, column.z + halfDepth),
             )
         polys += horizontal(square, yTop, up = true, ALL_EDGES, Surface.COLUMN, storey)
         for (index in square.indices) {
@@ -193,7 +194,55 @@ private fun LayerDraft.planWalls(
             polys += vertical(p, q, bands.top(1), yTop, sides or EDGE_TOP, Surface.COLUMN, storey)
         }
     }
+    for (beam in spec.beams) beam(beam, spec.sizes, lines, snap, storey)
     if (withStairs) for (flight in spec.stairs) stairs(flight, storey)
+}
+
+/**
+ * A beam under the floor above: a box hanging from the top of the storey along its run. Where it
+ * runs along a wall it is the wall's own top course, so it is drawn just proud of the wall's faces
+ * and only its sides and ends are raised: the wall closes it above and below.
+ */
+private fun LayerDraft.beam(
+    beam: BeamLine,
+    sizes: ModelSizes,
+    lines: List<WallLine>,
+    snap: Float,
+    storey: Int,
+) {
+    val run = beam.b - beam.a
+    val length = run.length
+    if (length <= 0f) return
+    val along = run * (1f / length)
+    val under = lines.firstOrNull { it.runsUnder(beam, snap) }
+    val wallHalf = under?.let { if (it.exterior) sizes.exteriorHalf else sizes.interiorHalf }
+    val half = maxOf(sizes.beamWidth / 2, wallHalf?.plus(BEAM_PROUD) ?: 0f)
+    val across = P2(-along.z, along.x) * half
+    val box = positive(listOf(beam.a - across, beam.b - across, beam.b + across, beam.a + across))
+    val bottom = yTop - sizes.beamDepth
+    if (under == null) {
+        polys += horizontal(box, yTop, up = true, ALL_EDGES, Surface.COLUMN, storey)
+        polys += horizontal(box, bottom, up = false, ALL_EDGES, Surface.COLUMN, storey)
+    }
+    for (index in box.indices) {
+        polys += vertical(box[index], box[(index + 1) % box.size], bottom, yTop, ALL_EDGES, Surface.COLUMN, storey)
+    }
+}
+
+/** True when both ends of [beam] lie on this wall, within [snap]: the beam runs along its top. */
+private fun WallLine.runsUnder(
+    beam: BeamLine,
+    snap: Float,
+): Boolean {
+    val along = b - a
+    val square = along.length * along.length
+    if (square <= 0f) return false
+
+    fun away(point: P2): Float {
+        val t = (((point.x - a.x) * along.x + (point.z - a.z) * along.z) / square).coerceIn(0f, 1f)
+        return (point - (a + along * t)).length
+    }
+    return away(beam.a) <= snap && away(beam.b) <= snap
 }
 
 /**
@@ -286,7 +335,7 @@ internal class WallBands(
 
 /** A step on the ground in front of every door of an outside wall of the plan, beyond the edge of the pad. */
 private fun LayerDraft.streetDoorSteps(spec: BuildingModelSpec) {
-    val reach = ModelMesh.EXTERIOR_HALF + FLOOR_OVERHANG + BASE_APRON
+    val reach = spec.sizes.exteriorHalf + FLOOR_OVERHANG + BASE_APRON
     for (wall in spec.walls) {
         if (!wall.exterior) continue
         val outwards = outwardsOf(wall.a, wall.b, spec.outline) ?: continue
@@ -732,6 +781,9 @@ private const val ROOF_THICK = 0.16f
 
 /** A height above the slab smaller than this is the slab. */
 private const val FLAT_ENOUGH = 1e-3f
+
+/** How far a beam along a wall stands out of the wall's faces, so that it reads as a band and not as the wall. */
+private const val BEAM_PROUD = 0.02f
 private const val STAIR_STEPS = 7
 private const val STAIR_WIDTH = 0.9f
 
