@@ -1,7 +1,9 @@
 package io.github.jerrycode777.structlens.features.welcome
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -11,9 +13,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -21,6 +25,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.jerrycode777.structlens.core.domain.PlanDrawing
@@ -46,6 +55,7 @@ import io.github.jerrycode777.structlens.resources.draw_start_read
 import io.github.jerrycode777.structlens.resources.draw_start_saved
 import io.github.jerrycode777.structlens.resources.draw_start_subtitle
 import io.github.jerrycode777.structlens.resources.draw_start_title
+import io.github.jerrycode777.structlens.resources.game_entry
 import io.github.jerrycode777.structlens.resources.nav_settings
 import io.github.jerrycode777.structlens.resources.welcome_demo
 import io.github.jerrycode777.structlens.resources.welcome_my_assessments
@@ -80,6 +90,7 @@ fun DrawStartScreen(
     onOpenAssessments: () -> Unit,
     onOpenExamples: () -> Unit,
     onOpenSettings: () -> Unit,
+    onPlay: () -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
     BoxWithConstraints(
@@ -106,6 +117,7 @@ fun DrawStartScreen(
             onOpenAssessments,
             onOpenExamples,
             onOpenSettings,
+            onPlay,
         )
     }
 }
@@ -126,6 +138,7 @@ private fun DrawStartContent(
     onOpenAssessments: () -> Unit,
     onOpenExamples: () -> Unit,
     onOpenSettings: () -> Unit,
+    onPlay: () -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
     Column(Modifier.fillMaxSize()) {
@@ -202,6 +215,7 @@ private fun DrawStartContent(
                             modifier = Modifier.weight(1f),
                         )
                         quiet()
+                        PlayButton(onPlay, Modifier.padding(start = Spacing.Md))
                         PrimaryButton(
                             text = stringResource(Res.string.draw_start_read),
                             onClick = onRead,
@@ -214,6 +228,7 @@ private fun DrawStartContent(
                         onClick = onRead,
                         modifier = Modifier.fillMaxWidth(),
                     )
+                    PlayButton(onPlay, Modifier.fillMaxWidth())
                     FlowRow { quiet() }
                 }
             } else {
@@ -221,6 +236,8 @@ private fun DrawStartContent(
                     horizontalArrangement = Arrangement.spacedBy(Spacing.Sm),
                     verticalArrangement = Arrangement.spacedBy(Spacing.Sm),
                 ) {
+                    // The game is a way in of its own, as plain to see as the others and not above the board.
+                    PlayButton(onPlay)
                     // For someone who would rather start with a photo, or look before doing anything.
                     PhotoStartLinks(photoStart)
                     SecondaryButton(text = stringResource(Res.string.welcome_demo), onClick = onOpenExamples)
@@ -241,3 +258,56 @@ private fun DrawStartContent(
 
 /** From this width on the start gets the tablet treatment, upright or on its side. */
 private val TABLET_WIDTH = 600.dp
+
+/**
+ * The way into the building game: a button as solid as the one that has a drawing read, with a
+ * small frame drawn on it, so that it is seen as its own thing and not as one more link.
+ */
+@Composable
+private fun PlayButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val scheme = MaterialTheme.colorScheme
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Spacing.Sm, Alignment.CenterHorizontally),
+        modifier =
+            modifier
+                .heightIn(min = Dimens.TouchTarget)
+                .clip(StructLensShapes.Control)
+                .background(scheme.primaryContainer)
+                .clickable(role = Role.Button, onClick = onClick)
+                .testTag(PLAY_TAG)
+                .padding(horizontal = Spacing.Lg, vertical = Spacing.Sm),
+    ) {
+        Canvas(Modifier.size(PlayMark)) {
+            // A frame of the game: two columns, a beam and a brace, with a joint at every end.
+            val line = size.minDimension * MARK_LINE
+            val left = size.width * MARK_INSET
+            val right = size.width * (1 - MARK_INSET)
+            val top = size.height * MARK_TOP
+            val ground = size.height * (1 - MARK_INSET / 2)
+            val colour = scheme.onPrimaryContainer
+            drawLine(colour, Offset(left, ground), Offset(left, top), line, StrokeCap.Round)
+            drawLine(colour, Offset(right, ground), Offset(right, top), line, StrokeCap.Round)
+            drawLine(colour, Offset(left, top), Offset(right, top), line, StrokeCap.Round)
+            drawLine(colour, Offset(left, ground), Offset(right, top), line / 2, StrokeCap.Round)
+            for (joint in listOf(Offset(left, top), Offset(right, top))) {
+                drawCircle(scheme.primaryContainer, line, joint)
+                drawCircle(colour, line, joint, style = Stroke(line / 2))
+            }
+        }
+        Text(
+            text = stringResource(Res.string.game_entry),
+            style = MaterialTheme.typography.labelLarge,
+            color = scheme.onPrimaryContainer,
+        )
+    }
+}
+
+internal const val PLAY_TAG = "start-play"
+private val PlayMark = 22.dp
+private const val MARK_LINE = 0.12f
+private const val MARK_INSET = 0.16f
+private const val MARK_TOP = 0.24f

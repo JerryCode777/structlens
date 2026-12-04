@@ -16,6 +16,7 @@ import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.isNotEnabled
@@ -79,6 +80,10 @@ import io.github.jerrycode777.structlens.core.evidence.EvidencePhotoStore
 import io.github.jerrycode777.structlens.core.evidence.PhotoImportResult
 import io.github.jerrycode777.structlens.core.evidence.PickedPhoto
 import io.github.jerrycode777.structlens.core.evidence.TestImages
+import io.github.jerrycode777.structlens.core.game.GameLevels
+import io.github.jerrycode777.structlens.core.game.GameProgressStore
+import io.github.jerrycode777.structlens.core.game.GameSolutions
+import io.github.jerrycode777.structlens.core.game.simulate
 import io.github.jerrycode777.structlens.core.storage.FileAssessmentRepository
 import io.github.jerrycode777.structlens.features.plan.freehand.PlanFixtures
 import io.github.jerrycode777.structlens.features.settings.AppLanguage
@@ -1251,6 +1256,54 @@ class AppFlowUiTest {
             awaitText("Draw your house and get a list of what a professional should check")
             assertEquals(0, count(hasText("Take a photo and get a list", substring = true)))
             assertTrue(count(hasText("Draw a new house") and hasClickAction()) > 0)
+        }
+
+    @Test
+    fun theStartLeadsIntoTheGameWhichSaysItIsAGameAndOpensItsLevelsInOrder() =
+        runComposeUiTest {
+            launchApp()
+            awaitText(WELCOME_TITLE)
+            // The board keeps its title; the game is one button under it.
+            onNodeWithTag("start-play").assertIsDisplayed().performClick()
+
+            awaitText("Build it, test it")
+            awaitText("A game with simplified physics. It says nothing about a real building.")
+            // The first level is open and the second waits for a star in it.
+            awaitText("Locked: earn a star in level 1 first")
+            onNodeWithTag("game-level-two-storeys").performClick()
+            assertEquals(0, count(hasTestTag("game-stage")))
+
+            onNodeWithTag("game-level-first-beam").performClick()
+            waitUntil("the level to open", TIMEOUT_MILLIS) { count(hasTestTag("game-stage")) > 0 }
+            awaitText("A game with simplified physics. It says nothing about a real building.")
+            // Nothing of an assessment is on a level of the game.
+            assertEquals(0, count(hasText("Findings")))
+            assertEquals(0, count(hasText("My assessments")))
+        }
+
+    @Test
+    fun aLevelPassedBeforeIsShownWithItsStarsAndOpensTheNextOne() =
+        runComposeUiTest {
+            // The game keeps its progress in a file of its own beside the assessments: one is written before the app starts.
+            val first = GameLevels.all.first()
+            val run = simulate(first, GameSolutions.byLevel.getValue(first.id).solution)
+            runTest {
+                GameProgressStore(Path(dataDirectory.parent ?: dataDirectory, GameProgressStore.FILE_NAME)).record(run)
+            }
+            launchApp()
+            awaitText(WELCOME_TITLE)
+            onNodeWithTag("start-play").performClick()
+
+            awaitText("Build it, test it")
+            waitUntil("the stars of the first level to be shown", TIMEOUT_MILLIS) {
+                count(hasContentDescription("${run.stars} of 3 stars")) > 0
+            }
+            // The second level is open now, and it is the third that waits.
+            awaitText("Locked: earn a star in level 2 first")
+            assertEquals(0, count(hasText("Locked: earn a star in level 1 first")))
+            onNodeWithTag("game-level-${GameLevels.all[1].id}").performClick()
+            waitUntil("the level to open", TIMEOUT_MILLIS) { count(hasTestTag("game-stage")) > 0 }
+            awaitText("Level 2")
         }
 
     /** The magnification the board shows between its two zoom buttons. */

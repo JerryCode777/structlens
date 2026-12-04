@@ -8,6 +8,7 @@ import io.github.jerrycode777.structlens.features.path.PathStepId
 import io.github.jerrycode777.structlens.features.shell.RailItem
 import io.github.jerrycode777.structlens.resources.Res
 import io.github.jerrycode777.structlens.resources.nav_assessments
+import io.github.jerrycode777.structlens.resources.nav_game
 import io.github.jerrycode777.structlens.resources.nav_settings
 import org.jetbrains.compose.resources.stringResource
 
@@ -21,6 +22,14 @@ internal sealed interface Screen {
     data object Assessments : Screen
 
     data object Settings : Screen
+
+    /** The levels of the building game. The game stands beside the assessments and belongs to none. */
+    data object Game : Screen
+
+    /** One level of the building game, being built or tested. */
+    data class GameLevel(
+        val levelId: String,
+    ) : Screen
 
     data class Profile(
         override val assessmentId: String,
@@ -78,6 +87,8 @@ internal fun Screen.encode(): String =
         Screen.Welcome -> listOf(WELCOME)
         Screen.Assessments -> listOf(ASSESSMENTS)
         Screen.Settings -> listOf(SETTINGS)
+        Screen.Game -> listOf(GAME)
+        is Screen.GameLevel -> listOf(GAME_LEVEL, levelId)
         is Screen.Profile -> listOf(PROFILE, assessmentId)
         is Screen.Inspection -> listOf(INSPECTION, assessmentId)
         is Screen.Evidence -> listOf(EVIDENCE, assessmentId, evidenceId)
@@ -100,6 +111,10 @@ internal fun decodeScreen(text: String): Screen? {
         ASSESSMENTS -> Screen.Assessments
 
         SETTINGS -> Screen.Settings
+
+        GAME -> Screen.Game
+
+        GAME_LEVEL -> id?.let(Screen::GameLevel)
 
         PROFILE -> id?.let(Screen::Profile)
 
@@ -133,6 +148,8 @@ private const val SEPARATOR = "|"
 private const val WELCOME = "welcome"
 private const val ASSESSMENTS = "assessments"
 private const val SETTINGS = "settings"
+private const val GAME = "game"
+private const val GAME_LEVEL = "game-level"
 private const val PROFILE = "profile"
 private const val PLAN = "plan"
 private const val MODEL = "model"
@@ -200,6 +217,7 @@ internal class Navigator(
 /** Sections of the navigation rail. What belongs to one assessment is in its step bar, not here. */
 internal enum class RailSection {
     ASSESSMENTS,
+    GAME,
     SETTINGS,
 }
 
@@ -210,6 +228,8 @@ internal val Screen.railSection: RailSection?
             Screen.Welcome -> null
 
             Screen.Settings -> RailSection.SETTINGS
+
+            Screen.Game, is Screen.GameLevel -> RailSection.GAME
 
             // The list, and every screen of an assessment opened from it.
             else -> RailSection.ASSESSMENTS
@@ -251,6 +271,7 @@ internal fun PathStepId.screenFor(assessmentId: String): Screen =
 internal fun railItems(): List<RailItem> =
     listOf(
         RailItem(RailSection.ASSESSMENTS.name, stringResource(Res.string.nav_assessments)),
+        RailItem(RailSection.GAME.name, stringResource(Res.string.nav_game)),
         RailItem(RailSection.SETTINGS.name, stringResource(Res.string.nav_settings)),
     )
 
@@ -276,6 +297,7 @@ internal fun Navigator.openFindings(assessmentId: String) {
 internal fun Navigator.jumpToSection(section: RailSection) {
     when (section) {
         RailSection.ASSESSMENTS -> jumpTo(Screen.Assessments)
+        RailSection.GAME -> jumpTo(Screen.Game)
         RailSection.SETTINGS -> jumpTo(Screen.Assessments, Screen.Settings)
     }
 }

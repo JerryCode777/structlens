@@ -173,6 +173,9 @@ internal class AppState(
     /** True when the list is opened to look at the examples: it then brings their row into view, once. */
     var showExamplesOnList by mutableStateOf(false)
 
+    /** True once the progress of the building game has been read from its file in this run of the app. */
+    var gameProgressLoaded by mutableStateOf(false)
+
     private val visitedStorage = VisitedStepsStorage.besideAssessments(services.dataDirectory)
     private val visited = mutableStateMapOf<String, Set<PathStepId>>()
 
