@@ -271,4 +271,57 @@ fun buildingRunSentence(
     }
 }
 
+/** The texts of the building level [level] in [language]: its title, goal, lesson and hint. */
+fun buildingLevelText(
+    level: BuildingLevel,
+    language: Language,
+): LevelText {
+    val words = BUILDING_LEVEL_WORDS[level.id] ?: BUILDING_LEVEL_WORDS.getValue("two-rooms")
+    return LevelText(
+        title = language.text(words[0].first, words[0].second),
+        goal = language.text(words[1].first, words[1].second),
+        lesson = language.text(words[2].first, words[2].second),
+        hint = language.text(words[3].first, words[3].second),
+    )
+}
+
+/** For each building level: its title, goal, lesson and hint, each as English and Spanish. */
+private val BUILDING_LEVEL_WORDS: Map<String, List<Pair<String, String>>> =
+    mapOf(
+        "two-rooms" to
+            listOf(
+                "Two rooms" to "Dos salas",
+                "Give two rooms side by side a floor that holds when both are full." to
+                    "Dale a dos salas contiguas un piso que aguante cuando las dos se llenan.",
+                "The line between two rooms carries a share of both: its columns and its beam work hardest." to
+                    "El eje entre dos salas carga parte de ambas: sus columnas y su viga son las que más trabajan.",
+                "Look at the plan: which line do the slabs of both rooms share?" to
+                    "Mira la planta: ¿qué eje comparten las losas de las dos salas?",
+            ),
+        "wind-from-two-sides" to
+            listOf(
+                "Wind from two sides" to "Viento de dos lados",
+                "Keep a three-storey tower from swaying too far in the wind along X and along Y." to
+                    "Evita que una torre de tres pisos se mueva demasiado con el viento en X y en Y.",
+                "A wall only resists a push along its own line, so each direction needs its own walls; " +
+                    "and the columns beside a wall carry more." to
+                    "Un muro solo resiste el empuje a lo largo de su propio eje, así que cada dirección necesita " +
+                    "sus muros; y las columnas junto a un muro cargan más.",
+                "In the plan, count the walls that run along Y." to
+                    "En la planta, cuenta los muros que van en Y.",
+            ),
+        "corner-shop" to
+            listOf(
+                "Corner shop" to "Tienda de esquina",
+                "Hold a shop with an open front and a flat above through shaking along X and along Y." to
+                    "Sostén una tienda con el frente abierto y una vivienda arriba durante un temblor en X y en Y.",
+                "When the walls can only stand at the back, the stiffness sits off the middle of the weight " +
+                    "and a real building would twist. This game does not simulate the twist; it only warns you." to
+                    "Cuando los muros solo pueden ir al fondo, la rigidez queda lejos del centro del peso y un " +
+                    "edificio real se torcería. Este juego no simula la torsión; solo te avisa.",
+                "The front cannot take walls; the back and the sides can. And the middle line carries two bays." to
+                    "El frente no admite muros; el fondo y los lados sí. Y el eje del medio carga dos paños.",
+            ),
+    )
+
 private const val PERCENT = 100

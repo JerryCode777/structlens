@@ -22,6 +22,9 @@ enum class Chapter(
     FIRST_JOBS(1..4),
     TALLER_BUILDINGS(5..8),
     WALLS(9..12),
+
+    /** The buildings drawn in plan, in elevation and in 3D (see [BuildingLevels]). */
+    WHOLE_BUILDINGS(13..15),
 }
 
 /** What a client asks for that makes a level what it is. Each is checked against the level (see [holdsFor]). */
@@ -108,6 +111,19 @@ enum class ClientDemand {
                 val beams = level.floors.sumOf { it.toX - it.fromX }
                 level.budget < columns * PartType.HEAVY_COLUMN.costPerUnit + beams * PartType.HEAVY_BEAM.costPerUnit
             }
+        }
+
+    /** True when the building level [level] is what this demand says it is. */
+    fun holdsFor(level: BuildingLevel): Boolean =
+        when (this) {
+            WEIGHT_ONLY -> level.shake == 0.0 && level.wind == 0.0
+            WINDY -> level.wind > 0.0
+            SHAKING -> level.shake > 0.0
+            LITTLE_SWAY -> level.swayLimit != null
+            KEEP_OPEN -> level.keepOpen.isNotEmpty()
+            TALL_FIRST_STOREY -> level.grid.storeys.size >= 2 && level.grid.storeys[0] > level.grid.storeys[1]
+            NO_HEAVY_COLUMNS -> PartType.HEAVY_COLUMN !in level.allowed
+            HEAVY_ON_TOP, STEPPED_GROUND, TIGHT_BUDGET -> false
         }
 }
 
@@ -237,6 +253,16 @@ object GameStory {
                 )
             }
 
+            Chapter.WHOLE_BUILDINGS -> {
+                StoryCard(
+                    language.text("Whole buildings", "Edificios completos"),
+                    language.text(
+                        "From now on the clients bring a plan. Every line of it is a frame, and the floors tie them together.",
+                        "Desde ahora los clientes traen una planta. Cada eje es un pórtico, y las losas los unen.",
+                    ),
+                )
+            }
+
             Chapter.WALLS -> {
                 StoryCard(
                     language.text("Walls", "Muros"),
@@ -249,7 +275,8 @@ object GameStory {
         }
 
     /** The commission of the level with [levelId], or null for a level without one (the training site, a free site). */
-    fun commission(levelId: String): Commission? = commissions.firstOrNull { it.levelId == levelId }
+    fun commission(levelId: String): Commission? =
+        commissions.firstOrNull { it.levelId == levelId } ?: buildingCommissions.firstOrNull { it.levelId == levelId }
 
     /** The rank of a player with [progress]. */
     fun rankOf(progress: GameProgress): Rank = Rank.of(progress.totalStars)
@@ -536,6 +563,83 @@ object GameStory {
                     afterCollapse =
                         "We are calling an emergency meeting. Bring a new plan." to
                             "Convocamos una asamblea de emergencia. Trae un plan nuevo.",
+                ),
+            ),
+        )
+
+    /** A commission for every building level (see [BuildingLevels]). */
+    val buildingCommissions: List<Commission> =
+        listOf(
+            Commission(
+                "two-rooms",
+                Chapter.WHOLE_BUILDINGS,
+                setOf(ClientDemand.WEIGHT_ONLY),
+                CommissionWords(
+                    client = "Señora Ccori and her son" to "La señora Ccori y su hijo",
+                    clientNote =
+                        "She runs a café; he teaches salsa. They share everything except the music." to
+                            "Ella tiene un café; él enseña salsa. Comparten todo menos la música.",
+                    request =
+                        "Two rooms side by side, {name}: my café and his dance studio, under one roof." to
+                            "Dos salas lado a lado, {name}: mi café y su academia de baile, bajo un mismo techo.",
+                    demand =
+                        "The ground is calm here. But on Saturday nights both rooms are full at once." to
+                            "Aquí el suelo está tranquilo. Pero los sábados por la noche las dos salas se llenan a la vez.",
+                    afterWin =
+                        "Saturday came, both rooms danced, and nothing moved. Coffee is on us, {name}." to
+                            "Llegó el sábado, las dos salas bailaron y nada se movió. El café corre por nuestra cuenta, {name}.",
+                    afterCollapse =
+                        "Well, the middle gave way. That is where both crowds meet." to
+                            "Bueno, cedió el medio. Justo donde se juntan las dos multitudes.",
+                ),
+            ),
+            Commission(
+                "wind-from-two-sides",
+                Chapter.WHOLE_BUILDINGS,
+                setOf(ClientDemand.WINDY, ClientDemand.LITTLE_SWAY),
+                CommissionWords(
+                    client = "Don Faustino" to "Don Faustino",
+                    clientNote =
+                        "Watches birds. Has strong views on binoculars." to
+                            "Observa aves. Tiene opiniones firmes sobre los binoculares.",
+                    request =
+                        "A lookout tower on the hill, {name}, three storeys, glass on every side." to
+                            "Un mirador en el cerro, {name}, de tres pisos, con vidrio por todos lados.",
+                    demand =
+                        (
+                            "The wind comes from the sea in the morning and from the valley at night. " +
+                                "My binoculars must not shake."
+                        ) to
+                            "El viento viene del mar en la mañana y del valle en la noche. Mis binoculares no deben temblar.",
+                    afterWin =
+                        "Steady as a rock, from both sides. I saw a condor today, {name}." to
+                            "Firme como una roca, de los dos lados. Hoy vi un cóndor, {name}.",
+                    afterCollapse =
+                        "It swayed like a reed. The birds were laughing at me." to
+                            "Se mecía como un junco. Las aves se reían de mí.",
+                ),
+            ),
+            Commission(
+                "corner-shop",
+                Chapter.WHOLE_BUILDINGS,
+                setOf(ClientDemand.SHAKING, ClientDemand.KEEP_OPEN),
+                CommissionWords(
+                    client = "Ferretería El Tornillo Feliz" to "Ferretería El Tornillo Feliz",
+                    clientNote =
+                        "A hardware shop that sells everything, run by three cousins." to
+                            "Una ferretería que vende de todo, atendida por tres primos.",
+                    request =
+                        "The shop downstairs and our flat above, {name}, on the corner where everyone passes." to
+                            "La tienda abajo y nuestra vivienda arriba, {name}, en la esquina por donde pasa todo el mundo.",
+                    demand =
+                        "The whole shop front is glass. No wall there, ever. And yes, the ground shakes here." to
+                            "Todo el frente de la tienda es vidrio. Ahí nunca va un muro. Y sí, aquí tiembla.",
+                    afterWin =
+                        "Not a single screw fell off the shelves. The cousins agree, for once: thank you, {name}." to
+                            "No se cayó ni un tornillo de los estantes. Los primos están de acuerdo, por una vez: gracias, {name}.",
+                    afterCollapse =
+                        "Everything is on the floor now, which is not how we sell it." to
+                            "Ahora todo está en el suelo, y no es así como lo vendemos.",
                 ),
             ),
         )
