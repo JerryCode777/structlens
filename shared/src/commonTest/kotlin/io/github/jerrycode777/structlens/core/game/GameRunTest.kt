@@ -294,9 +294,6 @@ class GameRunTest {
         val took = started.elapsedNow().inWholeMilliseconds
         assertFalse(run.outcome == RunOutcome.NOT_READY, "${run.gaps.take(2)}")
         assertTrue(took < 1000, "a full sandbox took $took ms")
-        println(
-            "GAME TIMING ${level.id}: $each ms each; full sandbox (${full.parts.size} parts): $took ms, ${run.outcome}",
-        )
     }
 
     @Test

@@ -246,6 +246,11 @@ Core, with no user interface:
   are rejected. See [AI_AGENT.md](AI_AGENT.md).
 - `core/voice` — `SpeechInput` and `SpeechOutput` ports for dictation and read-aloud.
 - `core/demo` — the labelled synthetic cases, each built once per language.
+- `core/game` — the building game, apart from everything above: a plane-frame solver by the direct
+  stiffness method (`FrameSolver.kt`), the game's parts, levels and edit rules, the test of a build as
+  a timeline of solved states and breaks (`simulate`), the game's words in two languages, and the
+  player's progress in a file of its own. Pure Kotlin with game values only; it reads nothing of an
+  assessment. See "The building game" in [METHODOLOGY_AND_SAFETY.md](METHODOLOGY_AND_SAFETY.md).
 
 Shared user interface:
 
@@ -375,6 +380,13 @@ uses `assessment`, `demo` and `domain`; `assessment` uses `knowledge` and `domai
     the engine, the contradictions, the inspection plan and the report to the same output across all
     of them. The accepted ranges are this app's own limits against slips, documented as such in
     `METHODOLOGY_AND_SAFETY.md`.
+21. **The game is added beside the screening and shares nothing with it.** A level-based building game
+    was added as a second mode. It simulates only the made-up buildings of its levels, with game
+    values, and never the home being assessed: `core/game` imports nothing of the domain but the two
+    languages, the rule engine does not name it, and a test holds both on the source files. Its
+    solver is a real linear frame solver, tested against closed-form cases, and its collapse is a
+    chain of brittle breaks, said to be a simplification wherever the game is described. It is an
+    elevation in two dimensions, so what only shows in plan (a building twisting) is not taught.
 
 ## SOLID in this codebase
 
