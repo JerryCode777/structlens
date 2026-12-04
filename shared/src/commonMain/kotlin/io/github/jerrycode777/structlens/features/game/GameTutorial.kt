@@ -37,6 +37,7 @@ import io.github.jerrycode777.structlens.core.domain.Language
 import io.github.jerrycode777.structlens.core.game.GameBuild
 import io.github.jerrycode777.structlens.core.game.GameLevel
 import io.github.jerrycode777.structlens.core.game.GamePart
+import io.github.jerrycode777.structlens.core.game.GameStory
 import io.github.jerrycode777.structlens.core.game.GridPoint
 import io.github.jerrycode777.structlens.core.game.PartKind
 import io.github.jerrycode777.structlens.core.game.PartType
@@ -45,7 +46,6 @@ import io.github.jerrycode777.structlens.core.game.Tutorial
 import io.github.jerrycode777.structlens.core.game.TutorialAction
 import io.github.jerrycode777.structlens.core.game.TutorialStep
 import io.github.jerrycode777.structlens.core.game.TutorialText
-import io.github.jerrycode777.structlens.core.game.levelText
 import io.github.jerrycode777.structlens.designsystem.QuietButton
 import io.github.jerrycode777.structlens.designsystem.Spacing
 import io.github.jerrycode777.structlens.features.building.systemPrefersReducedMotion
@@ -469,7 +469,7 @@ private fun DrawScope.drawHand(
 }
 
 /**
- * The tutorial, played: the training site with the hand. [onDone] when the player has seen it stand
+ * The tutorial, played: the player's first day at the firm, on the training site with the hand. [onDone] when the player has seen it stand
  * and goes on; [onSkip] when they leave it before that. Opening it again starts it again.
  */
 @Composable
@@ -478,13 +478,16 @@ fun GameTutorialScreen(
     onSkip: () -> Unit,
     modifier: Modifier = Modifier,
     reducedMotion: Boolean = systemPrefersReducedMotion(),
+    playerName: String? = null,
 ) {
     val language = LocalAppLanguage.current.content
     val tutorial = rememberGameTutorial(language)
+    // The tutorial is the player's first day at the firm: that is read first, then the hand shows the way.
+    val firstDay = GameStory.firstDay(language, playerName)
     GameLevelScreen(
         level = tutorial.level,
-        title = levelText(tutorial.level, language).title,
-        brief = null,
+        title = firstDay.title,
+        brief = firstDay.line,
         onBack = onSkip,
         onResult = {},
         onNext = onDone,
