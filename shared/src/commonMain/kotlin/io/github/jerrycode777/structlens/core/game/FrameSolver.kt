@@ -81,15 +81,19 @@ internal class FrameSystem(
     }
 
     /** The loads at the joints that stand for the weight spread along the members, in the shape [solve] takes. */
-    fun spreadLoads(): DoubleArray {
+    fun spreadLoads(): DoubleArray = spreadLoadsOf { members[it].load }
+
+    /** Like [spreadLoads], for the weight [spread] gives each member by its index instead of its own [FrameMember.load]. */
+    fun spreadLoadsOf(spread: (Int) -> Double): DoubleArray {
         val loads = DoubleArray(row.size)
-        for (member in members) {
-            if (member.load == 0.0) continue
+        members.forEachIndexed { index, member ->
+            val w = spread(index)
+            if (w == 0.0) return@forEachIndexed
             val length = lengthOf(member)
-            loads[3 * member.a + 1] -= member.load * length / 2
-            loads[3 * member.b + 1] -= member.load * length / 2
-            loads[3 * member.a + 2] -= member.load * length * length / FIXED_END
-            loads[3 * member.b + 2] += member.load * length * length / FIXED_END
+            loads[3 * member.a + 1] -= w * length / 2
+            loads[3 * member.b + 1] -= w * length / 2
+            loads[3 * member.a + 2] -= w * length * length / FIXED_END
+            loads[3 * member.b + 2] += w * length * length / FIXED_END
         }
         return loads
     }
@@ -103,6 +107,13 @@ internal class FrameSystem(
         index: Int,
         moved: DoubleArray,
         withSpreadLoad: Boolean,
+    ): DoubleArray = endForces(index, moved, if (withSpreadLoad) members[index].load else 0.0)
+
+    /** Like the other [endForces], with [spread] as the weight spread along the member while its ends are held. */
+    fun endForces(
+        index: Int,
+        moved: DoubleArray,
+        spread: Double,
     ): DoubleArray {
         val member = members[index]
         val length = lengthOf(member)
@@ -119,11 +130,11 @@ internal class FrameSystem(
         }
         val stiffness = localStiffness(member, length)
         val forces = DoubleArray(DOFS) { i -> (0 until DOFS).sumOf { j -> stiffness[i * DOFS + j] * local[j] } }
-        if (withSpreadLoad && member.load != 0.0) {
-            forces[1] += member.load * length / 2
-            forces[4] += member.load * length / 2
-            forces[2] += member.load * length * length / FIXED_END
-            forces[5] -= member.load * length * length / FIXED_END
+        if (spread != 0.0) {
+            forces[1] += spread * length / 2
+            forces[4] += spread * length / 2
+            forces[2] += spread * length * length / FIXED_END
+            forces[5] -= spread * length * length / FIXED_END
         }
         return forces
     }

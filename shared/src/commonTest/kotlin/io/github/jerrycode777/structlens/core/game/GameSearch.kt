@@ -102,13 +102,30 @@ object GameSearch {
         return tries
     }
 
-    /** The same level made a little easier: 15% less shaking, or 10% less weight where nothing shakes. */
+    /**
+     * The same level made a little easier: 15% less shaking and wind where something pushes it
+     * sideways, or 10% less weight and fewer people where nothing does.
+     */
     fun easier(level: GameLevel): GameLevel =
-        if (level.shake > 0.0) {
-            level.copy(shake = level.shake * LESS_SHAKING)
+        if (level.shake > 0.0 || level.wind > 0.0) {
+            level.copy(shake = level.shake * LESS_SHAKING, wind = level.wind * LESS_SHAKING)
         } else {
-            level.copy(floors = level.floors.map { it.copy(weightPerCell = it.weightPerCell * LESS_WEIGHT) })
+            level.copy(floors = level.floors.map { it.scaled(LESS_WEIGHT) })
         }
+
+    /** The same level made harder by [factor]: its shaking and wind where something pushes it sideways, or its weight and people. */
+    fun harder(
+        level: GameLevel,
+        factor: Double,
+    ): GameLevel =
+        if (level.shake > 0.0 || level.wind > 0.0) {
+            level.copy(shake = level.shake * factor, wind = level.wind * factor)
+        } else {
+            level.copy(floors = level.floors.map { it.scaled(factor) })
+        }
+
+    private fun FloorLoad.scaled(factor: Double) =
+        copy(weightPerCell = weightPerCell * factor, peoplePerCell = peoplePerCell * factor)
 
     private const val LESS_SHAKING = 0.85
     private const val LESS_WEIGHT = 0.9

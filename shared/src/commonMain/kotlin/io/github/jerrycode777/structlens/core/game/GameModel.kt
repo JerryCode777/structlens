@@ -118,13 +118,18 @@ data class GameBuild(
     val cost: Int get() = parts.sumOf { it.cost }
 }
 
-/** A floor the structure must carry: a weight for each cell of its length, at height [y] from [fromX] to [toX]. */
+/**
+ * A floor the structure must carry, at height [y] from [fromX] to [toX]. [weightPerCell] is what is
+ * always there, for each cell of its length: the floor itself, its furniture and finishes (the dead
+ * load of the test). [peoplePerCell] is what comes in during the test: the people (the live load).
+ */
 @Serializable
 data class FloorLoad(
     val y: Int,
     val fromX: Int,
     val toX: Int,
     val weightPerCell: Double,
+    val peoplePerCell: Double = 0.0,
 )
 
 /** Something heavy standing at one point, such as a water tank. The structure must have a joint there. */
@@ -189,6 +194,15 @@ data class GameLevel(
     val shake: Double = 0.0,
     /** In how many equal steps the shaking grows to [shake]. Each step pushes one way, then the other. */
     val shakeSteps: Int = DEFAULT_SHAKE_STEPS,
+    /** In how many equal steps the people come in, when a floor has any (see [FloorLoad.peoplePerCell]). */
+    val liveSteps: Int = DEFAULT_LIVE_STEPS,
+    /**
+     * How hard the wind blows at the end of the test: the sideways force for each cell of height of
+     * the building's side, from the left only. Zero for a level without wind.
+     */
+    val wind: Double = 0.0,
+    /** In how many equal steps the wind grows to [wind]. */
+    val windSteps: Int = DEFAULT_WIND_STEPS,
     /** The most any joint may move sideways, in cells, or null when the level sets no such limit. */
     val swayLimit: Double? = null,
     val stars: StarRule,
@@ -200,6 +214,8 @@ data class GameLevel(
         const val CELL = 1.0
 
         const val DEFAULT_SHAKE_STEPS = 5
+        const val DEFAULT_LIVE_STEPS = 2
+        const val DEFAULT_WIND_STEPS = 4
 
         /** The widest and the tallest a level may be, in cells. */
         const val MAX_SIDE = 12

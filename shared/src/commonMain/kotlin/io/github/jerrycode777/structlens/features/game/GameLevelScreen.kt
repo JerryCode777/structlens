@@ -110,8 +110,10 @@ import io.github.jerrycode777.structlens.resources.game_lesson_title
 import io.github.jerrycode777.structlens.resources.game_level_number
 import io.github.jerrycode777.structlens.resources.game_levels
 import io.github.jerrycode777.structlens.resources.game_next
+import io.github.jerrycode777.structlens.resources.game_phase_live
 import io.github.jerrycode777.structlens.resources.game_phase_shake
 import io.github.jerrycode777.structlens.resources.game_phase_weight
+import io.github.jerrycode777.structlens.resources.game_phase_wind
 import io.github.jerrycode777.structlens.resources.game_price
 import io.github.jerrycode777.structlens.resources.game_proposal_cost
 import io.github.jerrycode777.structlens.resources.game_result_collapses
@@ -919,10 +921,11 @@ private fun TestOverlay(
     val colors = gameColors()
     val step = film.run.steps.getOrNull(film.step)
     val phase =
-        if (step == null || step.phase == RunPhase.WEIGHT) {
-            stringResource(Res.string.game_phase_weight)
-        } else {
-            stringResource(Res.string.game_phase_shake, step.loadStep, level.shakeSteps)
+        when (step?.phase) {
+            null, RunPhase.DEAD -> stringResource(Res.string.game_phase_weight)
+            RunPhase.LIVE -> stringResource(Res.string.game_phase_live, step.phaseStep, step.phaseSteps)
+            RunPhase.WIND -> stringResource(Res.string.game_phase_wind, step.phaseStep, step.phaseSteps)
+            RunPhase.QUAKE -> stringResource(Res.string.game_phase_shake, step.phaseStep, step.phaseSteps)
         }
     Box(Modifier.fillMaxSize().padding(start = Spacing.Sm, end = Spacing.Sm, top = HUD_TOP, bottom = NOTICE_ROOM)) {
         Column(

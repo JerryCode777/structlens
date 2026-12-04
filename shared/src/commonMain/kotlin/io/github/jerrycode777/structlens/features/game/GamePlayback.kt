@@ -68,7 +68,7 @@ class GamePlayback(
         private set
 
     /** True while the step on screen is one of the ground shaking. */
-    val shaking: Boolean get() = stepCount > 0 && run.steps[step].phase == RunPhase.SHAKE
+    val shaking: Boolean get() = stepCount > 0 && run.steps[step].phase == RunPhase.QUAKE
 
     /** How far the ground is drawn to the side now, in cells: the shaking of the level, for the eye only. */
     var groundShift = 0f

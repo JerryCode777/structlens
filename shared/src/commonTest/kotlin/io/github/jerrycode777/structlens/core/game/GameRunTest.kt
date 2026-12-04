@@ -23,9 +23,13 @@ class GameRunTest {
         val run = GameFixtures.failingRun
         assertEquals(RunOutcome.COLLAPSES, run.outcome)
         assertEquals(CollapseKind.FLOOR_FELL, run.collapse)
-        assertEquals(PartBreak(GameFixtures.BEAM_ID, BreakMode.BENDING, loadStep = 0), run.firstBreak)
-        val only = run.steps.single()
-        assertEquals(RunPhase.WEIGHT, only.phase)
+        assertEquals(GameFixtures.BEAM_ID, run.firstBreak?.partId)
+        assertEquals(BreakMode.BENDING, run.firstBreak?.mode)
+        assertEquals(RunPhase.LIVE, run.firstBreak?.phase)
+        // It stood under its own weight; it broke as the people came in.
+        assertEquals(RunPhase.DEAD, run.steps.first().phase)
+        val only = run.steps.last()
+        assertEquals(RunPhase.LIVE, only.phase)
         assertEquals(run.firstBreak, only.broke)
         assertTrue(only.use.getValue(GameFixtures.BEAM_ID) > 1.0)
         assertEquals(0, run.stars)
@@ -56,8 +60,8 @@ class GameRunTest {
             )
             assertEquals(run.steps.mapNotNull { it.broke }, run.breaks, level.id)
             for (step in run.steps) {
-                assertEquals(step.loadStep == 0, step.phase == RunPhase.WEIGHT, level.id)
-                assertEquals(step.loadStep == 0, step.shake == 0.0, level.id)
+                assertEquals(step.loadStep == 0, step.phase == RunPhase.DEAD, level.id)
+                assertEquals(step.phase == RunPhase.QUAKE, step.shake != 0.0, level.id)
                 assertTrue(abs(step.shake) <= level.shake + 1e-12, level.id)
                 // What broke earlier is no longer there; what is there has a use that is a number.
                 assertEquals(ids - gone, step.use.keys, "${level.id} step ${step.index}")
@@ -98,40 +102,97 @@ class GameRunTest {
     }
 
     @Test
-    fun theShakingGrowsStepByStepOneWayAndThenTheOther() {
-        val level = GameLevels.byId("first-shake")!!
-        val run = simulate(level, GameSolutions.byLevel.getValue(level.id).solution)
-        assertEquals(1 + 2 * level.shakeSteps, run.steps.size)
-        assertEquals(listOf(0) + (1..level.shakeSteps).flatMap { listOf(it, it) }, run.steps.map { it.loadStep })
-        val pushes = run.steps.drop(1).map { it.shake }
-        pushes.chunked(2).forEachIndexed { index, (right, left) ->
+    fun theLoadsComeInOrderAndEachAddsToTheLast() {
+        // A level with all four: the dead load, the people, the wind, then the ground shaking.
+        val level = GameLevels.byId("four-storeys")!!
+        val run = simulate(level, GameSolutions.byLevel.getValue(level.id).best)
+        assertEquals(RunOutcome.STANDS, run.outcome)
+        val phases =
+            listOf(RunPhase.DEAD) + List(level.liveSteps) { RunPhase.LIVE } + List(level.windSteps) { RunPhase.WIND } +
+                List(2 * level.shakeSteps) { RunPhase.QUAKE }
+        assertEquals(phases, run.steps.map { it.phase })
+        assertEquals(
+            run.steps
+                .map {
+                    it.loadStep
+                }.distinct(),
+            (0..level.liveSteps + level.windSteps + level.shakeSteps).toList(),
+        )
+        for (step in run.steps) {
+            val people =
+                if (step.phase ==
+                    RunPhase.LIVE
+                ) {
+                    step.phaseStep.toDouble() / level.liveSteps
+                } else if (step.phase ==
+                    RunPhase.DEAD
+                ) {
+                    0.0
+                } else {
+                    1.0
+                }
+            val wind =
+                if (step.phase ==
+                    RunPhase.WIND
+                ) {
+                    step.phaseStep.toDouble() / level.windSteps
+                } else if (step.phase ==
+                    RunPhase.QUAKE
+                ) {
+                    1.0
+                } else {
+                    0.0
+                }
+            assertTrue(abs(step.live - people) < 1e-12 && abs(step.wind - wind) < 1e-12, "step ${step.index}")
+            assertEquals(if (step.phase == RunPhase.DEAD) 0 else step.phaseStep, step.phaseStep)
+        }
+        val quakes = run.steps.filter { it.phase == RunPhase.QUAKE }.map { it.shake }
+        quakes.chunked(2).forEachIndexed { index, (right, left) ->
             assertTrue(abs(right - level.shake * (index + 1) / level.shakeSteps) < 1e-12)
             assertEquals(-right, left)
         }
-        // Pushed to the right the roof moves to the right, and the other way round.
-        val roof = GridPoint(0, 2)
-        assertTrue(
-            run.steps[1]
+        // People weigh: the hardest-working part works harder once they are in.
+        val dead =
+            run.steps
+                .first()
+                .use.values
+                .max()
+        val withPeople =
+            run.steps
+                .last { it.phase == RunPhase.LIVE }
+                .use.values
+                .max()
+        assertTrue(withPeople > dead)
+        // The wind comes from the left: the top moves right, more at every step.
+        val top =
+            run.steps
+                .first()
                 .shifts
-                .single { it.at == roof }
-                .dx > 0,
-        )
-        assertTrue(
-            run.steps[2]
+                .filter { it.at.y == 8 }
+                .map { it.at }
+                .first()
+        val drift = run.steps.filter { it.phase == RunPhase.WIND }.map { s -> s.shifts.single { it.at == top }.dx }
+        assertTrue(drift.zipWithNext().all { (a, b) -> b > a } && drift.first() > 0.0)
+        // Shaken to the left the top moves further left than the wind alone would leave it.
+        val left =
+            run.steps
+                .last { it.phase == RunPhase.QUAKE }
                 .shifts
-                .single { it.at == roof }
-                .dx < 0,
-        )
-        // A level that only tests the weight has one step.
-        assertEquals(
-            1,
-            simulate(GameLevels.all.first(), GameSolutions.byLevel.getValue("first-beam").solution).steps.size,
-        )
+                .single { it.at == top }
+                .dx
+        assertTrue(left < drift.last())
+        // A level with only the dead load and the people has one step for each.
+        val first = GameLevels.all.first()
+        assertEquals(1 + first.liveSteps, simulate(first, GameSolutions.byLevel.getValue("first-beam").best).steps.size)
+        // A free site with every phase switched off has one step: the dead load.
+        val bare = GameLevels.freeSite(FreeSiteSize.SMALL, shake = 0.0, people = false, wind = 0.0)
+        assertEquals(1, simulate(bare, GameSearch.plainFrame(bare)).steps.size)
     }
 
     @Test
     fun aBuildMirroredLeftToRightEndsTheSameWay() {
-        for (id in listOf("first-beam", "two-storeys", "first-shake", "heavy-top", "first-wall")) {
+        // Wind blows from one side only, so only levels without it are the same mirrored.
+        for (id in listOf("first-beam", "two-storeys", "heavy-top")) {
             val level = GameLevels.byId(id)!!
             val played = GameSolutions.byLevel.getValue(id)
 
@@ -302,14 +363,14 @@ class GameRunTest {
             runSentence(GameFixtures.level, GameFixtures.failingBuild, GameFixtures.failingRun, Language.ENGLISH)
         assertEquals(
             "The beam of the first floor, in the middle, broke first: it was bent beyond its strength, " +
-                "under the weight alone. The floor it carried fell.",
+                "once the people came in. The floor it carried fell.",
             english,
         )
         val spanish =
             runSentence(GameFixtures.level, GameFixtures.failingBuild, GameFixtures.failingRun, Language.SPANISH)
         assertEquals(
             "La viga del primer piso, al centro, se rompió primero: se dobló más de lo que resiste, " +
-                "solo con el peso. El piso que sostenía cayó.",
+                "cuando llegó la gente. El piso que sostenía cayó.",
             spanish,
         )
         for (language in Language.entries) {

@@ -26,8 +26,11 @@ enum class Chapter(
 
 /** What a client asks for that makes a level what it is. Each is checked against the level (see [holdsFor]). */
 enum class ClientDemand {
-    /** Only the weight: the ground does not shake in this level. */
+    /** Only the weight: no wind blows and the ground does not shake in this level. */
     WEIGHT_ONLY,
+
+    /** The wind blows. */
+    WINDY,
 
     /** The ground shakes. */
     SHAKING,
@@ -58,7 +61,11 @@ enum class ClientDemand {
     fun holdsFor(level: GameLevel): Boolean =
         when (this) {
             WEIGHT_ONLY -> {
-                level.shake == 0.0
+                level.shake == 0.0 && level.wind == 0.0
+            }
+
+            WINDY -> {
+                level.wind > 0.0
             }
 
             SHAKING -> {
@@ -308,7 +315,7 @@ object GameStory {
             Commission(
                 "first-shake",
                 Chapter.FIRST_JOBS,
-                setOf(ClientDemand.SHAKING),
+                setOf(ClientDemand.WINDY),
                 CommissionWords(
                     client = "Don Anselmo" to "Don Anselmo",
                     clientNote =
@@ -318,11 +325,11 @@ object GameStory {
                         "A little kiosk with a roof I can stand on and shout the headlines from." to
                             "Un quiosco pequeño con un techo donde pararme a gritar los titulares.",
                     demand =
-                        "The ground in this town shakes now and then. My kiosk must not." to
-                            "En este pueblo el suelo tiembla de vez en cuando. Mi quiosco no debe.",
+                        "The wind up on this hill never stops. My kiosk must not go with it." to
+                            "En esta loma el viento nunca para. Mi quiosco no debe irse con él.",
                     afterWin =
-                        "It shook, I shouted, nothing fell. Front page news, {name}!" to
-                            "Tembló, grité, nada se cayó. ¡Noticia de primera plana, {name}!",
+                        "It blew, I shouted, nothing flew. Front page news, {name}!" to
+                            "Sopló, grité, nada salió volando. ¡Noticia de primera plana, {name}!",
                     afterCollapse =
                         "Extra, extra: kiosk lies down. Not the headline I wanted." to
                             "Última hora: el quiosco se acostó. No era el titular que quería.",
@@ -331,7 +338,7 @@ object GameStory {
             Commission(
                 "too-much-sway",
                 Chapter.FIRST_JOBS,
-                setOf(ClientDemand.SHAKING, ClientDemand.LITTLE_SWAY),
+                setOf(ClientDemand.WINDY, ClientDemand.LITTLE_SWAY),
                 CommissionWords(
                     client = "Madame Ticotac" to "Madame Ticotac",
                     clientNote = "Mends clocks. Hears every second go by." to "Repara relojes. Oye pasar cada segundo.",
@@ -339,8 +346,8 @@ object GameStory {
                         "A two-storey workshop, {name}. Upstairs the clocks, downstairs the customers." to
                             "Un taller de dos pisos, {name}. Arriba los relojes, abajo los clientes.",
                     demand =
-                        "Standing is not enough. If it sways, my pendulums lose their minds." to
-                            "No basta con que aguante. Si se mece, mis péndulos pierden la cabeza.",
+                        "Standing is not enough. If the wind sways it, my pendulums lose their minds." to
+                            "No basta con que aguante. Si el viento lo mece, mis péndulos pierden la cabeza.",
                     afterWin =
                         "Not one pendulum out of step. You have perfect timing, {name}." to
                             "Ni un péndulo fuera de compás. Tienes un sentido del tiempo perfecto, {name}.",

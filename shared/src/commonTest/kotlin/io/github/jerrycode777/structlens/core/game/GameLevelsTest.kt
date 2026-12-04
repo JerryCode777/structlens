@@ -153,13 +153,7 @@ class GameLevelsTest {
             }
             if (run.stars !in 1..2) add("${level.id}: this stored answer has ${run.stars} stars")
             // Not on a knife's edge: it still stands with 3% more shaking, or 3% more weight where nothing shakes.
-            val harder =
-                if (level.shake > 0.0) {
-                    level.copy(shake = level.shake * MORE)
-                } else {
-                    level.copy(floors = level.floors.map { it.copy(weightPerCell = it.weightPerCell * MORE) })
-                }
-            val pushed = simulate(harder, played(level).solution)
+            val pushed = simulate(GameSearch.harder(level, MORE), played(level).solution)
             if (!pushed.passes() || pushed.breaks.isNotEmpty()) add("${level.id} made 3% harder: ${describe(pushed)}")
         }
 
