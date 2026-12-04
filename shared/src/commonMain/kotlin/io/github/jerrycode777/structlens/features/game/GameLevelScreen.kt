@@ -72,10 +72,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.jerrycode777.structlens.core.game.BuildEdit
+import io.github.jerrycode777.structlens.core.game.CommissionText
 import io.github.jerrycode777.structlens.core.game.EditRefusal
 import io.github.jerrycode777.structlens.core.game.GameBuild
 import io.github.jerrycode777.structlens.core.game.GameLevel
 import io.github.jerrycode777.structlens.core.game.GameRun
+import io.github.jerrycode777.structlens.core.game.GameStory
 import io.github.jerrycode777.structlens.core.game.GridPoint
 import io.github.jerrycode777.structlens.core.game.PartKind
 import io.github.jerrycode777.structlens.core.game.PartType
@@ -171,6 +173,7 @@ private enum class LevelPhase { INTRO, BUILD, TEST, RESULT }
  * @param hint the game's own hint for the level, offered after a test that did not pass; null leaves it out.
  * @param tutorial the steps a hand shows on this level, for the tutorial; null for a level played on one's own.
  * @param onSkipTutorial where the player goes who leaves the tutorial.
+ * @param playerName the name the player gave, which the client says; null for "colleague".
  */
 @Composable
 internal fun GameLevelScreen(
@@ -188,7 +191,11 @@ internal fun GameLevelScreen(
     initialBuild: GameBuild = GameBuild(),
     tutorial: GameTutorial? = null,
     onSkipTutorial: () -> Unit = onBack,
+    playerName: String? = null,
 ) {
+    // The client of this level and their words, when the level is a commission of the story.
+    val language = LocalAppLanguage.current.content
+    val story = remember(level.id, language, playerName) { GameStory.commission(level.id)?.text(language, playerName) }
     ProvideTutorialTargets(active = tutorial != null) { targets ->
         LevelScreen(
             level,
@@ -206,6 +213,7 @@ internal fun GameLevelScreen(
             tutorial,
             onSkipTutorial,
             targets,
+            story,
         )
     }
 }
@@ -227,11 +235,14 @@ private fun LevelScreen(
     tutorial: GameTutorial?,
     onSkipTutorial: () -> Unit,
     targets: Map<TutorialTarget, androidx.compose.ui.geometry.Rect>?,
+    story: CommissionText?,
 ) {
     var editor by remember(level.id) { mutableStateOf(GameEditorState(initialBuild)) }
     var tool by remember(level.id) { mutableStateOf<GameTool>(GameTool.Build(level.firstTool())) }
     var phase by remember(level.id) {
-        mutableStateOf(if (brief != null && initialBuild.parts.isEmpty()) LevelPhase.INTRO else LevelPhase.BUILD)
+        // A level opens on its client, or on its brief, until the player starts; a build brought along skips that.
+        val opens = (brief != null || story != null) && initialBuild.parts.isEmpty()
+        mutableStateOf(if (opens) LevelPhase.INTRO else LevelPhase.BUILD)
     }
     var proposal by remember(level.id) { mutableStateOf<Proposal?>(null) }
     var refused by remember(level.id) { mutableStateOf<Pair<EditRefusal, PartKind?>?>(null) }
@@ -362,13 +373,29 @@ private fun LevelScreen(
                                 LevelPhase.INTRO -> {
                                     // Beside the site, never over it: the level is seen while its task is read.
                                     val dock = if (narrow) Alignment.BottomCenter else Alignment.BottomStart
-                                    IntroCard(
-                                        level = level,
-                                        title = title,
-                                        brief = brief.orEmpty(),
-                                        modifier = Modifier.align(dock),
-                                        onStart = { phase = LevelPhase.BUILD },
-                                    )
+                                    if (story != null) {
+                                        ClientDialogue(
+                                            story = story,
+                                            seed = level.id,
+                                            onStart = { phase = LevelPhase.BUILD },
+                                            modifier =
+                                                Modifier
+                                                    .align(dock)
+                                                    .padding(
+                                                        start = Spacing.Sm,
+                                                        end = Spacing.Sm,
+                                                        bottom = NOTICE_ROOM,
+                                                    ),
+                                        )
+                                    } else {
+                                        IntroCard(
+                                            level = level,
+                                            title = title,
+                                            brief = brief.orEmpty(),
+                                            modifier = Modifier.align(dock),
+                                            onStart = { phase = LevelPhase.BUILD },
+                                        )
+                                    }
                                 }
 
                                 LevelPhase.BUILD -> {
@@ -459,6 +486,8 @@ private fun LevelScreen(
                                             build = build,
                                             run = result,
                                             fell = playback?.fall != null,
+                                            story = story,
+                                            training = tutorial != null,
                                             pop = !reducedMotion,
                                             lesson = lesson,
                                             hint = hint,
@@ -493,8 +522,9 @@ private fun LevelScreen(
                     }
                 }
             }
-            HudTheme { LevelHeader(level, title, build.cost, onBack, Modifier.align(Alignment.TopCenter)) }
-            if (tutorial != null) {
+            HudTheme { LevelHeader(level, title, build.cost, onBack, narrow, Modifier.align(Alignment.TopCenter)) }
+            // The tutorial's hand waits until its first day has been read.
+            if (tutorial != null && phase != LevelPhase.INTRO) {
                 val step = tutorial.steps.getOrNull(tutorialStep)
                 val stood = run?.outcome == RunOutcome.STANDS
                 val line =
@@ -595,6 +625,7 @@ private fun LevelHeader(
     title: String?,
     cost: Int,
     onBack: () -> Unit,
+    narrow: Boolean,
     modifier: Modifier = Modifier,
 ) {
     val colors = gameColors()
@@ -649,11 +680,12 @@ private fun LevelHeader(
                     )
                 }
                 if (title != null) {
+                    // On a phone the name takes two lines at a smaller size rather than being cut.
                     Text(
                         title,
-                        style = GameType.title(),
+                        style = if (narrow) GameType.number() else GameType.title(),
                         color = colors.signText,
-                        maxLines = 1,
+                        maxLines = if (narrow) 2 else 1,
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
@@ -709,11 +741,13 @@ private fun IntroCard(
                 .signboard()
                 .padding(Spacing.Lg),
     ) {
-        Text(
-            stringResource(Res.string.game_level_number, level.number),
-            style = GameType.label(),
-            color = colors.signTextSoft,
-        )
+        if (level.number > 0) {
+            Text(
+                stringResource(Res.string.game_level_number, level.number),
+                style = GameType.label(),
+                color = colors.signTextSoft,
+            )
+        }
         if (title != null) Text(title, style = GameType.title(), color = colors.signText)
         Text(brief, style = GameType.body(), color = colors.signText)
         GameButton(stringResource(Res.string.game_intro_start), onStart, Modifier.fillMaxWidth(), GameButtonKind.ACTION)
@@ -1092,6 +1126,8 @@ private fun ResultCard(
     onHighlight: (Set<String>) -> Unit,
     onPropose: (List<BuildEdit>) -> Unit,
     modifier: Modifier,
+    story: CommissionText?,
+    training: Boolean,
 ) {
     val colors = gameColors()
     val headline =
@@ -1126,13 +1162,17 @@ private fun ResultCard(
         ) {
             Text(headline, style = GameType.title(), color = if (won) colors.signText else colors.sign)
         }
-        if (won) Stars(run.stars, Modifier.align(Alignment.CenterHorizontally), size = 44.dp, pop = pop)
-        // How the test went, in the game's own words: what broke first, how, and how it ended.
-        Text(
-            runSentence(level, build, run, LocalAppLanguage.current.content),
-            style = GameType.body(),
-            color = colors.signText,
-        )
+        if (story != null) ClientReaction(story, seed = level.id, stood = won)
+        if (won && level.scored) Stars(run.stars, Modifier.align(Alignment.CenterHorizontally), size = 44.dp, pop = pop)
+        // How the test went, in the game's own words: what broke first, how, and how it ended. In the
+        // tutorial its own one line says that, shorter, and this would only be more to read.
+        if (!training) {
+            Text(
+                runSentence(level, build, run, LocalAppLanguage.current.content),
+                style = GameType.body(),
+                color = colors.signText,
+            )
+        }
         PriceTag(stringResource(Res.string.game_result_cost, run.cost, level.budget), color = colors.signTextSoft)
         if (fell) {
             Text(stringResource(Res.string.game_fall_note), style = GameType.label(), color = colors.signTextSoft)
@@ -1153,7 +1193,7 @@ private fun ResultCard(
         if (coach != null) {
             // The coach has a face: what follows beside it is the coach's panel, under its own headings.
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.Sm)) {
-                GameMascot(Modifier.size(44.dp))
+                Mentor()
                 Column(Modifier.weight(1f)) { coach(build, run, onHighlight, onPropose) }
             }
         }

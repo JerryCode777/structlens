@@ -17,12 +17,14 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
+import io.github.jerrycode777.structlens.core.domain.Language
 import io.github.jerrycode777.structlens.core.game.GameBuild
 import io.github.jerrycode777.structlens.core.game.GameFixtures
 import io.github.jerrycode777.structlens.core.game.GameLevels
 import io.github.jerrycode777.structlens.core.game.GameNotice
 import io.github.jerrycode777.structlens.core.game.GameRun
 import io.github.jerrycode777.structlens.core.game.GameSolutions
+import io.github.jerrycode777.structlens.core.game.GameStory
 import io.github.jerrycode777.structlens.core.game.PartType
 import io.github.jerrycode777.structlens.core.game.RunOutcome
 import io.github.jerrycode777.structlens.designsystem.QuietButton
@@ -31,6 +33,7 @@ import io.github.jerrycode777.structlens.features.settings.AppLanguage
 import io.github.jerrycode777.structlens.ui.setContentIn
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /** A level of the game played the way a player would: by dragging on the site and pressing its buttons. */
@@ -70,6 +73,17 @@ class GameLevelUiTest {
             }
         }
         waitForIdle()
+        // The level's client asks first; the player takes the job, and then the site is theirs.
+        if (brief == null) {
+            onAllNodes(hasText("Take the job") and hasClickAction()).fetchSemanticsNodes().firstOrNull()?.let {
+                onNode(hasText("Take the job") and hasClickAction()).performClick()
+                waitForIdle()
+            }
+            onAllNodes(hasText("Aceptar el encargo") and hasClickAction()).fetchSemanticsNodes().firstOrNull()?.let {
+                onNode(hasText("Aceptar el encargo") and hasClickAction()).performClick()
+                waitForIdle()
+            }
+        }
     }
 
     private fun ComposeUiTest.count(text: String): Int =
@@ -241,16 +255,31 @@ class GameLevelUiTest {
         }
 
     @Test
-    fun anEmptyLevelOpensOnWhatItAsksAndSaysItIsAGame() =
+    fun aLevelOfTheStoryOpensOnItsClientWhoReactsToTheTest() =
         runComposeUiTest {
-            show(brief = "Carry the floor to the ground.")
+            // A brief is given here only to keep the helper from taking the job: the client speaks instead of it.
+            show(build = GameBuild(), brief = "unused")
+            val story = assertNotNull(GameStory.commission(level.id)).text(Language.ENGLISH, null)
 
+            onNode(hasTestTag(CLIENT_DIALOGUE_TAG)).assertExists()
+            assertEquals(1, count(story.request))
+            assertEquals(1, count(story.demand))
             assertEquals(1, count(GameNotice.ENGLISH))
-            assertEquals(1, count("Carry the floor to the ground."))
-            press("Build")
-            assertEquals(0, count("Carry the floor to the ground."))
-            assertEquals(1, count(GameNotice.ENGLISH))
+            press("Take the job")
+            onNode(hasTestTag(CLIENT_DIALOGUE_TAG)).assertDoesNotExist()
             onNode(hasTestTag(GAME_TEST_TAG)).assertExists()
+        }
+
+    @Test
+    fun theClientIsPleasedWithABuildingThatStandsAndDustyBesideOneThatFell() =
+        runComposeUiTest {
+            show(build = weak)
+            val story = assertNotNull(GameStory.commission(level.id)).text(Language.ENGLISH, null)
+            onNode(hasTestTag(GAME_TEST_TAG)).performClick()
+            waitUntil("the result to be told", TIMEOUT) { count("It fell") > 0 }
+            onNode(hasTestTag(CLIENT_REACTION_TAG)).assertExists()
+            assertEquals(1, count(story.afterCollapse))
+            assertEquals(0, count(story.afterWin))
         }
 
     @Test

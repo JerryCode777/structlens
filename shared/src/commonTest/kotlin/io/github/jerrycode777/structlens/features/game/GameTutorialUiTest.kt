@@ -17,6 +17,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import io.github.jerrycode777.structlens.core.domain.Language
+import io.github.jerrycode777.structlens.core.game.GameStory
 import io.github.jerrycode777.structlens.core.game.Tutorial
 import io.github.jerrycode777.structlens.designsystem.StructLensTheme
 import io.github.jerrycode777.structlens.features.settings.AppLanguage
@@ -45,6 +46,14 @@ class GameTutorialUiTest {
                 }
             }
         }
+        waitForIdle()
+        startTheDay()
+    }
+
+    /** The first day at the firm is read first; the hand shows the way once the player starts. */
+    private fun ComposeUiTest.startTheDay() {
+        val start = hasText("Build") or hasText("Construir")
+        onNode(start and hasClickAction()).performClick()
         waitForIdle()
     }
 
@@ -154,6 +163,7 @@ class GameTutorialUiTest {
                 }
             }
             waitForIdle()
+            startTheDay()
             drag(0, 0, 0, 2)
             assertEquals(ask("right-column"), line())
 
@@ -162,8 +172,27 @@ class GameTutorialUiTest {
 
             round.intValue++
             waitForIdle()
+            startTheDay()
             assertEquals(ask("left-column"), line())
             onNode(hasContentDescription("The site of the level, with 0 parts built")).assertExists()
+        }
+
+    @Test
+    fun theFirstDayAtTheFirmIsReadBeforeTheHandShowsAnything() =
+        runComposeUiTest {
+            setContentIn(AppLanguage.ENGLISH) {
+                StructLensTheme {
+                    Box(Modifier.requiredSize(900.dp, 700.dp)) {
+                        GameTutorialScreen(onDone = {}, onSkip = {}, reducedMotion = true, playerName = "Ana")
+                    }
+                }
+            }
+            waitForIdle()
+            val day = GameStory.firstDay(Language.ENGLISH, "Ana")
+            assertEquals(1, onAllNodes(hasText(day.line)).fetchSemanticsNodes().size)
+            assertEquals(0, onAllNodes(hasTestTag(TUTORIAL_LINE_TAG)).fetchSemanticsNodes().size)
+            startTheDay()
+            assertEquals(ask("left-column"), line())
         }
 
     @Test
