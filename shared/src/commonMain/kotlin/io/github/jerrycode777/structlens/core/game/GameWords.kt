@@ -145,11 +145,12 @@ private val LEVEL_WORDS: Map<String, LevelWords> =
                     "The first storey is taller than the one above. Keep it standing." to
                         "El primer piso es más alto que el de arriba. Mantenlo en pie.",
                 lesson =
-                    "A longer column bends more under the same push, and buckles sooner under the same weight." to
-                        "Una columna más larga se dobla más con el mismo empuje y se pandea antes con el mismo peso.",
+                    "A longer column bends more under the same push, so the tall storey moves most. Brace it." to
+                        "Una columna más larga se dobla más con el mismo empuje, y el piso alto es el que " +
+                        "más se mueve. Arriostra ese piso.",
                 hint =
-                    "Where the columns are longest they need to be sturdiest." to
-                        "Donde las columnas son más largas es donde deben ser más robustas.",
+                    "The right-hand bay of the tall storey may be closed with diagonals." to
+                        "El vano derecho del piso alto sí puede cerrarse con diagonales.",
             ),
         "short-column" to
             LevelWords(

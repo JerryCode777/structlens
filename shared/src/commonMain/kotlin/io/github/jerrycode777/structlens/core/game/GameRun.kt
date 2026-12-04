@@ -296,20 +296,10 @@ private class Simulation(
                     }
                 }
 
-                PartKind.BRACE -> {
-                    members += FrameMember(joint(part.a), joint(part.b), type.axialStiffness, 0.0, pinned = true)
-                    owners += owner
-                }
-
-                PartKind.WALL -> {
-                    val low = min(part.a.y, part.b.y)
-                    val high = max(part.a.y, part.b.y)
-                    val left = min(part.a.x, part.b.x)
-                    val right = max(part.a.x, part.b.x)
-                    val rising = joint(GridPoint(left, low)) to joint(GridPoint(right, high))
-                    val falling = joint(GridPoint(left, high)) to joint(GridPoint(right, low))
-                    for ((from, to) in listOf(rising, falling)) {
-                        members += FrameMember(from, to, type.axialStiffness, 0.0, pinned = true)
+                // How a brace and a wall work is in WallsAndBraces.kt.
+                PartKind.BRACE, PartKind.WALL -> {
+                    for ((from, to) in pinnedBarsOf(part)) {
+                        members += FrameMember(joint(from), joint(to), type.axialStiffness, 0.0, pinned = true)
                         owners += owner
                     }
                 }

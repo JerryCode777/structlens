@@ -453,6 +453,22 @@ that cannot stand, which are refused instead of solved.
 | A structure whose joints would move more than a cell is taken to be falling, and nothing more is calculated | The fall itself. What the screen shows falling is an animation, not a calculation |
 | One flat frame seen from the front | The third direction: a building twisting because its walls are not balanced in plan cannot be shown, and no level pretends to |
 
+How braces and walls work is the part of this most likely to be argued with, so it is kept in one
+place: the file `WallsAndBraces.kt` and the two rows `BRACE` and `WALL` of `PartType`. A brace is one
+pinned bar and a wall is the two diagonals of its bay; each works the same pulled or pushed, a brace
+buckles by Euler's formula and a wall's bars do not, and how stiff they are next to the frame is a game
+value.
+
+**How the levels are checked.** Nobody play-tests the levels, so the tests play them. For every level
+they build the plain frame a first player builds (a light column on every foundation, a light beam
+under every floor), every build one move away from it (one brace, one wall, one part made heavier) and
+the frame made of the heaviest parts everywhere, and they hold each level to this: the plain frame is
+lost, and still lost with 15% less shaking; where the lesson is about arrangement, neither the heaviest
+frame nor a single heavier part wins it; a stored first answer passes, still passes with 3% more
+shaking, and does not take every star; and a stored build takes three stars at a higher price. This
+says the levels behave as designed inside the game's model. It does not say they are fun, or that a
+person finds them fair; that has not been tried.
+
 The verdict of a test is data: which part broke first, how, at which step, and how it ended. The plain
 sentences that tell it, in English and Spanish, are built from that data alone; an AI coach, where one
 is set up, may explain a test and suggest a change, but its suggestion is an ordinary change checked by

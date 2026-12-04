@@ -35,21 +35,23 @@ class GameProgressTest {
         val failed = start.after(run(first, played.naive))
         assertEquals(start, failed, "a build that fell earns nothing")
         val passed = start.after(run(first, played.solution))
-        assertEquals(1, passed.starsOf(first.id))
+        assertEquals(2, passed.starsOf(first.id))
         assertTrue(passed.isUnlocked(second))
         assertFalse(passed.isUnlocked(GameLevels.all[2]))
     }
 
     @Test
     fun theBestStarsAndTheLowestCostAreKeptEachOnItsOwn() {
-        val heavy = run(first, played.solution)
-        val best = run(first, played.best!!)
-        val progress = GameProgress().after(heavy).after(best).after(heavy)
-        assertEquals(LevelRecord(stars = 3, bestCost = best.cost), progress.levels.getValue(first.id))
+        val cheap = run(first, played.solution)
+        val best = run(first, played.best)
+        assertTrue(cheap.cost < best.cost && cheap.stars < best.stars)
+        val progress = GameProgress().after(best).after(cheap).after(best)
+        // The stars of the dearer build and the cost of the cheaper one: each record is kept on its own.
+        assertEquals(LevelRecord(stars = 3, bestCost = cheap.cost), progress.levels.getValue(first.id))
         assertEquals(3, progress.totalStars)
         // The sandbox and levels the game does not have are never recorded.
         val sandbox = GameLevels.sandbox(width = 4, height = 3, floorsAt = listOf(2), shake = 0.0)
-        val free = simulate(sandbox, played.best!!)
+        val free = simulate(sandbox, played.best)
         assertEquals(RunOutcome.STANDS, free.outcome)
         assertEquals(progress, progress.after(free))
     }
@@ -80,7 +82,7 @@ class GameProgressTest {
             store.record(run(first, played.naive))
             assertFalse(SystemFileSystem.exists(file))
             store.record(run(first, played.solution))
-            assertEquals(1, store.progress.value.starsOf(first.id))
+            assertEquals(2, store.progress.value.starsOf(first.id))
             assertTrue(SystemFileSystem.exists(file))
             // The folder holds the game's file and nothing else: no assessment is written or read.
             assertEquals(listOf(GameProgressStore.FILE_NAME), SystemFileSystem.list(folder).map { it.name })
@@ -95,7 +97,7 @@ class GameProgressTest {
             again.load()
             assertEquals(GameProgress(), again.progress.value)
 
-            again.record(run(first, played.best!!))
+            again.record(run(first, played.best))
             again.reset()
             assertEquals(GameProgress(), again.progress.value)
             val fresh = GameProgressStore(file)

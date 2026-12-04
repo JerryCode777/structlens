@@ -144,7 +144,7 @@ class GameRulesTest {
     fun everyStoredBuildOfTheGameIsOneTheValidatorAccepts() {
         for (level in GameLevels.all) {
             val played = GameSolutions.byLevel.getValue(level.id)
-            for (build in listOfNotNull(played.naive, played.solution, played.best)) {
+            for (build in listOf(played.naive, played.solution, played.best)) {
                 var soFar = GameBuild()
                 for (next in build.parts) {
                     assertNull(checkEdit(level, soFar, BuildEdit.Add(next)), "${level.id}: ${next.id}")

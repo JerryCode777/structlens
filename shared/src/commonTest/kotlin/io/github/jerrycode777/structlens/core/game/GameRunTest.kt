@@ -6,7 +6,6 @@ import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
-import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.TimeSource
@@ -16,7 +15,7 @@ class GameRunTest {
     private val everyRun =
         GameLevels.all.flatMap { level ->
             val played = GameSolutions.byLevel.getValue(level.id)
-            listOfNotNull(played.naive, played.solution, played.best).map { level to it }
+            listOf(played.naive, played.solution, played.best).map { level to it }
         }
 
     @Test
@@ -188,17 +187,18 @@ class GameRunTest {
     fun starsAreForStandingForThriftAndForCalm() {
         val level = GameLevels.all.first()
         val played = GameSolutions.byLevel.getValue(level.id)
-        val heavy = simulate(level, played.solution)
-        assertEquals(1, heavy.stars, "it stands, at a price, with its columns working hard")
-        assertTrue(heavy.cost > level.stars.thriftyCost && heavy.hardestUse > level.stars.calmUse)
-        val best = simulate(level, assertNotNull(played.best))
+        val first = simulate(level, played.solution)
+        assertEquals(2, first.stars, "it stands and is cheap, but its parts work harder than the calm star allows")
+        assertTrue(first.cost <= level.stars.thriftyCost && first.hardestUse > level.stars.calmUse)
+        val best = simulate(level, played.best)
         assertEquals(3, best.stars)
         assertTrue(best.cost <= level.stars.thriftyCost && best.hardestUse <= level.stars.calmUse)
-        // The same build under easier rules earns more, and a build that falls earns nothing.
+        // The same build under other rules earns more or less, and a build that falls earns nothing.
         assertEquals(
             3,
             simulate(level.copy(stars = StarRule(thriftyCost = 500, calmUse = 0.99)), played.solution).stars,
         )
+        assertEquals(1, simulate(level.copy(stars = StarRule(thriftyCost = 50, calmUse = 0.1)), played.solution).stars)
         assertEquals(0, simulate(level, played.naive).stars)
     }
 
@@ -223,7 +223,7 @@ class GameRunTest {
         // The short column is cut across, before anything else.
         val short = simulate(GameLevels.byId("short-column")!!, GameSolutions.byLevel.getValue("short-column").naive)
         assertEquals(BreakMode.SHEAR, short.firstBreak?.mode)
-        assertEquals("p3", short.firstBreak?.partId)
+        assertEquals("c6-2", short.firstBreak?.partId)
         // A wall on the upper storey alone does not save the lower one; a wall on both does.
         val level = GameLevels.byId("first-wall")!!
         val frame = GameSolutions.byLevel.getValue("first-wall").naive
