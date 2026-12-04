@@ -73,7 +73,8 @@ class GameBuildingSceneTest {
         val wall = byId.getValue("wall") as GameSolid.Panel
         assertEquals(listOf(P3(3f, 0f, -0f), P3(6f, 0f, -0f), P3(6f, 3f, -0f), P3(3f, 0f + 3f, -0f)), wall.corners)
         val slab = byId.getValue("slab") as GameSolid.Panel
-        assertTrue(slab.corners.all { it.y == 3f })
+        // At its floor, raised to lie on the beams rather than through them.
+        assertTrue(slab.corners.all { it.y > 3f && it.y < 3.5f }, "${slab.corners}")
         assertTrue(slab.corners.any { it.z == -3f }, "The back of the slab is away from the viewer")
         // A storey that carries weight has its furniture, on the slab.
         val furniture = scene.solids.filter { it.kind == SolidKind.FURNITURE }

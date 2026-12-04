@@ -353,6 +353,20 @@ internal fun pick(
         ?.partId
 }
 
+/** True for what stands around the site only to dress it: the tree and the flag. */
+internal fun isScenery(kind: SolidKind): Boolean =
+    kind == SolidKind.TRUNK || kind == SolidKind.CROWN || kind == SolidKind.FLAG
+
+/** True when [poly] is nearer the eye than the nearest corner of what [scene] frames. */
+internal fun nearerThanBuilding(
+    poly: MeshPoly,
+    scene: GameScene,
+    viewpoint: Viewpoint,
+): Boolean {
+    val nearest = scene.framed.minOf { viewpoint.depth(it.x, it.y, it.z) }
+    return viewpoint.depth(poly.xyz[0], poly.xyz[1], poly.xyz[2]) < nearest
+}
+
 /** True when the polygon's outer side is turned towards the eye. */
 private fun facesEye(
     poly: MeshPoly,
@@ -440,7 +454,15 @@ internal class GamePainter {
                 val solid = mesh.scene.solids.getOrNull(poly.group)
                 val part = solid?.partId
                 val faint = part != null && part in broken
-                val alpha = if (faint) BROKEN_ALPHA else 1f
+                // The tree and the flag, when the camera has come round to their side, stand between it and
+                // the building: there they are only a faint shape, so they do not fill the picture's edge.
+                val inTheWay = solid != null && isScenery(solid.kind) && nearerThanBuilding(poly, mesh.scene, viewpoint)
+                val alpha =
+                    when {
+                        inTheWay -> SCENERY_NEAR_ALPHA
+                        faint -> BROKEN_ALPHA
+                        else -> 1f
+                    }
                 scope.drawPath(path, fill(poly, solid, colors, part?.let(useOf)), alpha = alpha)
                 val selected = part != null && part == selectedPartId
                 // Only the edges of the building get a line: not the seams the tree cut into a face. A face
@@ -559,6 +581,7 @@ private const val EDGE_WIDTH = 1.3f
 private const val SELECTED_WIDTH = 3.5f
 private const val EDGE_ALPHA = 0.85f
 private const val BROKEN_ALPHA = 0.3f
+private const val SCENERY_NEAR_ALPHA = 0.18f
 
 /**
  * The building of a level of the game in three dimensions, as the player has built it: what the plan
