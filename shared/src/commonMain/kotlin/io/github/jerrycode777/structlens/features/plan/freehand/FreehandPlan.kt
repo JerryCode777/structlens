@@ -45,9 +45,12 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import io.github.jerrycode777.structlens.core.assessment.memberWord
+import io.github.jerrycode777.structlens.core.assessment.sizeText
 import io.github.jerrycode777.structlens.core.domain.Answer
 import io.github.jerrycode777.structlens.core.domain.BuildingProfile
 import io.github.jerrycode777.structlens.core.domain.ConfirmedPlan
+import io.github.jerrycode777.structlens.core.domain.MemberKind
 import io.github.jerrycode777.structlens.core.domain.OpeningKind
 import io.github.jerrycode777.structlens.core.domain.PlanDrawing
 import io.github.jerrycode777.structlens.core.domain.PlanInterview
@@ -62,6 +65,7 @@ import io.github.jerrycode777.structlens.core.domain.WallKind
 import io.github.jerrycode777.structlens.core.domain.declaredLengthsOf
 import io.github.jerrycode777.structlens.core.domain.planAnswerConflicts
 import io.github.jerrycode777.structlens.core.domain.planScaleOf
+import io.github.jerrycode777.structlens.core.domain.planSizeConflicts
 import io.github.jerrycode777.structlens.designsystem.ChoicePill
 import io.github.jerrycode777.structlens.designsystem.Dimens
 import io.github.jerrycode777.structlens.designsystem.PrimaryButton
@@ -69,6 +73,7 @@ import io.github.jerrycode777.structlens.designsystem.SecondaryButton
 import io.github.jerrycode777.structlens.designsystem.Spacing
 import io.github.jerrycode777.structlens.designsystem.StructLensShapes
 import io.github.jerrycode777.structlens.designsystem.StructLensTheme
+import io.github.jerrycode777.structlens.features.settings.LocalAppLanguage
 import io.github.jerrycode777.structlens.resources.Res
 import io.github.jerrycode777.structlens.resources.ask_no
 import io.github.jerrycode777.structlens.resources.ask_yes
@@ -79,6 +84,8 @@ import io.github.jerrycode777.structlens.resources.failure_not_configured
 import io.github.jerrycode777.structlens.resources.failure_provider_unavailable
 import io.github.jerrycode777.structlens.resources.failure_rate_limited
 import io.github.jerrycode777.structlens.resources.failure_unauthorized
+import io.github.jerrycode777.structlens.resources.free_add_beam
+import io.github.jerrycode777.structlens.resources.free_add_beam_hint
 import io.github.jerrycode777.structlens.resources.free_add_column
 import io.github.jerrycode777.structlens.resources.free_add_column_hint
 import io.github.jerrycode777.structlens.resources.free_add_opening
@@ -88,17 +95,20 @@ import io.github.jerrycode777.structlens.resources.free_add_wall
 import io.github.jerrycode777.structlens.resources.free_add_wall_hint
 import io.github.jerrycode777.structlens.resources.free_answer
 import io.github.jerrycode777.structlens.resources.free_back
+import io.github.jerrycode777.structlens.resources.free_beam
 import io.github.jerrycode777.structlens.resources.free_by_ai
 import io.github.jerrycode777.structlens.resources.free_by_tidy
 import io.github.jerrycode777.structlens.resources.free_column
 import io.github.jerrycode777.structlens.resources.free_confirm
 import io.github.jerrycode777.structlens.resources.free_confirmed
 import io.github.jerrycode777.structlens.resources.free_conflict_roof
+import io.github.jerrycode777.structlens.resources.free_conflict_size
 import io.github.jerrycode777.structlens.resources.free_conflict_storeys
 import io.github.jerrycode777.structlens.resources.free_conflict_storeys_alike
 import io.github.jerrycode777.structlens.resources.free_conflict_structural_system
 import io.github.jerrycode777.structlens.resources.free_consent
 import io.github.jerrycode777.structlens.resources.free_copy_details
+import io.github.jerrycode777.structlens.resources.free_count_beams
 import io.github.jerrycode777.structlens.resources.free_count_columns
 import io.github.jerrycode777.structlens.resources.free_count_corners
 import io.github.jerrycode777.structlens.resources.free_count_openings
@@ -170,15 +180,34 @@ private class Review(
     val interview: PlanInterview? = null,
     /** The fingerprint of the drawing the proposal was read from, when that is known. */
     val readFrom: Long? = null,
-)
+    /**
+     * False while the app still has its own questions to put before the proposal is looked at: the
+     * typical sizes of the kinds of member the plan shows. True once they were asked, or where they
+     * are not asked at all, as for a plan opened again to be corrected.
+     */
+    val sizesAsked: Boolean = true,
+) {
+    fun with(
+        proposal: PlanProposal = this.proposal,
+        edited: Boolean = this.edited,
+        interview: PlanInterview? = this.interview,
+        sizesAsked: Boolean = this.sizesAsked,
+    ) = Review(proposal, source, edited, reading, isStored, interview, readFrom, sizesAsked)
+}
+
+/** The order the app asks the sizes in: what stands first, then what spans, then what closes. */
+private val SIZE_ORDER = listOf(MemberKind.COLUMN, MemberKind.BEAM, MemberKind.WALL)
 
 /**
  * The floor plan drawn by hand, from ink to confirmed plan.
  *
  * The owner draws on the whiteboard. "Interpret my drawing" asks a model what the drawing shows;
  * the model may first ask the owner a few questions, answered one at a time over the drawing. The
+ * app then asks, in its own fixed words, the typical size of the columns, beams and walls the
+ * proposal shows, unless the owner's details already hold it; "I don't know" is an answer. The
  * proposal is shown over the ink, revealed as if it were being read, and the owner corrects it (tap
- * a wall, an opening or a column to change or remove it, drag the ends of a wall), rejects it, or
+ * a wall, a beam, an opening or a column to change or remove it, drag the ends of a wall or a beam),
+ * rejects it, or
  * confirms it. Only a confirmed plan is handed to [onConfirm], with who proposed it; a proposal the
  * owner corrected is recorded as the owner's edit.
  *
@@ -205,6 +234,9 @@ private class Review(
  *   about the drawing disagrees with it. Null where that is not known here.
  * @param onSeeExample opens a built-in example whose reading is replayed step by step; offered beside
  *   the way to the settings while no AI is set up. Null where there is no way there.
+ * @param askSizes false to go from the model's proposal straight to its review, without the app's
+ *   questions about sizes, for tests of the other steps and for still pictures.
+ * @param startSizing true to open [startWith] on the app's questions about sizes, for still pictures.
  * @param startNotice what the board says at first about a reading, for still pictures.
  * @param startReading true to ask the model at once on entry, as pressing the button would: the owner
  *   asked for the reading before arriving here, and that was their agreement to send the drawing. It
@@ -240,6 +272,8 @@ fun FreehandPlan(
     startNotice: PlanReadOutcome? = null,
     profile: BuildingProfile? = null,
     onSeeExample: (() -> Unit)? = null,
+    askSizes: Boolean = true,
+    startSizing: Boolean = false,
 ) {
     val scope = rememberCoroutineScope()
     var review by remember {
@@ -251,6 +285,7 @@ fun FreehandPlan(
                     reading = 0,
                     interview = it.interview,
                     readFrom = it.readFrom,
+                    sizesAsked = !startSizing,
                 )
             },
         )
@@ -277,6 +312,8 @@ fun FreehandPlan(
                         reading = ++readings,
                         interview = outcome.interview,
                         readFrom = outcome.readFrom,
+                        // The app's own questions about sizes come before the proposal is looked at.
+                        sizesAsked = !askSizes,
                     )
             }
 
@@ -371,6 +408,42 @@ fun FreehandPlan(
         )
         return
     }
+    // After the model's questions the app asks its own: one typical size for each kind of member the
+    // proposal shows, unless the owner's details already hold it.
+    val sizesWanted =
+        if (reviewing == null || reviewing.sizesAsked || !enabled) {
+            emptyList()
+        } else {
+            SIZE_ORDER.filter { it in reviewing.proposal.memberKinds && profile?.memberSizes?.stored(it) == null }
+        }
+    val sizeNext = sizesWanted.firstOrNull { reviewing?.interview?.sizeOf(it) == null }
+    if (reviewing != null && drawing != null && box != null && sizeNext != null) {
+        val at = sizesWanted.indexOf(sizeNext)
+        PlanSizeStep(
+            drawing = drawing,
+            member = sizeNext,
+            number = at + 1,
+            total = sizesWanted.size,
+            onAnswer = { raw ->
+                val replied = (reviewing.interview ?: PlanInterview()).answeringSize(sizeNext, raw)
+                // After the last one the proposal is looked at, and no size is asked again from there.
+                if (replied != null) {
+                    review = reviewing.with(interview = replied, sizesAsked = at == sizesWanted.lastIndex)
+                }
+            },
+            onBack = {
+                // One size back; from the first, back to the drawing, as from the proposal itself.
+                val before = sizesWanted.getOrNull(at - 1)
+                review =
+                    before?.let { previous ->
+                        val kept = reviewing.interview ?: PlanInterview()
+                        reviewing.with(interview = kept.copy(sizes = kept.sizes.filter { it.member != previous }))
+                    }
+            },
+            modifier = modifier,
+        )
+        return
+    }
     if (reviewing != null && drawing != null && box != null) {
         ProposalReview(
             drawing = drawing,
@@ -380,15 +453,13 @@ fun FreehandPlan(
             profile = profile,
             onChange = { next ->
                 review =
-                    Review(
-                        next,
-                        reviewing.source,
+                    reviewing.with(
+                        proposal = next,
                         edited = true,
-                        reading = reviewing.reading,
-                        isStored = reviewing.isStored,
+                        // An edit that adds the first beam or column does not send the owner back to the sizes.
+                        sizesAsked = true,
                         // A removed wall takes its question's tie with it; the others follow their walls.
                         interview = reviewing.interview?.afterEdit(reviewing.proposal, next),
-                        readFrom = reviewing.readFrom,
                     )
             },
             onConfirm = {
@@ -598,7 +669,7 @@ private fun proposalColors(): ProposalColors {
 }
 
 /** What a touch on the proposal does. */
-private enum class ReviewMode { SELECT, ADD_WALL, ADD_COLUMN, ADD_STAIRS }
+private enum class ReviewMode { SELECT, ADD_WALL, ADD_BEAM, ADD_COLUMN, ADD_STAIRS }
 
 /** What is being dragged on the proposal. */
 private sealed interface Drag {
@@ -614,13 +685,24 @@ private sealed interface Drag {
     data class NewWall(
         val from: PlanPoint,
     ) : Drag
+
+    data class BeamEnd(
+        val beam: Int,
+        val end: WallEnd,
+    ) : Drag
+
+    data class NewBeam(
+        val from: PlanPoint,
+    ) : Drag
 }
 
 /**
  * The proposal over the faded ink, with what can be done about it. A tap selects a wall, an opening
  * or a column; a drag that starts on an end of the selected wall moves that end, and one that starts
- * on a corner of the outline moves the corner. "Add a wall" takes the next drag as a new wall, from
- * where it starts to where it ends, and "Add a column" the next tap. What is dragged lands on
+ * on a corner of the outline moves the corner. A beam is selected and dragged by its ends in the same
+ * way; where it runs along a wall, tapping the place again goes from one to the other. "Add a wall"
+ * and "Add a beam" take the next drag as a new one, from where it starts to where it ends, and "Add a
+ * column" the next tap. What is dragged lands on
  * corners, wall ends, sides and walls nearby. A correction that would break the plan is not made,
  * and the panel says so.
  */
@@ -675,7 +757,10 @@ private fun ProposalReview(
             pluralStringResource(Res.plurals.free_count_walls, shown.walls.size, shown.walls.size),
             pluralStringResource(Res.plurals.free_count_openings, shown.openings.size, shown.openings.size),
             pluralStringResource(Res.plurals.free_count_columns, shown.columns.size, shown.columns.size),
-            // Said only when there are any: most homes drawn on one floor have none.
+            // Beams and stairs are said only when there are any: many drawings show none.
+            shown.beams.size
+                .takeIf { it > 0 }
+                ?.let { pluralStringResource(Res.plurals.free_count_beams, it, it) },
             shown.stairs.size
                 .takeIf { it > 0 }
                 ?.let { pluralStringResource(Res.plurals.free_count_stairs, it, it) },
@@ -701,10 +786,15 @@ private fun ProposalReview(
                         val down = awaitFirstDown()
                         val start = planPoint(down.position.x, down.position.y)
                         val wall = (selected as? PlanElement.Wall)?.index
+                        val beam = (selected as? PlanElement.Beam)?.index
                         val drag: Drag? =
                             when (mode) {
                                 ReviewMode.ADD_WALL -> {
                                     Drag.NewWall(proposal.snappedTo(start, reach))
+                                }
+
+                                ReviewMode.ADD_BEAM -> {
+                                    Drag.NewBeam(proposal.snappedTo(start, reach, toColumns = true))
                                 }
 
                                 ReviewMode.ADD_COLUMN, ReviewMode.ADD_STAIRS -> {
@@ -715,6 +805,9 @@ private fun ProposalReview(
                                     wall?.let { index ->
                                         proposal.wallEndAt(index, start, reach)?.let { Drag.End(index, it) }
                                     }
+                                        ?: beam?.let { index ->
+                                            proposal.beamEndAt(index, start, reach)?.let { Drag.BeamEnd(index, it) }
+                                        }
                                         ?: proposal.outlineCornerAt(start, reach)?.let { Drag.Corner(it) }
                                 }
                             }
@@ -745,6 +838,19 @@ private fun ProposalReview(
                                             is Drag.NewWall -> {
                                                 proposal.withWall(drag.from, proposal.snappedTo(at, reach))
                                             }
+
+                                            // The end of a beam lands on a column first: that is where beams go.
+                                            is Drag.BeamEnd -> {
+                                                val target = proposal.snappedTo(at, reach, toColumns = true)
+                                                proposal.withBeamEnd(drag.beam, drag.end, target)
+                                            }
+
+                                            is Drag.NewBeam -> {
+                                                proposal.withBeam(
+                                                    drag.from,
+                                                    proposal.snappedTo(at, reach, toColumns = true),
+                                                )
+                                            }
                                         }
                                     next?.let { dragged = it }
                                     finger.consume()
@@ -758,9 +864,10 @@ private fun ProposalReview(
                                     refused = result == null
                                     if (result != null) {
                                         if (drag is Drag.NewWall) selected = PlanElement.Wall(result.walls.lastIndex)
+                                        if (drag is Drag.NewBeam) selected = PlanElement.Beam(result.beams.lastIndex)
                                         change(result)
                                     }
-                                    if (drag is Drag.NewWall) mode = ReviewMode.SELECT
+                                    if (drag is Drag.NewWall || drag is Drag.NewBeam) mode = ReviewMode.SELECT
                                 }
 
                                 !moved && mode == ReviewMode.ADD_COLUMN -> {
@@ -784,7 +891,7 @@ private fun ProposalReview(
                                 }
 
                                 !moved && mode == ReviewMode.SELECT -> {
-                                    val element = proposal.elementAt(at, reach)
+                                    val element = proposal.elementAt(at, reach, current = selected)
                                     selected = element
                                     if (element is PlanElement.Wall) {
                                         tappedShare =
@@ -840,6 +947,7 @@ private fun ProposalReview(
                         when {
                             refused -> Res.string.free_edit_refused
                             mode == ReviewMode.ADD_WALL -> Res.string.free_add_wall_hint
+                            mode == ReviewMode.ADD_BEAM -> Res.string.free_add_beam_hint
                             mode == ReviewMode.ADD_COLUMN -> Res.string.free_add_column_hint
                             mode == ReviewMode.ADD_STAIRS -> Res.string.free_add_stairs_hint
                             else -> Res.string.free_review_hint
@@ -900,6 +1008,21 @@ private fun ProposalReview(
                                 ""
                             }
                         },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = scheme.error,
+                )
+            }
+            // A size given here that differs from the one in the owner's details: said in the same way.
+            val language = LocalAppLanguage.current.content
+            profile?.planSizeConflicts(review.interview)?.forEach { conflict ->
+                Text(
+                    text =
+                        stringResource(
+                            Res.string.free_conflict_size,
+                            memberWord(conflict.member, language),
+                            sizeText(conflict.member, conflict.answered),
+                            sizeText(conflict.member, conflict.declared),
+                        ),
                     style = MaterialTheme.typography.bodySmall,
                     color = scheme.error,
                 )
@@ -970,6 +1093,14 @@ private fun ProposalReview(
                     },
                 )
                 ChoicePill(
+                    label = stringResource(Res.string.free_add_beam),
+                    selected = mode == ReviewMode.ADD_BEAM,
+                    onClick = {
+                        mode = if (mode == ReviewMode.ADD_BEAM) ReviewMode.SELECT else ReviewMode.ADD_BEAM
+                        refused = false
+                    },
+                )
+                ChoicePill(
                     label = stringResource(Res.string.free_add_column),
                     selected = mode == ReviewMode.ADD_COLUMN,
                     onClick = {
@@ -1004,6 +1135,7 @@ private fun PlanElement.existsIn(proposal: PlanProposal): Boolean =
         is PlanElement.Opening -> index in proposal.openings.indices
         is PlanElement.Column -> index in proposal.columns.indices
         is PlanElement.Stairs -> index in proposal.stairs.indices
+        is PlanElement.Beam -> index in proposal.beams.indices
         is PlanElement.Corner -> index in proposal.outline.indices
     }
 
@@ -1088,6 +1220,14 @@ private fun SelectedElement(
                 SecondaryButton(
                     stringResource(Res.string.free_remove),
                     { onChange(proposal.withoutStairs(selected.index)) },
+                )
+            }
+
+            is PlanElement.Beam -> {
+                Text(stringResource(Res.string.free_beam), style = MaterialTheme.typography.labelLarge)
+                SecondaryButton(
+                    stringResource(Res.string.free_remove),
+                    { onChange(proposal.withoutBeam(selected.index)) },
                 )
             }
 

@@ -121,6 +121,7 @@ class PlanReadProblemTest {
                         onAnswer = { id, raw -> interpreter.answer("a", id, raw) },
                         onOpenSettings = { settingsOpened++ },
                         onCopyDetails = { copied = it },
+                        askSizes = false,
                     )
                 }
             }
@@ -412,6 +413,7 @@ class PlanReadProblemTest {
                                 sendsToProvider = hasModel,
                                 onOpenSettings = {},
                                 startNotice = refused.takeIf { hasModel },
+                                askSizes = false,
                             )
                         }
                     }

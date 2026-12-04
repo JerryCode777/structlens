@@ -4,6 +4,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.PathMeasure
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
@@ -25,7 +26,9 @@ internal class ProposalColors(
 
 /**
  * Draws [proposal] over the drawing it was made from: the outline as a clean closed line, exterior
- * walls heavy and interior ones lighter, openings as gaps with ticks, columns as squares.
+ * walls heavy and interior ones lighter, openings as gaps with ticks, columns as squares, and a beam
+ * as two thin dashed lines, one on each side of where it runs, so that it shows both alone and along
+ * the top of a wall.
  *
  * [showCorners] marks the corners of the outline as things that can be dragged, for the review.
  *
@@ -71,7 +74,9 @@ internal fun DrawScope.drawProposal(
         }
     }
     // What follows the outline appears item by item over the rest of the pass.
-    val items = proposal.walls.size + proposal.openings.size + proposal.columns.size + proposal.stairs.size
+    val items =
+        proposal.walls.size + proposal.openings.size + proposal.beams.size + proposal.columns.size +
+            proposal.stairs.size
     var order = 0
 
     fun shown(): Float {
@@ -112,6 +117,37 @@ internal fun DrawScope.drawProposal(
         val across = Offset(-(end.y - start.y) / length, (end.x - start.x) / length) * TICK.toPx()
         drawLine(colors.accent, start - across, start + across, OUTLINE_LINE.toPx(), StrokeCap.Round, alpha = alpha)
         drawLine(colors.accent, end - across, end + across, OUTLINE_LINE.toPx(), StrokeCap.Round, alpha = alpha)
+    }
+    proposal.beams.forEachIndexed { index, beam ->
+        val alpha = shown()
+        if (alpha <= 0f) return@forEachIndexed
+        val start = on(beam.a)
+        val end = on(beam.b)
+        val isSelected = selected == PlanElement.Beam(index)
+        val color = if (isSelected) colors.accent else colors.ink
+        val length = (end - start).getDistance().coerceAtLeast(1f)
+        // The two edges of the beam, seen from above: outside the line of a wall, so both can be seen.
+        val across = Offset(-(end.y - start.y) / length, (end.x - start.x) / length) * BEAM_HALF.toPx()
+        val dashes = PathEffect.dashPathEffect(floatArrayOf(BEAM_DASH.toPx(), BEAM_GAP.toPx()))
+        if (isSelected) {
+            drawLine(
+                colors.accent,
+                start,
+                end,
+                (BEAM_HALF * SELECTED_GLOW).toPx(),
+                StrokeCap.Round,
+                alpha = SELECTED_ALPHA,
+            )
+        }
+        for (side in listOf(across, -across)) {
+            drawLine(color, start + side, end + side, BEAM_LINE.toPx(), alpha = alpha, pathEffect = dashes)
+        }
+        if (isSelected) {
+            for (at in listOf(start, end)) {
+                drawCircle(colors.paper, HANDLE.toPx(), at)
+                drawCircle(colors.accent, HANDLE.toPx(), at, style = Stroke(OUTLINE_LINE.toPx()))
+            }
+        }
     }
     proposal.columns.forEachIndexed { index, column ->
         val alpha = shown()
@@ -173,6 +209,10 @@ private val HANDLE = 7.dp
 private val CORNER = 4.5.dp
 private val TICK = 6.dp
 private val COLUMN = 10.dp
+private val BEAM_HALF = 5.dp
+private val BEAM_LINE = 1.5.dp
+private val BEAM_DASH = 7.dp
+private val BEAM_GAP = 4.dp
 private val STAIRS = 34.dp
 private val STAIRS_LINE = 2.5.dp
 private const val STAIRS_DEPTH = 0.65f

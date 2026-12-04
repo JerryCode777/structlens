@@ -196,6 +196,19 @@ class ScriptedVisionAgent(
                 )
                 put("columns", JsonArray(proposal.columns.map(::point)))
                 if (proposal.stairs.isNotEmpty()) put("stairs", JsonArray(proposal.stairs.map(::point)))
+                if (proposal.beams.isNotEmpty()) {
+                    put(
+                        "beams",
+                        JsonArray(
+                            proposal.beams.map { beam ->
+                                buildJsonObject {
+                                    put("a", point(beam.a))
+                                    put("b", point(beam.b))
+                                }
+                            },
+                        ),
+                    )
+                }
                 proposal.storey?.let { put("storey", JsonPrimitive(it)) }
             }
         }

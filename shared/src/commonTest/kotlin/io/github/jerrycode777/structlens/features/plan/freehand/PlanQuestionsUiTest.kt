@@ -93,6 +93,7 @@ class PlanQuestionsUiTest {
                         onAnswer = { id, raw -> interpreter.answer("a", id, raw) },
                         onStartOver = { scope.launch { interpreter.startOver("a") } },
                         startReading = startReading,
+                        askSizes = false,
                     )
                 }
             }
@@ -312,6 +313,7 @@ class PlanQuestionsUiTest {
                             animated = false,
                             interview = stored.planInterview,
                             onAnswer = { id, raw -> reader.answer("a", id, raw) },
+                            askSizes = false,
                         )
                     }
                 }
@@ -390,6 +392,7 @@ class PlanQuestionsUiTest {
                                 scope.launch { reader.confirm("a", plan, by, interview, readFrom) }
                             },
                             animated = false,
+                            askSizes = false,
                         )
                     }
                 }

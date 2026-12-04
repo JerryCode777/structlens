@@ -395,6 +395,64 @@ at a time over the drawing, under the label "EXAMPLE · synthetic questions and 
 analysis". Nothing can be answered there and no model is called, so the whole flow can be seen
 without a key. The same replay is offered for an owner's own confirmed plan, without that label.
 
+#### Beams, double lines and what holds the building up
+
+Owners draw a wall with its thickness, a beam between two columns, and a wall with a beam on top in
+the same way: two lines side by side. A model cannot tell which, so it must ask, and the instructions
+say so as a rule: a mark that repeats across the drawing and whose meaning changes the plan is asked
+about once before a plan is proposed. To make sure the model notices, the brief carries
+`double_lines`, the pairs that simple geometry found (`doubleLinesOf`: two stretches of at least 0.08
+of the drawing, within about twelve degrees of each other, between 0.008 and 0.06 apart, side by side
+for most of the shorter one), each given as the line between the two. Like `outline_guess` it is a
+hint that can be wrong or incomplete, and nothing is decided from it.
+
+Two more questions settle something and take their choices from the app, shown in the owner's
+language, whatever the model lists:
+
+| `answers` | Kind | Stored as | Goes to |
+| --- | --- | --- | --- |
+| `STRUCTURAL_SYSTEM` | `CHOICE` | `COLUMNS_AND_BEAMS`, `BEARING_WALLS`, `BOTH` | the owner's details, on confirming, only where they were unknown |
+| `DOUBLE_LINES` | `CHOICE` | `WALL`, `BEAM`, `WALL_WITH_BEAM` | the next round of the reading; no fact of the details |
+
+What holds the building up is the owner's own description in plain words. It is not an engineering
+classification, no rule reads it, and it is never worked out from a photo or a material. The answer
+about the double lines is told to the model in the text of every later round with what it means for
+the plan: `WALL`, each pair is one wall and no beam; `BEAM`, one beam and no wall there;
+`WALL_WITH_BEAM`, one wall and one beam with the same ends. When the owner does not know, a pair is
+the wall it looks like and no beam is proposed from it. This is an instruction to the model: the app
+does not check that the proposal followed the answer, and the owner corrects it in the review.
+
+`propose_plan_from_drawing` takes an optional `beams` list, each a stretch from `a` to `b` and nothing
+else; a field for a size or a material is refused like any unknown field. In the review a beam is
+drawn as two thin dashed lines, counted, selected by a tap (a second tap on a wall with a beam goes
+from one to the other), dragged by its ends, added and removed like a wall.
+
+The order of the questions is part of the instructions: first what changes the shape of the plan (a
+repeated mark, what holds the building up, an open side, a count the drawing leaves open), then the
+other facts. The limits are unchanged: 4 questions a round, 3 rounds, 12 in all.
+
+#### Sizes are asked by the app, not by the model
+
+The typical size of the columns, the beams and the walls is the same question for every home, and a
+model should never be near a number, so the app asks it itself. After the model's proposal and before
+the review, one card for each kind of member the proposal shows (`PlanProposal.memberKinds`), skipping
+a kind the owner's details already hold a size for. The card says it is the app's question, takes
+whole centimetres through `MemberSizes.canonical` (two numbers for a column or a beam, one for a
+wall), says so when what was typed is not a size, and always offers "I don't know", which stays
+unknown. The replies travel with the proposal (`PlanInterview.sizes`) and are stored only when the
+owner confirms the plan; then they fill the details where those were empty, and a size that differs
+from the details is said in the review and left for the app to ask about, like the other answers.
+They cost no round of the model and are not among its twelve questions. The model is told never to
+ask a size.
+
+A size is what the owner says. It is not measured, it is not compared with anything, no rule reads
+it, and it only shapes the sketch of the home.
+
+Limits: the cards are asked once, before the first review of a reading. A beam or a column added by
+hand in the review, or a plan opened again to be corrected, does not bring them back; the details
+form is where a size is declared later. The replay of how a plan was read shows the model's
+questions, not the sizes, which the report lists.
+
 ### How the building looks
 
 So that the 3D sketch can resemble the real house, a model analysing a photo may also call

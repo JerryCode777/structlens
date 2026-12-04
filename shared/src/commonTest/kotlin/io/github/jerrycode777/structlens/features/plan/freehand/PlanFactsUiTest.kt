@@ -90,6 +90,7 @@ class PlanFactsUiTest {
                         interview = stored.planInterview,
                         onAnswer = { id, raw -> interpreter.answer("a", id, raw) },
                         profile = stored.profile,
+                        askSizes = false,
                     )
                 }
             }
