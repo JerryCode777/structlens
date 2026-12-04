@@ -187,6 +187,8 @@ internal fun DrawScope.drawTask(
     unjoined: Set<GridPoint>,
     alpha: Float = 1f,
     shiftOf: (GridPoint) -> Offset = { Offset.Zero },
+    /** How strongly a floor that nothing carries is drawn now: below 1 while it blinks. */
+    missingAlpha: Float = 1f,
 ) {
     val cell = view.scale
     val line = max(1.5f, cell * OUTLINE)
@@ -209,15 +211,16 @@ internal fun DrawScope.drawTask(
             val up = Offset(0f, -thick * HALF)
             if (missing) {
                 // Not carried yet: the slab is only an outline in the colour of "this cannot be".
+                val blink = alpha * missingAlpha
                 drawLine(
-                    colors.refused.copy(alpha = MISSING_FILL * alpha),
+                    colors.refused.copy(alpha = MISSING_FILL * blink),
                     left + up,
                     right + up,
                     thick,
                     StrokeCap.Butt,
                 )
-                drawLine(colors.refused.copy(alpha = alpha), left + up * 2f, right + up * 2f, line, pathEffect = dashes)
-                drawLine(colors.refused.copy(alpha = alpha), left, right, line, pathEffect = dashes)
+                drawLine(colors.refused.copy(alpha = blink), left + up * 2f, right + up * 2f, line, pathEffect = dashes)
+                drawLine(colors.refused.copy(alpha = blink), left, right, line, pathEffect = dashes)
             } else {
                 drawLine(colors.ink.copy(alpha = alpha), left + up, right + up, thick + line * 2, StrokeCap.Butt)
                 drawLine(colors.slab.copy(alpha = alpha), left + up, right + up, thick, StrokeCap.Butt)

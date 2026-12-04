@@ -25,6 +25,7 @@ import io.github.jerrycode777.structlens.core.game.GameNotice
 import io.github.jerrycode777.structlens.core.game.GameRun
 import io.github.jerrycode777.structlens.core.game.GameSolutions
 import io.github.jerrycode777.structlens.core.game.GameStory
+import io.github.jerrycode777.structlens.core.game.GridPoint
 import io.github.jerrycode777.structlens.core.game.PartType
 import io.github.jerrycode777.structlens.core.game.RunOutcome
 import io.github.jerrycode777.structlens.designsystem.QuietButton
@@ -368,6 +369,64 @@ class GameLevelUiTest {
             onNode(hasTestTag(GAME_PHASES_TAG)).assertExists()
             onNode(hasContentDescription("Carrying its own weight and furniture")).assertExists()
             mainClock.autoAdvance = true
+        }
+
+    private fun ComposeUiTest.tap(
+        x: Int,
+        y: Int,
+    ) {
+        val at = cell(x, y)
+        onNode(hasTestTag(GAME_STAGE_TAG)).performTouchInput { click(at) }
+        waitForIdle()
+    }
+
+    @Test
+    fun twoTapsBuildTheSamePartAsADrag() =
+        runComposeUiTest {
+            show()
+            // A tap chooses where the column starts and a second where it ends.
+            tap(0, 0)
+            onNode(hasContentDescription("The site of the level, with 0 parts built")).assertExists()
+            tap(0, 2)
+            onNode(hasContentDescription("The site of the level, with 1 parts built")).assertExists()
+            val cost = 2 * PartType.LIGHT_COLUMN.costPerUnit
+            onNode(hasContentDescription("Budget: $cost of ${level.budget} spent")).assertExists()
+
+            // Tapping the start again lets it go: nothing is built.
+            tap(4, 0)
+            tap(4, 0)
+            tap(4, 2)
+            onNode(hasContentDescription("The site of the level, with 1 parts built")).assertExists()
+        }
+
+    @Test
+    fun aPartTheBudgetCannotPayForSaysHowManyCoinsItLacks() =
+        runComposeUiTest {
+            show()
+            pick("Build with: Heavy beam.", substring = true)
+            // A heavy beam across the whole first level costs more than its budget.
+            val from = cell(0, 2)
+            val to = cell(level.width, 2)
+            onNode(hasTestTag(GAME_STAGE_TAG)).performTouchInput {
+                down(from)
+                for (step in 1..6) {
+                    advanceEventTime(16)
+                    moveTo(from + (to - from) * (step / 6f))
+                }
+            }
+            waitForIdle()
+            val part = proposedPart(PartType.HEAVY_BEAM, GridPoint(0, 2), GridPoint(level.width, 2), "x")
+            if (part.cost > level.budget) {
+                assertEquals(1, count("That needs ${part.cost - level.budget} coins more than you have left."))
+            }
+            onNode(hasTestTag(GAME_STAGE_TAG)).performTouchInput { up() }
+        }
+
+    @Test
+    fun theGoalOfALevelIsSaidUnderItsName() =
+        runComposeUiTest {
+            show()
+            onNode(hasContentDescription("What it must take:", substring = true)).assertExists()
         }
 
     @Test

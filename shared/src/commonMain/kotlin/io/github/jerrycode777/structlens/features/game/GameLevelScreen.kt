@@ -7,6 +7,7 @@ import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateIntAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -104,6 +105,13 @@ import io.github.jerrycode777.structlens.resources.board_zoom_out
 import io.github.jerrycode777.structlens.resources.game_budget
 import io.github.jerrycode777.structlens.resources.game_exaggerated
 import io.github.jerrycode777.structlens.resources.game_fall_note
+import io.github.jerrycode777.structlens.resources.game_goal
+import io.github.jerrycode777.structlens.resources.game_goal_furniture
+import io.github.jerrycode777.structlens.resources.game_goal_open
+import io.github.jerrycode777.structlens.resources.game_goal_people
+import io.github.jerrycode777.structlens.resources.game_goal_quake
+import io.github.jerrycode777.structlens.resources.game_goal_sway
+import io.github.jerrycode777.structlens.resources.game_goal_wind
 import io.github.jerrycode777.structlens.resources.game_hint_build
 import io.github.jerrycode777.structlens.resources.game_hint_remove
 import io.github.jerrycode777.structlens.resources.game_hint_show
@@ -120,6 +128,7 @@ import io.github.jerrycode777.structlens.resources.game_phase_weight
 import io.github.jerrycode777.structlens.resources.game_phase_wind
 import io.github.jerrycode777.structlens.resources.game_price
 import io.github.jerrycode777.structlens.resources.game_proposal_cost
+import io.github.jerrycode777.structlens.resources.game_refusal_coins_short
 import io.github.jerrycode777.structlens.resources.game_result_collapses
 import io.github.jerrycode777.structlens.resources.game_result_cost
 import io.github.jerrycode777.structlens.resources.game_result_stands
@@ -359,6 +368,7 @@ private fun LevelScreen(
                     frame = frame,
                     highlighted = highlighted,
                     crossed = suggestion.filterIsInstance<BuildEdit.Remove>().mapTo(HashSet()) { it.partId },
+                    still = reducedMotion,
                     suggested = suggestion.filterIsInstance<BuildEdit.Add>().map { it.part },
                 )
                 HudTheme {
@@ -431,6 +441,7 @@ private fun LevelScreen(
                                                         proposal,
                                                         refused,
                                                         gaps.firstOrNull()?.kind?.sentence(),
+                                                        left = level.budget - build.cost,
                                                     )
                                                 }
                                             },
@@ -582,15 +593,38 @@ private fun statusOf(
     proposal: Proposal?,
     refused: Pair<EditRefusal, PartKind?>?,
     gap: String?,
+    left: Int,
 ): Pair<String, Boolean> {
     val dragging = proposal?.refusal
     return when {
-        dragging != null -> dragging.sentence(proposal.part.type.kind) to true
-        proposal != null -> stringResource(Res.string.game_proposal_cost, proposal.part.cost) to false
-        refused != null -> refused.first.sentence(refused.second) to true
-        gap != null -> gap to false
-        tool == GameTool.Remove -> stringResource(Res.string.game_hint_remove) to false
-        else -> stringResource(Res.string.game_hint_build) to false
+        // A part that costs more than is left says how many coins it lacks.
+        dragging == EditRefusal.OVER_BUDGET -> {
+            stringResource(Res.string.game_refusal_coins_short, proposal.part.cost - left.coerceAtLeast(0)) to true
+        }
+
+        dragging != null -> {
+            dragging.sentence(proposal.part.type.kind) to true
+        }
+
+        proposal != null -> {
+            stringResource(Res.string.game_proposal_cost, proposal.part.cost) to false
+        }
+
+        refused != null -> {
+            refused.first.sentence(refused.second) to true
+        }
+
+        gap != null -> {
+            gap to false
+        }
+
+        tool == GameTool.Remove -> {
+            stringResource(Res.string.game_hint_remove) to false
+        }
+
+        else -> {
+            stringResource(Res.string.game_hint_build) to false
+        }
     }
 }
 
@@ -690,6 +724,7 @@ private fun LevelHeader(
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
+                GoalStrip(level)
             }
         }
         // The budget as coins spent, with a bar that fills, and the same in words for whoever does not see it.
@@ -704,8 +739,10 @@ private fun LevelHeader(
                     .signboard()
                     .padding(horizontal = Spacing.Md, vertical = Spacing.Xs),
         ) {
+            // The coins spent count up and down to their new number rather than jumping to it.
+            val shown by animateIntAsState(cost, tween(COIN_TICK_MILLIS))
             PriceTag(
-                text = "$cost / ${level.budget}",
+                text = "$shown / ${level.budget}",
                 color = if (over) colors.refused else colors.signText,
                 style = GameType.number(),
                 coin = 18.dp,
@@ -809,7 +846,9 @@ private fun BuildControls(
             }
             // The tray of parts, and beside it the one big thing to press.
             Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(Spacing.Sm)) {
-                Box(Modifier.weight(1f)) { ToolRow(level, tool, onTool, roomy = !narrow) }
+                Box(Modifier.weight(1f)) {
+                    ToolRow(level, tool, onTool, roomy = !narrow, left = level.budget - editor.build.cost)
+                }
                 TestButton(
                     stringResource(Res.string.game_test),
                     canTest,
@@ -882,6 +921,7 @@ private fun ToolRow(
     tool: GameTool,
     onTool: (GameTool) -> Unit,
     roomy: Boolean,
+    left: Int,
 ) {
     val colors = gameColors()
     val types = PartType.entries.filter { it in level.allowed }
@@ -892,6 +932,8 @@ private fun ToolRow(
             ToolButton(
                 name = name,
                 price = type.costPerUnit.toString(),
+                // Not even one cell of it fits what is left: its price says so in red.
+                dear = type.costPerUnit > left,
                 description = stringResource(Res.string.game_tool_build, name) + ". " + price,
                 selected = tool == GameTool.Build(type),
                 width = width,
@@ -947,6 +989,7 @@ private fun ToolButton(
     roomy: Boolean,
     onClick: () -> Unit,
     target: TutorialTarget? = null,
+    dear: Boolean = false,
     sign: androidx.compose.ui.graphics.drawscope.DrawScope.() -> Unit,
 ) {
     val colors = gameColors()
@@ -974,7 +1017,7 @@ private fun ToolButton(
             maxLines = 2,
             textAlign = androidx.compose.ui.text.style.TextAlign.Center,
         )
-        if (price != null) PriceTag(price, coin = 11.dp)
+        if (price != null) PriceTag(price, coin = 11.dp, color = if (dear) colors.refused else colors.signText)
     }
 }
 
@@ -1155,6 +1198,94 @@ private fun PhaseStrip(
                         .border(if (here) 2.5.dp else 1.5.dp, ink, RoundShape),
             ) {
                 Canvas(Modifier.size(PHASE_ICON * PHASE_PICTURE)) { phaseIcon(phase, ink) }
+            }
+        }
+    }
+}
+
+/** What a level asks of its building, as a row of small pictures, so the goal is seen without being read. */
+@Composable
+private fun GoalStrip(level: GameLevel) {
+    val colors = gameColors()
+    val phases =
+        buildList {
+            add(RunPhase.DEAD)
+            if (level.floors.any { it.peoplePerCell > 0.0 }) add(RunPhase.LIVE)
+            if (level.wind > 0.0) add(RunPhase.WIND)
+            if (level.shake > 0.0) add(RunPhase.QUAKE)
+        }
+    val names =
+        phases.map {
+            when (it) {
+                RunPhase.DEAD -> stringResource(Res.string.game_goal_furniture)
+                RunPhase.LIVE -> stringResource(Res.string.game_goal_people)
+                RunPhase.WIND -> stringResource(Res.string.game_goal_wind)
+                RunPhase.QUAKE -> stringResource(Res.string.game_goal_quake)
+            }
+        } +
+            listOfNotNull(
+                stringResource(Res.string.game_goal_open).takeIf { level.keepOpen.isNotEmpty() },
+                stringResource(Res.string.game_goal_sway).takeIf { level.swayLimit != null },
+            )
+    val words = stringResource(Res.string.game_goal, names.joinToString(", "))
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(Spacing.Xxs),
+        modifier =
+            Modifier
+                .padding(
+                    top = Spacing.Xxs,
+                ).semantics(mergeDescendants = true) { contentDescription = words },
+    ) {
+        for (phase in phases) Canvas(Modifier.size(GOAL_ICON)) { phaseIcon(phase, colors.signTextSoft) }
+        if (level.keepOpen.isNotEmpty()) {
+            Canvas(Modifier.size(GOAL_ICON)) {
+                // A dashed box: a space that stays open.
+                drawRect(
+                    colors.open,
+                    style =
+                        Stroke(
+                            size.minDimension * PHASE_LINE,
+                            pathEffect =
+                                androidx.compose.ui.graphics.PathEffect
+                                    .dashPathEffect(floatArrayOf(3f, 2f)),
+                        ),
+                )
+            }
+        }
+        if (level.swayLimit != null) {
+            Canvas(Modifier.size(GOAL_ICON)) {
+                // A double arrow held short: it may move only so far.
+                val y = size.height / 2
+                val line = size.minDimension * PHASE_LINE
+                val ink = colors.signTextSoft
+                drawLine(ink, Offset(size.width * 0.15f, y), Offset(size.width * 0.85f, y), line, StrokeCap.Round)
+                for (end in listOf(0.15f to 1f, 0.85f to -1f)) {
+                    val x = size.width * end.first
+                    drawLine(
+                        ink,
+                        Offset(x, y),
+                        Offset(x + size.width * 0.18f * end.second, y - size.height * 0.2f),
+                        line,
+                        StrokeCap.Round,
+                    )
+                    drawLine(
+                        ink,
+                        Offset(x, y),
+                        Offset(x + size.width * 0.18f * end.second, y + size.height * 0.2f),
+                        line,
+                        StrokeCap.Round,
+                    )
+                }
+                drawLine(
+                    ink,
+                    Offset(size.width * 0.5f, size.height * 0.15f),
+                    Offset(
+                        size.width * 0.5f,
+                        size.height * 0.85f,
+                    ),
+                    line,
+                    StrokeCap.Round,
+                )
             }
         }
     }
@@ -1408,7 +1539,9 @@ private fun starPath(side: Float): Path {
 private val NARROW_SITE = 520.dp
 private val HUD_TOP = 72.dp
 private val TEST_SIGN = 64.dp
+private const val COIN_TICK_MILLIS = 450
 private val PHASE_ICON = 34.dp
+private val GOAL_ICON = 18.dp
 private const val PHASE_PICTURE = 0.62f
 private const val PHASE_FAINT = 0.35f
 private const val PHASE_DONE = 0.45f

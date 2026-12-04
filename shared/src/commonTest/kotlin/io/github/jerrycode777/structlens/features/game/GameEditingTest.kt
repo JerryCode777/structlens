@@ -1,11 +1,13 @@
 package io.github.jerrycode777.structlens.features.game
 
 import io.github.jerrycode777.structlens.core.game.EditRefusal
+import io.github.jerrycode777.structlens.core.game.GameBuild
 import io.github.jerrycode777.structlens.core.game.GameLevels
 import io.github.jerrycode777.structlens.core.game.GamePart
 import io.github.jerrycode777.structlens.core.game.GridPoint
 import io.github.jerrycode777.structlens.core.game.PartKind
 import io.github.jerrycode777.structlens.core.game.PartType
+import io.github.jerrycode777.structlens.core.game.checkPart
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -120,5 +122,15 @@ class GameEditingTest {
         // Inside the wall, away from every line: the wall.
         assertEquals(PartKind.WALL, partAt(parts, 1.6, 0.5, reach = 0.3)?.type?.kind)
         assertNull(partAt(parts, 3.5, 1.0, reach = 0.3))
+    }
+
+    @Test
+    fun theEndsLitFromAStartAreThoseAPartCouldReallyReachAndBeBuilt() {
+        val ends = endsFrom(level, p(0, 0), PartType.LIGHT_COLUMN) { checkPart(level, GameBuild(), it) }
+        // Straight up from a foundation, as far as a light column goes, and nowhere else.
+        assertTrue(ends.isNotEmpty())
+        assertTrue(ends.all { it.x == 0 && it.y in 1..PartType.LIGHT_COLUMN.maxLength })
+        // From a point with no foundation under it nothing can start.
+        assertTrue(endsFrom(level, p(1, 0), PartType.LIGHT_COLUMN) { checkPart(level, GameBuild(), it) }.isEmpty())
     }
 }

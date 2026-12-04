@@ -1000,4 +1000,20 @@
     <string name="game_story_take_job">Take the job</string>
     <string name="game_story_mentor">The firm's senior</string>
     <string name="game_story_start">Start</string>
+    <string name="game_refusal_coins_short">That needs %1$d coins more than you have left.</string>
+    <string name="game_goal">What it must take: %1$s</string>
+    <string name="game_goal_furniture">its furniture</string>
+    <string name="game_goal_people">people</string>
+    <string name="game_goal_wind">wind</string>
+    <string name="game_goal_quake">a quake</string>
+    <string name="game_goal_open">a space kept open</string>
+    <string name="game_goal_sway">swaying little</string>
+    <string name="game_free_size_small">Small</string>
+    <string name="game_free_size_medium">Medium</string>
+    <string name="game_free_size_large">Large</string>
+    <string name="game_free_quake">Quake: %1$d% of the weight</string>
+    <string name="game_free_wind">Wind: %1$d</string>
+    <string name="game_free_people">People come in</string>
+    <string name="game_free_settings">Test settings</string>
+    <string name="game_free_close">Close the settings</string>
 </resources>

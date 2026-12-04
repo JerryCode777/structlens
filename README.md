@@ -71,18 +71,17 @@ building a structure on a grid, presses "Test it", and watches it stand or fall.
 simplified physics and says nothing about a real building**; every screen of it says so, it reads no
 assessment and no assessment reads it. These too are headless renders (1280 x 800 dp, English), not
 captures of a device, and nothing in them was seen moving: the frames of a test and of a fall were
-stepped by a test clock. The picture of the levels was rendered before the game got its own look and
-still shows the older one.
+stepped by a test clock.
 
 | The levels | A level being built |
 | --- | --- |
 | ![The levels of the game with their stars](docs/images/game-map.png) | ![A level with a frame and walls built on its site](docs/images/game-editor.png) |
-| Each level is a site with what it asks to be carried. A level opens with one star in the one before it. The stars here were written by the render harness, not earned by playing. | Parts are dragged from point to point. The budget is at the top right; "Test it" stays off, saying why, until every floor has a beam under it. |
+| Each level is a site with what it asks to be carried. A level opens with one star in the one before it. The stars here were written by the render harness, not earned by playing. A level opens on its client, a made-up person drawn from a few shapes. | Parts are dragged from point to point. The budget is at the top right; "Test it" stays off, saying why, until every floor has a beam under it. |
 
 | The test | The result |
 | --- | --- |
 | ![A test under way, with the movement drawn larger than solved](docs/images/game-test.png) | ![The result of a test that stood, with its stars](docs/images/game-result.png) |
-| The engine solves the weight and then the ground shaking harder step by step. Movement is drawn larger than solved, and the screen says by how much. | Stars, the game's own sentence about the test, what the level showed, and a coach panel that works without any AI. |
+| The engine loads the building in phases, shown as a strip of pictures: its furniture, then people, then wind from one side, then the ground shaking. Movement is drawn larger than solved, and the screen says by how much. | The client's reaction, stars, what the level showed, and the firm's senior with the game's own reading of the test, which works without any AI. |
 
 | A structure coming down | What is left |
 | --- | --- |
