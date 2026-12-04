@@ -141,7 +141,8 @@ object AgentInstructions {
               again in this conversation.
             - These questions are about what the owner already knows. Never ask the owner to go and look at,
               measure or check damage, an edge, a slope or an excavation, or to go near any of them.
-            - Answer in the language the owner writes in.
+            - Write in the owner's language, stated at the end of this message. If the owner clearly writes
+              in another language, use theirs.
             """.trimIndent()
 
     /** System message for explaining one finding. This turn has no tools. */
@@ -159,6 +160,32 @@ object AgentInstructions {
               priorities. Who should look at it is stated in the finding itself.
             - Keep it short: a few sentences an owner without technical training can follow.
             """.trimIndent()
+
+    /**
+     * The line that tells a model which language the owner reads. A model has nothing else to go by
+     * in a turn where the owner wrote nothing, such as reading a drawing or a photo, and then writes
+     * in the language of these instructions. Every adapter adds it to every turn; a turn remembers
+     * nothing of the one before.
+     *
+     * @param language the language's name in English, such as "Spanish"; null when the app did not say.
+     */
+    fun languageNote(language: String?): String =
+        if (language.isNullOrBlank()) {
+            "Language: the app did not say which language the owner reads. Write in the language the owner " +
+                "writes in, and in English when there is nothing to go by."
+        } else {
+            "Language: the owner reads $language. Write in $language everything the owner will read: your " +
+                "messages, your questions, the choices you offer and your descriptions. Earlier questions or " +
+                "notes in another language do not change this. Names of tools and fields, ids and the values " +
+                "listed for a field (such as YES_NO, ROOF_SHAPE or EXTERIOR) are not text for the owner: send " +
+                "them exactly as listed, never translated."
+        }
+
+    /** [instructions] followed by the [languageNote] for [language]: the system message of one turn. */
+    fun inLanguage(
+        instructions: String,
+        language: String?,
+    ): String = instructions + "\n\n" + languageNote(language)
 
     private val JSON = Json { encodeDefaults = true }
 

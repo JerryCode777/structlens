@@ -24,10 +24,13 @@ import kotlinx.io.files.Path
  *
  * @param agentOverride stands in for the configured provider. Tests pass a scripted agent here to
  *   drive screens that need a turn in progress; the app itself never sets it.
+ * @param ownerLanguage the language the app is shown in right now, by its English name. The AI model
+ *   is told it in every turn, so that what it writes for the owner comes in that language.
  */
 internal class AppServices(
     val dataDirectory: String,
     private val agentOverride: VisionAgent? = null,
+    private val ownerLanguage: () -> String? = { null },
 ) {
     private val assessmentsDirectory = Path(dataDirectory)
 
@@ -75,7 +78,9 @@ internal class AppServices(
         )
 
     // Created on first use, so no HTTP client exists until the user has set a key.
-    private val liveAgent by lazy { OpenRouterAgent(OpenRouterAgent.createHttpClient()) { agentSettings.current() } }
+    private val liveAgent by lazy {
+        OpenRouterAgent(OpenRouterAgent.createHttpClient(), ownerLanguage) { agentSettings.current() }
+    }
 
     /**
      * The inspection use cases for the current configuration. Without a key there is no agent:

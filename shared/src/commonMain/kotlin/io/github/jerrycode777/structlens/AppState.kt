@@ -221,7 +221,11 @@ internal fun rememberAppState(
     settings: AppSettings,
     agentOverride: VisionAgent?,
 ): AppState {
-    val services = remember(dataDirectory, agentOverride) { AppServices(dataDirectory, agentOverride) }
+    val services =
+        remember(dataDirectory, agentOverride, settings) {
+            // Read at each AI call, so the model writes in the language the app is shown in at that moment.
+            AppServices(dataDirectory, agentOverride, ownerLanguage = { settings.language.value.englishName })
+        }
     val scope = rememberCoroutineScope()
     val navigator = rememberSaveable(saver = Navigator.Saver) { Navigator() }
     val profileForm = rememberSaveable(saver = ProfileFormState.Saver) { ProfileFormState() }
