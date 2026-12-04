@@ -4,7 +4,8 @@ A screencast of three to five minutes that a judge without an engineering backgr
 follows the app's own order: draw the home, answer what the AI asks about the drawing, see the model,
 add photos, say where it is, read the findings and the report.
 
-The script has two parts. Part A uses a built-in example and needs no key and no network: everything in
+The script has three parts. Part C is the building game and can be recorded on its own, without a key;
+it adds about a minute. Part A uses a built-in example and needs no key and no network: everything in
 it is covered by the headless UI tests. Part B does the same with a house drawn on the spot and needs
 your own provider key. Of Part B, only reading a drawing has been seen with a live model, by the owner on
 the desktop app, on builds before beams and sizes existed; nothing in it has been run live on this build
@@ -65,10 +66,36 @@ examples.
 | B5 | Place and details | Open **Place and details**, pick the place, and answer two questions, one of them with "Not sure". | "Every question accepts 'Not sure', and the app never guesses." | Tested headless |
 | B6 | Findings, a finding, then "Ask about this finding" | Open a finding, tap **Ask about this finding**, then **Explain this finding**. | "I can ask the assistant to explain a finding in plain words, in my language. It explains what the rule engine recorded. It cannot change it." | **Seen once, earlier build**, through the JVM test only, answered in Spanish. Never run from this screen in the app. |
 | B7 | Report | Open **Report**, then **Export report** and save the file. | "It exports as a page I can print or save as PDF." | The page's content is tested. **Never run**: the save dialog, and the page opened in a browser. |
-| B8 | A slide or the README table | Cut to the shared-code table in the README. | "Almost 99 percent of the Kotlin in this project is shared: the model, the rules, the AI agent, the storage and every screen. The platforms add only the launcher, the camera and photo picker, voice, and key storage." | The figure is measured (98.8% at the last measurement; re-run the command in the README before recording). |
+| B8 | A slide or the README table | Cut to the shared-code table in the README. | "Almost 99 percent of the Kotlin in this project is shared: the model, the rules, the AI agent, the storage and every screen. The platforms add only the launcher, the camera and photo picker, voice, and key storage." | The figure is measured (98.9% at the last measurement; re-run the command in the README before recording). |
 | B9 | Start | Return to the start and hold on the disclaimer line. | "StructLens is a preliminary screening and a guide. It does not certify safety and does not replace an on-site evaluation by a structural engineer." | Tested headless |
 
+## Part C: the building game
+
+The game is a second mode beside the screening, opened with **Play: build it, test it** on the start
+screen or from the rail. It needs no key. Its buildings are made up, and every game screen says so: keep
+the line "A game with simplified physics. It says nothing about a real building." in frame at least once.
+
+Before recording, pass levels 1 to 4, because a level opens only when the one before it has a star:
+level 1 with a column under the middle of the floor, level 2 with a heavy column in the middle of the
+ground storey, level 3 with one diagonal from a foot of the frame to the opposite corner, level 4 with a
+diagonal in the left bay of both storeys and both diagonals in the right bay of the ground storey. Then
+reset nothing: C1 is replayed on a level that is already passed.
+
+| # | Screen | Action | Narration | Status |
+| --- | --- | --- | --- | --- |
+| C1 | The game's map, then level 1, "A beam on two columns" | Open level 1. Drag a light column at each end and one long light beam under the floor, and press **Test it**: the beam breaks and the floor falls. Add a column under the middle and test again: it stands, with three stars. | "StructLens also teaches by playing. This is a made-up building, and I give it its structure. A long beam bends too much and breaks; one column in the middle, and it stands. The numbers are game values, but the calculation behind the test is a real frame solver." | Tested headless: building by dragging, the test, a build that falls and one that stands with its stars. The engine's results for exactly these two builds are tested. **Never run**: the fall watched on a screen. |
+| C2 | Level 5, "The open ground floor" | Build the plain frame: a light column on each of the four foundations for all three storeys and a light beam under every floor. Press **Test it** and let the shaking grow: at the last step a ground-floor column on the right is bent beyond its strength, the next is crushed, and everything goes at once. Hold on the result "It fell" and on the line "The fall is only for show". | "This building has stiff walls upstairs and an open shop front below. When the ground shakes, almost all the movement happens in the open storey, and that is where it breaks. It is the same idea the screening raises as an open ground floor; here I can see why." | The engine's result for this build is tested: two columns break at step 5 of 5 and the run ends as overwhelmed. Building it by hand and watching it: **never run**. It takes 21 drags; speed that part up in the edit, or build it before recording if the build is still there when you come back (not checked). |
+| C3 | The same result, the panel under it | Read the panel headed "From the test", with its note "Written by the game from what the test measured. No AI." Tap a line to light up the parts it is about. | "Without any AI the game tells me what broke first, how and when, from the test's own record." | Tested headless, in English and Spanish. |
+| C4 | The same panel, with a key saved | Tap **Ask the coach**. Read the line that says what is sent, then the coach's hints under "The AI coach", and the card "A change to try" with its sentence "The coach does not know whether this will hold." Tap **Show it on the board**, make the change yourself, and test again. | "With my own key I can ask an AI coach. It can only point at parts of this structure and steps of this test, and propose one change, which is checked by the level's rules like any move of mine. It decides nothing: the next test does." | **Never run** with a live model: no live coaching call has been made. Tested with a scripted agent, which the app labels "EXAMPLE · scripted coach, not a live AI answer". Rehearse it; drop it if it does not work. |
+| C5 | Level 5 again | Put one wall in the bay on the right of the ground floor, the one that is not shop front, and test: it stands. | "One wall where the building allows it, down at the ground, and the open storey holds." | The engine's result for this build is tested (it stands, with two stars). Built by hand: **never run**. |
+
 ## If something cannot be shown
+
+- **The game's long build is too slow to record:** show the collapse on level 2 instead, "Two storeys":
+  the plain frame of light columns and beams falls under its weight alone, because the middle column of
+  the ground storey is crushed; a heavy column there makes it stand.
+- **The coach does not answer in rehearsal:** drop C4. Do not present the scripted example as a live
+  coach.
 
 - **No key or no network:** record Part A only and close with B8 and B9. To show that missing
   information never turns into a clean result, draw a house without a key: the board says that reading
@@ -82,6 +109,7 @@ examples.
 
 ## What not to show
 
+- The game as if it said anything about a real building, or a level's stars as a check of a design.
 - The Settings screen with a key visible.
 - Any real person's home, address or face without permission.
 - Voice dictation and read-aloud: the code is compiled but has never been run.
