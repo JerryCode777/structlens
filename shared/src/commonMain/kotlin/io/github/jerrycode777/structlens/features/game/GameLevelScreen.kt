@@ -114,11 +114,10 @@ import io.github.jerrycode777.structlens.resources.game_goal_sway
 import io.github.jerrycode777.structlens.resources.game_goal_wind
 import io.github.jerrycode777.structlens.resources.game_hint_build
 import io.github.jerrycode777.structlens.resources.game_hint_remove
-import io.github.jerrycode777.structlens.resources.game_hint_show
 import io.github.jerrycode777.structlens.resources.game_hint_title
 import io.github.jerrycode777.structlens.resources.game_intro_start
 import io.github.jerrycode777.structlens.resources.game_keep_building
-import io.github.jerrycode777.structlens.resources.game_lesson_title
+import io.github.jerrycode777.structlens.resources.game_learned
 import io.github.jerrycode777.structlens.resources.game_level_number
 import io.github.jerrycode777.structlens.resources.game_levels
 import io.github.jerrycode777.structlens.resources.game_next
@@ -130,7 +129,6 @@ import io.github.jerrycode777.structlens.resources.game_price
 import io.github.jerrycode777.structlens.resources.game_proposal_cost
 import io.github.jerrycode777.structlens.resources.game_refusal_coins_short
 import io.github.jerrycode777.structlens.resources.game_result_collapses
-import io.github.jerrycode777.structlens.resources.game_result_cost
 import io.github.jerrycode777.structlens.resources.game_result_stands
 import io.github.jerrycode777.structlens.resources.game_result_sways
 import io.github.jerrycode777.structlens.resources.game_skip
@@ -143,6 +141,8 @@ import io.github.jerrycode777.structlens.resources.game_test
 import io.github.jerrycode777.structlens.resources.game_tool_build
 import io.github.jerrycode777.structlens.resources.game_tool_remove
 import io.github.jerrycode777.structlens.resources.game_watch_again
+import io.github.jerrycode777.structlens.resources.game_why
+import io.github.jerrycode777.structlens.resources.game_why_close
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
 
@@ -151,6 +151,7 @@ internal const val GAME_RESULT_TAG = "game-result"
 internal const val GAME_STATUS_TAG = "game-status"
 internal const val GAME_BUDGET_TAG = "game-budget"
 internal const val GAME_PHASES_TAG = "game-phases"
+internal const val GAME_WHY_TAG = "game-why"
 
 /** What the coach of the game adds to a result. Filled by the coach's own file; the screen only gives it room. */
 typealias GameCoachSlot =
@@ -1398,52 +1399,30 @@ private fun ResultCard(
             Text(headline, style = GameType.title(), color = if (won) colors.signText else colors.sign)
         }
         if (story != null) ClientReaction(story, seed = level.id, stood = won)
-        if (won && level.scored) Stars(run.stars, Modifier.align(Alignment.CenterHorizontally), size = 44.dp, pop = pop)
-        // How the test went, in the game's own words: what broke first, how, and how it ended. Said
-        // once: where the coach's panel is there it says it, with the parts it is about to light up;
-        // in the tutorial its own one line says it, shorter.
-        if (!training && coach == null) {
+        // One line, when there is no client to say it: how the test went, in the game's words.
+        if (story == null && !training && coach == null) {
             Text(
                 runSentence(level, build, run, LocalAppLanguage.current.content),
                 style = GameType.body(),
                 color = colors.signText,
             )
         }
-        PriceTag(stringResource(Res.string.game_result_cost, run.cost, level.budget), color = colors.signTextSoft)
-        if (fell) {
-            Text(stringResource(Res.string.game_fall_note), style = GameType.label(), color = colors.signTextSoft)
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Spacing.Md, Alignment.CenterHorizontally),
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            if (won && level.scored) Stars(run.stars, size = 40.dp, pop = pop)
+            PriceTag("${run.cost} / ${level.budget}", color = colors.signTextSoft)
         }
-        if (won && lesson != null) {
-            // What the level was about, once the player has done it.
-            NoteCard(stringResource(Res.string.game_lesson_title), lesson)
-        }
-        if (!won && hint != null) {
-            // The game's own hint comes before any coach: it is offered, and shown when asked for.
-            var shown by remember(run) { mutableStateOf(false) }
-            if (shown) {
-                NoteCard(stringResource(Res.string.game_hint_title), hint)
-            } else {
-                GameButton(stringResource(Res.string.game_hint_show), { shown = true }, Modifier.fillMaxWidth())
-            }
-        }
-        if (coach != null) {
-            // The coach has a face: what follows beside it is the coach's panel, under its own headings.
-            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.Sm)) {
-                Mentor()
-                Column(Modifier.weight(1f)) { coach(build, run, onHighlight, onPropose) }
-            }
-        }
+        if (won && lesson != null) LearnedRibbon(lesson)
+        // The main way on, big; everything about why waits behind one button.
         if (won && onNext != null) {
             GameButton(
                 stringResource(Res.string.game_next),
                 onNext,
                 Modifier.fillMaxWidth().tutorialTarget(TutorialTarget.Next),
                 GameButtonKind.ACTION,
-            )
-            GameButton(
-                stringResource(Res.string.game_keep_building),
-                onKeepBuilding,
-                Modifier.fillMaxWidth().tutorialTarget(TutorialTarget.KeepBuilding),
             )
         } else {
             GameButton(
@@ -1453,10 +1432,65 @@ private fun ResultCard(
                 GameButtonKind.ACTION,
             )
         }
+        val hasWhy = coach != null || (!won && hint != null) || fell
+        var why by remember(run) { mutableStateOf(false) }
+        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.Sm)) {
+            if (hasWhy) {
+                GameButton(
+                    stringResource(if (why) Res.string.game_why_close else Res.string.game_why),
+                    { why = !why },
+                    Modifier.weight(1f).testTag(GAME_WHY_TAG),
+                )
+            }
+            if (won && onNext != null) {
+                GameButton(
+                    stringResource(Res.string.game_keep_building),
+                    onKeepBuilding,
+                    Modifier.weight(1f).tutorialTarget(TutorialTarget.KeepBuilding),
+                )
+            }
+        }
         Row(horizontalArrangement = Arrangement.spacedBy(Spacing.Sm)) {
             GameButton(stringResource(Res.string.game_watch_again), onWatchAgain, Modifier.weight(1f))
             GameButton(stringResource(Res.string.game_levels), onLevels, Modifier.weight(1f))
         }
+        if (why) {
+            if (!won && hint != null) NoteCard(stringResource(Res.string.game_hint_title), hint)
+            if (fell) {
+                Text(
+                    stringResource(Res.string.game_fall_note),
+                    style = GameType.label(),
+                    color = colors.signTextSoft,
+                )
+            }
+            if (coach != null) {
+                // The firm's senior beside the game's own reading of the test; an AI's words keep their own heading.
+                Row(horizontalArrangement = Arrangement.spacedBy(Spacing.Sm)) {
+                    Mentor()
+                    Column(Modifier.weight(1f)) { coach(build, run, onHighlight, onPropose) }
+                }
+            }
+        }
+    }
+}
+
+/** What the level showed, on a narrow ribbon: learned, in a line or two. */
+@Composable
+private fun LearnedRibbon(lesson: String) {
+    val colors = gameColors()
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Spacing.Xs),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .clip(ButtonShape)
+                .background(colors.coin.copy(alpha = NOTE_FILL))
+                .border(1.5.dp, colors.coinEdge, ButtonShape)
+                .padding(horizontal = Spacing.Sm, vertical = Spacing.Xs),
+    ) {
+        Text(stringResource(Res.string.game_learned), style = GameType.label(), color = colors.coinEdge)
+        Text(lesson, style = GameType.label(), color = colors.signText)
     }
 }
 

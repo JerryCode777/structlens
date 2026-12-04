@@ -995,4 +995,7 @@
     <string name="game_free_people">People come in</string>
     <string name="game_free_settings">Test settings</string>
     <string name="game_free_close">Close the settings</string>
+    <string name="game_why">Why?</string>
+    <string name="game_why_close">Hide why</string>
+    <string name="game_learned">Learned</string>
 </resources>

@@ -208,7 +208,9 @@ internal fun DrawScope.drawTask(
             val left = view.cell(x.toFloat(), floor.y.toFloat()) + shiftOf(at)
             val right = view.cell(x + 1f, floor.y.toFloat()) + shiftOf(GridPoint(x + 1, floor.y))
             val missing = at in uncarried
-            val up = Offset(0f, -thick * HALF)
+            // The slab lies on the beam: its underside at the beam's top, not through it.
+            val seat = Offset(0f, -cell * SLAB_SEAT)
+            val up = Offset(0f, -thick * HALF) + seat
             if (missing) {
                 // Not carried yet: the slab is only an outline in the colour of "this cannot be".
                 val blink = alpha * missingAlpha
@@ -224,9 +226,19 @@ internal fun DrawScope.drawTask(
             } else {
                 drawLine(colors.ink.copy(alpha = alpha), left + up, right + up, thick + line * 2, StrokeCap.Butt)
                 drawLine(colors.slab.copy(alpha = alpha), left + up, right + up, thick, StrokeCap.Butt)
+                // Its top edge, lit, where the furniture stands.
+                val top = Offset(0f, -thick * HALF + line)
+                drawLine(
+                    colors.partLight.copy(alpha = alpha),
+                    left + up + top,
+                    right + up + top,
+                    line * 1.5f,
+                    StrokeCap.Butt,
+                )
             }
-            // The weight it carries: a piece of furniture standing on it.
-            drawFurniture(furnitureAt(x, floor.y), lerp(left, right, HALF) + up * 2f, cell, colors, alpha)
+            // The weight it carries: a piece of furniture standing on the slab's top.
+            val floorTop = Offset(0f, -cell * FLOOR_TOP)
+            drawFurniture(furnitureAt(x, floor.y), lerp(left, right, HALF) + floorTop, cell, colors, alpha)
         }
     }
     for (load in level.pointLoads) {
@@ -342,10 +354,18 @@ internal fun DrawScope.drawBar(
             ny = -ny
         }
         val lift = Offset(nx, ny) * (width * EDGE_AT)
+        // A lit top face and a shadow side: a square section seen a little from above.
         drawLine(
             lerp(fill, colors.partLight, EDGE_MIX).copy(alpha = state.alpha),
             a + lift,
             b + lift,
+            width * EDGE_WIDE,
+            cap,
+        )
+        drawLine(
+            lerp(fill, colors.ink, SHADOW_MIX).copy(alpha = state.alpha),
+            a - lift,
+            b - lift,
             width * EDGE_WIDE,
             cap,
         )
@@ -438,14 +458,20 @@ internal fun DrawScope.drawPartAtRest(
     }
 }
 
-/** The joint of a frame: a bolt where parts meet. */
+/**
+ * A joint of a frame: a block of concrete where parts meet, which covers the ends of their
+ * outlines so the frame reads as one cast piece. While building, a small bolt marks it as a place
+ * a part can start from; in a test it is quiet.
+ */
 internal fun DrawScope.drawJoint(
     at: Offset,
     cell: Float,
     colors: GameColors,
+    editing: Boolean = false,
 ) {
-    drawCircle(colors.ink, cell * JOINT + max(1.5f, cell * OUTLINE), at)
-    drawCircle(colors.joint, cell * JOINT, at)
+    val side = cell * NODE
+    drawRect(colors.part, Offset(at.x - side / 2, at.y - side / 2), Size(side, side))
+    if (editing) drawCircle(colors.ink, cell * JOINT, at)
 }
 
 private const val HALF = 0.5f
@@ -461,7 +487,9 @@ private const val NEAR_HILL = 1.0f
 private const val NEAR_WAVE = 1.7f
 private const val BASE_HILL = 0.25f
 private const val DOT = 0.03f
-private const val OUTLINE = 0.028f
+private const val OUTLINE = 0.02f
+private const val NODE = 0.2f
+private const val SHADOW_MIX = 0.22f
 private const val DEEP_AT = 0.75f
 private const val DEEP_EDGE = 0.08f
 private const val STONE_GAP = 0.8f
@@ -478,6 +506,10 @@ private const val DASH = 0.14f
 private const val THIN = 0.03f
 private const val OPEN_FILL = 0.14f
 private const val SLAB = 0.2f
+private const val SLAB_SEAT = 0.08f
+
+/** Where the top of a floor's slab is, above the floor's line, in cells: furniture and people stand there. */
+internal const val FLOOR_TOP = 0.28f
 private const val MISSING_FILL = 0.22f
 private const val CRATE = 0.3f
 private const val CRATE_LINE = 0.08f
@@ -491,7 +523,7 @@ private const val HEAVY = 0.3f
 private const val BRACE = 0.07f
 private const val PLATE = 0.1f
 private const val PIN = 0.04f
-private const val JOINT = 0.075f
+private const val JOINT = 0.035f
 private const val EDGE_AT = 0.26f
 private const val EDGE_WIDE = 0.24f
 private const val EDGE_MIX = 0.65f

@@ -166,20 +166,21 @@ private val Day =
 
 private val Dusk =
     Day.copy(
-        skyTop = Color(0xFF1D2547),
-        skyBottom = Color(0xFF6A5B8C),
-        sun = Color(0xFFFFD6A0),
-        hillFar = Color(0xFF4A4A78),
-        hillNear = Color(0xFF39406A),
-        grass = Color(0xFF3F7A66),
-        ground = Color(0xFF7A563C),
-        groundDeep = Color(0xFF5C3F2C),
-        pebble = Color(0xFF9A7558),
-        groundLine = Color(0xFF14172A),
+        // An evening still light at the horizon: warm low down, blue above, so the site reads clearly.
+        skyTop = Color(0xFF3B4A86),
+        skyBottom = Color(0xFFF2AE80),
+        sun = Color(0xFFFFE6BE),
+        hillFar = Color(0xFF7B74A6),
+        hillNear = Color(0xFF5F6896),
+        grass = Color(0xFF68A77A),
+        ground = Color(0xFFA9724C),
+        groundDeep = Color(0xFF85593C),
+        pebble = Color(0xFFCB9C78),
+        groundLine = Color(0xFF1C2033),
         dot = Color(0x66FFFFFF),
-        ink = Color(0xFF14172A),
-        sign = Color(0xFFF3E9D2),
-        dust = Color(0xFFB8A894),
+        ink = Color(0xFF1C2033),
+        sign = Color(0xFFF6ECD6),
+        dust = Color(0xFFC4B4A0),
     )
 
 /** The colours of the game: the site by day, and at dusk when the app is in its dark theme. */

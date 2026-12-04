@@ -67,7 +67,7 @@ stepped by a test clock.
 | The test | The result |
 | --- | --- |
 | ![A test under way, with the movement drawn larger than solved](docs/images/game-test.png) | ![The result of a test that stood, with its stars](docs/images/game-result.png) |
-| The engine loads the building in phases, shown as a strip of pictures: its furniture, then people, then wind from one side, then the ground shaking. Movement is drawn larger than solved, and the screen says by how much. | The client's reaction, stars, what the level showed, and the firm's senior with the game's own reading of the test, which works without any AI. |
+| The engine loads the building in phases, shown as a strip of pictures: its furniture, then people, then wind from one side, then the ground shaking. Movement is drawn larger than solved, more only as the hardest part nears its strength, and the screen says by how much. | The client's reaction, stars and what the level showed. "Why?" opens the firm's senior with the game's own reading of the test, which works without any AI. |
 
 | A structure coming down | What is left |
 | --- | --- |

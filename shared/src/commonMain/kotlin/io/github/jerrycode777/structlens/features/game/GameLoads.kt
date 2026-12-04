@@ -99,8 +99,9 @@ internal fun DrawScope.drawFurniture(
 }
 
 /**
- * A person standing on [foot], a little figure [cell] wide of a whole cell: a head and a body, in
- * the colour of [seed]. [stride] from 0 to 1 moves their legs as they walk.
+ * A person standing on [foot]: a little figure a quarter of a storey tall, with a head, a body,
+ * two arms and two legs, in the colour of [seed]. [stride] from 0 to 1 swings their legs and arms
+ * as they walk.
  */
 internal fun DrawScope.drawPerson(
     foot: Offset,
@@ -110,17 +111,28 @@ internal fun DrawScope.drawPerson(
     colors: GameColors,
 ) {
     val tall = cell * PERSON
-    val line = max(1.5f, cell * PERSON_LINE)
+    val line = max(1.4f, tall * LIMB)
     val coat = PEOPLE[seed.mod(PEOPLE.size)]
-    val hip = Offset(foot.x, foot.y - tall * 0.42f)
-    val neck = Offset(foot.x, foot.y - tall * 0.8f)
-    val swing = sin(stride * TAU) * tall * 0.14f
-    drawLine(colors.ink, hip, Offset(foot.x - swing, foot.y), line, StrokeCap.Round)
-    drawLine(colors.ink, hip, Offset(foot.x + swing, foot.y), line, StrokeCap.Round)
-    drawLine(colors.ink, neck, hip, line * 2.6f, StrokeCap.Round)
-    drawLine(coat, neck, hip, line * 1.6f, StrokeCap.Round)
-    drawCircle(colors.ink, tall * 0.13f + line * 0.5f, Offset(foot.x, foot.y - tall * 0.93f))
-    drawCircle(SKIN, tall * 0.13f, Offset(foot.x, foot.y - tall * 0.93f))
+    val legs = PEOPLE_LEGS[(seed / PEOPLE.size).mod(PEOPLE_LEGS.size)]
+    val swing = sin(stride * TAU) * tall * 0.12f
+    val hip = Offset(foot.x, foot.y - tall * 0.45f)
+    val shoulder = Offset(foot.x, foot.y - tall * 0.78f)
+    val head = Offset(foot.x, foot.y - tall * 0.9f)
+    // Legs, outlined, then the body over them, then the arms in front, then the head.
+    for (side in listOf(-1f, 1f)) {
+        val toe = Offset(foot.x + side * tall * 0.07f + swing * side, foot.y)
+        drawLine(colors.ink, hip, toe, line * 2.2f, StrokeCap.Round)
+        drawLine(legs, hip, toe, line * 1.3f, StrokeCap.Round)
+    }
+    drawLine(colors.ink, hip, shoulder, tall * TORSO + line, StrokeCap.Round)
+    drawLine(coat, hip, shoulder, tall * TORSO, StrokeCap.Round)
+    for (side in listOf(-1f, 1f)) {
+        val hand = Offset(shoulder.x + side * tall * 0.16f - swing * side * 0.6f, shoulder.y + tall * 0.27f)
+        drawLine(colors.ink, shoulder + Offset(side * tall * 0.07f, 0f), hand, line * 1.8f, StrokeCap.Round)
+        drawLine(coat, shoulder + Offset(side * tall * 0.07f, 0f), hand, line * 0.9f, StrokeCap.Round)
+    }
+    drawCircle(colors.ink, tall * HEAD + line * 0.6f, head)
+    drawCircle(SKIN, tall * HEAD, head)
 }
 
 /**
@@ -151,6 +163,8 @@ internal fun DrawScope.drawWindScene(
         drawCircle(colors.ink, cell * r + 2f, at)
     }
     for ((dx, dy, r) in CROWN) drawCircle(colors.grass, cell * r, top + Offset(cell * (dx + lean * 0.12f), -cell * dy))
+    // The flag, right of the site, only where the level has wind: hanging at rest, straight out in a full blow.
+    if (level.wind <= 0.0) return
     // The flag, right of the site: hanging down without wind, straight out in a full one.
     val pole = view.cell(level.width + FLAG_OFF, 0f)
     val head = view.cell(level.width + FLAG_OFF, FLAG_TALL)
@@ -197,10 +211,13 @@ internal fun DrawScope.drawWindScene(
 private const val FURNITURE_MIX_X = 7
 private const val FURNITURE_MIX_Y = 3
 private const val LINE = 0.025f
-private const val WIDE = 0.62f
+private const val WIDE = 0.48f
 private const val ROUND = 0.03f
-private const val PERSON = 0.34f
-private const val PERSON_LINE = 0.022f
+private const val PERSON = 0.6f
+private const val LIMB = 0.05f
+private const val TORSO = 0.2f
+private const val HEAD = 0.1f
+private val PEOPLE_LEGS = listOf(Color(0xFF2B2F3A), Color(0xFF4A5A7A), Color(0xFF6B4A2E))
 private const val TAU = 6.2831855f
 private val SKIN = Color(0xFFE6B890)
 private val PEOPLE =
