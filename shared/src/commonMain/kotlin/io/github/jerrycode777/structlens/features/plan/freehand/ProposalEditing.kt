@@ -7,6 +7,7 @@ import io.github.jerrycode777.structlens.core.domain.PlanPoint
 import io.github.jerrycode777.structlens.core.domain.PlanProposal
 import io.github.jerrycode777.structlens.core.domain.PlanSymbolKind
 import io.github.jerrycode777.structlens.core.domain.PlanValidation
+import io.github.jerrycode777.structlens.core.domain.ProposedBeam
 import io.github.jerrycode777.structlens.core.domain.ProposedOpening
 import io.github.jerrycode777.structlens.core.domain.ProposedWall
 import io.github.jerrycode777.structlens.core.domain.WallKind
@@ -28,6 +29,11 @@ sealed interface PlanElement {
 
     /** A flight of stairs: a point that says stairs are there. */
     data class Stairs(
+        val index: Int,
+    ) : PlanElement
+
+    /** A beam: a straight stretch at the top of the storey, which may run where a wall runs. */
+    data class Beam(
         val index: Int,
     ) : PlanElement
 
@@ -171,6 +177,53 @@ fun PlanProposal.withWall(
     kind: WallKind = WallKind.INTERIOR,
 ): PlanProposal? = copy(walls = walls + ProposedWall(a, b, kind)).ifValid()
 
+/** With a new beam from [a] to [b]. It may run along a wall: that is a wall with a beam on top. */
+fun PlanProposal.withBeam(
+    a: PlanPoint,
+    b: PlanPoint,
+): PlanProposal? = copy(beams = beams + ProposedBeam(a, b)).ifValid()
+
+/** Without the beam at [index]. Nothing else of the plan depends on a beam. */
+fun PlanProposal.withoutBeam(index: Int): PlanProposal? {
+    if (index !in beams.indices) return null
+    return copy(beams = beams.filterIndexed { at, _ -> at != index }).ifValid()
+}
+
+/** With one end of the beam at [index] moved to [to]. */
+fun PlanProposal.withBeamEnd(
+    index: Int,
+    end: WallEnd,
+    to: PlanPoint,
+): PlanProposal? {
+    if (index !in beams.indices) return null
+    return copy(
+        beams =
+            beams.mapIndexed { at, beam ->
+                when {
+                    at != index -> beam
+                    end == WallEnd.A -> beam.copy(a = to)
+                    else -> beam.copy(b = to)
+                }
+            },
+    ).ifValid()
+}
+
+/** The end of the beam at [index] that is within [reach] of [point], or null. */
+fun PlanProposal.beamEndAt(
+    index: Int,
+    point: PlanPoint,
+    reach: Double,
+): WallEnd? {
+    val beam = beams.getOrNull(index) ?: return null
+    val toA = distance(point, beam.a)
+    val toB = distance(point, beam.b)
+    return when {
+        toA <= reach && toA <= toB -> WallEnd.A
+        toB <= reach -> WallEnd.B
+        else -> null
+    }
+}
+
 /** With a new column at [at]. */
 fun PlanProposal.withColumn(at: PlanPoint): PlanProposal? = copy(columns = columns + at).ifValid()
 
@@ -242,11 +295,17 @@ fun PlanProposal.openingEnds(index: Int): Pair<PlanPoint, PlanPoint>? {
 
 /**
  * What of the proposal is at [point], within [reach] (both in the plan's 0 to 1 box). A column
- * comes first, then stairs, then an opening, then a wall: the smaller thing wins where they overlap.
+ * comes first, then stairs, then an opening, then a wall or a beam: the smaller thing wins where
+ * they overlap.
+ *
+ * A beam often runs along a wall, and then both are at the same place. The nearer one is taken; when
+ * that one is [current], what is already selected, the other is taken instead, so tapping the same
+ * place again goes from the wall to the beam on it and back.
  */
 fun PlanProposal.elementAt(
     point: PlanPoint,
     reach: Double,
+    current: PlanElement? = null,
 ): PlanElement? {
     columns
         .withIndex()
@@ -263,12 +322,34 @@ fun PlanProposal.elementAt(
         .filter { (_, away) -> away <= reach }
         .minByOrNull { (_, away) -> away }
         ?.let { return PlanElement.Opening(it.first) }
-    return walls
-        .withIndex()
-        .map { (index, wall) -> index to distanceToSegment(point, wall.a, wall.b) }
-        .filter { (_, away) -> away <= reach }
-        .minByOrNull { (_, away) -> away }
-        ?.let { PlanElement.Wall(it.first) }
+    val wall =
+        walls
+            .withIndex()
+            .map { (index, wall) -> index to distanceToSegment(point, wall.a, wall.b) }
+            .filter { (_, away) -> away <= reach }
+            .minByOrNull { (_, away) -> away }
+    val beam =
+        beams
+            .withIndex()
+            .map { (index, beam) -> index to distanceToSegment(point, beam.a, beam.b) }
+            .filter { (_, away) -> away <= reach }
+            .minByOrNull { (_, away) -> away }
+    val onWall = wall?.let { PlanElement.Wall(it.first) }
+    val onBeam = beam?.let { PlanElement.Beam(it.first) }
+    return when {
+        onWall == null -> onBeam
+
+        onBeam == null -> onWall
+
+        current == onWall -> onBeam
+
+        current == onBeam -> onWall
+
+        // A wall first where both are equally near: it is what most taps are aimed at.
+        checkNotNull(beam).second < checkNotNull(wall).second -> onBeam
+
+        else -> onWall
+    }
 }
 
 /** The end of the wall at [index] that is within [reach] of [point], or null. */
@@ -290,15 +371,17 @@ fun PlanProposal.wallEndAt(
 /**
  * [point] moved onto what it is aimed at, when that is within [reach]: first a corner of the outline
  * or an end of another wall, otherwise the nearest place on a side of the outline or on another
- * wall. So a dragged wall end meets a corner or a wall instead of stopping just short of it.
+ * wall. So a dragged wall end meets a corner or a wall instead of stopping just short of it. With
+ * [toColumns] a column counts among the places to land on, which is where the end of a beam goes.
  */
 fun PlanProposal.snappedTo(
     point: PlanPoint,
     reach: Double,
     exceptWall: Int = NO_WALL,
+    toColumns: Boolean = false,
 ): PlanPoint {
     val others = walls.filterIndexed { index, _ -> index != exceptWall }
-    val ends = outline + others.flatMap { listOf(it.a, it.b) }
+    val ends = (if (toColumns) columns else emptyList()) + outline + others.flatMap { listOf(it.a, it.b) }
     ends.filter { distance(point, it) <= reach }.minByOrNull { distance(point, it) }?.let { return it }
     val sides =
         (if (outline.size >= 2) (outline + outline.first()).zipWithNext() else emptyList()) +

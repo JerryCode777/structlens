@@ -5,6 +5,7 @@ import io.github.jerrycode777.structlens.core.domain.PlanInterview
 import io.github.jerrycode777.structlens.core.domain.PlanQuestion
 import io.github.jerrycode777.structlens.core.domain.PlanQuestionKind
 import io.github.jerrycode777.structlens.core.domain.PlanValidation
+import io.github.jerrycode777.structlens.core.domain.ProposedBeam
 import io.github.jerrycode777.structlens.core.domain.ProposedOpening
 import io.github.jerrycode777.structlens.core.domain.WallKind
 import io.github.jerrycode777.structlens.core.domain.declaredLengthsOf
@@ -217,5 +218,58 @@ class ProposalEditingTest {
         val added = assertNotNull(before.withWall(p(0.0, 0.25), p(0.5, 0.25)))
         assertEquals(interview, interview.afterEdit(before, added))
         assertEquals(interview, interview.afterEdit(before, assertNotNull(before.withWallKind(0, WallKind.INTERIOR))))
+    }
+
+    @Test
+    fun aBeamIsAddedMovedAndRemovedAndOneOutOfTheBuildingIsRefused() {
+        // Along the inside wall: a wall with a beam on top is two things at one place.
+        val inside = proposal.walls[INSIDE_WALL]
+        val withBeam = assertNotNull(proposal.withBeam(inside.a, inside.b))
+        assertEquals(listOf(ProposedBeam(inside.a, inside.b)), withBeam.beams)
+        assertEquals(proposal.walls, withBeam.walls, "A beam changes no wall")
+        assertEquals(proposal.openings, withBeam.openings)
+
+        val moved = assertNotNull(withBeam.withBeamEnd(0, WallEnd.B, p(0.25, 0.25)))
+        assertEquals(p(0.25, 0.25), moved.beams.single().b)
+        assertEquals(WallEnd.B, moved.beamEndAt(0, p(0.26, 0.26), 0.05))
+        assertNull(moved.beamEndAt(0, p(0.9, 0.9), 0.05))
+
+        // The L has no building in its lower right quarter, and a beam needs a length.
+        assertNull(withBeam.withBeamEnd(0, WallEnd.B, p(0.9, 0.9)))
+        assertNull(proposal.withBeam(p(0.2, 0.2), p(0.2, 0.2)))
+        assertNull(withBeam.withBeamEnd(5, WallEnd.A, p(0.1, 0.1)))
+
+        assertEquals(emptyList(), assertNotNull(withBeam.withoutBeam(0)).beams)
+        assertNull(withBeam.withoutBeam(3))
+        // The end of a beam lands on a column when one is near, which is where beams go.
+        assertEquals(p(0.25, 0.25), proposal.snappedTo(p(0.27, 0.24), 0.05, toColumns = true))
+    }
+
+    @Test
+    fun whereABeamRunsAlongAWallTappingAgainGoesFromOneToTheOther() {
+        val inside = proposal.walls[INSIDE_WALL]
+        val both = assertNotNull(proposal.withBeam(inside.a, inside.b))
+        val on = p(0.5, 0.3)
+
+        val first = both.elementAt(on, 0.03)
+        assertEquals(PlanElement.Wall(INSIDE_WALL), first)
+        assertEquals(PlanElement.Beam(0), both.elementAt(on, 0.03, current = first))
+        assertEquals(PlanElement.Wall(INSIDE_WALL), both.elementAt(on, 0.03, current = PlanElement.Beam(0)))
+
+        // A beam by itself is found like a wall, and a question's tie to a wall does not follow beams.
+        val alone = assertNotNull(proposal.withBeam(p(0.1, 0.8), p(0.4, 0.8)))
+        assertEquals(PlanElement.Beam(0), alone.elementAt(p(0.2, 0.81), 0.03))
+        val interview =
+            assertNotNull(
+                PlanInterview().asking(
+                    PlanQuestion(
+                        "r1-q1",
+                        "How long is this wall?",
+                        PlanQuestionKind.LENGTH_METRES,
+                        wallIndex = INSIDE_WALL,
+                    ),
+                ),
+            )
+        assertEquals(interview, interview.afterEdit(both, assertNotNull(both.withoutBeam(0))))
     }
 }

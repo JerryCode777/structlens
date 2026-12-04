@@ -710,7 +710,7 @@
     <string name="free_problem_cut_off">La respuesta de la IA era demasiado larga y se cortó antes de terminar, así que no se pudo usar. Tu dibujo se conserva; inténtalo de nuevo, o simplifica un dibujo muy detallado con menos muros.</string>
     <string name="free_by_ai">Propuesto por la IA a partir de tu dibujo. Revísalo antes de que cuente.</string>
     <string name="free_by_tidy">Ordenado por la aplicación a partir de tu dibujo, sin IA. Revísalo antes de que cuente.</string>
-    <string name="free_review_hint">Toca un muro, un vano, una columna o una escalera para cambiarlo o quitarlo. Arrastra los extremos de un muro seleccionado, o una esquina del contorno.</string>
+    <string name="free_review_hint">Toca un muro, una viga, un vano, una columna o una escalera para cambiarlo o quitarlo. Arrastra los extremos de un muro o una viga seleccionados, o una esquina. En un muro con viga, toca otra vez para pasar al otro.</string>
     <string name="free_review_description">Planta propuesta sobre tu dibujo. %1$s</string>
     <plurals name="free_count_corners">
         <item quantity="one">%1$d esquina</item>
@@ -850,4 +850,25 @@
     <string name="ask_double_line_beam">Vigas</string>
     <string name="ask_double_line_wall_with_beam">Muros con una viga encima</string>
     <string name="free_conflict_structural_system">Aquí respondiste que lo que sostiene la casa es: %1$s. Tus datos dicen: %2$s. Tus datos no se cambiaron; la aplicación preguntará cuál es el correcto.</string>
+    <string name="ask_from_app">La aplicación pregunta, para dibujar tu casa más parecida a la real:</string>
+    <string name="ask_size_progress">Medida %1$d de %2$d</string>
+    <string name="ask_size_column">¿De qué tamaño son las columnas, más o menos? Indica los dos lados de una típica.</string>
+    <string name="ask_size_beam">¿De qué tamaño son las vigas, más o menos? Indica el ancho y el alto de una típica.</string>
+    <string name="ask_size_wall">¿De qué espesor son los muros, más o menos? Indica el de uno típico.</string>
+    <string name="ask_size_side">Un lado</string>
+    <string name="ask_size_other_side">El otro lado</string>
+    <string name="ask_size_width">Ancho</string>
+    <string name="ask_size_height">Alto</string>
+    <string name="ask_size_thickness">Espesor</string>
+    <string name="ask_size_not_a_size">Eso no es una medida que la aplicación pueda guardar. Escribe centímetros enteros de %1$d a %2$d, o elige No lo sé.</string>
+    <string name="ask_size_yours">Se guarda como lo que tú dices, no como una medición. Solo da forma al dibujo de tu casa: la aplicación no comprueba nada con ello.</string>
+    <string name="ask_size_back">Atrás</string>
+    <string name="free_add_beam">Agregar viga</string>
+    <string name="free_add_beam_hint">Arrastra de un extremo de la viga al otro. Puede ir sobre un muro.</string>
+    <string name="free_beam">Viga</string>
+    <plurals name="free_count_beams">
+        <item quantity="one">%1$d viga</item>
+        <item quantity="other">%1$d vigas</item>
+    </plurals>
+    <string name="free_conflict_size">Aquí dijiste que %1$s son de %2$s, pero tus datos dicen %3$s. Tus datos no se cambiaron; la aplicación preguntará cuál es el correcto.</string>
 </resources>

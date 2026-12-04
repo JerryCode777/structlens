@@ -14,6 +14,7 @@ import io.github.jerrycode777.structlens.core.agent.ToolCall
 import io.github.jerrycode777.structlens.core.agent.ToolDefinition
 import io.github.jerrycode777.structlens.core.agent.VisionAgent
 import io.github.jerrycode777.structlens.core.agent.briefForModel
+import io.github.jerrycode777.structlens.core.domain.DoubleLineMeaning
 import io.github.jerrycode777.structlens.core.domain.PlanQuestionSubject
 import io.ktor.client.HttpClient
 import io.ktor.client.plugins.HttpTimeout
@@ -453,16 +454,77 @@ internal fun planRoundNote(
     val facts =
         PlanQuestionSubject.entries.joinToString("; ") { subject ->
             val known = request.profileKnows[subject]
-            if (subject == PlanQuestionSubject.STOREYS_ALIKE && request.singleStorey) {
-                "${subject.name}: does not apply, the owner declared one storey, do not ask"
-            } else if (known == null) {
-                "${subject.name}: not known" + if (request.questionsLeft > 0) ", worth asking with \"answers\"" else ""
-            } else {
-                "${subject.name}: the owner already declared $known, do not ask"
+            val asked = request.interview.exchanges.any { it.question.answers == subject }
+            when {
+                subject == PlanQuestionSubject.DOUBLE_LINES -> {
+                    doubleLinesNote(request)
+                }
+
+                subject == PlanQuestionSubject.STOREYS_ALIKE && request.singleStorey -> {
+                    "${subject.name}: does not apply, the owner declared one storey, do not ask"
+                }
+
+                known != null -> {
+                    "${subject.name}: the owner already declared $known, do not ask"
+                }
+
+                // Asked and answered, or asked and not known: either way it is not asked twice.
+                asked -> {
+                    "${subject.name}: already asked, see the answer above, do not ask again"
+                }
+
+                else -> {
+                    "${subject.name}: not known" +
+                        if (request.questionsLeft > 0) ", worth asking with \"answers\"" else ""
+                }
             }
         }
     // Said in every round: a round remembers nothing of the one before, and the drawing itself
     // gives no hint of the language its owner reads.
     return asked + "\n" + next + reminder + "\nFacts of the building: " + facts + ".\n" +
         AgentInstructions.languageNote(language)
+}
+
+/**
+ * What a round is told about the pairs of lines drawn side by side: what the owner said they are and
+ * what that means for the plan, or that it may still be asked. It is not a fact of the building, so
+ * the owner's details never hold it.
+ */
+private fun doubleLinesNote(request: PlanInterpretationRequest): String {
+    val name = PlanQuestionSubject.DOUBLE_LINES.name
+    val asked = request.interview.exchanges.any { it.question.answers == PlanQuestionSubject.DOUBLE_LINES }
+    return when (request.interview.doubleLines) {
+        DoubleLineMeaning.WALL -> {
+            "$name: the owner said the pairs of lines side by side are WALL. Each pair is one wall along the " +
+                "line between the two, and no beam"
+        }
+
+        DoubleLineMeaning.BEAM -> {
+            "$name: the owner said the pairs of lines side by side are BEAM. Each pair is one item of beams " +
+                "along the line between the two, and no wall there"
+        }
+
+        DoubleLineMeaning.WALL_WITH_BEAM -> {
+            "$name: the owner said the pairs of lines side by side are WALL_WITH_BEAM. Each pair is one wall " +
+                "and one item of beams with the same ends"
+        }
+
+        null -> {
+            when {
+                asked -> {
+                    "$name: asked, and the owner does not know. A pair is the wall it looks like; propose no beam " +
+                        "from it and do not ask again"
+                }
+
+                request.questionsLeft > 0 -> {
+                    "$name: not asked. Ask it once with \"answers\" if the drawing has pairs of lines side by " +
+                        "side; otherwise do not"
+                }
+
+                else -> {
+                    "$name: not asked. A pair is the wall it looks like; propose no beam from it"
+                }
+            }
+        }
+    }
 }

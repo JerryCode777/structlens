@@ -9,6 +9,7 @@ import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
@@ -66,6 +67,7 @@ import io.github.jerrycode777.structlens.core.domain.PlanSegment
 import io.github.jerrycode777.structlens.core.domain.PlanSketch
 import io.github.jerrycode777.structlens.core.domain.PlanStroke
 import io.github.jerrycode777.structlens.core.domain.RoofShape
+import io.github.jerrycode777.structlens.core.domain.SectionCm
 import io.github.jerrycode777.structlens.core.domain.StructuralIndicator
 import io.github.jerrycode777.structlens.core.domain.StructuralObservation
 import io.github.jerrycode777.structlens.core.domain.confirmedPlanOf
@@ -185,6 +187,22 @@ class AppFlowUiTest {
     private fun ComposeUiTest.awaitPhotosStep() {
         val count = hasText(" / ", substring = true) and hasText(" photos", substring = true)
         waitUntil("the photos step to appear", TIMEOUT_MILLIS) { count(count) > 0 }
+    }
+
+    /**
+     * Waits for the AI's proposal. On the way the app asks the typical sizes of what the plan shows;
+     * each is answered "I don't know", which is always offered.
+     */
+    private fun ComposeUiTest.awaitTheProposal() {
+        val proposal = hasText("Proposed by the AI from your drawing. Check it before it counts.")
+        var card = 1
+        while (true) {
+            val size = hasText("Size $card of", substring = true)
+            waitUntil("size $card or the proposal to appear", TIMEOUT_MILLIS) { count(size) > 0 || count(proposal) > 0 }
+            if (count(proposal) > 0) return
+            click("I don't know")
+            card++
+        }
     }
 
     private fun ComposeUiTest.awaitNoText(text: String) {
@@ -649,7 +667,7 @@ class AppFlowUiTest {
             assertEquals(0, count(hasText("Tidy my drawing")), "Only the AI reads a drawing")
 
             click("Interpret my drawing")
-            awaitText("Proposed by the AI from your drawing. Check it before it counts.")
+            awaitTheProposal()
             assertEquals(null, runSavedAssessments().single().confirmedPlan, "Looking at a proposal stores nothing")
 
             click("This is my plan")
@@ -714,7 +732,25 @@ class AppFlowUiTest {
             onNode(hasSetTextAction()).performTextInput("7.5")
             click("Confirm")
 
-            awaitText("Proposed by the AI from your drawing. Check it before it counts.")
+            // The AI's questions are over. The app asks its own, in its own name: a typical size for
+            // each kind of member the plan shows, which here are a column and walls.
+            awaitText("Size 1 of 2")
+            awaitText("The app asks, to draw your home closer to the real one:")
+            awaitText("About how big are the columns? Give the two sides of a typical one.")
+            assertEquals(0, count(hasText("The AI asks", substring = true)))
+            onAllNodes(hasSetTextAction())[0].performTextInput("25")
+            onAllNodes(hasSetTextAction())[1].performTextInput("30")
+            click("Confirm")
+            awaitText("Size 2 of 2")
+            awaitText("About how thick are the walls? Give a typical one.")
+            // Metres typed for centimetres: said, and nothing is kept until it is a size.
+            onNode(hasSetTextAction()).performTextInput("2")
+            awaitText("That is not a size the app can keep. Type whole centimetres from 5 to 150")
+            onNode(hasText("Confirm") and hasClickAction()).assertIsNotEnabled()
+            onNode(hasSetTextAction()).performTextInput("0")
+            click("Confirm")
+
+            awaitTheProposal()
             click("This is my plan")
             awaitText("Your home now has the shape you drew")
 
@@ -723,6 +759,11 @@ class AppFlowUiTest {
             assertEquals(null, stored.planInterview, "The interview is over")
             assertEquals(listOf(null, "7.5"), plan.interview?.exchanges?.map { it.answer?.value })
             assertEquals(7.5, plan.declaredLengths.single().metres)
+            // The sizes are the owner's declarations: kept with the plan and written to the details.
+            assertEquals(listOf("25x30", "20"), plan.interview?.sizes?.map { it.value })
+            assertEquals(SectionCm(25, 30), stored.profile.memberSizes.column)
+            assertEquals(20, stored.profile.memberSizes.wallThicknessCm)
+            assertEquals(null, stored.profile.memberSizes.beam, "No beam in the plan, so no beam was asked about")
             assertEquals(
                 setOf(leftSide.a, leftSide.b),
                 setOf(plan.declaredLengths.single().a, plan.declaredLengths.single().b),
@@ -1102,7 +1143,7 @@ class AppFlowUiTest {
             awaitText("Question 1 of 1")
             awaitText("How many columns are there?")
             click("I don't know")
-            awaitText("Proposed by the AI from your drawing. Check it before it counts.")
+            awaitTheProposal()
             assertEquals(null, runSavedAssessments().single().confirmedPlan, "Looking at a proposal stores nothing")
             click("This is my plan")
             awaitText("Your home now has the shape you drew")
@@ -1124,7 +1165,7 @@ class AppFlowUiTest {
                 runSavedAssessments().singleOrNull()?.planDrawing != null
             }
             click("Have the AI read my drawing")
-            awaitText("Proposed by the AI from your drawing. Check it before it counts.")
+            awaitTheProposal()
 
             // The owner leaves without confirming, and comes back to the board.
             click("Summary")
@@ -1245,7 +1286,7 @@ class AppFlowUiTest {
             awaitText("This shape is only a placeholder: no plan has been read from a drawing yet.")
             // One action, and it does what it says: the board opens with the reading under way.
             click("Have the AI read my drawing")
-            awaitText("Proposed by the AI from your drawing. Check it before it counts.")
+            awaitTheProposal()
         }
 
     @Test

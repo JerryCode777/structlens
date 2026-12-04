@@ -80,6 +80,7 @@ class FreehandPlanTest {
                         sendsToProvider = sendsToProvider,
                         animated = false,
                         onOpenSettings = { settingsOpened++ },
+                        askSizes = false,
                     )
                 }
             }
@@ -225,6 +226,7 @@ class FreehandPlanTest {
                             interpret = suspend { PlanReadOutcome.Unreadable },
                             onConfirm = { _, _, _, _ -> },
                             enabled = false,
+                            askSizes = false,
                         )
                     }
                 }
@@ -402,6 +404,7 @@ class FreehandPlanTest {
                             onConfirm = { _, _, _, _ -> },
                             onOpenSettings = {},
                             onSeeExample = { examplesOpened++ },
+                            askSizes = false,
                         )
                     }
                 }
@@ -428,6 +431,7 @@ class FreehandPlanTest {
                             interpret = suspend { PlanReadOutcome.Unreadable },
                             onConfirm = { _, _, _, _ -> },
                             onSeeExample = {},
+                            askSizes = false,
                         )
                     }
                 }

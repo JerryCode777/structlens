@@ -223,7 +223,9 @@ internal object ToolSchemas {
                 description =
                     "Ask the owner what you need to know about their drawing before you propose the plan: " +
                         "how many of something there are, how long a wall is, whether something is so, which " +
-                        "of a few things something is. At most ${PlanQuestionLimits.MAX_PER_ROUND} short questions " +
+                        "of a few things something is. Never ask how thick or how big a column, a beam or a " +
+                        "wall is: the app asks that itself. At most ${PlanQuestionLimits.MAX_PER_ROUND} short " +
+                        "questions " +
                         "at a time, in the owner's language. Never state a length or a count yourself: ask, and " +
                         "the owner answers or says they do not know. After calling this, stop: you are asked " +
                         "again with the answers.",
@@ -323,6 +325,14 @@ internal object ToolSchemas {
                                     "${PlanProposal.MAX_STAIRS}.",
                                 pointSchema(),
                             ),
+                        "beams" to
+                            listSchema(
+                                "Optional. Beams, each a straight stretch from a to b at the top of the " +
+                                    "storey, inside the outline or on it, only where the drawing shows one or " +
+                                    "the owner said the lines there are beams. A beam may run where a wall " +
+                                    "also runs. No size. At most ${PlanProposal.MAX_BEAMS}.",
+                                objectSchema(required = listOf("a", "b"), "a" to pointSchema(), "b" to pointSchema()),
+                            ),
                         "storey" to
                             buildJsonObject {
                                 put("type", "integer")
@@ -352,18 +362,22 @@ internal object ToolSchemas {
             put("additionalProperties", false)
         }
 
-    /** The fact of the building a question settles, for the two questions whose answer is kept as that fact. */
+    /** What a question settles, for the questions whose answer the app keeps in a form of its own. */
     private fun answersSchema(): JsonObject =
         buildJsonObject {
             put("type", "string")
             put("enum", buildJsonArray { PlanQuestionSubject.entries.forEach { add(JsonPrimitive(it.name)) } })
             put(
                 "description",
-                "Only for a question that asks one of these facts of the building, so the answer is kept as " +
-                    "that fact: STOREYS (kind COUNT, how many storeys the building has), ROOF_SHAPE (kind " +
-                    "CHOICE; leave choices out, the app offers flat or sloped) or STOREYS_ALIKE (kind YES_NO, " +
-                    "whether the other storeys have the same walls as the one drawn; only for a building of " +
-                    "more than one storey). Leave it out for every other question.",
+                "Only for a question that asks one of these, so the answer is kept as that fact: STOREYS " +
+                    "(kind COUNT, how many storeys the building has), ROOF_SHAPE (kind CHOICE; leave choices " +
+                    "out, the app offers flat or sloped), STOREYS_ALIKE (kind YES_NO, whether the other " +
+                    "storeys have the same walls as the one drawn; only for a building of more than one " +
+                    "storey), STRUCTURAL_SYSTEM (kind CHOICE; leave choices out, the app offers columns and " +
+                    "beams, the walls themselves, or both: ask in plain words what holds the house up) or " +
+                    "DOUBLE_LINES (kind CHOICE; leave choices out, the app offers walls, beams, or walls " +
+                    "with a beam on top: ask what the pairs of lines drawn side by side are). Leave it out " +
+                    "for every other question.",
             )
         }
 

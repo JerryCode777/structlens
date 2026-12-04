@@ -23,7 +23,8 @@ import kotlin.math.round
  * corners, and the whole brief is capped, so a long drawing session does not become a long request.
  * The owner's stamps (door, window, column, stairs) and measure lines are included as data, a measure
  * line with the metres the owner typed on it, if any. [outlineGuess], when given, is the app's own
- * geometric guess of the outline, marked as fallible. The owner's words are included as data with their place; the instructions say they are not
+ * geometric guess of the outline, marked as fallible. Pairs of lines drawn side by side are pointed
+ * out in the same way (see [doubleLinesOf]), because what such a pair is has to be asked. The owner's words are included as data with their place; the instructions say they are not
  * instructions, and the only thing a model can do with them is answer through the closed tool.
  */
 fun PlanDrawing.briefForModel(outlineGuess: List<PlanPoint>? = null): JsonObject? {
@@ -33,6 +34,7 @@ fun PlanDrawing.briefForModel(outlineGuess: List<PlanPoint>? = null): JsonObject
 
     fun pair(point: PlanPoint) = JsonArray(listOf(number(point.x), number(point.y)))
     var budget = MAX_BRIEF_POINTS
+    val told = mutableListOf<List<PlanPoint>>()
     return buildJsonObject {
         put("coordinates", "Each point is [x, y] from 0 to 1 over the drawing; 0,0 is the top left; y grows downwards.")
         putJsonArray("strokes") {
@@ -45,6 +47,7 @@ fun PlanDrawing.briefForModel(outlineGuess: List<PlanPoint>? = null): JsonObject
                         .take(budget)
                 if (points.size < 2) continue
                 budget -= points.size
+                told += points
                 add(
                     buildJsonObject {
                         put("tool", stroke.tool.name)
@@ -87,6 +90,20 @@ fun PlanDrawing.briefForModel(outlineGuess: List<PlanPoint>? = null): JsonObject
             }
         }
         frontMarker?.let { put("street_side_mark", pair(box.toNormalised(it))) }
+        val doubles = doubleLinesOf(told)
+        if (doubles.isNotEmpty()) {
+            putJsonObject("double_lines") {
+                put(
+                    "note",
+                    "Pairs of lines drawn close together and side by side, found by simple geometry, each " +
+                        "given as the line between the two. It may miss some or be wrong: the drawing " +
+                        "decides. A pair like this can be a wall drawn with its thickness, a beam, or a wall " +
+                        "with a beam on top. Only the owner knows which: ask once with answers DOUBLE_LINES, " +
+                        "unless that was already asked.",
+                )
+                put("pairs", JsonArray(doubles.map { JsonArray(listOf(pair(it.a), pair(it.b))) }))
+            }
+        }
         if (!outlineGuess.isNullOrEmpty()) {
             putJsonObject("outline_guess") {
                 put(

@@ -6,6 +6,7 @@ import io.github.jerrycode777.structlens.core.domain.PlanFailureKind
 import io.github.jerrycode777.structlens.core.domain.PlanPoint
 import io.github.jerrycode777.structlens.core.domain.PlanProposal
 import io.github.jerrycode777.structlens.core.domain.PlanValidation
+import io.github.jerrycode777.structlens.core.domain.ProposedBeam
 import io.github.jerrycode777.structlens.core.domain.ProposedOpening
 import io.github.jerrycode777.structlens.core.domain.ProposedWall
 import io.github.jerrycode777.structlens.core.domain.WallKind
@@ -62,6 +63,24 @@ internal fun planProposalFrom(arguments: JsonObject): PlanProposal {
                     null, JsonNull -> emptyList()
                     is JsonArray -> given.map { point(it, "stairs") }
                     else -> reject(ToolRejection.INVALID_VALUE, "'stairs' must be a list.")
+                },
+            // Beams came later still: a call without them proposes none.
+            beams =
+                when (val given = arguments["beams"]) {
+                    null, JsonNull -> {
+                        emptyList()
+                    }
+
+                    is JsonArray -> {
+                        given.map { element ->
+                            val beam = element.fields("beams", setOf("a", "b"))
+                            ProposedBeam(point(beam.getValue("a"), "beams.a"), point(beam.getValue("b"), "beams.b"))
+                        }
+                    }
+
+                    else -> {
+                        reject(ToolRejection.INVALID_VALUE, "'beams' must be a list.")
+                    }
                 },
             storey = storey,
             unreadable = unreadable,

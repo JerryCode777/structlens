@@ -20,6 +20,7 @@ import io.github.jerrycode777.structlens.core.domain.PlanProposer
 import io.github.jerrycode777.structlens.core.domain.PlanQuestion
 import io.github.jerrycode777.structlens.core.domain.PlanQuestionKind
 import io.github.jerrycode777.structlens.core.domain.PlanSegment
+import io.github.jerrycode777.structlens.core.domain.ProposedBeam
 import io.github.jerrycode777.structlens.core.domain.ProposedOpening
 import io.github.jerrycode777.structlens.core.domain.ProposedWall
 import io.github.jerrycode777.structlens.core.domain.WallKind
@@ -161,6 +162,48 @@ class PlanWhiteboardRenderTest {
             write(folder, "$name-failed.png", PHONE_WIDTH, PHONE_HEIGHT, dark = true, language = language) {
                 Notice(stored, hasModel = true, notice = refused)
             }
+        }
+    }
+
+    /** The app's question about a size, and a proposal with beams, one of them along a wall and selected. */
+    @Test
+    fun drawTheSizeCardAndAPlanWithBeams() {
+        val folder = System.getenv("STRUCTLENS_RENDER_DIR")?.takeIf { it.isNotBlank() }?.let(::File) ?: return
+        folder.mkdirs()
+        val stored = handDrawnHouse(offsetX = 20f, offsetY = 120f).toPlanDrawing()
+        val plan = handDrawnHousePlan()
+        val inside = plan.walls[6]
+        val framed =
+            plan.copy(
+                beams =
+                    listOf(
+                        ProposedBeam(inside.a, inside.b),
+                        ProposedBeam(PlanPoint(0.0, 0.2), PlanPoint(inside.a.x, 0.2)),
+                    ),
+            )
+        val proposed = PlanReadOutcome.Proposed(framed, PlanProposer.AI_INFERENCE)
+        for (language in listOf(AppLanguage.ENGLISH, AppLanguage.SPANISH)) {
+            val name = "phone-400x800-dark-${language.name.lowercase()}"
+            write(folder, "$name-size-card.png", PHONE_WIDTH, PHONE_HEIGHT, dark = true, language = language) {
+                FreehandPlan(
+                    drawing = stored,
+                    confirmed = null,
+                    stale = false,
+                    onDrawingChange = {},
+                    interpret = suspend { proposed },
+                    onConfirm = { _, _, _, _ -> },
+                    modifier = Modifier.fillMaxSize(),
+                    animated = false,
+                    startWith = proposed,
+                    startSizing = true,
+                )
+            }
+            write(folder, "$name-beams.png", PHONE_WIDTH, PHONE_HEIGHT, dark = true, language = language) {
+                Plan(stored, confirmed = null, proposed = proposed, selected = PlanElement.Beam(0))
+            }
+        }
+        write(folder, "tablet-1280x800-light-beams.png", 1280, 800, dark = false) {
+            Plan(stored, confirmed = null, proposed = proposed, selected = PlanElement.Beam(1))
         }
     }
 

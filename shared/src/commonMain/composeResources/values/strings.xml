@@ -710,7 +710,7 @@
     <string name="free_problem_cut_off">The AI's answer was too long and was cut off before it finished, so it could not be used. Your drawing is kept; try again, or split a very detailed drawing into fewer walls.</string>
     <string name="free_by_ai">Proposed by the AI from your drawing. Check it before it counts.</string>
     <string name="free_by_tidy">Tidied by the app from your drawing, without AI. Check it before it counts.</string>
-    <string name="free_review_hint">Tap a wall, an opening, a column or stairs to change or remove it. Drag the ends of a selected wall, or a corner of the outline.</string>
+    <string name="free_review_hint">Tap a wall, a beam, an opening, a column or stairs to change or remove it. Drag the ends of a selected wall or beam, or a corner. On a wall with a beam, tap again for the other.</string>
     <string name="free_review_description">Proposed plan over your drawing. %1$s</string>
     <plurals name="free_count_corners">
         <item quantity="one">%1$d corner</item>
@@ -850,4 +850,25 @@
     <string name="ask_double_line_beam">Beams</string>
     <string name="ask_double_line_wall_with_beam">Walls with a beam on top</string>
     <string name="free_conflict_structural_system">Here you answered that what holds the house up is: %1$s. Your details say: %2$s. Your details were not changed; the app will ask which is right.</string>
+    <string name="ask_from_app">The app asks, to draw your home closer to the real one:</string>
+    <string name="ask_size_progress">Size %1$d of %2$d</string>
+    <string name="ask_size_column">About how big are the columns? Give the two sides of a typical one.</string>
+    <string name="ask_size_beam">About how big are the beams? Give the width and the height of a typical one.</string>
+    <string name="ask_size_wall">About how thick are the walls? Give a typical one.</string>
+    <string name="ask_size_side">One side</string>
+    <string name="ask_size_other_side">The other side</string>
+    <string name="ask_size_width">Width</string>
+    <string name="ask_size_height">Height</string>
+    <string name="ask_size_thickness">Thickness</string>
+    <string name="ask_size_not_a_size">That is not a size the app can keep. Type whole centimetres from %1$d to %2$d, or choose I don't know.</string>
+    <string name="ask_size_yours">It is kept as what you say, not as a measurement. It only shapes the drawing of your home: the app checks nothing with it.</string>
+    <string name="ask_size_back">Back</string>
+    <string name="free_add_beam">Add a beam</string>
+    <string name="free_add_beam_hint">Drag from one end of the beam to the other. It may run along a wall.</string>
+    <string name="free_beam">Beam</string>
+    <plurals name="free_count_beams">
+        <item quantity="one">%1$d beam</item>
+        <item quantity="other">%1$d beams</item>
+    </plurals>
+    <string name="free_conflict_size">Here you said %1$s are %2$s, but your details say %3$s. Your details were not changed; the app will ask which is right.</string>
 </resources>

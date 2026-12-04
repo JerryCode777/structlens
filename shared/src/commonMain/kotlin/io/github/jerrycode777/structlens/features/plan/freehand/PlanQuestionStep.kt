@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -38,6 +39,8 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import io.github.jerrycode777.structlens.core.domain.BuildingProfile
 import io.github.jerrycode777.structlens.core.domain.DoubleLineMeaning
+import io.github.jerrycode777.structlens.core.domain.MemberKind
+import io.github.jerrycode777.structlens.core.domain.MemberSizes
 import io.github.jerrycode777.structlens.core.domain.PlanAnswer
 import io.github.jerrycode777.structlens.core.domain.PlanDimension
 import io.github.jerrycode777.structlens.core.domain.PlanDrawing
@@ -45,6 +48,7 @@ import io.github.jerrycode777.structlens.core.domain.PlanQuestion
 import io.github.jerrycode777.structlens.core.domain.PlanQuestionKind
 import io.github.jerrycode777.structlens.core.domain.PlanQuestionSubject
 import io.github.jerrycode777.structlens.core.domain.RoofShape
+import io.github.jerrycode777.structlens.core.domain.SectionCm
 import io.github.jerrycode777.structlens.core.domain.StructuralSystem
 import io.github.jerrycode777.structlens.designsystem.Dimens
 import io.github.jerrycode777.structlens.designsystem.NumberStepper
@@ -63,6 +67,7 @@ import io.github.jerrycode777.structlens.resources.ask_double_line_wall_with_bea
 import io.github.jerrycode777.structlens.resources.ask_example
 import io.github.jerrycode777.structlens.resources.ask_fewer
 import io.github.jerrycode777.structlens.resources.ask_from_ai
+import io.github.jerrycode777.structlens.resources.ask_from_app
 import io.github.jerrycode777.structlens.resources.ask_from_example
 import io.github.jerrycode777.structlens.resources.ask_metres_field
 import io.github.jerrycode777.structlens.resources.ask_metres_hint
@@ -74,6 +79,18 @@ import io.github.jerrycode777.structlens.resources.ask_recorded
 import io.github.jerrycode777.structlens.resources.ask_recorded_unknown
 import io.github.jerrycode777.structlens.resources.ask_roof_flat
 import io.github.jerrycode777.structlens.resources.ask_roof_sloped
+import io.github.jerrycode777.structlens.resources.ask_size_back
+import io.github.jerrycode777.structlens.resources.ask_size_beam
+import io.github.jerrycode777.structlens.resources.ask_size_column
+import io.github.jerrycode777.structlens.resources.ask_size_height
+import io.github.jerrycode777.structlens.resources.ask_size_not_a_size
+import io.github.jerrycode777.structlens.resources.ask_size_other_side
+import io.github.jerrycode777.structlens.resources.ask_size_progress
+import io.github.jerrycode777.structlens.resources.ask_size_side
+import io.github.jerrycode777.structlens.resources.ask_size_thickness
+import io.github.jerrycode777.structlens.resources.ask_size_wall
+import io.github.jerrycode777.structlens.resources.ask_size_width
+import io.github.jerrycode777.structlens.resources.ask_size_yours
 import io.github.jerrycode777.structlens.resources.ask_structure_bearing_walls
 import io.github.jerrycode777.structlens.resources.ask_structure_both
 import io.github.jerrycode777.structlens.resources.ask_structure_columns_and_beams
@@ -362,6 +379,152 @@ private fun AnswerControls(
     }
 }
 
+/**
+ * One of the app's own questions on the way to a plan: the typical size of the columns, the beams or
+ * the walls of the home, in whole centimetres. It comes after the model's questions and is said to be
+ * the app's, not the AI's: the words are fixed and the same for every home.
+ *
+ * The size is taken only in the form the owner's details keep it in ([MemberSizes.canonical]); what
+ * is typed and is not such a size is said to be so and nothing is kept. "I don't know" is always
+ * there and stays unknown.
+ *
+ * @param number the place of this size among [total], from 1.
+ * @param onAnswer the size as the details store it, or null for "I don't know".
+ * @param onBack goes one step back; what that is depends on the caller.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun PlanSizeStep(
+    drawing: PlanDrawing,
+    member: MemberKind,
+    number: Int,
+    total: Int,
+    onAnswer: (String?) -> Unit,
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val scheme = MaterialTheme.colorScheme
+    val inkColor = StructLensTheme.palette.drawingLine
+    val ink = remember(drawing) { drawing.toInkDrawing() }
+    val unit = LocalDensity.current.density
+    var size by remember { mutableStateOf(IntSize.Zero) }
+    val margin = with(LocalDensity.current) { QUESTION_MARGIN.toPx() }
+    val view =
+        remember(ink, size, unit) {
+            val bounds = ink.bounds()
+            if (bounds == null || size == IntSize.Zero) {
+                CanvasView(scale = unit)
+            } else {
+                CanvasView.fitting(bounds, size.width.toFloat(), size.height * SIZE_SHARE, margin, unit)
+            }
+        }
+    Box(modifier.background(scheme.surface)) {
+        Canvas(Modifier.fillMaxSize().onSizeChanged { size = it }) {
+            drawDotGrid(view, scheme.outlineVariant, 1.dp.toPx(), 14.dp.toPx())
+            val width = (QUESTION_INK_WIDTH * view.scale).coerceAtLeast(1.dp.toPx())
+            ink.strokes.forEach { drawInkStroke(it, view, inkColor, width, alpha = QUESTION_INK_ALPHA) }
+        }
+        Column(
+            verticalArrangement = Arrangement.spacedBy(Spacing.Md),
+            modifier =
+                Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(Spacing.Sm)
+                    .widthIn(max = 640.dp)
+                    .fillMaxWidth()
+                    .clip(StructLensShapes.Card)
+                    .background(scheme.surface)
+                    .border(Dimens.Hairline, scheme.outlineVariant, StructLensShapes.Card)
+                    .padding(Spacing.Lg)
+                    .testTag(PLAN_SIZE_TAG),
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.Xs)) {
+                Text(
+                    text = stringResource(Res.string.ask_size_progress, number, total),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = scheme.onSurfaceVariant,
+                )
+                LinearProgressIndicator(
+                    progress = { number / total.coerceAtLeast(1).toFloat() },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+            Text(
+                text = stringResource(Res.string.ask_from_app),
+                style = MaterialTheme.typography.bodySmall,
+                color = scheme.onSurfaceVariant,
+            )
+            Text(
+                text =
+                    stringResource(
+                        when (member) {
+                            MemberKind.COLUMN -> Res.string.ask_size_column
+                            MemberKind.BEAM -> Res.string.ask_size_beam
+                            MemberKind.WALL -> Res.string.ask_size_wall
+                        },
+                    ),
+                style = MaterialTheme.typography.titleLarge,
+            )
+            // One number for the thickness of a wall, two for the section of a column or a beam.
+            val isWall = member == MemberKind.WALL
+            var first by rememberSaveable(member) { mutableStateOf("") }
+            var second by rememberSaveable(member) { mutableStateOf("") }
+            val typed = if (isWall) first else "${first.trim()}x${second.trim()}"
+            val stored = MemberSizes.canonical(member, typed)
+            val started = if (isWall) first.isNotBlank() else first.isNotBlank() && second.isNotBlank()
+            val range = if (isWall) MemberSizes.WALL_THICKNESS_RANGE_CM else SectionCm.SIDE_RANGE_CM
+            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.Sm)) {
+                val labels =
+                    when (member) {
+                        MemberKind.COLUMN -> listOf(Res.string.ask_size_side, Res.string.ask_size_other_side)
+                        MemberKind.BEAM -> listOf(Res.string.ask_size_width, Res.string.ask_size_height)
+                        MemberKind.WALL -> listOf(Res.string.ask_size_thickness)
+                    }
+                labels.forEachIndexed { index, label ->
+                    OutlinedTextField(
+                        value = if (index == 0) first else second,
+                        onValueChange = { text ->
+                            val digits = text.filter(Char::isDigit).take(MAX_SIZE_DIGITS)
+                            if (index == 0) first = digits else second = digits
+                        },
+                        label = { Text(stringResource(label)) },
+                        suffix = { Text("cm") },
+                        isError = started && stored == null,
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        modifier = Modifier.weight(1f).testTag(PLAN_SIZE_FIELD_TAG + index),
+                    )
+                }
+            }
+            if (started && stored == null) {
+                Text(
+                    text = stringResource(Res.string.ask_size_not_a_size, range.first, range.last),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = scheme.error,
+                )
+            }
+            Text(
+                text = stringResource(Res.string.ask_size_yours),
+                style = MaterialTheme.typography.bodySmall,
+                color = scheme.onSurfaceVariant,
+            )
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(Spacing.Sm),
+                verticalArrangement = Arrangement.spacedBy(Spacing.Sm),
+            ) {
+                PrimaryButton(stringResource(Res.string.ask_confirm), { onAnswer(stored) }, enabled = stored != null)
+                // Not knowing is an answer: it is kept as unknown, and nothing fills it in.
+                SecondaryButton(stringResource(Res.string.ask_unknown), { onAnswer(null) })
+                SecondaryButton(stringResource(Res.string.ask_size_back), onBack)
+            }
+        }
+    }
+}
+
+internal const val PLAN_SIZE_TAG = "plan-size"
+internal const val PLAN_SIZE_FIELD_TAG = "plan-size-field-"
+private const val MAX_SIZE_DIGITS = 3
+private const val SIZE_SHARE = 0.4f
 private val QUESTION_MARGIN = 56.dp
 private val MARK_GLOW = 18.dp
 private val MARK_LINE = 5.dp
