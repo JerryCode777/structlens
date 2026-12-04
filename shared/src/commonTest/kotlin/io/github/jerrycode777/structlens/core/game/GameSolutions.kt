@@ -4,9 +4,9 @@ package io.github.jerrycode777.structlens.core.game
 class Played(
     /** The obvious first try, which must not pass. */
     val naive: GameBuild,
-    /** The cheapest kind of build that stands: it passes, and does not take every star. */
+    /** A build that stands without taking every star: from level 4 on, the cheapest kind of answer. */
     val solution: GameBuild,
-    /** A build that earns three stars. */
+    /** A build that earns three stars. In the first three levels it is the one move the level teaches. */
     val best: GameBuild,
 )
 
@@ -67,20 +67,26 @@ object GameSolutions {
                             column(4, 0, 2)
                             beam(2, 0, 4)
                         },
-                    solution = plain("first-beam"),
-                    best = plain("first-beam").heavyBeams(),
+                    // The other answer: no column in the middle, a deeper beam instead. It costs more.
+                    solution =
+                        buildOf {
+                            column(0, 0, 2)
+                            column(4, 0, 2)
+                            beam(2, 0, 4, heavy = true)
+                        },
+                    best = plain("first-beam"),
                 ),
             "two-storeys" to
                 Played(
                     naive = plain("two-storeys"),
-                    solution = plain("two-storeys").swapping("c2-0", PartType.HEAVY_COLUMN),
-                    best = plain("two-storeys").swapping("c2-0", PartType.HEAVY_COLUMN).heavyBeams(),
+                    solution = plain("two-storeys").heavyColumnsUpTo(2),
+                    best = plain("two-storeys").swapping("c2-0", PartType.HEAVY_COLUMN),
                 ),
             "first-shake" to
                 Played(
                     naive = plain("first-shake"),
-                    solution = plain("first-shake").with { brace(0, 0, 3, 2) },
-                    best = plain("first-shake").with { cross(0, 0, 3, 2) },
+                    solution = plain("first-shake").with { cross(0, 0, 3, 2) },
+                    best = plain("first-shake").with { brace(0, 0, 3, 2) },
                 ),
             "too-much-sway" to
                 Played(
@@ -176,18 +182,27 @@ object GameSolutions {
             "walls-and-frame" to
                 Played(
                     naive = plain("walls-and-frame"),
+                    // A heavy column under the tank for two storeys, and walls from the ground at both ends.
                     solution =
-                        plain("walls-and-frame").heavyColumnsUpTo(2).with {
-                            wall(0, 0, 2, 2)
-                            wall(2, 2, 4, 4)
-                        },
+                        plain("walls-and-frame")
+                            .swapping("c4-0", PartType.HEAVY_COLUMN)
+                            .swapping("c4-2", PartType.HEAVY_COLUMN)
+                            .with {
+                                for (y in listOf(0, 2)) {
+                                    wall(0, y, 2, y + 2)
+                                    wall(6, y, 8, y + 2)
+                                }
+                            },
                     best =
-                        plain("walls-and-frame").heavyColumnsUpTo(2).with {
-                            wall(0, 0, 2, 2)
-                            wall(0, 2, 2, 4)
-                            wall(2, 2, 4, 4)
-                            wall(2, 4, 4, 6)
-                        },
+                        plain("walls-and-frame")
+                            .swapping("c4-0", PartType.HEAVY_COLUMN)
+                            .swapping("c4-2", PartType.HEAVY_COLUMN)
+                            .with {
+                                for (y in listOf(0, 2, 4)) {
+                                    wall(0, y, 2, y + 2)
+                                    wall(6, y, 8, y + 2)
+                                }
+                            },
                 ),
             "four-storeys" to
                 Played(

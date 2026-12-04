@@ -465,7 +465,9 @@ under every floor), every build one move away from it (one brace, one wall, one 
 the frame made of the heaviest parts everywhere, and they hold each level to this: the plain frame is
 lost, and still lost with 15% less shaking; where the lesson is about arrangement, neither the heaviest
 frame nor a single heavier part wins it; a stored first answer passes, still passes with 3% more
-shaking, and does not take every star; and a stored build takes three stars at a higher price. This
+shaking; a stored build takes three stars, at a higher price than a first answer from the fourth level
+on (the first three give three stars for the one move they teach); and in every stored answer each wall
+stands on foundations or on a wall below it. This
 says the levels behave as designed inside the game's model. It does not say they are fun, or that a
 person finds them fair; that has not been tried.
 
