@@ -1,5 +1,7 @@
 package io.github.jerrycode777.structlens.core.coach
 
+import io.github.jerrycode777.structlens.core.game.BuildEdit
+
 /*
  * What the game's coach says about one test: a few hints that point at parts of the structure, and
  * optionally the story of the test, step by step. A model proposes it through one tool and it is
@@ -33,6 +35,18 @@ data class GameStoryStep(
     /** The [io.github.jerrycode777.structlens.core.game.RunStep.index] this sentence is about. */
     val stepIndex: Int,
     val partIds: List<String>,
+    val text: String,
+)
+
+/**
+ * A change to the build that the coach puts forward: one part added, one removed, or one swapped for
+ * another, as the ordinary edits a player makes ([edits]; a swap is a removal and then an addition).
+ * It passed the level's own rules for an edit and nothing more. Nobody knows whether the structure
+ * holds with it: it is not applied by the coach, the player decides, and the next test tells.
+ */
+data class GameChange(
+    val edits: List<BuildEdit>,
+    /** Why the coach puts it forward, in one sentence. */
     val text: String,
 )
 

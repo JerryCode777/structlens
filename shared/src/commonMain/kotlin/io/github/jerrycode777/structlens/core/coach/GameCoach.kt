@@ -22,6 +22,8 @@ sealed interface GameCoachOutcome {
     data class Advice(
         val coaching: GameCoaching,
         val isSynthetic: Boolean,
+        /** A change the coach puts forward for the player to consider, or null when it proposed none that the level allows. */
+        val change: GameChange? = null,
     ) : GameCoachOutcome
 
     /** Nothing usable came back. The game's own reading of the test is what the player has. */
@@ -38,7 +40,9 @@ sealed interface GameCoachOutcome {
  * The model is shown the level, the structure and the engine's record of the test, and can answer
  * only through [GameCoachTools]: sentences that point at parts. It never decides whether a structure
  * stands and has no way to change a score, a build or anything outside the game; whatever it writes
- * as a plain message is dropped. A refused call is told why and may be corrected, within [MAX_STEPS]
+ * as a plain message is dropped. With [advise]'s `offerChange` it may also put one change to the build
+ * before the player, checked by the level's own rules for an edit; the coach never applies it and
+ * never tests it. A refused call is told why and may be corrected, within [MAX_STEPS]
  * model calls in all; after that the coach has nothing to say, and the game is no worse for it.
  *
  * With a live agent the level, the structure and the test go to the provider, so the player must
@@ -55,6 +59,7 @@ class GameCoach(
         build: GameBuild,
         run: GameRun,
         ownerAgreedToShare: Boolean = false,
+        offerChange: Boolean = false,
     ): GameCoachOutcome {
         if (!agent.isSynthetic && !ownerAgreedToShare) return GameCoachOutcome.Failed(AgentFailure.CONSENT_REQUIRED)
         // A build that was not tested has no record to coach from: what is missing is already said by the game.
@@ -69,7 +74,7 @@ class GameCoach(
                 ToolTurnRequest(
                     instructions = GameCoachInstructions.TEXT,
                     data = data,
-                    tools = GameCoachTools.DEFINITIONS,
+                    tools = if (offerChange) GameCoachTools.DEFINITIONS_WITH_CHANGE else GameCoachTools.DEFINITIONS,
                     steps = steps.toList(),
                     remindToUseTools = remind,
                     maxOutputTokens = MAX_OUTPUT_TOKENS,
@@ -86,11 +91,23 @@ class GameCoach(
                 return@repeat
             }
             val outcomes = mutableListOf<ToolOutcome>()
+            var coaching: GameCoaching? = null
+            var change: GameChange? = null
             for (call in proposal.toolCalls.take(MAX_CALLS_PER_STEP)) {
-                val (outcome, coaching) = GameCoachTools.execute(call, level, build, run)
-                outcomes += outcome
-                if (coaching != null) return GameCoachOutcome.Advice(coaching, agent.isSynthetic)
+                if (offerChange && call.name == GameCoachTools.PROPOSE_GAME_CHANGE) {
+                    // One change at most: a second one in the same reply is not looked at.
+                    val (outcome, proposed) = GameCoachTools.proposeChange(call, level, build)
+                    outcomes += outcome
+                    change = change ?: proposed
+                } else {
+                    val (outcome, said) = GameCoachTools.execute(call, level, build, run)
+                    outcomes += outcome
+                    coaching = coaching ?: said
+                }
             }
+            // The hints are what was asked for. A change the level does not allow is dropped without
+            // another paid call; a change without hints is not shown by itself.
+            coaching?.let { return GameCoachOutcome.Advice(it, agent.isSynthetic, change) }
             steps += AgentStep(proposal.copy(toolCalls = proposal.toolCalls.take(MAX_CALLS_PER_STEP)), outcomes)
         }
         val last = steps.lastOrNull()?.outcomes?.lastOrNull() as? ToolOutcome.Rejected
