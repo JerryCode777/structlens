@@ -170,7 +170,7 @@ class GameBuildingSceneTest {
     @Test
     fun theMovementIsDrawnLargerByTheSameRuleAsTheFrameLevelsAndNotAtAllWithoutATest() {
         assertEquals(1, buildingExaggeration(null))
-        val rooms = BuildingLevels.all.first()
+        val rooms = BuildingLevels.byId("two-rooms")!!
         val run = simulateBuilding(rooms, BuildingFixtures.twoRoomsThatStand(rooms))
         val widest = run.finalShifts.maxOf { sqrt(it.dx * it.dx + it.dy * it.dy + it.dz * it.dz) }
         assertTrue(widest > 0.0)

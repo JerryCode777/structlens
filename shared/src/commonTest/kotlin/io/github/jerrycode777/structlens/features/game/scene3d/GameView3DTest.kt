@@ -176,7 +176,7 @@ class GameView3DTest {
     @Test
     fun theBuildingIsBroughtNearerAndFartherByItsButtonsAndFitShowsItWholeAgain() =
         runComposeUiTest {
-            val rooms = BuildingLevels.all.first()
+            val rooms = BuildingLevels.byId("two-rooms")!!
             val build = BuildingFixtures.twoRoomsThatStand(rooms)
             val run = simulateBuilding(rooms, build)
             setContentIn(AppLanguage.ENGLISH) {

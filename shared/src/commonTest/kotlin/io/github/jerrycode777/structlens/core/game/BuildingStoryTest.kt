@@ -5,25 +5,9 @@ import io.github.jerrycode777.structlens.core.game.BuildingFixtures.frame
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
-import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 class BuildingStoryTest {
-    @Test
-    fun everyBuildingLevelHasACommissionInTheWholeBuildingsChapterThatSaysWhatTheLevelIs() {
-        assertEquals(BuildingLevels.all.map { it.id }, GameStory.buildingCommissions.map { it.levelId })
-        for (level in BuildingLevels.all) {
-            val commission = assertNotNull(GameStory.commission(level.id), level.id)
-            assertEquals(Chapter.WHOLE_BUILDINGS, commission.chapter)
-            assertTrue(level.number in commission.chapter.levels, level.id)
-            for (demand in commission.demands) assertTrue(demand.holdsFor(level), "${level.id}: $demand")
-            if (level.keepOpen.isNotEmpty()) assertTrue(ClientDemand.KEEP_OPEN in commission.demands, level.id)
-            if (level.swayLimit != null) assertTrue(ClientDemand.LITTLE_SWAY in commission.demands, level.id)
-            if (level.shake > 0.0) assertTrue(ClientDemand.SHAKING in commission.demands, level.id)
-            if (level.wind > 0.0 && level.shake == 0.0) assertTrue(ClientDemand.WINDY in commission.demands, level.id)
-        }
-    }
-
     @Test
     fun theirWordsNameThePlayerAndNeverSpeakOfSafetyOrOfAStandard() {
         val banned =
@@ -32,14 +16,14 @@ class BuildingStoryTest {
                 RegexOption.IGNORE_CASE,
             )
         for (language in Language.entries) {
-            for (commission in GameStory.buildingCommissions) {
+            for (commission in GameStory.commissions) {
                 val text = commission.text(language, "Ada")
                 val all =
                     listOf(text.client, text.clientNote, text.request, text.demand, text.afterWin, text.afterCollapse)
                 assertTrue(all.any { "Ada" in it }, "${commission.levelId} names the player")
                 for (line in all) assertFalse(banned.containsMatchIn(line), line)
             }
-            for (level in BuildingLevels.all) {
+            for (level in BuildingLevels.all + BuildingLevels.training + BuildingLevels.freeSite(FreeSiteSize.SMALL)) {
                 val words = buildingLevelText(level, language)
                 for (line in listOf(words.title, words.goal, words.lesson, words.hint)) {
                     assertTrue(line.isNotBlank(), level.id)
@@ -49,7 +33,8 @@ class BuildingStoryTest {
             val card = GameStory.chapterCard(Chapter.WHOLE_BUILDINGS, language)
             assertTrue(card.title.isNotBlank() && card.line.isNotBlank())
         }
-        assertEquals("Two rooms", buildingLevelText(BuildingLevels.all.first(), Language.ENGLISH).title)
+        assertEquals("A long room", buildingLevelText(BuildingLevels.all.first(), Language.ENGLISH).title)
+        assertEquals("Training site", buildingLevelText(BuildingLevels.training, Language.ENGLISH).title)
         assertEquals(
             "Tienda de esquina",
             buildingLevelText(BuildingLevels.byId("corner-shop")!!, Language.SPANISH).title,
@@ -57,26 +42,43 @@ class BuildingStoryTest {
     }
 
     @Test
-    fun aBuildingLevelOpensAfterTheOneBeforeItAndItsStarsAreKept() {
+    fun theCampaignOpensInOrderAndTheStarsOfAnElevationLevelCarryOver() {
         val first = BuildingLevels.all.first()
         val second = BuildingLevels.all[1]
         val start = GameProgress()
-        assertFalse(start.isUnlocked(first), "the first building level waits for the last elevation level")
-        val passedLast = start.copy(levels = mapOf(GameLevels.all.last().id to LevelRecord(1, 100)))
-        assertTrue(passedLast.isUnlocked(first))
-        assertFalse(passedLast.isUnlocked(second))
-        val run = BuildingRun(first.id, RunOutcome.STANDS, cost = 650, stars = 2)
-        val after = passedLast.after(run)
-        assertEquals(LevelRecord(2, 650), after.levels[first.id])
+        assertTrue(start.isUnlocked(first), "the first level is always open")
+        assertFalse(start.isUnlocked(second))
+        val run = BuildingRun(first.id, RunOutcome.STANDS, cost = 450, stars = 2)
+        val after = start.after(run)
+        assertEquals(LevelRecord(2, 450), after.levels[first.id])
         assertTrue(after.isUnlocked(second))
+        assertFalse(after.isUnlocked(BuildingLevels.all[2]))
         assertEquals(after, after.after(BuildingRun(first.id, RunOutcome.COLLAPSES)), "a fall changes nothing")
-        assertEquals(after, after.normalized(), "a building level's record survives being read back")
+        assertEquals(after, after.normalized(), "a record survives being read back")
         assertEquals(after, after.after(BuildingRun("no-such-building", RunOutcome.STANDS, stars = 3)))
+        // An old file with stars from the elevation levels keeps them: under the same ids they count here,
+        // and a level that is not on the map any more keeps its record too.
+        val old =
+            GameProgress(
+                levels =
+                    mapOf(
+                        "first-beam" to LevelRecord(3, 90),
+                        "two-storeys" to LevelRecord(1, 250),
+                        "short-column" to LevelRecord(2, 200),
+                    ),
+            ).normalized()
+        assertEquals(3, old.levels.size)
+        assertTrue(old.isUnlocked(BuildingLevels.byId("two-rooms")!!))
+        assertFalse(old.isUnlocked(BuildingLevels.byId("first-shake")!!))
+        assertEquals(
+            3,
+            old.after(BuildingRun("first-beam", RunOutcome.STANDS, cost = 498, stars = 2)).starsOf("first-beam"),
+        )
     }
 
     @Test
     fun aRealRunOfTheFirstBuildingLevelIsToldInWords() {
-        val level = BuildingLevels.all.first()
+        val level = BuildingLevels.byId("two-rooms")!!
         val build = frame(level)
         val run = simulateBuilding(level, build)
         val sentence = buildingRunSentence(level, build, run, Language.ENGLISH)

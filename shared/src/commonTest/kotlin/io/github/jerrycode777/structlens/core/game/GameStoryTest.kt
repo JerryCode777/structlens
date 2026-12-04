@@ -25,43 +25,47 @@ class GameStoryTest {
 
     @Test
     fun everyLevelHasOneCommissionInItsChapterAndNothingElseHasOne() {
-        assertEquals(GameLevels.all.map { it.id }, GameStory.commissions.map { it.levelId })
-        for (level in GameLevels.all) {
+        assertEquals(BuildingLevels.all.map { it.id }, GameStory.commissions.map { it.levelId })
+        for (level in BuildingLevels.all) {
             val commission = assertNotNull(GameStory.commission(level.id), level.id)
             assertTrue(level.number in commission.chapter.levels, level.id)
         }
-        assertEquals(
-            (1..GameLevels.all.size + BuildingLevels.all.size).toList(),
-            Chapter.entries.flatMap { it.levels.toList() },
-        )
-        assertNull(GameStory.commission(GameLevels.TRAINING_ID))
-        assertNull(GameStory.commission(GameLevels.SANDBOX_ID))
+        assertEquals((1..BuildingLevels.all.size).toList(), Chapter.entries.flatMap { it.levels.toList() })
+        assertNull(GameStory.commission(BuildingLevels.TRAINING_ID))
+        assertNull(GameStory.commission(BuildingLevels.FREE_SITE_ID))
+        assertNull(GameStory.commission("short-column"), "a level that is not on the map has no client")
     }
 
     @Test
     fun whatEachClientInsistsOnIsWhatTheLevelIs() {
         for (commission in GameStory.commissions) {
-            val level = GameLevels.byId(commission.levelId)!!
+            val level = BuildingLevels.byId(commission.levelId)!!
             assertTrue(commission.demands.isNotEmpty(), level.id)
             for (demand in commission.demands) assertTrue(demand.holdsFor(level), "${level.id}: $demand")
-            // A level that keeps something open, shakes, or carries a tank has a client who says so.
+            // A level that keeps something open, carries a tank or limits the sway has a client who says so.
             if (level.keepOpen.isNotEmpty()) assertTrue(ClientDemand.KEEP_OPEN in commission.demands, level.id)
-            if (level.pointLoads.isNotEmpty()) assertTrue(ClientDemand.HEAVY_ON_TOP in commission.demands, level.id)
+            if (ClientDemand.HEAVY_ON_TOP.holdsFor(level)) {
+                assertTrue(ClientDemand.HEAVY_ON_TOP in commission.demands, level.id)
+            }
             if (level.swayLimit != null) assertTrue(ClientDemand.LITTLE_SWAY in commission.demands, level.id)
             // What pushes the building sideways is what the client talks about.
             if (level.shake > 0.0) assertTrue(ClientDemand.SHAKING in commission.demands, level.id)
             if (level.wind > 0.0 && level.shake == 0.0) assertTrue(ClientDemand.WINDY in commission.demands, level.id)
-            if (level.wind == 0.0 &&
-                level.shake == 0.0
-            ) {
+            if (level.wind == 0.0 && level.shake == 0.0) {
                 assertTrue(ClientDemand.WEIGHT_ONLY in commission.demands, level.id)
             }
         }
         // And a demand never holds where it is not true.
-        assertFalse(ClientDemand.KEEP_OPEN.holdsFor(GameLevels.byId("first-beam")!!))
+        val firstBeam = BuildingLevels.byId("first-beam")!!
+        assertFalse(ClientDemand.KEEP_OPEN.holdsFor(firstBeam))
+        assertFalse(ClientDemand.HEAVY_ON_TOP.holdsFor(firstBeam))
+        assertFalse(ClientDemand.TIGHT_BUDGET.holdsFor(firstBeam))
+        assertFalse(ClientDemand.STEPPED_GROUND.holdsFor(firstBeam))
+        assertTrue(ClientDemand.TALL_FIRST_STOREY.holdsFor(BuildingLevels.byId("tall-first-storey")!!))
+        assertFalse(ClientDemand.TALL_FIRST_STOREY.holdsFor(BuildingLevels.byId("two-storeys")!!))
+        // The elevation levels keep their own checks.
         assertFalse(ClientDemand.STEPPED_GROUND.holdsFor(GameLevels.byId("first-beam")!!))
-        assertTrue(ClientDemand.TALL_FIRST_STOREY.holdsFor(GameLevels.byId("tall-first-storey")!!))
-        assertFalse(ClientDemand.TALL_FIRST_STOREY.holdsFor(GameLevels.byId("two-storeys")!!))
+        assertTrue(ClientDemand.STEPPED_GROUND.holdsFor(GameLevels.byId("short-column")!!))
     }
 
     @Test
