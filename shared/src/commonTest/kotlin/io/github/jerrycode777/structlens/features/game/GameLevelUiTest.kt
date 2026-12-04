@@ -15,12 +15,15 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
+import io.github.jerrycode777.structlens.core.coach.gameReading
 import io.github.jerrycode777.structlens.core.domain.Language
 import io.github.jerrycode777.structlens.core.game.GameBuild
 import io.github.jerrycode777.structlens.core.game.GameFixtures
+import io.github.jerrycode777.structlens.core.game.GameLevel
 import io.github.jerrycode777.structlens.core.game.GameLevels
 import io.github.jerrycode777.structlens.core.game.GameNotice
 import io.github.jerrycode777.structlens.core.game.GameRun
@@ -29,9 +32,14 @@ import io.github.jerrycode777.structlens.core.game.GameStory
 import io.github.jerrycode777.structlens.core.game.GridPoint
 import io.github.jerrycode777.structlens.core.game.PartType
 import io.github.jerrycode777.structlens.core.game.RunOutcome
+import io.github.jerrycode777.structlens.core.game.simulate
 import io.github.jerrycode777.structlens.designsystem.QuietButton
 import io.github.jerrycode777.structlens.designsystem.StructLensTheme
+import io.github.jerrycode777.structlens.features.game.coach.GAME_COACH_CARD_TAG
+import io.github.jerrycode777.structlens.features.game.coach.GAME_COACH_MORE_TAG
+import io.github.jerrycode777.structlens.features.game.coach.GAME_COACH_TAG
 import io.github.jerrycode777.structlens.features.settings.AppLanguage
+import io.github.jerrycode777.structlens.gameCoachSlot
 import io.github.jerrycode777.structlens.ui.setContentIn
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -50,12 +58,16 @@ class GameLevelUiTest {
         build: GameBuild = GameBuild(),
         brief: String? = null,
         width: Int = 900,
+        site: GameLevel = level,
+        coach: GameCoachSlot = { _, _, _, onPropose ->
+            QuietButton("Show the change", { onPropose(listOf(GameFixtures.fix)) })
+        },
     ) {
         setContentIn(language) {
             StructLensTheme {
                 Box(Modifier.requiredSize(width.dp, 700.dp)) {
                     GameLevelScreen(
-                        level = level,
+                        level = site,
                         title = "A first beam",
                         brief = brief,
                         onBack = {},
@@ -63,10 +75,8 @@ class GameLevelUiTest {
                         onNext = { leftForNext++ },
                         lesson = "A long beam bends more.",
                         hint = "Try a column in the middle.",
-                        // A coach that puts forward one change as soon as a result is told, as the real panel may.
-                        coach = { _, _, _, onPropose ->
-                            QuietButton("Show the change", { onPropose(listOf(GameFixtures.fix)) })
-                        },
+                        // By default a coach that puts forward one change as soon as a result is told, as the real panel may.
+                        coach = coach,
                         initialBuild = build,
                         // The film is played to its end at once; what it shows on the way is tested without a screen.
                         reducedMotion = true,
@@ -295,6 +305,37 @@ class GameLevelUiTest {
             onNode(hasTestTag(GAME_TEST_TAG)).performClick()
             waitUntil("the result to be told", TIMEOUT) { count("It fell") > 0 }
             assertEquals(1, count(GameNotice.ENGLISH))
+        }
+
+    @Test
+    fun theCoachsPanelWaitsBehindWhyFoldedToItsFirstSentence() =
+        runComposeUiTest {
+            // A first try of a level whose reading has more than one sentence, and the panel as the
+            // routing builds it, without an AI coach.
+            val (site, built) =
+                GameLevels.all
+                    .map { it to GameSolutions.byLevel.getValue(it.id).naive }
+                    .first { (site, built) ->
+                        gameReading(site, built, simulate(site, built), Language.ENGLISH).hints.size > 1
+                    }
+            show(build = built, site = site, coach = gameCoachSlot(site, coach = null) {})
+            onNode(hasTestTag(GAME_TEST_TAG)).performClick()
+            waitUntil(
+                "the result to be told",
+                TIMEOUT,
+            ) { onAllNodes(hasTestTag(GAME_WHY_TAG)).fetchSemanticsNodes().isNotEmpty() }
+
+            // Nothing of the coach is on the result until the player asks why.
+            onNode(hasTestTag(GAME_COACH_TAG)).assertDoesNotExist()
+            onNode(hasTestTag(GAME_WHY_TAG)).performClick()
+            waitForIdle()
+            onNode(hasTestTag(GAME_COACH_TAG)).assertExists()
+            // Folded: the first sentence of the game's reading, and the rest only after "More".
+            onNode(hasTestTag(GAME_COACH_CARD_TAG + "test-0")).assertExists()
+            onNode(hasTestTag(GAME_COACH_CARD_TAG + "test-1")).assertDoesNotExist()
+            onNode(hasTestTag(GAME_COACH_MORE_TAG)).performScrollTo().performClick()
+            waitForIdle()
+            onNode(hasTestTag(GAME_COACH_CARD_TAG + "test-1")).assertExists()
         }
 
     @Test

@@ -11,11 +11,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import io.github.jerrycode777.structlens.core.coach.GameCoach
 import io.github.jerrycode777.structlens.core.game.Chapter
 import io.github.jerrycode777.structlens.core.game.FreeSiteSize
+import io.github.jerrycode777.structlens.core.game.GameLevel
 import io.github.jerrycode777.structlens.core.game.GameLevels
 import io.github.jerrycode777.structlens.core.game.GameStory
 import io.github.jerrycode777.structlens.core.game.levelText
+import io.github.jerrycode777.structlens.features.game.GameCoachSlot
 import io.github.jerrycode777.structlens.features.game.GameFreeSiteScreen
 import io.github.jerrycode777.structlens.features.game.GameLevelScreen
 import io.github.jerrycode777.structlens.features.game.GameMapScreen
@@ -228,16 +231,30 @@ internal fun GameLevelDestination(
         onBack = { state.navigator.back() },
         onResult = { run -> scope.launch { state.services.gameProgress.record(run) } },
         onNext = next?.takeIf { progress.isUnlocked(it) }?.let { { state.navigator.replace(Screen.GameLevel(it.id)) } },
-        coach = { build, run, onHighlight, onPropose ->
-            GameCoachPanel(
-                level = level,
-                build = build,
-                run = run,
-                coach = coach,
-                onHighlight = onHighlight,
-                onOpenSettings = { state.navigator.open(Screen.Settings) },
-                onPropose = onPropose,
-            )
-        },
+        coach = gameCoachSlot(level, coach) { state.navigator.open(Screen.Settings) },
     )
 }
+
+/**
+ * The coach's panel on a level's result, where it waits behind "Why?": folded to the first
+ * sentence of the game's reading, with "More" for the rest, under its own heading beside the
+ * firm's senior.
+ */
+internal fun gameCoachSlot(
+    level: GameLevel,
+    coach: GameCoach?,
+    onOpenSettings: () -> Unit,
+): GameCoachSlot =
+    { build, run, onHighlight, onPropose ->
+        GameCoachPanel(
+            level = level,
+            build = build,
+            run = run,
+            coach = coach,
+            onHighlight = onHighlight,
+            onOpenSettings = onOpenSettings,
+            onPropose = onPropose,
+            collapsed = true,
+            headed = true,
+        )
+    }
