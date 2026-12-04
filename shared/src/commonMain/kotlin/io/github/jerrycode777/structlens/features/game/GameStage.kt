@@ -27,6 +27,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChanged
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.SemanticsPropertyKey
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntSize
@@ -45,6 +46,9 @@ import kotlin.math.max
 import kotlin.math.min
 
 internal const val GAME_STAGE_TAG = "game-stage"
+
+/** Where the stage is looked at from, told to whoever examines the screen: a test finds a point of the grid by it. */
+internal val StageViewKey = SemanticsPropertyKey<CanvasView>("GameStageView")
 
 /** What the hand does on the stage: build parts of a type, or take parts away. */
 internal sealed interface GameTool {
@@ -76,28 +80,35 @@ internal class StageViewState {
 
     val zoomPercent: Int get() = view.zoomPercent(fitScale)
 
-    /** What is kept clear of the level at the right and at the bottom of the stage, in pixels: a card lies there. */
+    /**
+     * What is kept clear of the level at the right, the bottom and the top of the stage, in pixels: signs stand there.
+     */
     private var keptRight = 0f
     private var keptBottom = 0f
+    private var keptTop = 0f
 
     /** Shows the whole of [level], with room for the ground under it and the sky over it. */
     fun fit(level: GameLevel) {
         if (size.width == 0 || size.height == 0) return
         val width = (size.width - keptRight).coerceAtLeast(size.width * LEAST_SHARE)
-        val height = (size.height - keptBottom).coerceAtLeast(size.height * LEAST_SHARE)
-        view = fitView(level, width, height)
+        val height = (size.height - keptBottom - keptTop).coerceAtLeast(size.height * LEAST_SHARE)
+        view = fitView(level, width, height).pannedBy(0f, keptTop)
         fitScale = view.scale
         moved = false
     }
 
-    /** Fits [level] into what is left of the stage beside a card [right] pixels wide or over one [bottom] pixels tall. */
+    /**
+     * Fits [level] into what is left of the stage beside a card [right] pixels wide or over one [bottom] pixels tall.
+     */
     fun fitBeside(
         level: GameLevel,
         right: Float,
         bottom: Float,
+        top: Float = 0f,
     ) {
         keptRight = right
         keptBottom = bottom
+        keptTop = top
         fit(level)
     }
 
@@ -204,8 +215,10 @@ internal fun GameStage(
             .fillMaxSize()
             .onSizeChanged { viewState.resized(it, level) }
             .testTag(GAME_STAGE_TAG)
-            .semantics { contentDescription = description }
-            .pointerInput(level.id) {
+            .semantics {
+                contentDescription = description
+                this[StageViewKey] = viewState.view
+            }.pointerInput(level.id) {
                 // The wheel of a mouse zooms about the pointer, in the editor and in the film alike.
                 awaitPointerEventScope {
                     while (true) {
@@ -287,7 +300,7 @@ internal fun GameStage(
             drawSite(level, view, colors)
             drawTask(level, view, colors, uncarried, unjoined)
             drawBuild(parts, givenIds, view, path, colors, highlighted)
-            for (part in suggested) drawPartAtRest(part, view, path, colors.accent, colors.joint, dashed = true)
+            for (part in suggested) drawPartAtRest(part, view, path, colors.accent, colors, dashed = true)
             for (part in parts) {
                 if (part.id !in crossed) continue
                 // A cross on its middle: this is the part the suggestion would take away.
@@ -325,7 +338,7 @@ private fun DrawScope.drawBuild(
                     part.id in givenIds -> colors.given
                     else -> colors.part
                 }
-            drawPartAtRest(part, view, path, colour, colors.joint)
+            drawPartAtRest(part, view, path, colour, colors)
         }
     }
     for (joint in parts.flatMap { it.shownCorners() }.distinct()) {
@@ -340,7 +353,7 @@ private fun DrawScope.drawProposal(
     colors: GameColors,
 ) {
     val colour = if (proposal.refusal == null) colors.accent else colors.refused
-    drawPartAtRest(proposal.part, view, path, colour, colors.joint, dashed = proposal.refusal != null)
+    drawPartAtRest(proposal.part, view, path, colour, colors, dashed = proposal.refusal != null)
     // A ring round each end, wide enough to be seen round a finger.
     for (end in listOf(proposal.part.a, proposal.part.b)) {
         drawCircle(
@@ -429,6 +442,7 @@ private fun DrawScope.drawTest(
                     part.shownCorners().map { shown(it) },
                     cell,
                     colour.copy(alpha = alpha),
+                    colors,
                     dashed = broken,
                 )
                 return@forEachIndexed
@@ -444,7 +458,7 @@ private fun DrawScope.drawTest(
                         .lerp(a, b, BROKEN_HALF),
                     cell,
                     colour,
-                    colors.joint,
+                    colors,
                 )
                 drawBar(
                     part.type,
@@ -453,10 +467,10 @@ private fun DrawScope.drawTest(
                         .lerp(b, a, BROKEN_HALF),
                     cell,
                     colour,
-                    colors.joint,
+                    colors,
                 )
             } else {
-                drawBar(part.type, a, b, cell, colour, colors.joint)
+                drawBar(part.type, a, b, cell, colour, colors, strain = if (broken) 0f else playback.use[index])
             }
         }
     }
@@ -487,7 +501,7 @@ private fun DrawScope.drawFall(
         if (playback.brokenFor[index] >= 0f) continue
         val colour = if (part.id in givenIds) colors.given else colors.part
         val corners = part.shownCorners().map { corner -> fall.pointOf[corner]?.let { at(it) } ?: Offset.Zero }
-        drawPanel(path, corners, cell, colour)
+        drawPanel(path, corners, cell, colour, colors)
     }
     for (body in fall.bodies) {
         if (body.hidden) continue
@@ -528,7 +542,7 @@ private fun DrawScope.drawFall(
                 if (part.type.kind == PartKind.WALL) continue
                 val rest = if (part.id in givenIds) colors.given else colors.part
                 val colour = if (part.id in highlighted) colors.breaking else rest
-                drawBar(part.type, at(body.from), at(body.to), cell, colour.copy(alpha = fade), colors.joint)
+                drawBar(part.type, at(body.from), at(body.to), cell, colour.copy(alpha = fade), colors)
             }
         }
     }

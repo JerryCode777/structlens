@@ -1,9 +1,13 @@
 package io.github.jerrycode777.structlens.features.game
 
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -13,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -39,6 +44,9 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
@@ -62,13 +70,9 @@ import io.github.jerrycode777.structlens.core.game.gameNotice
 import io.github.jerrycode777.structlens.core.game.gapsOf
 import io.github.jerrycode777.structlens.core.game.runSentence
 import io.github.jerrycode777.structlens.core.game.simulate
-import io.github.jerrycode777.structlens.designsystem.BackButton
 import io.github.jerrycode777.structlens.designsystem.Dimens
-import io.github.jerrycode777.structlens.designsystem.PrimaryButton
 import io.github.jerrycode777.structlens.designsystem.QuietButton
-import io.github.jerrycode777.structlens.designsystem.SecondaryButton
 import io.github.jerrycode777.structlens.designsystem.Spacing
-import io.github.jerrycode777.structlens.designsystem.StructLensShapes
 import io.github.jerrycode777.structlens.designsystem.StructLensTheme
 import io.github.jerrycode777.structlens.features.building.systemPrefersReducedMotion
 import io.github.jerrycode777.structlens.features.settings.LocalAppLanguage
@@ -209,21 +213,35 @@ fun GameLevelScreen(
         onResult(result)
     }
 
-    BoxWithConstraints(modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
+    BoxWithConstraints(modifier.fillMaxSize()) {
         val narrow = maxWidth < NARROW_SITE
+        val resultPlace = if (narrow) Alignment.BottomCenter else Alignment.CenterEnd
         // While a result is told, the structure is shown in what the card leaves free, not under it.
         val cardRight = with(LocalDensity.current) { (RESULT_CARD + Spacing.Sm).toPx() }
         val cardBottom = with(LocalDensity.current) { (RESULT_SHEET + Spacing.Sm).toPx() }
-        LaunchedEffect(phase == LevelPhase.RESULT, narrow) {
-            if (phase == LevelPhase.RESULT) {
-                view.fitBeside(level, if (narrow) 0f else cardRight, if (narrow) cardBottom else 0f)
-            } else {
-                view.fitBeside(level, 0f, 0f)
+        val hudTop = with(LocalDensity.current) { HUD_TOP.toPx() }
+        val trayBottom = with(LocalDensity.current) { (if (narrow) TRAY_NARROW else TRAY_WIDE).toPx() }
+        val filmBottom = with(LocalDensity.current) { FILM_BOTTOM.toPx() }
+        LaunchedEffect(phase, narrow) {
+            when (phase) {
+                LevelPhase.RESULT -> {
+                    val right = if (narrow) 0f else cardRight
+                    val bottom = if (narrow) cardBottom else filmBottom
+                    view.fitBeside(level, right, bottom, hudTop)
+                }
+
+                LevelPhase.TEST -> {
+                    view.fitBeside(level, 0f, filmBottom, hudTop)
+                }
+
+                else -> {
+                    view.fitBeside(level, 0f, trayBottom, hudTop)
+                }
             }
         }
-        Column(Modifier.fillMaxSize()) {
-            LevelHeader(level, title, build.cost, onBack)
-            Box(Modifier.weight(1f).fillMaxWidth()) {
+        // The site is the whole screen; everything else stands on it as signs.
+        Box(Modifier.fillMaxSize()) {
+            Box(Modifier.fillMaxSize()) {
                 GameStage(
                     level = level,
                     parts = parts,
@@ -257,117 +275,120 @@ fun GameLevelScreen(
                     crossed = suggestion.filterIsInstance<BuildEdit.Remove>().mapTo(HashSet()) { it.partId },
                     suggested = suggestion.filterIsInstance<BuildEdit.Add>().map { it.part },
                 )
-                when (phase) {
-                    LevelPhase.INTRO -> {
-                        // Beside the site, never over it: the level is seen while its task is read.
-                        val dock = if (narrow) Alignment.BottomCenter else Alignment.BottomStart
-                        IntroCard(level, title, brief.orEmpty(), Modifier.align(dock)) { phase = LevelPhase.BUILD }
-                    }
+                HudTheme {
+                    when (phase) {
+                        LevelPhase.INTRO -> {
+                            // Beside the site, never over it: the level is seen while its task is read.
+                            val dock = if (narrow) Alignment.BottomCenter else Alignment.BottomStart
+                            IntroCard(level, title, brief.orEmpty(), Modifier.align(dock)) { phase = LevelPhase.BUILD }
+                        }
 
-                    LevelPhase.BUILD -> {
-                        BuildControls(
-                            level = level,
-                            tool = tool,
-                            onTool = {
-                                tool = it
-                                refused = null
-                            },
-                            editor = editor,
-                            onEditor = {
-                                editor = it
-                                refused = null
-                            },
-                            view = view,
-                            narrow = narrow,
-                            status =
-                                if (suggestion.isNotEmpty() && proposal == null && refused == null) {
-                                    stringResource(Res.string.game_suggestion) to false
-                                } else {
-                                    statusOf(tool, proposal, refused, gaps.firstOrNull()?.kind?.sentence())
+                        LevelPhase.BUILD -> {
+                            BuildControls(
+                                level = level,
+                                tool = tool,
+                                onTool = {
+                                    tool = it
+                                    refused = null
                                 },
-                            canTest = gaps.isEmpty(),
-                            onTest = { testing++ },
-                            hasSuggestion = suggestion.isNotEmpty(),
-                            onMakeSuggestion = {
-                                // The player's own tap makes the change, as the ordinary edits it is made of:
-                                // each goes through the rules of the level and each can be undone.
-                                var next = editor
-                                var refusal: EditRefusal? = null
-                                for (edit in suggestion) {
-                                    val (after, why) =
-                                        when (edit) {
-                                            is BuildEdit.Remove -> {
-                                                next.removing(level, edit.partId)
-                                            }
+                                editor = editor,
+                                onEditor = {
+                                    editor = it
+                                    refused = null
+                                },
+                                view = view,
+                                narrow = narrow,
+                                status =
+                                    if (suggestion.isNotEmpty() && proposal == null && refused == null) {
+                                        stringResource(Res.string.game_suggestion) to false
+                                    } else {
+                                        statusOf(tool, proposal, refused, gaps.firstOrNull()?.kind?.sentence())
+                                    },
+                                canTest = gaps.isEmpty(),
+                                onTest = { testing++ },
+                                hasSuggestion = suggestion.isNotEmpty(),
+                                onMakeSuggestion = {
+                                    // The player's own tap makes the change, as the ordinary edits it is made of:
+                                    // each goes through the rules of the level and each can be undone.
+                                    var next = editor
+                                    var refusal: EditRefusal? = null
+                                    for (edit in suggestion) {
+                                        val (after, why) =
+                                            when (edit) {
+                                                is BuildEdit.Remove -> {
+                                                    next.removing(level, edit.partId)
+                                                }
 
-                                            is BuildEdit.Add -> {
-                                                next.adding(
-                                                    level,
-                                                    edit.part.type,
-                                                    edit.part.a,
-                                                    edit.part.b,
-                                                )
+                                                is BuildEdit.Add -> {
+                                                    next.adding(
+                                                        level,
+                                                        edit.part.type,
+                                                        edit.part.a,
+                                                        edit.part.b,
+                                                    )
+                                                }
                                             }
-                                        }
-                                    next = after
-                                    refusal = refusal ?: why
+                                        next = after
+                                        refusal = refusal ?: why
+                                    }
+                                    editor = next
+                                    refused = refusal?.let { it to null }
+                                    suggestion = emptyList()
+                                },
+                                onDismissSuggestion = { suggestion = emptyList() },
+                            )
+                        }
+
+                        LevelPhase.TEST -> {
+                            playback?.let { film ->
+                                TestOverlay(level, film, frame) {
+                                    film.skipToEnd()
+                                    frame++
                                 }
-                                editor = next
-                                refused = refusal?.let { it to null }
-                                suggestion = emptyList()
-                            },
-                            onDismissSuggestion = { suggestion = emptyList() },
-                        )
-                    }
-
-                    LevelPhase.TEST -> {
-                        playback?.let { film ->
-                            TestOverlay(level, film, frame) {
-                                film.skipToEnd()
-                                frame++
                             }
                         }
-                    }
 
-                    LevelPhase.RESULT -> {
-                        val result = run
-                        if (result != null) {
-                            ResultCard(
-                                level = level,
-                                build = build,
-                                run = result,
-                                fell = playback?.fall != null,
-                                lesson = lesson,
-                                hint = hint,
-                                narrow = narrow,
-                                onKeepBuilding = {
-                                    suggestion = emptyList()
-                                    playback = null
-                                    highlighted = emptySet()
-                                    phase = LevelPhase.BUILD
-                                },
-                                onWatchAgain = { testing++ },
-                                onNext = onNext,
-                                onLevels = onBack,
-                                coach = coach,
-                                onHighlight = {
-                                    highlighted = it
-                                    frame++
-                                },
-                                onPropose = { edits ->
-                                    // Back on the site with the same build, and the change drawn over it.
-                                    suggestion = edits
-                                    playback = null
-                                    highlighted = emptySet()
-                                    phase = LevelPhase.BUILD
-                                },
-                                modifier = Modifier.align(if (narrow) Alignment.BottomCenter else Alignment.CenterEnd),
-                            )
+                        LevelPhase.RESULT -> {
+                            val result = run
+                            if (result != null) {
+                                ResultCard(
+                                    level = level,
+                                    build = build,
+                                    run = result,
+                                    fell = playback?.fall != null,
+                                    lesson = lesson,
+                                    hint = hint,
+                                    narrow = narrow,
+                                    onKeepBuilding = {
+                                        suggestion = emptyList()
+                                        playback = null
+                                        highlighted = emptySet()
+                                        phase = LevelPhase.BUILD
+                                    },
+                                    onWatchAgain = { testing++ },
+                                    onNext = onNext,
+                                    onLevels = onBack,
+                                    coach = coach,
+                                    onHighlight = {
+                                        highlighted = it
+                                        frame++
+                                    },
+                                    onPropose = { edits ->
+                                        // Back on the site with the same build, and the change drawn over it.
+                                        suggestion = edits
+                                        playback = null
+                                        highlighted = emptySet()
+                                        phase = LevelPhase.BUILD
+                                    },
+                                    modifier = Modifier.align(resultPlace),
+                                )
+                            }
                         }
                     }
                 }
             }
-            GameNoticeLine()
+            HudTheme { LevelHeader(level, title, build.cost, onBack, Modifier.align(Alignment.TopCenter)) }
+            GameNoticeLine(Modifier.align(Alignment.BottomCenter))
         }
     }
 }
@@ -377,7 +398,9 @@ private fun GameLevel.firstTool(): PartType =
     PartType.entries.firstOrNull { it in allowed && it.kind == PartKind.COLUMN }
         ?: PartType.entries.first { it in allowed }
 
-/** The one line under the site while building: why the last thing was refused, what a drag would cost, or what to do. */
+/**
+ * The one line under the site while building: why the last thing was refused, what a drag would cost, or what to do.
+ */
 @Composable
 private fun statusOf(
     tool: GameTool,
@@ -396,77 +419,125 @@ private fun statusOf(
     }
 }
 
-/** The sentence every screen of the game carries, in the language of the app. */
+/**
+ * What stands on the site is written dark on cream,
+ * whatever the theme of the app: the signs are the same by day and at dusk.
+ */
+@Composable
+private fun HudTheme(content: @Composable () -> Unit) {
+    StructLensTheme(darkTheme = false, content = content)
+}
+
+/** The sentence every screen of the game carries, in the language of the app: small, and always there. */
 @Composable
 internal fun GameNoticeLine(modifier: Modifier = Modifier) {
+    val colors = gameColors()
     Text(
         text = gameNotice(LocalAppLanguage.current.content),
         style = MaterialTheme.typography.labelSmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        color = colors.sign,
         modifier =
             modifier
                 .fillMaxWidth()
-                .background(MaterialTheme.colorScheme.surface)
-                .padding(horizontal = Spacing.Lg, vertical = Spacing.Xs),
+                .background(colors.ink.copy(alpha = NOTICE_ALPHA))
+                .padding(horizontal = Spacing.Lg, vertical = Spacing.Xxs),
     )
 }
 
+/** The level on a sign at the left, with the way back; the budget as coins spent on a sign at the right. */
 @Composable
 private fun LevelHeader(
     level: GameLevel,
     title: String?,
     cost: Int,
     onBack: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
-    val scheme = MaterialTheme.colorScheme
+    val colors = gameColors()
     val over = cost > level.budget
     val budget = stringResource(Res.string.game_budget, cost, level.budget)
+    val back = stringResource(Res.string.back)
     Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Spacing.Md),
-        modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.Sm, vertical = Spacing.Xs),
+        verticalAlignment = Alignment.Top,
+        // The level at one end and the budget at the other, and the name of the level gets what room is left.
+        horizontalArrangement = Arrangement.SpaceBetween,
+        modifier = modifier.fillMaxWidth().padding(Spacing.Sm),
     ) {
-        BackButton(stringResource(Res.string.back), onBack)
-        Column(Modifier.weight(1f)) {
-            Text(
-                text = stringResource(Res.string.game_level_number, level.number),
-                style = MaterialTheme.typography.labelMedium,
-                color = scheme.onSurfaceVariant,
-            )
-            if (title != null) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Spacing.Sm),
+            modifier = Modifier.weight(1f, fill = false).signboard().padding(end = Spacing.Md),
+        ) {
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier =
+                    Modifier
+                        .size(Dimens.TouchTarget)
+                        .clickable(role = Role.Button, onClickLabel = back, onClick = onBack)
+                        .semantics { contentDescription = back },
+            ) {
+                Canvas(Modifier.size(18.dp)) {
+                    val line = size.minDimension * BACK_LINE
+                    val mid = Offset(size.width * BACK_TIP, size.height / 2)
+                    drawLine(
+                        colors.signText,
+                        Offset(size.width * BACK_END, size.height * BACK_TIP),
+                        mid,
+                        line,
+                        StrokeCap.Round,
+                    )
+                    drawLine(
+                        colors.signText,
+                        Offset(size.width * BACK_END, size.height * (1 - BACK_TIP)),
+                        mid,
+                        line,
+                        StrokeCap.Round,
+                    )
+                }
+            }
+            Column(Modifier.padding(vertical = Spacing.Xxs)) {
                 Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = scheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
+                    text = stringResource(Res.string.game_level_number, level.number),
+                    style = GameType.label(),
+                    color = colors.signTextSoft,
                 )
+                if (title != null) {
+                    Text(
+                        title,
+                        style = GameType.title(),
+                        color = colors.signText,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
         }
-        // The budget as a bar that fills, and the same in words for whoever does not see the bar.
+        // The budget as coins spent, with a bar that fills, and the same in words for whoever does not see it.
         Column(
             horizontalAlignment = Alignment.End,
             verticalArrangement = Arrangement.spacedBy(Spacing.Xxs),
             modifier =
-                Modifier.testTag(GAME_BUDGET_TAG).semantics(mergeDescendants = true) {
-                    contentDescription =
-                        budget
-                },
+                Modifier
+                    .testTag(GAME_BUDGET_TAG)
+                    .semantics(mergeDescendants = true) { contentDescription = budget }
+                    .signboard()
+                    .padding(horizontal = Spacing.Md, vertical = Spacing.Xs),
         ) {
-            Text(
+            PriceTag(
                 text = "$cost / ${level.budget}",
-                style = MaterialTheme.typography.titleMedium,
-                color = if (over) StructLensTheme.palette.attention.accent else scheme.onSurface,
+                color = if (over) colors.refused else colors.signText,
+                style = GameType.number(),
+                coin = 18.dp,
             )
             val spent = (cost.toFloat() / level.budget.coerceAtLeast(1)).coerceIn(0f, 1f)
             Box(
                 Modifier
                     .width(BUDGET_BAR)
-                    .height(6.dp)
-                    .clip(StructLensShapes.Control)
-                    .background(scheme.surfaceVariant),
+                    .height(8.dp)
+                    .clip(RoundShape)
+                    .background(colors.signTextSoft.copy(alpha = BAR_BACK)),
             ) {
-                Box(Modifier.fillMaxWidth(spent).height(6.dp).background(scheme.primary))
+                Box(Modifier.fillMaxWidth(spent).height(8.dp).background(if (over) colors.refused else colors.coin))
             }
         }
     }
@@ -480,25 +551,24 @@ private fun IntroCard(
     modifier: Modifier,
     onStart: () -> Unit,
 ) {
+    val colors = gameColors()
     Column(
-        verticalArrangement = Arrangement.spacedBy(Spacing.Md),
+        verticalArrangement = Arrangement.spacedBy(Spacing.Sm),
         modifier =
             modifier
-                .padding(Spacing.Xl)
-                .widthIn(max = 440.dp)
-                .panel()
-                .padding(Spacing.Xl),
+                .padding(start = Spacing.Sm, end = Spacing.Sm, bottom = NOTICE_ROOM)
+                .widthIn(max = 420.dp)
+                .signboard()
+                .padding(Spacing.Lg),
     ) {
         Text(
-            text = stringResource(Res.string.game_level_number, level.number),
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            stringResource(Res.string.game_level_number, level.number),
+            style = GameType.label(),
+            color = colors.signTextSoft,
         )
-        if (title != null) {
-            Text(title, style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onSurface)
-        }
-        Text(brief, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
-        PrimaryButton(stringResource(Res.string.game_intro_start), onStart, Modifier.fillMaxWidth())
+        if (title != null) Text(title, style = GameType.title(), color = colors.signText)
+        Text(brief, style = GameType.body(), color = colors.signText)
+        GameButton(stringResource(Res.string.game_intro_start), onStart, Modifier.fillMaxWidth(), GameButtonKind.ACTION)
     }
 }
 
@@ -518,59 +588,97 @@ private fun BuildControls(
     onMakeSuggestion: () -> Unit,
     onDismissSuggestion: () -> Unit,
 ) {
-    val scheme = MaterialTheme.colorScheme
-    Box(Modifier.fillMaxSize().padding(Spacing.Sm)) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(Spacing.Xs),
-            modifier = Modifier.align(Alignment.TopCenter),
-        ) {
-            ToolRow(level, tool, onTool, roomy = !narrow)
-            if (narrow) HistoryGroup(level, editor, onEditor, view)
-        }
+    val colors = gameColors()
+    Box(Modifier.fillMaxSize().padding(start = Spacing.Sm, end = Spacing.Sm, top = HUD_TOP, bottom = NOTICE_ROOM)) {
+        // Undo and the view of the site, small, out of the way of the hand that builds.
+        HistoryGroup(
+            level,
+            editor,
+            onEditor,
+            view,
+            Modifier.align(if (narrow) Alignment.TopCenter else Alignment.TopEnd),
+        )
         Column(
             verticalArrangement = Arrangement.spacedBy(Spacing.Xs),
             modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth(),
         ) {
             Text(
                 text = status.first,
-                style = MaterialTheme.typography.bodyMedium,
-                color = if (status.second) StructLensTheme.palette.attention.content else scheme.onSurface,
+                style = GameType.body(),
+                color = if (status.second) colors.refused else colors.signText,
                 modifier =
                     Modifier
-                        .testTag(
-                            GAME_STATUS_TAG,
-                        ).panel()
+                        .testTag(GAME_STATUS_TAG)
+                        .signboard()
                         .padding(horizontal = Spacing.Md, vertical = Spacing.Xs),
             )
             if (hasSuggestion) {
-                Row(horizontalArrangement = Arrangement.spacedBy(Spacing.Xs), modifier = Modifier.panel()) {
-                    QuietButton(stringResource(Res.string.game_suggestion_make), onMakeSuggestion)
-                    QuietButton(stringResource(Res.string.game_suggestion_dismiss), onDismissSuggestion)
+                Row(horizontalArrangement = Arrangement.spacedBy(Spacing.Sm)) {
+                    GameButton(stringResource(Res.string.game_suggestion_make), onMakeSuggestion)
+                    GameButton(stringResource(Res.string.game_suggestion_dismiss), onDismissSuggestion)
                 }
             }
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(Spacing.Sm),
-            ) {
-                if (!narrow) HistoryGroup(level, editor, onEditor, view)
-                Box(Modifier.weight(1f))
-                PrimaryButton(
-                    text = stringResource(Res.string.game_test),
-                    onClick = onTest,
-                    enabled = canTest,
-                    modifier =
-                        Modifier
-                            .testTag(
-                                GAME_TEST_TAG,
-                            ).then(if (narrow) Modifier.fillMaxWidth() else Modifier.widthIn(min = 160.dp)),
-                )
+            // The tray of parts, and beside it the one big thing to press.
+            Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(Spacing.Sm)) {
+                Box(Modifier.weight(1f)) { ToolRow(level, tool, onTool, roomy = !narrow) }
+                TestButton(stringResource(Res.string.game_test), canTest, onTest, big = !narrow)
             }
         }
     }
 }
 
-/** The parts the level offers and the tool that takes parts away, each with a drawn sign, its name and its price. */
+/** The one big round button of a level: test what was built. */
+@Composable
+private fun TestButton(
+    text: String,
+    enabled: Boolean,
+    onClick: () -> Unit,
+    big: Boolean,
+) {
+    val colors = gameColors()
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val sunk by animateDpAsState(if (pressed && enabled) TEST_DEPTH else 0.dp)
+    val side = if (big) TEST_BIG else TEST_SMALL
+    val off = if (enabled) 1f else TEST_OFF
+    Box(Modifier.padding(top = TEST_DEPTH).size(side).background(colors.actionSide.copy(alpha = off), RoundShape)) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+            modifier =
+                Modifier
+                    .offset(y = sunk - TEST_DEPTH)
+                    .size(side)
+                    .clip(RoundShape)
+                    .background(if (enabled) colors.action else lerp(colors.action, colors.sign, TEST_FADED))
+                    .border(TEST_EDGE, colors.ink.copy(alpha = off), RoundShape)
+                    .testTag(GAME_TEST_TAG)
+                    .clickable(
+                        interaction,
+                        indication = null,
+                        enabled = enabled,
+                        role = Role.Button,
+                        onClick = onClick,
+                    ),
+        ) {
+            Canvas(Modifier.size(side * PLAY_SIZE)) {
+                // A triangle that points on: go.
+                val path = Path()
+                path.moveTo(size.width * PLAY_LEFT, 0f)
+                path.lineTo(size.width, size.height / 2)
+                path.lineTo(size.width * PLAY_LEFT, size.height)
+                path.close()
+                drawPath(path, colors.actionText.copy(alpha = off))
+            }
+            Text(text, style = GameType.label(), color = colors.actionText.copy(alpha = off), maxLines = 1)
+        }
+    }
+}
+
+/**
+ * The tray of parts the level offers, each a piece with its name and its price tag, and the tool that takes parts
+ * away.
+ */
 @Composable
 private fun ToolRow(
     level: GameLevel,
@@ -578,17 +686,18 @@ private fun ToolRow(
     onTool: (GameTool) -> Unit,
     roomy: Boolean,
 ) {
-    val scheme = MaterialTheme.colorScheme
+    val colors = gameColors()
     val scroll = rememberScrollState()
     Row(
+        horizontalArrangement = Arrangement.spacedBy(Spacing.Xxs),
         modifier =
             Modifier
-                .panel()
-                // Where a level offers more parts than fit, the end of the row fades: it slides.
+                .signboard()
+                // Where a level offers more parts than fit, the end of the tray fades: it slides.
                 .drawWithCache {
                     val fade =
                         Brush.horizontalGradient(
-                            listOf(Color.Transparent, scheme.surface),
+                            listOf(Color.Transparent, colors.sign),
                             size.width - TOOL_FADE.toPx(),
                             size.width,
                         )
@@ -598,44 +707,37 @@ private fun ToolRow(
                     }
                 }.horizontalScroll(scroll)
                 .selectableGroup()
-                .padding(Spacing.Xxs),
+                .padding(Spacing.Xs),
     ) {
         for (type in PartType.entries.filter { it in level.allowed }) {
             val name = type.label()
+            val price = stringResource(Res.string.game_price, type.costPerUnit)
             ToolButton(
                 name = name,
-                // Where the tools are small the price is its number alone; the words are in the description.
-                detail =
-                    if (roomy) {
-                        stringResource(
-                            Res.string.game_price,
-                            type.costPerUnit,
-                        )
-                    } else {
-                        type.costPerUnit.toString()
-                    },
-                description =
-                    stringResource(Res.string.game_tool_build, name) + ". " +
-                        stringResource(Res.string.game_price, type.costPerUnit),
+                price = type.costPerUnit.toString(),
+                description = stringResource(Res.string.game_tool_build, name) + ". " + price,
                 selected = tool == GameTool.Build(type),
                 roomy = roomy,
                 onClick = { onTool(GameTool.Build(type)) },
-            ) { colour -> partSign(type, colour, scheme.surface) }
+            ) { partSign(type, colors) }
         }
         val remove = stringResource(Res.string.game_tool_remove)
-        ToolButton(remove, "", remove, tool == GameTool.Remove, roomy, { onTool(GameTool.Remove) }) { colour ->
+        ToolButton(remove, null, remove, tool == GameTool.Remove, roomy, { onTool(GameTool.Remove) }) {
             val inset = size.minDimension * SIGN_INSET
+            val line = size.minDimension * SIGN_LINE
             drawLine(
-                colour,
+                colors.refused,
                 Offset(inset, inset),
                 Offset(size.width - inset, size.height - inset),
-                size.minDimension * SIGN_LINE,
+                line,
+                StrokeCap.Round,
             )
             drawLine(
-                colour,
+                colors.refused,
                 Offset(size.width - inset, inset),
                 Offset(inset, size.height - inset),
-                size.minDimension * SIGN_LINE,
+                line,
+                StrokeCap.Round,
             )
         }
     }
@@ -644,15 +746,14 @@ private fun ToolRow(
 @Composable
 private fun ToolButton(
     name: String,
-    detail: String,
+    price: String?,
     description: String,
     selected: Boolean,
     roomy: Boolean,
     onClick: () -> Unit,
-    sign: androidx.compose.ui.graphics.drawscope.DrawScope.(Color) -> Unit,
+    sign: androidx.compose.ui.graphics.drawscope.DrawScope.() -> Unit,
 ) {
-    val scheme = MaterialTheme.colorScheme
-    val colour = if (selected) scheme.onPrimaryContainer else scheme.onSurface
+    val colors = gameColors()
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(Spacing.Xxs, Alignment.CenterVertically),
@@ -660,50 +761,51 @@ private fun ToolButton(
             Modifier
                 .width(if (roomy) ROOMY_TOOL else TOOL)
                 .heightIn(min = if (roomy) ROOMY_TOOL else TOOL)
-                .clip(StructLensShapes.Control)
-                .background(if (selected) scheme.primaryContainer else Color.Transparent)
+                .clip(ButtonShape)
+                // The piece in hand lies on a lit plate with a thick edge; the others lie flat on the tray.
+                .background(if (selected) colors.button else Color.Transparent)
+                .border(if (selected) 2.5.dp else 0.dp, if (selected) colors.accent else Color.Transparent, ButtonShape)
                 .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
                 .semantics { contentDescription = description }
                 .padding(vertical = Spacing.Xs, horizontal = Spacing.Xxs),
     ) {
-        Canvas(Modifier.size(if (roomy) 28.dp else 22.dp)) { sign(colour) }
+        Canvas(Modifier.size(if (roomy) 34.dp else 26.dp)) { sign() }
         Text(
             text = name,
-            style = if (roomy) MaterialTheme.typography.labelMedium else MaterialTheme.typography.labelSmall,
-            color = colour,
+            style = GameType.label(),
+            color = colors.signText,
             maxLines = 2,
             textAlign = androidx.compose.ui.text.style.TextAlign.Center,
         )
-        if (detail.isNotEmpty()) {
-            Text(
-                detail,
-                style = MaterialTheme.typography.labelSmall,
-                color = colour.copy(alpha = DETAIL_ALPHA),
-                maxLines = 1,
-            )
-        }
+        if (price != null) PriceTag(price, coin = 11.dp)
     }
 }
 
-/** A small picture of a part of [type], for its tool. */
+/** A small picture of a part of [type], in its own material, for its place on the tray. */
 private fun androidx.compose.ui.graphics.drawscope.DrawScope.partSign(
     type: PartType,
-    colour: Color,
-    joint: Color,
+    colors: GameColors,
 ) {
     val side = size.minDimension
     val inset = side * SIGN_INSET
     when (type.kind) {
         PartKind.COLUMN -> {
-            drawBar(type, Offset(side / 2, side - inset), Offset(side / 2, inset), side, colour, joint)
+            drawBar(type, Offset(side / 2, side - inset / 2), Offset(side / 2, inset / 2), side, colors.part, colors)
         }
 
         PartKind.BEAM -> {
-            drawBar(type, Offset(inset, side / 2), Offset(side - inset, side / 2), side, colour, joint)
+            drawBar(type, Offset(inset / 2, side / 2), Offset(side - inset / 2, side / 2), side, colors.part, colors)
         }
 
         PartKind.BRACE -> {
-            drawBar(type, Offset(inset, side - inset), Offset(side - inset, inset), side * SIGN_BRACE, colour, joint)
+            drawBar(
+                type,
+                Offset(inset, side - inset),
+                Offset(side - inset, inset),
+                side * SIGN_BRACE,
+                colors.part,
+                colors,
+            )
         }
 
         PartKind.WALL -> {
@@ -715,56 +817,66 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.partSign(
                     Offset(side - inset, inset),
                     Offset(inset, inset),
                 ),
-                side,
-                colour,
+                side * SIGN_WALL,
+                colors.part,
+                colors,
             )
         }
     }
 }
 
-/** Undo, redo, the zoom of the site, fit, and clear: the same quiet group, in the same order, as on the drawing board. */
+/** Undo, redo, the zoom of the site, fit, and clear: the same group, in the same order, as on the drawing board. */
 @Composable
 private fun HistoryGroup(
     level: GameLevel,
     editor: GameEditorState,
     onEditor: (GameEditorState) -> Unit,
     view: StageViewState,
+    modifier: Modifier = Modifier,
 ) {
+    val colors = gameColors()
     val zoomOut = stringResource(Res.string.board_zoom_out)
     val zoomIn = stringResource(Res.string.board_zoom_in)
+    val ink = colors.signText
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier.panel().horizontalScroll(rememberScrollState()),
+        modifier = modifier.signboard().horizontalScroll(rememberScrollState()),
     ) {
-        QuietButton(stringResource(Res.string.board_undo), { onEditor(editor.undone()) }, enabled = editor.canUndo)
-        QuietButton(stringResource(Res.string.board_redo), { onEditor(editor.redone()) }, enabled = editor.canRedo)
+        QuietButton(stringResource(Res.string.board_undo), {
+            onEditor(editor.undone())
+        }, enabled = editor.canUndo, contentColor = ink)
+        QuietButton(stringResource(Res.string.board_redo), {
+            onEditor(editor.redone())
+        }, enabled = editor.canRedo, contentColor = ink)
         QuietButton(
-            text = "−",
+            text = "\u2212",
             onClick = { view.zoom(1 / ZOOM_STEP) },
             style = MaterialTheme.typography.titleLarge,
+            contentColor = ink,
             modifier = Modifier.semantics { contentDescription = zoomOut },
         )
-        Text(
-            text = "${view.zoomPercent}%",
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        Text("${view.zoomPercent}%", style = GameType.label(), color = colors.signTextSoft)
         QuietButton(
             text = "+",
             onClick = { view.zoom(ZOOM_STEP) },
             style = MaterialTheme.typography.titleLarge,
+            contentColor = ink,
             modifier = Modifier.semantics { contentDescription = zoomIn },
         )
-        QuietButton(stringResource(Res.string.board_fit), { view.fit(level) })
+        QuietButton(stringResource(Res.string.board_fit), { view.fit(level) }, contentColor = ink)
         QuietButton(
             stringResource(Res.string.board_clear),
             { onEditor(editor.cleared()) },
             enabled = editor.build.parts.isNotEmpty(),
+            contentColor = ink,
         )
     }
 }
 
-/** While the film runs: what is being tested now, how much larger than solved the movement is drawn, and the way to its end. */
+/**
+ * While the film runs: what is being tested now, how much larger than solved the movement is drawn, and the way to its
+ * end.
+ */
 @Composable
 private fun TestOverlay(
     level: GameLevel,
@@ -775,6 +887,7 @@ private fun TestOverlay(
     // Read so that the words follow the film.
     @Suppress("UNUSED_EXPRESSION")
     frame
+    val colors = gameColors()
     val step = film.run.steps.getOrNull(film.step)
     val phase =
         if (step == null || step.phase == RunPhase.WEIGHT) {
@@ -782,27 +895,27 @@ private fun TestOverlay(
         } else {
             stringResource(Res.string.game_phase_shake, step.loadStep, level.shakeSteps)
         }
-    Box(Modifier.fillMaxSize().padding(Spacing.Sm)) {
+    Box(Modifier.fillMaxSize().padding(start = Spacing.Sm, end = Spacing.Sm, top = HUD_TOP, bottom = NOTICE_ROOM)) {
         Column(
             verticalArrangement = Arrangement.spacedBy(Spacing.Xxs),
             modifier =
                 Modifier
                     .align(
                         Alignment.TopStart,
-                    ).panel()
+                    ).signboard()
                     .padding(horizontal = Spacing.Md, vertical = Spacing.Xs),
         ) {
-            Text(phase, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
+            Text(phase, style = GameType.number(), color = colors.signText)
             // Said only when it is so: at 1 the movement is drawn as the test found it.
             if (film.exaggeration > 1) {
                 Text(
                     text = stringResource(Res.string.game_exaggerated, film.exaggeration),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = GameType.label(),
+                    color = colors.signTextSoft,
                 )
             }
         }
-        SecondaryButton(stringResource(Res.string.game_skip), onSkip, Modifier.align(Alignment.BottomEnd))
+        GameButton(stringResource(Res.string.game_skip), onSkip, Modifier.align(Alignment.BottomEnd))
     }
 }
 
@@ -824,7 +937,7 @@ private fun ResultCard(
     onPropose: (List<BuildEdit>) -> Unit,
     modifier: Modifier,
 ) {
-    val scheme = MaterialTheme.colorScheme
+    val colors = gameColors()
     val headline =
         stringResource(
             when (run.outcome) {
@@ -837,32 +950,24 @@ private fun ResultCard(
         verticalArrangement = Arrangement.spacedBy(Spacing.Md),
         modifier =
             modifier
-                .padding(Spacing.Sm)
+                .padding(start = Spacing.Sm, end = Spacing.Sm, top = HUD_TOP, bottom = NOTICE_ROOM)
                 .then(if (narrow) Modifier.fillMaxWidth().heightIn(max = RESULT_SHEET) else Modifier.width(RESULT_CARD))
                 .testTag(GAME_RESULT_TAG)
-                .panel()
+                .signboard()
                 .verticalScroll(rememberScrollState())
                 .padding(Spacing.Lg),
     ) {
-        Text(headline, style = MaterialTheme.typography.headlineSmall, color = scheme.onSurface)
+        Text(headline, style = GameType.title(), color = colors.signText)
         if (run.outcome == RunOutcome.STANDS) Stars(run.stars)
         // How the test went, in the game's own words: what broke first, how, and how it ended.
         Text(
-            text = runSentence(level, build, run, LocalAppLanguage.current.content),
-            style = MaterialTheme.typography.bodyLarge,
-            color = scheme.onSurface,
+            runSentence(level, build, run, LocalAppLanguage.current.content),
+            style = GameType.body(),
+            color = colors.signText,
         )
-        Text(
-            text = stringResource(Res.string.game_result_cost, run.cost, level.budget),
-            style = MaterialTheme.typography.bodyMedium,
-            color = scheme.onSurfaceVariant,
-        )
+        PriceTag(stringResource(Res.string.game_result_cost, run.cost, level.budget), color = colors.signTextSoft)
         if (fell) {
-            Text(
-                text = stringResource(Res.string.game_fall_note),
-                style = MaterialTheme.typography.bodySmall,
-                color = scheme.onSurfaceVariant,
-            )
+            Text(stringResource(Res.string.game_fall_note), style = GameType.label(), color = colors.signTextSoft)
         }
         val won = run.outcome == RunOutcome.STANDS
         if (won && lesson != null) {
@@ -875,19 +980,24 @@ private fun ResultCard(
             if (shown) {
                 NoteCard(stringResource(Res.string.game_hint_title), hint)
             } else {
-                SecondaryButton(stringResource(Res.string.game_hint_show), { shown = true }, Modifier.fillMaxWidth())
+                GameButton(stringResource(Res.string.game_hint_show), { shown = true }, Modifier.fillMaxWidth())
             }
         }
         coach?.invoke(build, run, onHighlight, onPropose)
-        if (won && onNext != null) PrimaryButton(stringResource(Res.string.game_next), onNext, Modifier.fillMaxWidth())
         if (won && onNext != null) {
-            SecondaryButton(stringResource(Res.string.game_keep_building), onKeepBuilding, Modifier.fillMaxWidth())
+            GameButton(stringResource(Res.string.game_next), onNext, Modifier.fillMaxWidth(), GameButtonKind.ACTION)
+            GameButton(stringResource(Res.string.game_keep_building), onKeepBuilding, Modifier.fillMaxWidth())
         } else {
-            PrimaryButton(stringResource(Res.string.game_keep_building), onKeepBuilding, Modifier.fillMaxWidth())
+            GameButton(
+                stringResource(Res.string.game_keep_building),
+                onKeepBuilding,
+                Modifier.fillMaxWidth(),
+                GameButtonKind.ACTION,
+            )
         }
         Row(horizontalArrangement = Arrangement.spacedBy(Spacing.Sm)) {
-            QuietButton(stringResource(Res.string.game_watch_again), onWatchAgain)
-            QuietButton(stringResource(Res.string.game_levels), onLevels)
+            QuietButton(stringResource(Res.string.game_watch_again), onWatchAgain, contentColor = colors.signText)
+            QuietButton(stringResource(Res.string.game_levels), onLevels, contentColor = colors.signText)
         }
     }
 }
@@ -898,17 +1008,19 @@ private fun NoteCard(
     heading: String,
     text: String,
 ) {
+    val colors = gameColors()
     Column(
         verticalArrangement = Arrangement.spacedBy(Spacing.Xxs),
         modifier =
             Modifier
                 .fillMaxWidth()
-                .clip(StructLensShapes.Control)
-                .background(MaterialTheme.colorScheme.surfaceVariant)
+                .clip(ButtonShape)
+                .background(colors.coin.copy(alpha = NOTE_FILL))
+                .border(1.5.dp, colors.coinEdge, ButtonShape)
                 .padding(Spacing.Md),
     ) {
-        Text(heading, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
+        Text(heading, style = GameType.label(), color = colors.signTextSoft)
+        Text(text, style = GameType.body(), color = colors.signText)
     }
 }
 
@@ -917,27 +1029,20 @@ private fun NoteCard(
 internal fun Stars(
     earned: Int,
     modifier: Modifier = Modifier,
-    size: Dp = 28.dp,
+    size: Dp = 32.dp,
 ) {
+    val colors = gameColors()
     val words = stringResource(Res.string.game_stars, earned)
-    val filled = StructLensTheme.palette.caution.accent
-    val empty = MaterialTheme.colorScheme.outlineVariant
     Row(
         horizontalArrangement = Arrangement.spacedBy(Spacing.Xxs),
         modifier = modifier.semantics(mergeDescendants = true) { contentDescription = words },
     ) {
         repeat(MOST_STARS) { index ->
             Canvas(Modifier.size(size)) {
-                drawPath(
-                    starPath(this.size.minDimension),
-                    if (index <
-                        earned
-                    ) {
-                        filled
-                    } else {
-                        empty
-                    },
-                )
+                val star = starPath(this.size.minDimension)
+                // An empty star is its outline alone, so the count reads without colour.
+                if (index < earned) drawPath(star, colors.star)
+                drawPath(star, colors.ink, style = Stroke(this.size.minDimension * STAR_EDGE))
             }
         }
     }
@@ -947,7 +1052,7 @@ private fun starPath(side: Float): Path {
     val path = Path()
     val centre = side / 2
     for (i in 0 until STAR_POINTS * 2) {
-        val radius = if (i % 2 == 0) centre else centre * STAR_INNER
+        val radius = (if (i % 2 == 0) centre else centre * STAR_INNER) * STAR_FIT
         val angle = kotlin.math.PI * i / STAR_POINTS - kotlin.math.PI / 2
         val x = centre + radius * kotlin.math.cos(angle).toFloat()
         val y = centre + radius * kotlin.math.sin(angle).toFloat()
@@ -957,28 +1062,41 @@ private fun starPath(side: Float): Path {
     return path
 }
 
-@Composable
-internal fun Modifier.panel(): Modifier =
-    this
-        .clip(StructLensShapes.Card)
-        .background(MaterialTheme.colorScheme.surface.copy(alpha = PANEL_ALPHA))
-        .border(Dimens.Hairline, MaterialTheme.colorScheme.outlineVariant, StructLensShapes.Card)
-
 private val NARROW_SITE = 520.dp
+private val HUD_TOP = 72.dp
+private val NOTICE_ROOM = 26.dp
+private val TRAY_WIDE = 150.dp
+private val TRAY_NARROW = 210.dp
+private val FILM_BOTTOM = 40.dp
 private val TOOL = 68.dp
 private val TOOL_FADE = 28.dp
-private val ROOMY_TOOL = 84.dp
-private val BUDGET_BAR = 96.dp
-private val RESULT_CARD = 340.dp
-private val RESULT_SHEET = 360.dp
+private val ROOMY_TOOL = 88.dp
+private val BUDGET_BAR = 110.dp
+private val RESULT_CARD = 360.dp
+private val RESULT_SHEET = 380.dp
+private val TEST_BIG = 96.dp
+private val TEST_SMALL = 76.dp
+private val TEST_DEPTH = 6.dp
+private val TEST_EDGE = 3.dp
+private const val TEST_OFF = 0.45f
+private const val TEST_FADED = 0.55f
+private const val PLAY_SIZE = 0.3f
+private const val PLAY_LEFT = 0.15f
 private const val ZOOM_STEP = 1.26f
-private const val PANEL_ALPHA = 0.94f
-private const val DETAIL_ALPHA = 0.7f
+private const val NOTICE_ALPHA = 0.72f
+private const val BAR_BACK = 0.25f
+private const val NOTE_FILL = 0.18f
+private const val BACK_LINE = 0.16f
+private const val BACK_TIP = 0.2f
+private const val BACK_END = 0.7f
 private const val SIGN_INSET = 0.16f
-private const val SIGN_LINE = 0.1f
+private const val SIGN_LINE = 0.14f
 private const val SIGN_BRACE = 1.6f
+private const val SIGN_WALL = 0.45f
 private const val NANOS_IN_MILLI = 1_000_000f
 private const val LONGEST_FRAME_MILLIS = 50f
 private const val MOST_STARS = 3
 private const val STAR_POINTS = 5
-private const val STAR_INNER = 0.42f
+private const val STAR_INNER = 0.45f
+private const val STAR_FIT = 0.9f
+private const val STAR_EDGE = 0.07f

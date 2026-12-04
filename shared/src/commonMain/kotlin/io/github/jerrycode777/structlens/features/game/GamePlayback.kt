@@ -340,7 +340,9 @@ class GameDust(
         }
     }
 
-    /** A low cloud along the ground at ([atX], [atY]) where something landed with [speed]: it spreads and hardly rises. */
+    /**
+     * A low cloud along the ground at ([atX], [atY]) where something landed with [speed]: it spreads and hardly rises.
+     */
     fun puff(
         atX: Float,
         atY: Float,

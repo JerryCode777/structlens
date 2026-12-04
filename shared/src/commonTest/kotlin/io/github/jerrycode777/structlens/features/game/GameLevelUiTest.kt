@@ -75,14 +75,15 @@ class GameLevelUiTest {
     private fun ComposeUiTest.count(text: String): Int =
         onAllNodes(hasText(text, substring = true)).fetchSemanticsNodes().size
 
-    /** Where the point ([x], [y]) of the grid is on the stage, in the stage's own pixels. */
+    /** Where the point ([x], [y]) of the grid is on the stage, in the stage's own pixels, as the stage itself says. */
     private fun ComposeUiTest.cell(
         x: Int,
         y: Int,
-    ): Offset {
-        val size = onNode(hasTestTag(GAME_STAGE_TAG)).fetchSemanticsNode().size
-        return fitView(level, size.width.toFloat(), size.height.toFloat()).cell(x.toFloat(), y.toFloat())
-    }
+    ): Offset =
+        onNode(hasTestTag(GAME_STAGE_TAG))
+            .fetchSemanticsNode()
+            .config[StageViewKey]
+            .cell(x.toFloat(), y.toFloat())
 
     private fun ComposeUiTest.drag(
         fromX: Int,
