@@ -497,6 +497,23 @@ class BuildingPlanUiTest {
             ).assertExists()
         }
 
+    @Test
+    fun aBuildingThatFallsComesDownBeforeItsResultIsTold() =
+        runComposeUiTest {
+            val build = BuildingFixtures.frame(site)
+            val run = simulateBuilding(site, build)
+            assertEquals(RunOutcome.COLLAPSES, run.outcome)
+            show(build, still = false)
+            mainClock.autoAdvance = false
+            onNode(hasTestTag(GAME_TEST_TAG)).performClick()
+            // Past the steps of the test and the people leaving: the frame is coming down, the result waits.
+            mainClock.advanceTimeBy(run.steps.size * BuildingPlayback.STEP_MILLIS.toLong() + 1_200)
+            onNode(hasTestTag(BUILDING_RESULT_TAG)).assertDoesNotExist()
+            onNode(hasTestTag(BUILDING_SKIP_TAG)).assertExists()
+            mainClock.advanceTimeBy(10_000)
+            onNode(hasTestTag(BUILDING_RESULT_TAG)).assertExists()
+        }
+
     /** Core's stored answer to the corner shop: a heavy line B, walls at the back and at both sides. */
     private fun shopThatStands(): BuildingBuild {
         val heavy = setOf("c-B-1-0", "c-B-2-0", "c-B-1-1", "c-B-2-1", "b-B-0-1", "b-B-0-2")

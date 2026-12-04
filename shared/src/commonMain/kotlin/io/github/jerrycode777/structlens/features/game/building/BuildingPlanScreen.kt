@@ -2,6 +2,7 @@ package io.github.jerrycode777.structlens.features.game.building
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.animateIntAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -34,6 +35,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -84,6 +86,8 @@ import io.github.jerrycode777.structlens.designsystem.Spacing
 import io.github.jerrycode777.structlens.features.game.ButtonShape
 import io.github.jerrycode777.structlens.features.game.ClientDialogue
 import io.github.jerrycode777.structlens.features.game.ClientReaction
+import io.github.jerrycode777.structlens.features.game.FALL_STEP_SECONDS
+import io.github.jerrycode777.structlens.features.game.FallSimulation
 import io.github.jerrycode777.structlens.features.game.GAME_WHY_TAG
 import io.github.jerrycode777.structlens.features.game.GameButton
 import io.github.jerrycode777.structlens.features.game.GameButtonKind
@@ -279,13 +283,53 @@ internal fun BuildingPlanScreen(
                 )
         }
     }
+    // After a test that ends in a collapse: the people leave, then the frame that matters comes down. Decoration.
+    var fleeing by remember(level.id) { mutableStateOf(0f) }
+    var fall by remember(level.id) { mutableStateOf<FallSimulation?>(null) }
+    var fallFrame by remember(level.id) { mutableStateOf<FrameAsLevel?>(null) }
+    var fallSeconds by remember(level.id) { mutableStateOf(0f) }
     LaunchedEffect(run, playing) {
         if (playing && playback != null) {
+            fall = null
+            fleeing = 0f
             clock.snapTo(0f)
             clock.animateTo(
                 playback.steps.size.toFloat(),
                 tween(playback.steps.size * BuildingPlayback.STEP_MILLIS, easing = LinearEasing),
             )
+            // The frame shown when the test ended is the one that falls, and stays shown.
+            val lastWay = playback.directionAt(playback.steps.lastIndex)
+            val endLine =
+                if (lastWay == null ||
+                    line.axis == lastWay
+                ) {
+                    line
+                } else {
+                    playback.run.hardestLines.firstOrNull { it.axis == lastWay }
+                        ?: FrameLine(lastWay, 0)
+                }
+            val frame = FrameAsLevel(level, level.given + build.parts, endLine)
+            val falling = frame.fallOf(playback)
+            if (falling != null) {
+                line = endLine
+                animate(0f, 1f, animationSpec = tween(FLEE_MILLIS)) { value, _ -> fleeing = value }
+                fallFrame = frame
+                fall = falling
+                fallSeconds = 0f
+                var last = withFrameNanos { it }
+                var owed = 0f
+                while (!falling.finished && fallSeconds < FALL_MOST_SECONDS) {
+                    val now = withFrameNanos { it }
+                    val passed = (now - last) / NANOS
+                    last = now
+                    fallSeconds += passed
+                    owed += passed
+                    while (owed >= FALL_STEP_SECONDS) {
+                        falling.step()
+                        owed -= FALL_STEP_SECONDS
+                    }
+                }
+            }
             playing = false
         }
     }
@@ -296,6 +340,8 @@ internal fun BuildingPlanScreen(
         build = next
         run = null
         playing = false
+        fall = null
+        fleeing = 0f
         lit = emptySet()
     }
 
@@ -504,6 +550,12 @@ internal fun BuildingPlanScreen(
                             colors = colors,
                             playback = playback,
                             step = step,
+                            fleeing = fleeing,
+                            // The rubble lies there with the result, and goes when the player builds again.
+                            fall = fall?.takeIf { run != null },
+                            fallFrame = fallFrame,
+                            fallSeconds = fallSeconds,
+                            seconds = clock.value * BuildingPlayback.STEP_MILLIS / MILLIS,
                         )
                     }
                 }
@@ -1561,3 +1613,8 @@ private fun replacing(
         val old = parts.firstOrNull { swaps(it, beam) }
         listOfNotNull(old?.let { BuildingEdit.Remove(it.id) }, BuildingEdit.Add(beam))
     }
+
+private const val FLEE_MILLIS = 700
+private const val FALL_MOST_SECONDS = 7f
+private const val NANOS = 1_000_000_000f
+private const val MILLIS = 1_000f

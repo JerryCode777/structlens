@@ -14,6 +14,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -39,11 +40,16 @@ import io.github.jerrycode777.structlens.core.game.PartType
 import io.github.jerrycode777.structlens.core.game.PlanNode
 import io.github.jerrycode777.structlens.core.game.onLine
 import io.github.jerrycode777.structlens.core.game.partsOn
+import io.github.jerrycode777.structlens.features.game.FallSimulation
 import io.github.jerrycode777.structlens.features.game.GameColors
 import io.github.jerrycode777.structlens.features.game.cell
 import io.github.jerrycode777.structlens.features.game.drawBar
+import io.github.jerrycode777.structlens.features.game.drawFurniture
 import io.github.jerrycode777.structlens.features.game.drawJoint
 import io.github.jerrycode777.structlens.features.game.drawPanel
+import io.github.jerrycode777.structlens.features.game.drawPerson
+import io.github.jerrycode777.structlens.features.game.drawWindScene
+import io.github.jerrycode777.structlens.features.game.furnitureAt
 import io.github.jerrycode777.structlens.features.game.gameColors
 import io.github.jerrycode777.structlens.features.game.ofUse
 import io.github.jerrycode777.structlens.features.game.thicknessOf
@@ -95,6 +101,14 @@ internal fun ElevationStage(
     // A test being played back, and its step: the frame moves, and its parts take the colour of their use.
     playback: BuildingPlayback? = null,
     step: Int = 0,
+    // How far the people have got in leaving before a fall, from 0 to 1.
+    fleeing: Float = 0f,
+    // The fall of this frame, once it has begun, with the frame it was made from and how long it has gone on.
+    fall: FallSimulation? = null,
+    fallFrame: FrameAsLevel? = null,
+    fallSeconds: Float = 0f,
+    // Seconds that move the wind's streaks and leaves.
+    seconds: Float = 0f,
 ) {
     val grid = level.grid
     val currentTool by rememberUpdatedState(tool)
@@ -119,6 +133,8 @@ internal fun ElevationStage(
     Canvas(
         modifier
             .testTag(ELEVATION_STAGE_TAG)
+            // What falls stays in the frame's own pane.
+            .clipToBounds()
             .onSizeChanged {
                 canvas = Size(it.width.toFloat(), it.height.toFloat())
             }.semantics {
@@ -152,6 +168,29 @@ internal fun ElevationStage(
         drawRect(colors.ground, Offset(0f, ground), Size(size.width, size.height - ground))
         drawRect(colors.grass, Offset(0f, ground - cell * GRASS), Size(size.width, cell * GRASS))
         drawLine(colors.groundLine, Offset(0f, ground), Offset(size.width, ground), max(1.5f, cell * LINE))
+
+        // The wind's scene, a tree and, where the level has wind, a flag; blown by the wind along this line.
+        val asLevel = fallFrame?.takeIf { it.line == line } ?: FrameAsLevel(level, parts, line)
+        val played = playback?.step(step)
+        val windHere = played?.takeIf { it.direction == line.axis }?.wind?.toFloat() ?: 0f
+        drawWindScene(asLevel.level, view, windHere, seconds, !still, colors)
+        if (fall != null && fallFrame?.line == line) {
+            // The fall takes the place of the frame: the test's result is already told.
+            for (node in level.foundations.filter { it.onLine(line) }) {
+                val x = grid.positionOn(line, node) ?: continue
+                val c = at(x, 0)
+                drawRect(
+                    colors.foundation,
+                    Offset(c.x - cell * FOOTING / 2, c.y),
+                    Size(
+                        cell * FOOTING,
+                        cell * FOOTING / 2,
+                    ),
+                )
+            }
+            drawFrameFall(fallFrame, fall, view, colors, fallSeconds)
+            return@Canvas
+        }
 
         // Footings of the nodes of this line.
         for (node in level.foundations.filter { it.onLine(line) }) {
@@ -296,6 +335,27 @@ internal fun ElevationStage(
                 t += cell * HATCH
             }
             if (part.id in chosen) drawLine(colors.accent, a + lift, b + lift, cell * SLAB, alpha = SELECT_ALPHA)
+            // What it carries: a piece of furniture on each cell, and, while they are in, the people.
+            val top = Offset(0f, -cell * (SLAB_SEAT + SLAB))
+            val from = along[bay]
+            val to = along[bay + 1]
+            val live = played?.live?.toFloat() ?: 0f
+            for (x in from until to) {
+                val t = (x + HALF - from) / (to - from)
+                val foot = a + (b - a) * t + top
+                drawFurniture(furnitureAt(x, part.level), foot, cell, colors, alpha)
+                val seed = x * PEOPLE_MIX + part.level
+                if (live > 0f && (seed.mod(PEOPLE_STEPS)) < live * PEOPLE_STEPS) {
+                    // Before a fall they leave by the nearer end of the bay, fading as they go.
+                    val out = if (x - from < to - x) -1f else 1f
+                    val walk = Offset(out * fleeing * (to - from) / 2f * cell, 0f)
+                    if (fleeing <
+                        1f
+                    ) {
+                        drawPerson(foot + Offset(cell * PERSON_SIDE, 0f) + walk, cell, seed, fleeing, colors)
+                    }
+                }
+            }
         }
         // Beams of this line, then columns.
         for (part in shown.filterIsInstance<BuildingPart.Beam>()) {
@@ -409,6 +469,10 @@ internal fun ElevationStage(
 }
 
 private const val SIDE_ROOM = 1.2f
+private const val HALF = 0.5f
+private const val PEOPLE_MIX = 37
+private const val PEOPLE_STEPS = 10
+private const val PERSON_SIDE = 0.28f
 private const val SKY_ROOM = 1.4f
 private const val GROUND_ROOM = 1.0f
 private const val GRASS = 0.12f
