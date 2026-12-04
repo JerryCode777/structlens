@@ -456,7 +456,7 @@ private fun DrawScope.drawBuild(
         }
     }
     for (joint in parts.flatMap { it.shownCorners() }.distinct()) {
-        drawJoint(view.cell(joint.x.toFloat(), joint.y.toFloat()), view.scale, colors)
+        drawJoint(view.cell(joint.x.toFloat(), joint.y.toFloat()), view.scale, colors, editing = true)
     }
 }
 
@@ -622,7 +622,7 @@ private fun DrawScope.drawPeople(
         x += (exit - x) * playback.fled
         val stride = if (walked < 1f || playback.fled > 0f) playback.millis / STRIDE_MILLIS else 0f
         val base = GridPoint(x.toInt().coerceIn(0, level.width), person.y)
-        val foot = view.cell(x, person.y.toFloat()) + shiftOf(base) + Offset(0f, -cell * SLAB_TOP)
+        val foot = view.cell(x, person.y.toFloat()) + shiftOf(base) + Offset(0f, -cell * FLOOR_TOP)
         if (playback.fled >= 1f) return@forEachIndexed
         drawPerson(foot, cell, person.seed, stride, colors)
     }
@@ -752,7 +752,6 @@ private const val DUST_SIZE = 0.06f
 private const val WALK_MILLIS = 700f
 private const val MILLIS_IN_SECOND = 1000f
 private const val STRIDE_MILLIS = 320f
-private const val SLAB_TOP = 0.2f
 private const val FADE_AFTER = 1.5f
 private const val FADE_OVER = 2f
 private const val FADE_BY = 0.35f

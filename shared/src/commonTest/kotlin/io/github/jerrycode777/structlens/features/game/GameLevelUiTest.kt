@@ -9,6 +9,7 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
@@ -249,7 +250,9 @@ class GameLevelUiTest {
             assertEquals(RunOutcome.STANDS, run.outcome)
             assertTrue(run.stars in 1..3)
             onNode(hasContentDescription("${run.stars} of 3 stars")).assertExists()
-            assertEquals(1, count("Cost: ${run.cost} of ${level.budget}"))
+            onNode(
+                hasTestTag(GAME_RESULT_TAG) and hasAnyDescendant(hasText("${run.cost} / ${level.budget}")),
+            ).assertExists()
 
             press("Next level")
             assertEquals(1, leftForNext)
@@ -301,6 +304,8 @@ class GameLevelUiTest {
             onNode(hasTestTag(GAME_TEST_TAG)).performClick()
             waitUntil("the result to be told", TIMEOUT) { count("It fell") > 0 }
 
+            onNode(hasTestTag(GAME_WHY_TAG)).performClick()
+            waitForIdle()
             press("Show the change")
 
             // Back on the site: the change is said to be a suggestion, and nothing was built.
@@ -320,6 +325,8 @@ class GameLevelUiTest {
             show(build = GameFixtures.failingBuild)
             onNode(hasTestTag(GAME_TEST_TAG)).performClick()
             waitUntil("the result to be told", TIMEOUT) { count("It fell") > 0 }
+            onNode(hasTestTag(GAME_WHY_TAG)).performClick()
+            waitForIdle()
             press("Show the change")
             val parts = GameFixtures.failingBuild.parts.size
 
@@ -341,7 +348,9 @@ class GameLevelUiTest {
             // Offered, not pushed. And no lesson for a level that was not won.
             assertEquals(0, count("Try a column in the middle."))
             assertEquals(0, count("A long beam bends more."))
-            press("Show a hint")
+            // The hint waits behind "Why?" with the rest of the reasons.
+            onNode(hasTestTag(GAME_WHY_TAG)).performClick()
+            waitForIdle()
             assertEquals(1, count("A hint from the game"))
             assertEquals(1, count("Try a column in the middle."))
         }
@@ -353,9 +362,12 @@ class GameLevelUiTest {
             onNode(hasTestTag(GAME_TEST_TAG)).performClick()
             waitUntil("the result to be told", TIMEOUT) { count("It stands") > 0 }
 
-            assertEquals(1, count("What this level showed"))
+            assertEquals(1, count("Learned"))
             assertEquals(1, count("A long beam bends more."))
-            assertEquals(0, count("Show a hint"))
+            // The hint is for a test that fell: behind "Why?" there is the coach, and no hint.
+            onNode(hasTestTag(GAME_WHY_TAG)).performClick()
+            waitForIdle()
+            assertEquals(0, count("A hint from the game"))
         }
 
     @Test

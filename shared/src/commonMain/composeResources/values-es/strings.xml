@@ -1016,4 +1016,7 @@
     <string name="game_free_people">Entra gente</string>
     <string name="game_free_settings">Ajustes de la prueba</string>
     <string name="game_free_close">Cerrar los ajustes</string>
+    <string name="game_why">¿Por qué?</string>
+    <string name="game_why_close">Ocultar</string>
+    <string name="game_learned">Aprendido</string>
 </resources>

@@ -10,8 +10,8 @@ import io.github.jerrycode777.structlens.core.game.RunPhase
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.exp
+import kotlin.math.floor
 import kotlin.math.max
-import kotlin.math.roundToInt
 import kotlin.math.sin
 
 /*
@@ -45,8 +45,11 @@ class GamePlayback(
     private val brokeAtStep = IntArray(parts.size) { -1 }
 
     /**
-     * How many times larger than solved the movements are drawn: a whole number, at least 1, chosen
-     * so that the widest movement of the test is about [SHOWN_MOVE] of a cell on screen.
+     * How many times larger than solved the movements are drawn: a whole number, at least 1. It is
+     * chosen so the drawing tells the truth about danger: a structure whose hardest part worked
+     * lightly barely moves on screen, and the widest movement grows towards [SHOWN_MOST] of a cell
+     * only as the hardest part nears its strength. A standing building is never drawn bent into a
+     * shape that looks failed.
      */
     val exaggeration: Int
 
@@ -150,7 +153,7 @@ class GamePlayback(
                 }
             }
         }
-        exaggeration = if (widest <= 0.0) 1 else (SHOWN_MOVE / widest).roundToInt().coerceIn(1, MOST_EXAGGERATION)
+        exaggeration = exaggerationFor(widest, run.hardestUse, broke = run.breaks.isNotEmpty())
         // A test with nothing to show is over at once, unless it ends in a fall, which is still to be seen.
         if (stepCount == 0 && run.outcome != RunOutcome.COLLAPSES) finished = true
     }
@@ -308,9 +311,29 @@ class GamePlayback(
     private fun eased(t: Float): Float = t * t * (3f - 2f * t)
 
     companion object {
-        /** The widest movement of a test, as it is drawn, in cells. */
-        const val SHOWN_MOVE = 0.4
+        /** The widest a movement is drawn, in cells, for a part at its strength or one that broke. */
+        const val SHOWN_MOST = 0.33
+
+        /** The widest a movement is drawn, in cells, for a structure whose parts hardly work. */
+        const val SHOWN_LEAST = 0.03
         private const val MOST_EXAGGERATION = 40
+
+        /**
+         * The factor for a test whose widest solved movement is [widest] cells and whose hardest
+         * part reached [hardestUse] of its strength: the drawn movement grows with the square of the
+         * use, so light work looks still and only work near the limit is seen to move much.
+         */
+        fun exaggerationFor(
+            widest: Double,
+            hardestUse: Double,
+            broke: Boolean,
+        ): Int {
+            if (widest <= 0.0) return 1
+            val use = if (broke) 1.0 else hardestUse.coerceIn(0.0, 1.0)
+            val shown = SHOWN_LEAST + (SHOWN_MOST - SHOWN_LEAST) * use * use
+            return floor(shown / widest).toInt().coerceIn(1, MOST_EXAGGERATION)
+        }
+
         private const val MOVE_SHARE = 0.7f
         private const val MILLIS = 1000f
         private const val TURN = 6.2831855f
