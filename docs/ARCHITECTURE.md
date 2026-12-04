@@ -5,11 +5,12 @@
 StructLens is a building game first and a professional tool second, and the two share no data.
 
 - **The game** (`core/game`, `core/coach`, `features/game`): a story of commissions from invented
-  clients, a tutorial, twelve elevation levels, three whole-building levels in plan with storeys (each
-  line of the plan solved as a flat frame) and a free site. A build is tested by a plane-frame solver in up to
-  four phases (dead load, people, wind, shaking; the wind drops before the ground shakes, so the two
-  are never tested together); the engine itself decides what stands, and an
-  optional AI coach only reads the record. Everything in it is a game value and none of it describes a
+  clients, a tutorial on a training building, fourteen levels that are whole buildings in plan with
+  storeys (each line of the plan solved as a flat frame) and a free building site. The twelve
+  elevation levels of the first version stay in the code as the check of the building engine. A
+  build is tested by a plane-frame solver in up to four phases (dead load, people, wind, shaking; the
+  wind drops before the ground shakes, so the two are never tested together); the engine itself
+  decides what stands, and an optional AI coach only reads the record. Everything in it is a game value and none of it describes a
   real building. See "The building game" in [METHODOLOGY_AND_SAFETY.md](METHODOLOGY_AND_SAFETY.md).
 - **Professional mode** (everything else below): an AI reads a hand-drawn plan of a real home and asks
   what it does not show, and a deterministic rule engine lists what an engineer should check first.
@@ -425,7 +426,15 @@ uses `assessment`, `demo` and `domain`; `assessment` uses `knowledge` and `domai
     left: it would be new and unproven where this reuses a tested solver, and the cross-check between a
     building's frame and the same frame as an elevation level would be lost. What the shortcut leaves
     out, twisting, is not hidden: a storey whose stiffness stands off its weight gets a warning in words,
-    which never changes a result. The elevation levels stay as the first chapters, on the same solver.
+    which never changes a result.
+
+23. **The whole campaign is played on the building model.** The owner chose "everything in three
+    views": the elevation levels left the map, and their lessons were moved to whole buildings under
+    the same ids, so stored stars carry over. A building is started one bay deep, so the first levels
+    are almost as simple as the elevation ones were; depth and pushes along both directions come later.
+    One lesson, the short column on stepped ground, was dropped rather than faked: the building model
+    has every foundation on level ground. The elevation levels, the tutorial on them and their solver
+    are kept, because the building engine is checked against them, but nothing on the map uses them.
 
 ## SOLID in this codebase
 

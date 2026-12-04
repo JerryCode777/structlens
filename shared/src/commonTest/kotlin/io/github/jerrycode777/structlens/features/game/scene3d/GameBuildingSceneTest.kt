@@ -25,9 +25,8 @@ import io.github.jerrycode777.structlens.core.game.StoreyLoad
 import io.github.jerrycode777.structlens.core.game.positionOf
 import io.github.jerrycode777.structlens.core.game.simulateBuilding
 import io.github.jerrycode777.structlens.features.building.scene3d.Viewpoint
-import io.github.jerrycode777.structlens.features.game.GamePlayback
+import io.github.jerrycode777.structlens.features.game.building.BuildingPlayback
 import kotlin.math.abs
-import kotlin.math.sqrt
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -170,19 +169,18 @@ class GameBuildingSceneTest {
     }
 
     @Test
-    fun theMovementIsDrawnLargerByTheSameRuleAsTheFrameLevelsAndNotAtAllWithoutATest() {
+    fun theMovementIsDrawnAsMuchLargerAsTheFrameDrawsItAndNotAtAllWithoutATest() {
         assertEquals(1, buildingExaggeration(null))
-        val rooms = BuildingLevels.all.first()
+        val rooms = BuildingLevels.byId("two-rooms")!!
         val run = simulateBuilding(rooms, BuildingFixtures.twoRoomsThatStand(rooms))
-        val widest = run.finalShifts.maxOf { sqrt(it.dx * it.dx + it.dy * it.dy + it.dz * it.dz) }
-        assertTrue(widest > 0.0)
-        assertEquals(GamePlayback.exaggerationFor(widest, run.hardestUse, broke = false), buildingExaggeration(run))
+        // The frame and the 3D view of one test say the same factor.
+        assertEquals(BuildingPlayback(run).exaggeration, buildingExaggeration(run))
         assertTrue(buildingExaggeration(run) > 1, "A standing building moves too little to see unscaled")
     }
 
     @Test
     fun theShopFrontTheClientKeepsOpenIsGlassThatBelongsToNoPartAndIsTappedThrough() {
-        val shop = BuildingLevels.all.single { it.keepOpen.isNotEmpty() }
+        val shop = BuildingLevels.byId("corner-shop")!!
         val scene = buildingScene(shop, BuildingBuild())
         val panes = scene.solids.filter { it.kind == SolidKind.GLASS }
         assertEquals(shop.keepOpen.size, panes.size)
@@ -222,5 +220,18 @@ class GameBuildingSceneTest {
                 }
             },
         )
+    }
+
+    @Test
+    fun furnitureStandsOnlyOnTheBaysALoadNames() {
+        val top = BuildingLevels.byId("heavy-top")!!
+        val tank = top.loads.single { it.bays != null }
+        // Every slab of the frame, but only the tank on one bay of the roof.
+        val build = BuildingFixtures.frame(top)
+        val roof = build.parts.filterIsInstance<BuildingPart.Slab>().filter { it.level == tank.level }
+        assertTrue(roof.size > tank.bays!!.size, "The roof has a bay with no tank on it")
+        val scene = buildingScene(top.copy(loads = listOf(tank)), build)
+        val crates = scene.solids.filter { it.kind == SolidKind.FURNITURE }.size
+        assertEquals(tank.bays!!.size * 2, crates)
     }
 }

@@ -68,13 +68,14 @@ data class GameProgress(
         return copy(levels = levels + (run.levelId to record))
     }
 
-    /** True when the building level [level] can be played: once the level numbered before it, of either kind, has been passed. */
+    /**
+     * True when the campaign level [level] can be played: the first always, any other once the one
+     * numbered before it in [BuildingLevels.all] has been passed. Stars earned in an elevation level
+     * with the same id count, so a player who passed it there finds it passed here.
+     */
     fun isUnlocked(level: BuildingLevel): Boolean {
-        val before =
-            GameLevels.all.firstOrNull { it.number == level.number - 1 }?.id
-                ?: BuildingLevels.all.firstOrNull { it.number == level.number - 1 }?.id
-                ?: return true
-        return starsOf(before) > 0
+        val before = BuildingLevels.all.firstOrNull { it.number == level.number - 1 } ?: return true
+        return starsOf(before.id) > 0
     }
 
     /** This progress after [run] of a building level, kept as for [after] of an elevation level. */

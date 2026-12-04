@@ -475,7 +475,7 @@ person finds them fair; that has not been tried.
 
 ### Whole buildings: plan, elevation and 3D
 
-From level 13 on, a level is a whole building drawn on a grid in plan with storeys: lines along X and
+Every level of the campaign is a whole building drawn on a grid in plan with storeys: lines along X and
 along Y, columns where two lines cross, beams, walls and braces on one line, slabs over the bay between
 four lines. The plan, each elevation and the 3D view are drawings of that one model, and a part has the
 same id in all of them. Lines are labelled as on a structural drawing: letters for the lines along Y (A,
@@ -526,16 +526,36 @@ corner column under two frames shortens under the weight of both, that a push al
 frame along Y still, that a floor moves the same on every frame, that a stiffer frame takes more, and
 that a lopsided building gets the warning and a balanced one does not.
 
-**How the whole-building levels are checked.** A smaller search than the elevation levels' one plays
-them: from the plain light frame, every build one move away (one part made heavier, one wall or one
-brace either way in any bay of any line and storey) must lose, except in "Two rooms", whose lesson is
-that one move: there only a heavier part on its middle line may win. The frame of the heaviest parts
-everywhere must not win any of them (in the corner shop it costs more than the budget). Each level is
-also held to a list of tempting half-answers that must
-fail (the plain frame; in the windy tower, heavy columns without walls, walls along one direction only,
-one wall each way, walls with light columns beside them; in the corner shop, a heavier middle line
-without walls, walls at the sides only) and to one fair answer that must stand with every part below
-90% of its strength and the sway below 90% of the limit, and earn three stars. A cheap answer two or
+**The campaign.** Fourteen levels, in four chapters. The first five are one bay deep, so a first
+player meets the plan, the frames and the 3D view with almost nothing in them, and the push comes only
+along X until the last chapter. Eleven keep the id and the client of the elevation level that taught the
+same idea, so stars earned there carry over: a long room whose slab rests on its long sides, floors on
+floors, the wind, stiffness, an open ground floor under stiff walls, a heavy tank on the roof, a tall
+first storey, the first wall, walls down to the ground, and walls with a frame. The tank is a heavy load
+on the slab of one bay of the top floor: a weight on a slab, carried by its beams and shaken with it, not
+a point load on a joint. The elevation level "The short column" has no building version: its lesson
+needs a foundation higher on one side, the building model puts every foundation on level ground, and a
+stepped site would be a new kind of foundation that would need a check of its own. Three levels were
+made for the building model: two rooms that share a line, a tower in the wind from two sides, and a
+corner shop. The last level, four storeys shaken both ways, needs walls in each direction and stronger
+columns at the bottom, and the heaviest frame costs more than its budget. A tutorial on a one-bay
+training building and a free building site, with no stars, come with them.
+
+**How the levels are checked.** A smaller search than the elevation levels' one plays them: from the
+plain light frame, every build one move away (one part made heavier, one wall or one brace either way in
+any bay of any line and storey) must lose, except in the four levels whose lesson is one move, where
+only that move may win: a heavier part on the middle line of "Two rooms", a brace in the ground storey
+of "The open ground floor", a wall in "The first wall", and a wall in the ground storey of "Walls down
+to the ground". The frame of the heaviest parts everywhere must not win any level: where it would
+stand, it costs more than the budget. Each level is also held to a list of tempting half-answers that
+must fail (for example, in the long room, heavy beams on the short sides; in the tank level, braces
+under the tank only; in the tall first storey, heavy ground columns without braces, and braces upstairs
+only; in walls down to the ground, walls above the shop fronts only; in walls and frame, walls without
+a frame strong enough for the tank, and that frame without walls; in the windy tower, walls along one
+direction only; in the corner shop, walls at the sides only) and to one fair answer that must stand
+with every part below 90% of its strength and the sway below 90% of the limit, and earn three stars.
+The tutorial is walked as a screen would walk it: each step's parts can be built in turn, the first
+test falls at the beams the next step makes heavier, and the second test stands. A cheap answer two or
 more moves away could exist; the search does not go that far. None of these levels has been played by a person.
 
 **The story around the levels.** The player is a young engineer at an invented firm, and each level

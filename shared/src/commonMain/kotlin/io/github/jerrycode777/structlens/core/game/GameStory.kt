@@ -19,12 +19,12 @@ enum class Chapter(
     /** The levels of the chapter, by number. */
     val levels: IntRange,
 ) {
-    FIRST_JOBS(1..4),
-    TALLER_BUILDINGS(5..8),
-    WALLS(9..12),
+    FIRST_JOBS(1..5),
+    TALLER_BUILDINGS(6..8),
+    WALLS(9..11),
 
-    /** The buildings drawn in plan, in elevation and in 3D (see [BuildingLevels]). */
-    WHOLE_BUILDINGS(13..15),
+    /** Pushed along X and along Y, one after the other. */
+    WHOLE_BUILDINGS(12..14),
 }
 
 /** What a client asks for that makes a level what it is. Each is checked against the level (see [holdsFor]). */
@@ -123,8 +123,23 @@ enum class ClientDemand {
             KEEP_OPEN -> level.keepOpen.isNotEmpty()
             TALL_FIRST_STOREY -> level.grid.storeys.size >= 2 && level.grid.storeys[0] > level.grid.storeys[1]
             NO_HEAVY_COLUMNS -> PartType.HEAVY_COLUMN !in level.allowed
-            HEAVY_ON_TOP, STEPPED_GROUND, TIGHT_BUDGET -> false
+            HEAVY_ON_TOP -> level.loads.any { it.level == level.grid.levels && it.bays != null && it.dead > 0.0 }
+            STEPPED_GROUND -> false
+            TIGHT_BUDGET -> level.budget < heaviestFrameCostOf(level)
         }
+}
+
+/**
+ * What the heaviest columns [level] allows on every foundation through every storey and its heaviest
+ * beams on every bay of every line and level would cost: the frame bought without thinking.
+ */
+internal fun heaviestFrameCostOf(level: BuildingLevel): Int {
+    val grid = level.grid
+    val column = if (PartType.HEAVY_COLUMN in level.allowed) PartType.HEAVY_COLUMN else PartType.LIGHT_COLUMN
+    val beam = if (PartType.HEAVY_BEAM in level.allowed) PartType.HEAVY_BEAM else PartType.LIGHT_BEAM
+    val columns = level.foundations.size * grid.storeys.sum() * column.costPerUnit
+    val beams = grid.lines.sumOf { grid.along(it).last() } * grid.levels * beam.costPerUnit
+    return columns + beams
 }
 
 /** The ranks of the player at the firm, earned by stars across the levels. */
@@ -257,8 +272,10 @@ object GameStory {
                 StoryCard(
                     language.text("Whole buildings", "Edificios completos"),
                     language.text(
-                        "From now on the clients bring a plan. Every line of it is a frame, and the floors tie them together.",
-                        "Desde ahora los clientes traen una planta. Cada eje es un pórtico, y las losas los unen.",
+                        "Now the push comes along X and along Y. Every line of the plan is a frame, and each " +
+                            "direction needs frames of its own.",
+                        "Ahora el empuje llega en X y en Y. Cada eje de la planta es un pórtico, y cada " +
+                            "dirección necesita sus propios pórticos.",
                     ),
                 )
             }
@@ -275,8 +292,7 @@ object GameStory {
         }
 
     /** The commission of the level with [levelId], or null for a level without one (the training site, a free site). */
-    fun commission(levelId: String): Commission? =
-        commissions.firstOrNull { it.levelId == levelId } ?: buildingCommissions.firstOrNull { it.levelId == levelId }
+    fun commission(levelId: String): Commission? = commissions.firstOrNull { it.levelId == levelId }
 
     /** The rank of a player with [progress]. */
     fun rankOf(progress: GameProgress): Rank = Rank.of(progress.totalStars)
@@ -293,6 +309,10 @@ object GameStory {
             Rank.PARTNER -> language.text("Partner of the firm", "Socia o socio del estudio")
         }
 
+    /**
+     * A commission for every level of the campaign, in its order (see [BuildingLevels]). The levels
+     * that keep the id of an elevation level keep its client too.
+     */
     val commissions: List<Commission> =
         listOf(
             Commission(
@@ -327,16 +347,42 @@ object GameStory {
                         "Two pianists who never practise at the same time." to
                             "Dos pianistas que nunca ensayan a la vez.",
                     request =
-                        "Two floors, one piano each. We have tried sharing; it did not go well." to
-                            "Dos pisos, un piano cada uno. Probamos compartir; no salió bien.",
+                        (
+                            "Three floors: one piano each, and one for our teacher. " +
+                                "We have tried sharing; it did not go well."
+                        ) to
+                            "Tres pisos: un piano cada uno, y otro para nuestra profesora. Probamos compartir; no salió bien.",
                     demand =
                         "Everything upstairs rests on what is downstairs, pianos included." to
                             "Todo lo de arriba descansa en lo de abajo, pianos incluidos.",
                     afterWin =
-                        "Both floors, both pianos, no wobble. A duet in your honour, {name}." to
-                            "Dos pisos, dos pianos, nada se mueve. Un dúo en tu honor, {name}.",
+                        "Three floors, three pianos, no wobble. A trio in your honour, {name}." to
+                            "Tres pisos, tres pianos, nada se mueve. Un trío en tu honor, {name}.",
                     afterCollapse =
                         "That was not the chord we were hoping for." to "Ese no era el acorde que esperábamos.",
+                ),
+            ),
+            Commission(
+                "two-rooms",
+                Chapter.FIRST_JOBS,
+                setOf(ClientDemand.WEIGHT_ONLY),
+                CommissionWords(
+                    client = "Señora Ccori and her son" to "La señora Ccori y su hijo",
+                    clientNote =
+                        "She runs a café; he teaches salsa. They share everything except the music." to
+                            "Ella tiene un café; él enseña salsa. Comparten todo menos la música.",
+                    request =
+                        "Two rooms side by side, {name}: my café and his dance studio, under one roof." to
+                            "Dos salas lado a lado, {name}: mi café y su academia de baile, bajo un mismo techo.",
+                    demand =
+                        "The ground is calm here. But on Saturday nights both rooms are full at once." to
+                            "Aquí el suelo está tranquilo. Pero los sábados por la noche las dos salas se llenan a la vez.",
+                    afterWin =
+                        "Saturday came, both rooms danced, and nothing moved. Coffee is on us, {name}." to
+                            "Llegó el sábado, las dos salas bailaron y nada se movió. El café corre por nuestra cuenta, {name}.",
+                    afterCollapse =
+                        "Well, the middle gave way. That is where both crowds meet." to
+                            "Bueno, cedió el medio. Justo donde se juntan las dos multitudes.",
                 ),
             ),
             Commission(
@@ -396,8 +442,8 @@ object GameStory {
                         "Three storeys: my family upstairs, my bakery on the ground floor." to
                             "Tres pisos: mi familia arriba, mi panadería en el primero.",
                     demand =
-                        "The ground floor must stay open: it will be my bakery, and people need to see the bread." to
-                            "El primer piso debe quedar abierto: será mi panadería, y la gente tiene que ver el pan.",
+                        "The shop front on the left of the ground floor stays open: people need to see the bread." to
+                            "El frente de la tienda, a la izquierda del primer piso, queda abierto: la gente tiene que ver el pan.",
                     afterWin =
                         "The bread is out, the building is up. First loaf is yours, {name}." to
                             "El pan está listo y el edificio en pie. El primer pan es tuyo, {name}.",
@@ -453,27 +499,6 @@ object GameStory {
                 ),
             ),
             Commission(
-                "short-column",
-                Chapter.TALLER_BUILDINGS,
-                setOf(ClientDemand.SHAKING, ClientDemand.STEPPED_GROUND),
-                CommissionWords(
-                    client = "Don Cabrero" to "Don Cabrero",
-                    clientNote = "Keeps goats. The goats keep him." to "Cría cabras. Las cabras lo crían a él.",
-                    request =
-                        "A shed on my hillside, one floor, level, for the goats and their hay." to
-                            "Un cobertizo en mi ladera, un piso, nivelado, para las cabras y su heno.",
-                    demand =
-                        "The ground climbs on the right. The floor must not." to
-                            "El terreno sube por la derecha. El piso no debe.",
-                    afterWin =
-                        "Level floor, happy goats. They have asked me to thank you, {name}." to
-                            "Piso nivelado, cabras felices. Me pidieron que te diera las gracias, {name}.",
-                    afterCollapse =
-                        "The goats are fine. They are goats. The shed is not." to
-                            "Las cabras están bien. Son cabras. El cobertizo no.",
-                ),
-            ),
-            Commission(
                 "first-wall",
                 Chapter.WALLS,
                 setOf(ClientDemand.SHAKING, ClientDemand.NO_HEAVY_COLUMNS),
@@ -506,8 +531,8 @@ object GameStory {
                         "Run a shoe shop and a hat shop, side by side, in friendly war." to
                             "Tienen una zapatería y una sombrerería, lado a lado, en guerra amistosa.",
                     request =
-                        "Three storeys over our two shops. Flats above, shop windows below." to
-                            "Tres pisos sobre nuestras dos tiendas. Departamentos arriba, vitrinas abajo.",
+                        "Two storeys: our two shops below, our flats above." to
+                            "Dos pisos: nuestras dos tiendas abajo, nuestros departamentos arriba.",
                     demand =
                         "Both shop fronts stay open to the street. Only the corner bay can be closed." to
                             "Las dos vitrinas quedan abiertas a la calle. Solo el vano de la esquina puede cerrarse.",
@@ -540,57 +565,6 @@ object GameStory {
                     afterCollapse =
                         "A tragedy in one act. Not the kind I had in mind." to
                             "Una tragedia en un acto. No del tipo que yo tenía en mente.",
-                ),
-            ),
-            Commission(
-                "four-storeys",
-                Chapter.WALLS,
-                setOf(ClientDemand.SHAKING, ClientDemand.KEEP_OPEN, ClientDemand.TIGHT_BUDGET),
-                CommissionWords(
-                    client = "Cooperativa Ahorro Feliz" to "Cooperativa Ahorro Feliz",
-                    clientNote =
-                        "Twelve neighbours, one bank account, many opinions." to
-                            "Doce vecinos, una cuenta, muchas opiniones.",
-                    request =
-                        "Four storeys of flats for all of us, and a gate to the courtyard downstairs." to
-                            "Cuatro pisos de departamentos para todos, y un portón al patio abajo.",
-                    demand =
-                        "We voted, and the money is what it is. Spend it where it counts." to
-                            "Votamos, y el dinero es el que es. Gástalo donde importa.",
-                    afterWin =
-                        "Twelve votes in favour, none against. A first for us. Thank you, {name}." to
-                            "Doce votos a favor, ninguno en contra. Es la primera vez. Gracias, {name}.",
-                    afterCollapse =
-                        "We are calling an emergency meeting. Bring a new plan." to
-                            "Convocamos una asamblea de emergencia. Trae un plan nuevo.",
-                ),
-            ),
-        )
-
-    /** A commission for every building level (see [BuildingLevels]). */
-    val buildingCommissions: List<Commission> =
-        listOf(
-            Commission(
-                "two-rooms",
-                Chapter.WHOLE_BUILDINGS,
-                setOf(ClientDemand.WEIGHT_ONLY),
-                CommissionWords(
-                    client = "Señora Ccori and her son" to "La señora Ccori y su hijo",
-                    clientNote =
-                        "She runs a café; he teaches salsa. They share everything except the music." to
-                            "Ella tiene un café; él enseña salsa. Comparten todo menos la música.",
-                    request =
-                        "Two rooms side by side, {name}: my café and his dance studio, under one roof." to
-                            "Dos salas lado a lado, {name}: mi café y su academia de baile, bajo un mismo techo.",
-                    demand =
-                        "The ground is calm here. But on Saturday nights both rooms are full at once." to
-                            "Aquí el suelo está tranquilo. Pero los sábados por la noche las dos salas se llenan a la vez.",
-                    afterWin =
-                        "Saturday came, both rooms danced, and nothing moved. Coffee is on us, {name}." to
-                            "Llegó el sábado, las dos salas bailaron y nada se movió. El café corre por nuestra cuenta, {name}.",
-                    afterCollapse =
-                        "Well, the middle gave way. That is where both crowds meet." to
-                            "Bueno, cedió el medio. Justo donde se juntan las dos multitudes.",
                 ),
             ),
             Commission(
@@ -640,6 +614,29 @@ object GameStory {
                     afterCollapse =
                         "Everything is on the floor now, which is not how we sell it." to
                             "Ahora todo está en el suelo, y no es así como lo vendemos.",
+                ),
+            ),
+            Commission(
+                "four-storeys",
+                Chapter.WHOLE_BUILDINGS,
+                setOf(ClientDemand.SHAKING, ClientDemand.KEEP_OPEN, ClientDemand.TIGHT_BUDGET),
+                CommissionWords(
+                    client = "Cooperativa Ahorro Feliz" to "Cooperativa Ahorro Feliz",
+                    clientNote =
+                        "Twelve neighbours, one bank account, many opinions." to
+                            "Doce vecinos, una cuenta, muchas opiniones.",
+                    request =
+                        "Four storeys of flats for all of us, and a gate to the courtyard downstairs." to
+                            "Cuatro pisos de departamentos para todos, y un portón al patio abajo.",
+                    demand =
+                        "We voted, and the money is what it is. Spend it where it counts." to
+                            "Votamos, y el dinero es el que es. Gástalo donde importa.",
+                    afterWin =
+                        "Twelve votes in favour, none against. A first for us. Thank you, {name}." to
+                            "Doce votos a favor, ninguno en contra. Es la primera vez. Gracias, {name}.",
+                    afterCollapse =
+                        "We are calling an emergency meeting. Bring a new plan." to
+                            "Convocamos una asamblea de emergencia. Trae un plan nuevo.",
                 ),
             ),
         )

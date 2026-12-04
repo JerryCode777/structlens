@@ -135,7 +135,7 @@ class GameProgressTest {
 
             store.record(simulateBuilding(rooms, BuildingFixtures.twoRoomsThatStand(rooms)))
             assertEquals(3, store.progress.value.starsOf(rooms.id))
-            assertTrue(store.progress.value.isUnlocked(BuildingLevels.all[1]))
+            assertTrue(store.progress.value.isUnlocked(BuildingLevels.all.first { it.number == rooms.number + 1 }))
             val again = GameProgressStore(Path(folder, GameProgressStore.FILE_NAME))
             again.load()
             assertEquals(store.progress.value, again.progress.value)

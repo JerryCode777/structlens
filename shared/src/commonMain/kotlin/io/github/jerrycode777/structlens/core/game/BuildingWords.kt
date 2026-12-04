@@ -276,7 +276,7 @@ fun buildingLevelText(
     level: BuildingLevel,
     language: Language,
 ): LevelText {
-    val words = BUILDING_LEVEL_WORDS[level.id] ?: BUILDING_LEVEL_WORDS.getValue("two-rooms")
+    val words = BUILDING_LEVEL_WORDS[level.id] ?: BUILDING_LEVEL_WORDS.getValue(BuildingLevels.FREE_SITE_ID)
     return LevelText(
         title = language.text(words[0].first, words[0].second),
         goal = language.text(words[1].first, words[1].second),
@@ -288,6 +288,155 @@ fun buildingLevelText(
 /** For each building level: its title, goal, lesson and hint, each as English and Spanish. */
 private val BUILDING_LEVEL_WORDS: Map<String, List<Pair<String, String>>> =
     mapOf(
+        "training" to
+            listOf(
+                "Training site" to
+                    "Sitio de práctica",
+                "Build your first building and test it." to
+                    "Construye tu primer edificio y pruébalo.",
+                "A slab rests on the beams it spans between; those beams carry it to the columns." to
+                    "Una losa se apoya en las vigas entre las que se extiende; esas vigas la llevan a las columnas.",
+                "Look at the plan: which way is the room shorter?" to
+                    "Mira la planta: ¿en qué sentido es más corto el ambiente?",
+            ),
+        "sandbox" to
+            listOf(
+                "Free site" to
+                    "Sitio libre",
+                "Build what you like and test it. There are no stars here." to
+                    "Construye lo que quieras y pruébalo. Aquí no hay estrellas.",
+                "Every line of the plan is a frame, and the floors tie them together." to
+                    "Cada eje de la planta es un pórtico, y las losas los unen.",
+                "Switch the wind and the shaking on and off to see what each one does." to
+                    "Activa y desactiva el viento y el temblor para ver qué hace cada uno.",
+            ),
+        "first-beam" to
+            listOf(
+                "A long room" to
+                    "Un ambiente largo",
+                "Hold the floor up under the books." to
+                    "Sostén el piso bajo los libros.",
+                "A slab spans its short way and rests on the beams along its long sides. " +
+                    "They carry it all, so they are the ones to make deeper." to
+                    "Una losa trabaja en su sentido corto y se apoya en las vigas de sus lados largos. Ellas la cargan toda, así que son las que hay que reforzar.",
+                "Look at the plan: the room is narrow from left to right. Open the side frames." to
+                    "Mira la planta: el ambiente es angosto de izquierda a derecha. Abre los pórticos de los lados.",
+            ),
+        "two-storeys" to
+            listOf(
+                "Floors on floors" to
+                    "Pisos sobre pisos",
+                "Hold all three floors up." to
+                    "Sostén los tres pisos.",
+                "Weight adds up on the way down: the columns below carry every floor above them." to
+                    "El peso se acumula al bajar: las columnas de abajo cargan todos los pisos que tienen encima.",
+                "Look at which storey's columns are crushed first, and give those more strength." to
+                    "Mira las columnas de qué piso se aplastan primero y dales más resistencia a esas.",
+            ),
+        "first-shake" to
+            listOf(
+                "The wind" to
+                    "El viento",
+                "Hold the kiosk up while the wind blows along X, harder and harder." to
+                    "Sostén el quiosco mientras el viento sopla en X, cada vez más fuerte.",
+                "Wind pushes a building sideways. A diagonal turns that push into a force along " +
+                    "itself; the frames along the wind take it." to
+                    "El viento empuja el edificio de lado. Una diagonal convierte ese empuje en una fuerza a lo largo de ella; lo reciben los pórticos en la dirección del viento.",
+                "The floor moves as one piece, so the push is shared by the front frame and the back frame." to
+                    "La losa se mueve como una sola pieza, así que el empuje se reparte entre el pórtico del frente y el del fondo.",
+            ),
+        "too-much-sway" to
+            listOf(
+                "Too much sway" to
+                    "Demasiado vaivén",
+                "Keep the wind from swaying the building further than the limit." to
+                    "Evita que el viento mueva el edificio de lado más que el límite.",
+                "Strong is not the same as stiff. A frame can hold without breaking and still move too far." to
+                    "Resistente no es lo mismo que rígido. Un pórtico puede aguantar sin romperse y aun así moverse demasiado.",
+                "Brace every storey, and more than one bay." to
+                    "Arriostra todos los pisos, y más de un vano.",
+            ),
+        "soft-storey" to
+            listOf(
+                "The open ground floor" to
+                    "El primer piso abierto",
+                "The shop front must stay open. Keep the building standing." to
+                    "El frente de la tienda debe quedar abierto. Mantén el edificio en pie.",
+                "When the storeys above are stiff and the one below is open, almost all the movement happens below." to
+                    "Cuando los pisos de arriba son rígidos y el de abajo está abierto, casi todo el movimiento ocurre abajo.",
+                "Only one bay of the ground floor is the shop front. Look at the back frame too." to
+                    "Solo un vano del primer piso es el frente de la tienda. Mira también el pórtico del fondo.",
+            ),
+        "heavy-top" to
+            listOf(
+                "A tank on the roof" to
+                    "Un tanque en el techo",
+                "Carry the tank through the shaking." to
+                    "Sostén el tanque durante el temblor.",
+                "The push of the shaking grows with the weight. A heavy thing high up pushes hard, all the way down." to
+                    "El empuje del temblor crece con el peso. Algo pesado en lo alto empuja fuerte, hasta abajo.",
+                "Bracing only the ground storey leaves the tank's storey to itself." to
+                    "Arriostrar solo el primer piso deja solo al piso del tanque.",
+            ),
+        "tall-first-storey" to
+            listOf(
+                "A tall first storey" to
+                    "Un primer piso alto",
+                "The first storey is taller than the one above. Keep it standing." to
+                    "El primer piso es más alto que el de arriba. Mantenlo en pie.",
+                "A longer column bends more under the same push, so the tall storey moves most. Brace it." to
+                    "Una columna más larga se dobla más con el mismo empuje, y el piso alto es el que más se mueve. Arriostra ese piso.",
+                "Only the bus door must stay clear. The other bays of the tall storey may be closed with diagonals." to
+                    "Solo la puerta del bus debe quedar libre. Los otros vanos del piso alto sí pueden cerrarse con diagonales.",
+            ),
+        "first-wall" to
+            listOf(
+                "The first wall" to
+                    "El primer muro",
+                "No heavy columns here. Use walls." to
+                    "Aquí no hay columnas robustas. Usa muros.",
+                "A wall that fills a bay is far stiffer than the frame round it and takes most of the push." to
+                    "Un muro que llena un vano es mucho más rígido que el pórtico que lo rodea y recibe la mayor parte del empuje.",
+                "A wall on the upper storey alone leaves the lower one to itself." to
+                    "Un muro solo en el piso de arriba deja solo al de abajo.",
+            ),
+        "walls-to-the-ground" to
+            listOf(
+                "Walls down to the ground" to
+                    "Muros hasta el suelo",
+                "Two bays of the ground floor must stay open. Place the walls." to
+                    "Dos vanos del primer piso deben quedar abiertos. Ubica los muros.",
+                "A wall works when it goes all the way down. One that stops above an open " +
+                    "storey hands its push to that storey." to
+                    "Un muro funciona cuando llega hasta abajo. Uno que se corta sobre un piso abierto le pasa su empuje a ese piso.",
+                "Stack the walls in the bays that are allowed to be closed at the ground." to
+                    "Apila los muros en los vanos que sí pueden cerrarse en el primer piso.",
+            ),
+        "walls-and-frame" to
+            listOf(
+                "Walls and frame together" to
+                    "Muros y pórtico juntos",
+                "A building with a tank on top and a hall in the middle that stays open " +
+                    "on every storey. Keep it standing." to
+                    "Un edificio con un tanque arriba y un salón al centro que queda abierto en todos los pisos. Mantenlo en pie.",
+                "The frame carries the weight and the walls take the push. Walls alone leave the tank to the frame." to
+                    "El pórtico carga el peso y los muros reciben el empuje. Los muros solos dejan el tanque al pórtico.",
+                "Close both ends from the ground up, and look at what the tank does to " +
+                    "the beams and columns under it." to
+                    "Cierra los dos extremos desde el suelo, y mira qué les hace el tanque a las vigas y columnas que tiene debajo.",
+            ),
+        "four-storeys" to
+            listOf(
+                "Four storeys" to
+                    "Cuatro pisos",
+                "Everything is allowed and money is short. Keep four storeys standing through shaking both ways." to
+                    "Todo está permitido y el dinero es poco. Mantén cuatro pisos en pie durante un temblor en las dos direcciones.",
+                "Put strength where the forces are largest: at the bottom, and in what goes " +
+                    "all the way down, in each direction." to
+                    "Pon la resistencia donde las fuerzas son mayores: abajo, y en lo que llega hasta el suelo, en cada dirección.",
+                "Watch which part works hardest in a build that almost stands, and spend there." to
+                    "Mira qué pieza trabaja más en una construcción que casi aguanta, y gasta ahí.",
+            ),
         "two-rooms" to
             listOf(
                 "Two rooms" to "Dos salas",

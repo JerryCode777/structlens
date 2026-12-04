@@ -386,31 +386,35 @@ class GameFrontTest {
         }
 
     @Test
-    fun theWholeBuildingsStandAfterTheLevelsUnderTheirChapterLockedUntilReachedAndHoldingTheTitleSkipsAhead() =
+    fun theCampaignOfWholeBuildingsStandsUnderItsChaptersLockedUntilReachedAndHoldingTheTitleSkipsAhead() =
         runComposeUiTest {
             var skipped = false
-            var open by mutableStateOf(false)
+            var skipping by mutableStateOf(false)
             setContentIn(AppLanguage.ENGLISH) {
                 StructLensTheme {
                     Box(Modifier.requiredSize(400.dp, 760.dp)) {
                         GameMapScreen(
-                            levels = GameLevels.all,
+                            levels = emptyList(),
                             titleOf = { null },
                             starsOf = { 0 },
-                            isOpen = { it.number == 1 },
+                            isOpen = { false },
                             onOpen = {},
                             onBack = {},
                             wide = false,
                             buildings =
                                 BuildingLevels.all.map { level ->
-                                    MapBuilding(level, "Building ${level.number}", 0, open && level.number == 13) {
+                                    MapBuilding(level, "Building ${level.number}", 0, skipping || level.number == 1) {
                                         pressed += level.id
                                     }
                                 },
-                            buildingsChapter = StoryCard("Whole buildings", "Every line is a frame."),
+                            buildingChapterOf = { level ->
+                                Chapter.entries.firstOrNull { it.levels.first == level.number }?.let {
+                                    StoryCard("Chapter ${it.name}", "Its line.")
+                                }
+                            },
                             onSkipAhead = {
                                 skipped = true
-                                open = true
+                                skipping = true
                             },
                             animated = false,
                         )
@@ -418,21 +422,25 @@ class GameFrontTest {
                 }
             }
 
-            val first = BuildingLevels.all.first()
-            // Its chapter's card stands before the first whole building, which waits behind its fence.
-            onNodeWithTag(GAME_CHAPTER_TAG + first.number).performScrollTo()
-            assertTrue("Whole buildings" in words(GAME_CHAPTER_TAG + first.number))
-            onNodeWithTag(GAME_LEVEL_CARD_TAG + first.id).performScrollTo()
-            assertTrue("Locked: earn a star in level 12 first" in words(GAME_LEVEL_CARD_TAG + first.id))
-            onNodeWithTag(GAME_LEVEL_CARD_TAG + first.id).performClick()
+            val (first, second) = BuildingLevels.all
+            // Each chapter's card stands before the first level of it.
+            for (chapter in Chapter.entries) {
+                onNodeWithTag(GAME_CHAPTER_TAG + chapter.levels.first).performScrollTo()
+                assertTrue("Chapter ${chapter.name}" in words(GAME_CHAPTER_TAG + chapter.levels.first))
+            }
+            // The first level is open; the second waits behind its fence for a star in the first.
+            onNodeWithTag(GAME_LEVEL_CARD_TAG + second.id).performScrollTo()
+            assertTrue("Locked: earn a star in level 1 first" in words(GAME_LEVEL_CARD_TAG + second.id))
+            onNodeWithTag(GAME_LEVEL_CARD_TAG + second.id).performClick()
             assertEquals(emptyList(), pressed)
-
-            // Holding the title opens it; nothing on the map says it can.
-            onNodeWithTag(GAME_MAP_TITLE_TAG).performTouchInput { longClick() }
-            assertTrue(skipped)
             onNodeWithTag(GAME_LEVEL_CARD_TAG + first.id).performScrollTo().performClick()
             assertEquals(listOf(first.id), pressed)
-            // The stars count the whole buildings too.
-            onNode(hasText("★ 0 / ${(GameLevels.all.size + BuildingLevels.all.size) * 3}")).assertExists()
+
+            // Holding the title opens every level; nothing on the map says it can.
+            onNodeWithTag(GAME_MAP_TITLE_TAG).performTouchInput { longClick() }
+            assertTrue(skipped)
+            onNodeWithTag(GAME_LEVEL_CARD_TAG + second.id).performScrollTo().performClick()
+            assertEquals(listOf(first.id, second.id), pressed)
+            onNode(hasText("★ 0 / ${BuildingLevels.all.size * 3}")).assertExists()
         }
 }

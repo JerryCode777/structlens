@@ -128,14 +128,11 @@ internal fun buildingScene(
             }
         solids += GameSolid.Panel(null, SolidKind.GLASS, inset, GLASS)
     }
-    // The weight a floor carries, as furniture standing on each slab of a storey that has one.
-    val loaded =
-        level.loads
-            .filter { it.dead > 0.0 }
-            .map { it.level }
-            .toSet()
+    // The weight a floor carries, as furniture standing on each slab it bears on: the whole floor, or only
+    // the bays the load names.
+    val loads = level.loads.filter { it.dead > 0.0 }
     for (slab in (level.given + build.parts).filterIsInstance<BuildingPart.Slab>()) {
-        if (slab.level !in loaded) continue
+        if (loads.none { it.level == slab.level && (it.bays == null || slab.bay in it.bays) }) continue
         val corners = slab.nodesIn(grid).map(::at)
         val floor = corners.maxOf { it.y } + SLAB / 2
         val x0 = corners.minOf { it.x }

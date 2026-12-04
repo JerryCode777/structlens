@@ -13,6 +13,7 @@ import io.github.jerrycode777.structlens.core.game.Axis
 import io.github.jerrycode777.structlens.core.game.BuildingBuild
 import io.github.jerrycode777.structlens.core.game.BuildingGrid
 import io.github.jerrycode777.structlens.core.game.BuildingLevel
+import io.github.jerrycode777.structlens.core.game.BuildingLevels
 import io.github.jerrycode777.structlens.core.game.BuildingPart
 import io.github.jerrycode777.structlens.core.game.CollapseKind
 import io.github.jerrycode777.structlens.core.game.FrameLine
@@ -217,4 +218,22 @@ class BuildingCoachTest {
             assertTrue(idle.toolTurnRequests.isEmpty())
             assertNotNull(untested)
         }
+
+    @Test
+    fun aLoadOnOneBayIsShownAsSuchAndAWholeFloorLoadNamesNoBays() {
+        val top = BuildingLevels.byId("heavy-top")!!
+        val partial = top.loads.single { it.bays != null }
+        val brief = buildingCoachBrief(top, BuildingBuild(), simulateBuilding(top, BuildingBuild()))
+        val loads =
+            brief
+                .getValue("level")
+                .jsonObject
+                .getValue("loads")
+                .jsonArray
+                .map { it.jsonObject }
+        val named = loads.single { "only_on_bays" in it }
+        assertEquals(partial.level.toString(), named.getValue("floor").toString())
+        assertEquals(partial.bays!!.size, named.getValue("only_on_bays").jsonArray.size)
+        assertTrue(loads.filter { "only_on_bays" !in it }.size == top.loads.count { it.bays == null })
+    }
 }

@@ -89,7 +89,7 @@ internal const val GAME_MAP_TAG = "game-map"
  * @param isOpen whether a level can be played.
  * @param chapterOf the card of the chapter that [GameLevel] opens, or null for a level inside a chapter:
  *   the card stands on the path before that level's plot, so the map reads as the story's chapters.
- * @param buildings the whole buildings, after the levels, under [buildingsChapter].
+ * @param buildings the whole buildings, after the levels, each chapter's card before the first of it by [buildingChapterOf].
  * @param onSkipAhead called when the title is held: opens the whole buildings for testing. Nothing shows it.
  * @param onBack the way back to the title of the game; null hides it.
  * @param animated false to draw the map still, for tests and still pictures.
@@ -106,7 +106,7 @@ fun GameMapScreen(
     modifier: Modifier = Modifier,
     chapterOf: (GameLevel) -> StoryCard? = { null },
     buildings: List<MapBuilding> = emptyList(),
-    buildingsChapter: StoryCard? = null,
+    buildingChapterOf: (BuildingLevel) -> StoryCard? = { null },
     onSkipAhead: (() -> Unit)? = null,
     animated: Boolean = true,
 ) {
@@ -117,15 +117,12 @@ fun GameMapScreen(
         levels.flatMap { level ->
             listOfNotNull(chapterOf(level)?.let { MapSlot.Chapter(it, level.number) }, MapSlot.Plot(level))
         } +
-            listOfNotNull(
-                buildingsChapter?.takeIf { buildings.isNotEmpty() }?.let {
-                    MapSlot.Chapter(
-                        it,
-                        buildings.first().level.number,
-                    )
-                },
-            ) +
-            buildings.map { MapSlot.Building(it) }
+            buildings.flatMap { building ->
+                listOfNotNull(
+                    buildingChapterOf(building.level)?.let { MapSlot.Chapter(it, building.level.number) },
+                    MapSlot.Building(building),
+                )
+            }
     // The plot the player has reached: the last one that is open.
     val reached = (levels.filter(isOpen).map { it.id } + buildings.filter { it.open }.map { it.level.id }).lastOrNull()
     Column(modifier.fillMaxSize().background(colors.ground).testTag(GAME_MAP_TAG)) {
