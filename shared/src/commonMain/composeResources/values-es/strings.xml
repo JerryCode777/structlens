@@ -24,8 +24,8 @@
     <string name="assessments_subtitle">Una primera mirada a tu casa o edificio pequeño, con fotos y una conversación breve.</string>
     <string name="assessments_new">Nueva evaluación</string>
     <string name="assessments_count">TUS EVALUACIONES · %1$d</string>
-    <string name="assessments_hero_title">Toma una foto y recibe una lista de lo que un profesional debería revisar</string>
-    <string name="assessments_hero_body">Una foto y unas pocas respuestas bastan para empezar. O abre una evaluación guardada para recorrer sus hallazgos y su informe.</string>
+    <string name="assessments_hero_title">Dibuja tu casa y recibe una lista de lo que un profesional debería revisar</string>
+    <string name="assessments_hero_body">Un dibujo, una foto y unas pocas respuestas bastan para empezar. O abre una evaluación guardada para recorrer su modelo, sus hallazgos y su informe.</string>
     <string name="assessment_untitled">Edificio sin nombre</string>
     <string name="assessment_code">A-%1$s</string>
     <string name="assessment_saved">GUARDADA</string>

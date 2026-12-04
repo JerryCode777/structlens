@@ -32,6 +32,14 @@ class ReportTilesTest {
     }
 
     @Test
+    fun thePictureStandsBesideTheBodyOnlyWhereTheBodyKeepsAReadableWidth() {
+        // A window of 1000 dp less its rail: the picture goes under the body.
+        assertEquals(false, pictureGoesBesideTheBody(780.dp))
+        // A window of 1280 dp less its rail: side by side.
+        assertEquals(true, pictureGoesBesideTheBody(1060.dp))
+    }
+
+    @Test
     fun noTileLabelIsBrokenInsideAWordFromAPhoneToADesktop() {
         val assessment = BuildingAssessment(id = "a", title = "House")
         val result = StructuralRuleEngine().evaluate(assessment)

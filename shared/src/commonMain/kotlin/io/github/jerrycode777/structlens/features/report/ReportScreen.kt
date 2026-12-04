@@ -24,6 +24,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.jerrycode777.structlens.core.assessment.AssessmentReport
 import io.github.jerrycode777.structlens.core.assessment.AssessmentResult
@@ -121,6 +122,31 @@ fun ReportScreen(
     val onUnclearPhotos =
         remember(result) { result.findings.filter { it.restsOnLowQualityEvidence }.mapTo(mutableSetOf()) { it.id } }
 
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        ReportPage(assessment, result, report, numberOfFinding, onUnclearPhotos, wide, onBack, export, maxWidth)
+    }
+}
+
+/** True when a report page [pageWidth] wide has room for the body and the picture of the model side by side. */
+internal fun pictureGoesBesideTheBody(pageWidth: Dp): Boolean =
+    pageWidth - Spacing.Section * 2 - Spacing.Xxl - OverviewColumnWidth >= MinBodyBesidePicture
+
+/** The least width at which the next steps of the report read as lines of text and not as a narrow strip. */
+private val MinBodyBesidePicture = 480.dp
+
+@Composable
+private fun ReportPage(
+    assessment: BuildingAssessment,
+    result: AssessmentResult,
+    report: AssessmentReport,
+    numberOfFinding: Map<String, Int>,
+    onUnclearPhotos: Set<String>,
+    wide: Boolean,
+    onBack: () -> Unit,
+    export: ReportExport?,
+    pageWidth: Dp,
+) {
+    val besideThePicture = pictureGoesBesideTheBody(pageWidth)
     Column(
         verticalArrangement = Arrangement.spacedBy(if (wide) Spacing.Xxl else Spacing.Lg),
         modifier =
@@ -133,7 +159,7 @@ fun ReportScreen(
                 ),
     ) {
         ReportHeading(assessment, report, wide, onBack)
-        if (wide) {
+        if (wide && besideThePicture) {
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.Xxl), verticalAlignment = Alignment.Top) {
                 Column(verticalArrangement = Arrangement.spacedBy(Spacing.Xl), modifier = Modifier.weight(1f)) {
                     ReportBody(report, numberOfFinding, onUnclearPhotos, largeTiles = true)
@@ -144,9 +170,10 @@ fun ReportScreen(
             }
         } else {
             // What to do comes first; the sketch, already seen on the summary, follows.
-            ReportBody(report, numberOfFinding, onUnclearPhotos, largeTiles = false)
-            StructLensCard(Modifier.fillMaxWidth()) {
-                ReportSketch(assessment, result, Modifier.padding(Spacing.Lg))
+            ReportBody(report, numberOfFinding, onUnclearPhotos, largeTiles = wide)
+            // On a wide page without room for both side by side the picture keeps the size it has beside the body.
+            StructLensCard(if (wide) Modifier.width(OverviewColumnWidth) else Modifier.fillMaxWidth()) {
+                ReportSketch(assessment, result, Modifier.padding(if (wide) Spacing.Xl else Spacing.Lg))
             }
         }
         if (export != null) ExportSection(export, report, result.findings, onUnclearPhotos, declaredFacts(assessment))

@@ -76,7 +76,8 @@ internal fun AssessmentsHero(
                 .clip(HeroShape)
                 .background(panel)
                 .gridBackground(StructLensColors.InkGridLine)
-                .padding(horizontal = 36.dp, vertical = Spacing.Section),
+                // Low enough that the assessments under it are on screen without scrolling.
+                .padding(horizontal = 36.dp, vertical = 28.dp),
         ) {
             val roomForSketch = maxWidth >= SketchMinHeroWidth
             Row(
@@ -87,15 +88,15 @@ internal fun AssessmentsHero(
                     MonoLabel(stringResource(Res.string.tagline), color = StructLensColors.OnInkSubtle)
                     Text(
                         text = stringResource(Res.string.assessments_hero_title),
-                        style = MaterialTheme.typography.displaySmall,
+                        style = MaterialTheme.typography.headlineMedium,
                         color = StructLensColors.OnInk,
-                        modifier = Modifier.widthIn(max = 560.dp),
+                        modifier = Modifier.widthIn(max = 620.dp),
                     )
                     Text(
                         text = stringResource(Res.string.assessments_hero_body),
                         style = MaterialTheme.typography.bodyLarge,
                         color = StructLensColors.OnInkMuted,
-                        modifier = Modifier.widthIn(max = 520.dp),
+                        modifier = Modifier.widthIn(max = 620.dp),
                     )
                     FlowRow(
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
