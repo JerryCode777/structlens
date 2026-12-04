@@ -16,6 +16,7 @@ import io.github.jerrycode777.structlens.core.game.FreeSiteSize
 import io.github.jerrycode777.structlens.core.game.GameLevels
 import io.github.jerrycode777.structlens.core.game.GameStory
 import io.github.jerrycode777.structlens.core.game.levelText
+import io.github.jerrycode777.structlens.features.game.GameFreeSiteScreen
 import io.github.jerrycode777.structlens.features.game.GameLevelScreen
 import io.github.jerrycode777.structlens.features.game.GameMapScreen
 import io.github.jerrycode777.structlens.features.game.GameNameCard
@@ -171,7 +172,7 @@ internal fun GameLevelDestination(
     if (!state.gameProgressLoaded) return
     val level =
         when (screen.levelId) {
-            // The free site, once enough stars have been earned to open it.
+            // The free site, once enough stars have been earned to open it. Its screen sets its own size and test.
             GameLevels.SANDBOX_ID -> {
                 GameLevels.freeSite(FreeSiteSize.MEDIUM).takeIf {
                     progress.totalStars >=
@@ -192,6 +193,11 @@ internal fun GameLevelDestination(
         LaunchedEffect(screen) { state.navigator.replace(Screen.Game) }
         return
     }
+    // The free site has a screen of its own, with the size of the site and the loads of its test to set.
+    if (level.id == GameLevels.SANDBOX_ID) {
+        GameFreeSiteScreen(onBack = { state.navigator.back() })
+        return
+    }
     // The training site is the tutorial: always open, played again from its first step each time. Going on
     // and leaving early both count as done, so a player is never sent back to it by Play.
     if (level.id == GameLevels.TRAINING_ID) {
@@ -210,9 +216,7 @@ internal fun GameLevelDestination(
         return
     }
     val words = levelText(level, shown.language.content)
-    // The free site is not one of the levels in order: nothing follows it.
-    val next =
-        GameLevels.all.firstOrNull { it.number == level.number + 1 }?.takeIf { level.id != GameLevels.SANDBOX_ID }
+    val next = GameLevels.all.firstOrNull { it.number == level.number + 1 }
     val coach = state.services.gameCoach(shown.hasKey)
     GameLevelScreen(
         playerName = progress.playerName,

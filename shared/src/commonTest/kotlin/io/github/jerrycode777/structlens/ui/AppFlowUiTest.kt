@@ -1343,6 +1343,10 @@ class AppFlowUiTest {
             onNode(hasText("Replay the tutorial") and hasClickAction()).assertExists()
             onNodeWithTag("game-mode-free").performScrollTo().performClick()
             waitUntil("the free site to open", TIMEOUT_MILLIS) { count(hasTestTag("game-stage")) > 0 }
+            // It is the free site's own screen, where the size of the site and its test are set: on a phone
+            // they fold behind a button, which opens them.
+            click("Test settings")
+            onNodeWithTag("game-free-settings").assertExists()
             onNode(hasContentDescription("Back")).performClick()
             awaitText("Build it, test it")
 

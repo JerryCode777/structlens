@@ -1,13 +1,16 @@
 package io.github.jerrycode777.structlens.features.game.coach
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -18,9 +21,11 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
 import io.github.jerrycode777.structlens.core.coach.GameChange
 import io.github.jerrycode777.structlens.core.coach.GameCoach
 import io.github.jerrycode777.structlens.core.coach.GameCoachOutcome
@@ -34,11 +39,12 @@ import io.github.jerrycode777.structlens.core.game.GameRun
 import io.github.jerrycode777.structlens.core.game.RunOutcome
 import io.github.jerrycode777.structlens.core.game.partName
 import io.github.jerrycode777.structlens.designsystem.QuietButton
-import io.github.jerrycode777.structlens.designsystem.SecondaryButton
 import io.github.jerrycode777.structlens.designsystem.Spacing
-import io.github.jerrycode777.structlens.designsystem.StructLensCard
 import io.github.jerrycode777.structlens.features.game.GameButton
 import io.github.jerrycode777.structlens.features.game.GameButtonKind
+import io.github.jerrycode777.structlens.features.game.GameType
+import io.github.jerrycode777.structlens.features.game.SignShape
+import io.github.jerrycode777.structlens.features.game.gameColors
 import io.github.jerrycode777.structlens.features.settings.LocalAppLanguage
 import io.github.jerrycode777.structlens.resources.Res
 import io.github.jerrycode777.structlens.resources.free_open_settings
@@ -184,7 +190,8 @@ fun GameCoachPanel(
                 if (advice.coaching.story.isNotEmpty()) {
                     Text(
                         text = stringResource(Res.string.game_coach_story),
-                        style = MaterialTheme.typography.titleSmall,
+                        style = GameType.button(),
+                        color = gameColors().signText,
                         modifier = Modifier.padding(top = Spacing.Sm),
                     )
                     advice.coaching.story.forEachIndexed { index, step ->
@@ -201,8 +208,8 @@ fun GameCoachPanel(
         if (outcome is GameCoachOutcome.Failed && !busy) {
             Text(
                 text = stringResource(Res.string.game_coach_failed),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.error,
+                style = GameType.body(),
+                color = gameColors().refused,
             )
         }
         // A build that was not tested has no record to read: what is missing is said by the game.
@@ -210,8 +217,8 @@ fun GameCoachPanel(
         if (coach == null) {
             Text(
                 text = stringResource(Res.string.game_coach_no_key),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = GameType.label(),
+                color = gameColors().signTextSoft,
             )
             if (onOpenSettings != null) GameButton(stringResource(Res.string.free_open_settings), onOpenSettings)
         } else if (testable) {
@@ -256,7 +263,11 @@ fun GameCoachPanel(
                     GameButton(stringResource(Res.string.game_coach_ask_again), ask, enabled = canAsk)
                 }
                 if (busy) {
-                    Text(stringResource(Res.string.game_coach_asking), style = MaterialTheme.typography.bodyMedium)
+                    Text(
+                        stringResource(Res.string.game_coach_asking),
+                        style = GameType.body(),
+                        color = gameColors().signText,
+                    )
                 }
             }
             if (asked >= MAX_ASKS && !busy) {
@@ -296,8 +307,8 @@ private fun Line(
 ) {
     Text(
         text = text,
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        style = GameType.label(),
+        color = gameColors().signTextSoft,
         modifier = modifier,
     )
 }
@@ -316,16 +327,16 @@ private fun Section(
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.Sm)) {
         if (label != null) {
-            Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.tertiary)
+            Text(label, style = GameType.label(), color = gameColors().actionSide)
         }
         if (title != null || note != null) {
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.Xs)) {
-                if (title != null) Text(title, style = MaterialTheme.typography.titleMedium)
+                if (title != null) Text(title, style = GameType.button(), color = gameColors().signText)
                 if (note != null) {
                     Text(
                         note,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = GameType.label(),
+                        color = gameColors().signTextSoft,
                     )
                 }
             }
@@ -333,6 +344,33 @@ private fun Section(
         content()
     }
 }
+
+/**
+ * A card of the coach's panel in the game's look: white on the cream sign it stands on, outlined in
+ * the game's ink. The one that is selected is outlined in coral, thicker, so it reads without colour too.
+ */
+@Composable
+private fun GamePanelCard(
+    modifier: Modifier = Modifier,
+    highlighted: Boolean = false,
+    onClick: (() -> Unit)? = null,
+    content: @Composable () -> Unit,
+) {
+    val colors = gameColors()
+    Box(
+        modifier
+            .clip(SignShape)
+            .background(colors.button)
+            .border(
+                if (highlighted) SELECTED_EDGE else CARD_EDGE,
+                if (highlighted) colors.action else colors.ink,
+                SignShape,
+            ).then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
+    ) { content() }
+}
+
+private val CARD_EDGE = 2.dp
+private val SELECTED_EDGE = 3.5.dp
 
 /** One sentence. With parts to point at it can be tapped, and it says so. */
 @Composable
@@ -345,7 +383,7 @@ private fun Sentence(
     onClick: () -> Unit,
 ) {
     val hint = stringResource(Res.string.game_coach_shows_parts)
-    StructLensCard(
+    GamePanelCard(
         modifier =
             Modifier
                 .fillMaxWidth()
@@ -359,14 +397,14 @@ private fun Sentence(
             modifier = Modifier.padding(Spacing.Md),
         ) {
             if (kind != null) {
-                Text(kind, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                Text(kind, style = GameType.label(), color = gameColors().actionSide)
             }
-            Text(text, style = MaterialTheme.typography.bodyLarge)
+            Text(text, style = GameType.body(), color = gameColors().signText)
             if (parts.isNotEmpty()) {
                 Text(
                     hint,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = GameType.label(),
+                    color = gameColors().signTextSoft,
                 )
             }
         }
@@ -385,15 +423,15 @@ private fun ChangeCard(
     language: Language,
     onShow: () -> Unit,
 ) {
-    StructLensCard(modifier = Modifier.fillMaxWidth().testTag(GAME_COACH_CARD_TAG + "change")) {
+    GamePanelCard(modifier = Modifier.fillMaxWidth().testTag(GAME_COACH_CARD_TAG + "change")) {
         Column(
             verticalArrangement = Arrangement.spacedBy(Spacing.Xs),
             modifier = Modifier.padding(Spacing.Md),
         ) {
             Text(
                 text = stringResource(Res.string.game_coach_change_title),
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.primary,
+                style = GameType.label(),
+                color = gameColors().actionSide,
             )
             change.edits.forEach { edit ->
                 val words =
@@ -410,15 +448,15 @@ private fun ChangeCard(
                             )
                         }
                     }
-                Text(words, style = MaterialTheme.typography.bodyLarge)
+                Text(words, style = GameType.body(), color = gameColors().signText)
             }
-            Text(change.text, style = MaterialTheme.typography.bodyMedium)
+            Text(change.text, style = GameType.body(), color = gameColors().signText)
             Text(
                 text = stringResource(Res.string.game_coach_change_unknown),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = GameType.label(),
+                color = gameColors().signTextSoft,
             )
-            SecondaryButton(stringResource(Res.string.game_coach_change_show), onShow)
+            GameButton(stringResource(Res.string.game_coach_change_show), onShow)
         }
     }
 }
