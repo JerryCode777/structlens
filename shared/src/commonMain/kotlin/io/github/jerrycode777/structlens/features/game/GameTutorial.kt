@@ -98,6 +98,14 @@ internal sealed interface TutorialTarget {
 
     /** The way to a building in 3D: its tab or its chip. */
     data object ThreeD : TutorialTarget
+
+    /** The chip that opens the frame of a line, by the line's id. */
+    data class Line(
+        val id: String,
+    ) : TutorialTarget
+
+    /** The elevation of a building, whose own view places a bay and a floor on it. */
+    data object Frame : TutorialTarget
 }
 
 /** Where the hand is: dragging from one point of the grid to another, or tapping something around the site. */

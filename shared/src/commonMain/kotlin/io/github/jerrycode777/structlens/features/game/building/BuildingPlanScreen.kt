@@ -249,6 +249,8 @@ internal fun BuildingPlanScreen(
             playback?.run?.hardestLines?.firstOrNull { it.axis == way } ?: FrameLine(way, 0)
         }
     var guideAt by remember(level.id) { mutableStateOf(0) }
+    // Whether the plan and the frame stand side by side, as the layout found it.
+    var wideLayout by remember { mutableStateOf(true) }
     val guideStep = guide?.steps?.getOrNull(guideAt)?.takeIf { welcomed }
     // The tutorial's line: what to do now, or, while a test plays, what to watch.
     val guideLine =
@@ -262,12 +264,18 @@ internal fun BuildingPlanScreen(
         } else {
             guideStep?.line
         }
-    LaunchedEffect(guide, tool, build, run, pane) {
+    LaunchedEffect(guide, tool, build, run, pane, line) {
         if (guide != null) {
             guideAt =
                 guide.advanced(
                     guideAt,
-                    BuildingGuideState(tool, build, tested = run != null, shown3d = pane == BuildingPane.THREE_D),
+                    BuildingGuideState(
+                        tool,
+                        build,
+                        tested = run != null,
+                        shown3d = pane == BuildingPane.THREE_D,
+                        frame = shownLine.takeIf { wideLayout || pane == BuildingPane.FRAME },
+                    ),
                 )
         }
     }
@@ -361,7 +369,7 @@ internal fun BuildingPlanScreen(
                         if (beams.isEmpty()) {
                             anchor = target.at
                         } else {
-                            tryEdits(beams.map { BuildingEdit.Add(it) })
+                            tryEdits(replacing(parts, beams))
                             if (refusal == null) anchor = null
                         }
                     }
@@ -369,6 +377,10 @@ internal fun BuildingPlanScreen(
             }
 
             // A part already there is chosen, not built over.
+            there != null && partFor(tool, target, storey)?.let { swaps(there, it) } == true -> {
+                tryEdits(listOf(BuildingEdit.Remove(there.id), BuildingEdit.Add(partFor(tool, target, storey)!!)))
+            }
+
             there != null && partFor(tool, target, storey)?.let { it::class == there::class } != false -> {
                 choose(if (selected == there.id) null else there)
             }
@@ -387,6 +399,13 @@ internal fun BuildingPlanScreen(
                     tryEdits(listOf(BuildingEdit.Remove(there.id)))
                     if (refusal == null && selected == there.id) selected = null
                 }
+            }
+
+            // A beam or a column of another type takes the place of the one there.
+            there != null && framePartFor(grid, line, tool, target)?.let { swaps(there, it) } == true -> {
+                tryEdits(
+                    listOf(BuildingEdit.Remove(there.id), BuildingEdit.Add(framePartFor(grid, line, tool, target)!!)),
+                )
             }
 
             there != null && framePartFor(grid, line, tool, target).let { it == null || it::class == there::class } -> {
@@ -410,6 +429,7 @@ internal fun BuildingPlanScreen(
             ) {
                 val narrow = maxWidth < NARROW
                 val split = maxWidth >= SPLIT
+                LaunchedEffect(split) { wideLayout = split }
                 val plan: @Composable (Modifier) -> Unit = { m ->
                     Row(m) {
                         PlanStage(
@@ -434,7 +454,7 @@ internal fun BuildingPlanScreen(
                             onBeam = { a, b ->
                                 (tool as? BuildingTool.Beam)?.let { beam ->
                                     val beams = beamsBetween(a, b, ceilingOf(storey), beam.type)
-                                    tryEdits(beams.map { BuildingEdit.Add(it) })
+                                    tryEdits(replacing(parts, beams))
                                 }
                                 anchor = null
                             },
@@ -480,7 +500,7 @@ internal fun BuildingPlanScreen(
                             onTap = onFrameTap,
                             onMissed = { if (tool is BuildingTool.Slab) wrongView = tool },
                             still = reducedMotion,
-                            modifier = Modifier.weight(1f).fillMaxWidth(),
+                            modifier = Modifier.weight(1f).fillMaxWidth().tutorialTarget(TutorialTarget.Frame),
                             colors = colors,
                             playback = playback,
                             step = step,
@@ -682,7 +702,7 @@ internal fun BuildingPlanScreen(
                                             }
 
                                             // Before anything is built, the goal of the level; then how to build.
-                                            brief != null && build.parts.isEmpty() && !asked -> {
+                                            guide == null && brief != null && build.parts.isEmpty() && !asked -> {
                                                 brief
                                             }
 
@@ -789,14 +809,21 @@ internal fun BuildingPlanScreen(
                 if (guide != null && targets != null) {
                     // On a phone the hand works on the plan; the 3D step brings its own tab.
                     LaunchedEffect(guideStep) {
+                        val inFrame =
+                            guideStep is BuildingGuideStep.OpenFrame ||
+                                (guideStep as? BuildingGuideStep.Place)?.inFrame == true
                         val onPlan = guideStep is BuildingGuideStep.Place || guideStep is BuildingGuideStep.Take
-                        if (!split && onPlan) pane = BuildingPane.PLAN
+                        if (!split && inFrame) {
+                            pane = BuildingPane.FRAME
+                        } else if (!split && onPlan) {
+                            pane = BuildingPane.PLAN
+                        }
                     }
                     val at =
                         if (playing) {
                             null
                         } else {
-                            guidePoint(guideStep, targets, grid, anchor)?.minus(rootAt)
+                            guidePoint(guideStep, targets, grid, anchor, shownLine)?.minus(rootAt)
                         }
                     BuildingGuideLayer(
                         line = null,
@@ -978,7 +1005,15 @@ private fun LinePicker(
         )
         // Letters first, as a drawing reads them, then numbers.
         for (each in lines.sortedBy { if (it.axis == Axis.Y) 0 else 1 }) {
-            Chip(lineLabel(each), each == line, BUILDING_LINE_TAG + each.id, small = true) { onLine(each) }
+            Chip(
+                lineLabel(each),
+                each == line,
+                BUILDING_LINE_TAG + each.id,
+                small = true,
+                target = TutorialTarget.Line(each.id),
+            ) {
+                onLine(each)
+            }
         }
     }
 }
@@ -1405,10 +1440,20 @@ private fun guidePoint(
     targets: Map<TutorialTarget, Rect>,
     grid: BuildingGrid,
     anchor: PlanNode?,
+    frame: FrameLine,
 ): Offset? {
     fun onPlan(cell: Offset): Offset? {
         val plan = targets[TutorialTarget.Plan] ?: return null
         return plan.topLeft + planView(grid, plan.width, plan.height).cell(cell.x, cell.y)
+    }
+
+    // A beam in the frame of its line: the middle of its bay, at its floor.
+    fun onFrame(beam: BuildingPart.Beam): Offset? {
+        val stage = targets[TutorialTarget.Frame] ?: return null
+        val along = grid.along(frame)
+        val x = (along[beam.bay] + along[beam.bay + 1]) / 2f
+        return stage.topLeft +
+            elevationView(grid, frame, stage.width, stage.height).cell(x, grid.heightOf(beam.level).toFloat())
     }
     return when (step) {
         null -> {
@@ -1419,9 +1464,17 @@ private fun guidePoint(
             targets[TutorialTarget.Tool(step.tool.toString())]?.center
         }
 
+        is BuildingGuideStep.OpenFrame -> {
+            targets[TutorialTarget.Line(step.frame.id)]?.center
+        }
+
         is BuildingGuideStep.Place -> {
             val beam = step.part as? BuildingPart.Beam
-            onPlan(if (beam != null) grid.beamPoint(beam, anchor) else grid.pointOf(step.part))
+            when {
+                beam != null && step.inFrame -> onFrame(beam)
+                beam != null -> onPlan(grid.beamPoint(beam, anchor))
+                else -> onPlan(grid.pointOf(step.part))
+            }
         }
 
         is BuildingGuideStep.Take -> {
@@ -1476,3 +1529,35 @@ private fun Welcome(
 
 internal const val BUILDING_WELCOME_TAG = "building-welcome"
 private val WELCOME_WIDTH = 440.dp
+
+/** True when [new] would take the place of [old]: the same kind in the same place, of another type. */
+private fun swaps(
+    old: BuildingPart,
+    new: BuildingPart,
+): Boolean =
+    when {
+        old is BuildingPart.Beam && new is BuildingPart.Beam -> {
+            old.line == new.line && old.bay == new.bay &&
+                old.level == new.level &&
+                old.type != new.type
+        }
+
+        old is BuildingPart.Column && new is BuildingPart.Column -> {
+            old.at == new.at && old.storey == new.storey &&
+                old.type != new.type
+        }
+
+        else -> {
+            false
+        }
+    }
+
+/** The edits that add [beams], each taking the place of a beam of another type where there is one. */
+private fun replacing(
+    parts: List<BuildingPart>,
+    beams: List<BuildingPart.Beam>,
+): List<BuildingEdit> =
+    beams.flatMap { beam ->
+        val old = parts.firstOrNull { swaps(it, beam) }
+        listOfNotNull(old?.let { BuildingEdit.Remove(it.id) }, BuildingEdit.Add(beam))
+    }

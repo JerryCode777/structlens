@@ -22,17 +22,18 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import io.github.jerrycode777.structlens.core.game.Axis
+import io.github.jerrycode777.structlens.core.domain.Language
 import io.github.jerrycode777.structlens.core.game.BuildingBuild
 import io.github.jerrycode777.structlens.core.game.BuildingGrid
 import io.github.jerrycode777.structlens.core.game.BuildingLevel
-import io.github.jerrycode777.structlens.core.game.BuildingLevels
 import io.github.jerrycode777.structlens.core.game.BuildingPart
+import io.github.jerrycode777.structlens.core.game.BuildingTutorial
+import io.github.jerrycode777.structlens.core.game.BuildingView
 import io.github.jerrycode777.structlens.core.game.FrameLine
-import io.github.jerrycode777.structlens.core.game.PartType
-import io.github.jerrycode777.structlens.core.game.PlanBay
 import io.github.jerrycode777.structlens.core.game.PlanNode
-import io.github.jerrycode777.structlens.core.game.SlabType
+import io.github.jerrycode777.structlens.core.game.RunOutcome
+import io.github.jerrycode777.structlens.core.game.TutorialAction
+import io.github.jerrycode777.structlens.core.game.samePartAs
 import io.github.jerrycode777.structlens.designsystem.QuietButton
 import io.github.jerrycode777.structlens.designsystem.Spacing
 import io.github.jerrycode777.structlens.features.game.GameType
@@ -57,16 +58,23 @@ import kotlin.math.sin
 internal sealed interface BuildingGuideStep {
     val line: String
 
+    /** Done when the frame of [line] is the one shown. */
+    data class OpenFrame(
+        override val line: String,
+        val frame: FrameLine,
+    ) : BuildingGuideStep
+
     /** Done when [tool] is in hand. */
     data class Pick(
         override val line: String,
         val tool: BuildingTool,
     ) : BuildingGuideStep
 
-    /** Done when the build holds [part], the same kind and type in the same place. */
+    /** Done when the build holds [part], the same kind and type in the same place; in the plan, or in the frame of its line when [inFrame]. */
     data class Place(
         override val line: String,
         val part: BuildingPart,
+        val inFrame: Boolean = false,
     ) : BuildingGuideStep
 
     /** Done when the build no longer holds [part]. */
@@ -103,6 +111,7 @@ internal data class BuildingGuideState(
     val build: BuildingBuild,
     val tested: Boolean,
     val shown3d: Boolean,
+    val frame: FrameLine? = null,
 )
 
 /** A tutorial: its level, the build it starts from, and its steps in order. */
@@ -128,11 +137,13 @@ internal class BuildingGuide(
         state: BuildingGuideState,
     ): Boolean =
         when (step) {
+            is BuildingGuideStep.OpenFrame -> state.frame == step.frame
+
             is BuildingGuideStep.Pick -> state.tool == step.tool
 
-            is BuildingGuideStep.Place -> step.part in state.build.parts
+            is BuildingGuideStep.Place -> state.build.parts.any { it.samePartAs(step.part) }
 
-            is BuildingGuideStep.Take -> state.build.parts.none { it.id == step.part.id }
+            is BuildingGuideStep.Take -> state.build.parts.none { it.samePartAs(step.part) }
 
             is BuildingGuideStep.Test -> state.tested
 
@@ -144,98 +155,62 @@ internal class BuildingGuide(
 
     companion object {
         /**
-         * The first day, scripted on the two rooms until core's training building comes: the plain frame
-         * without line B, which the player builds; a test that falls; the one move that makes it stand
-         * (a heavy beam on line B, the only single change that does in core's engine); a look in 3D.
+         * Core's tutorial ([BuildingTutorial]) on the training building, step by step for the hand: for each
+         * step that builds, the piece to take, then each part, in the plan or, for a beam, in the frame of its
+         * line once that frame is opened; for each test, Test, then what it showed. A part that takes the place
+         * of one already there is built over it. Core's own words, all but [look3d].
          */
-        fun firstDay(words: BuildingGuideWords): BuildingGuide {
-            val level = BuildingLevels.byId("two-rooms") ?: BuildingLevels.all.first()
-            val b1 = PlanNode(1, 0)
-            val b2 = PlanNode(1, 1)
-            val light = BuildingTool.Column(PartType.LIGHT_COLUMN)
-            val lightBeam = BuildingTool.Beam(PartType.LIGHT_BEAM)
-            val heavyBeam = BuildingTool.Beam(PartType.HEAVY_BEAM)
-            val slab = BuildingTool.Slab(SlabType.THIN_SLAB)
-            val first = partFor(light, PlanTarget.Node(b1), 0)!!
-            val second = partFor(light, PlanTarget.Node(b2), 0)!!
-            val beam = beamsBetween(b1, b2, 1, PartType.LIGHT_BEAM).single()
-            val heavy = beamsBetween(b1, b2, 1, PartType.HEAVY_BEAM).single()
-            val floor = partFor(slab, PlanTarget.Bay(PlanBay(0, 0)), 0)!!
-            val start = plainFrameWithoutLineB(level)
-            return BuildingGuide(
-                level,
-                start,
-                listOf(
-                    BuildingGuideStep.Pick(words.pickColumn, light),
-                    BuildingGuideStep.Place(words.placeFirst, first),
-                    BuildingGuideStep.Place(words.placeSecond, second),
-                    BuildingGuideStep.Pick(words.pickBeam, lightBeam),
-                    BuildingGuideStep.Place(words.placeBeam, beam),
-                    BuildingGuideStep.Pick(words.pickSlab, slab),
-                    BuildingGuideStep.Place(words.placeSlab, floor),
-                    BuildingGuideStep.Test(words.test, words.watch),
-                    BuildingGuideStep.KeepBuilding(words.afterFall),
-                    BuildingGuideStep.Pick(words.pickRemove, BuildingTool.Remove),
-                    BuildingGuideStep.Take(words.takeBeam, beam),
-                    BuildingGuideStep.Pick(words.pickHeavy, heavyBeam),
-                    BuildingGuideStep.Place(words.placeHeavy, heavy),
-                    BuildingGuideStep.Test(words.testAgain, words.watch),
-                    BuildingGuideStep.Look3d(words.look3d),
-                    BuildingGuideStep.Finish(words.finish),
-                ),
-                startTool = lightBeam,
-            )
-        }
+        fun fromCore(
+            language: Language,
+            look3d: String,
+        ): BuildingGuide {
+            val steps = mutableListOf<BuildingGuideStep>()
+            var shows: String? = null
+            for (step in BuildingTutorial.steps) {
+                val words = BuildingTutorial.text(step, language)
+                when (step.action) {
+                    TutorialAction.BUILD -> {
+                        val inFrame = step.view == BuildingView.ELEVATION
+                        for ((tool, parts) in step.parts.groupBy { toolFor(it) }) {
+                            steps += BuildingGuideStep.Pick(words.ask, tool)
+                            for (part in parts) {
+                                if (inFrame &&
+                                    part is BuildingPart.Beam
+                                ) {
+                                    steps +=
+                                        BuildingGuideStep.OpenFrame(words.ask, part.line)
+                                }
+                                steps += BuildingGuideStep.Place(words.ask, part, inFrame)
+                            }
+                        }
+                    }
 
-        /** Every column, beam and slab of [level], light and thin, except line B's and the slab beside it on its left. */
-        private fun plainFrameWithoutLineB(level: BuildingLevel): BuildingBuild {
-            val grid = level.grid
-            val lineB = FrameLine(Axis.Y, 1)
-            val parts = mutableListOf<BuildingPart>()
-            for (i in grid.xs.indices) {
-                for (j in grid.ys.indices) {
-                    if (i == lineB.index) continue
-                    parts += partFor(BuildingTool.Column(PartType.LIGHT_COLUMN), PlanTarget.Node(PlanNode(i, j)), 0)!!
+                    TutorialAction.TEST -> {
+                        steps += BuildingGuideStep.Test(words.ask, words.ask)
+                        if (step.outcome == RunOutcome.STANDS) {
+                            shows = words.shows
+                        } else {
+                            steps += BuildingGuideStep.KeepBuilding(words.shows)
+                        }
+                    }
                 }
             }
-            for (line in grid.lines) {
-                if (line == lineB) continue
-                for (bay in 0 until grid.baysOn(line)) {
-                    parts += BuildingPart.Beam(beamId(line, bay, 1), line, bay, 1, PartType.LIGHT_BEAM)
-                }
-            }
-            for (bay in grid.allBaysOf()) {
-                if (bay == PlanBay(0, 0)) continue
-                parts += partFor(BuildingTool.Slab(SlabType.THIN_SLAB), PlanTarget.Bay(bay), 0)!!
-            }
-            return BuildingBuild(parts)
+            steps += BuildingGuideStep.Look3d(look3d)
+            steps += BuildingGuideStep.Finish(shows ?: look3d)
+            return BuildingGuide(BuildingTutorial.level, BuildingBuild(), steps, startTool = BuildingTool.Remove)
         }
 
-        private fun BuildingGrid.allBaysOf(): List<PlanBay> =
-            (0 until ys.size - 1).flatMap { j -> (0 until xs.size - 1).map { i -> PlanBay(i, j) } }
+        /** The tool that builds [part]. */
+        private fun toolFor(part: BuildingPart): BuildingTool =
+            when (part) {
+                is BuildingPart.Column -> BuildingTool.Column(part.type)
+                is BuildingPart.Beam -> BuildingTool.Beam(part.type)
+                is BuildingPart.Wall -> BuildingTool.Wall
+                is BuildingPart.Brace -> BuildingTool.Brace
+                is BuildingPart.Slab -> BuildingTool.Slab(part.type)
+            }
     }
 }
-
-/** The tutorial's lines, in the language of the app. */
-internal data class BuildingGuideWords(
-    val pickColumn: String,
-    val placeFirst: String,
-    val placeSecond: String,
-    val pickBeam: String,
-    val placeBeam: String,
-    val pickSlab: String,
-    val placeSlab: String,
-    val test: String,
-    val watch: String,
-    val afterFall: String,
-    val pickRemove: String,
-    val takeBeam: String,
-    val pickHeavy: String,
-    val placeHeavy: String,
-    val testAgain: String,
-    val look3d: String,
-    val finish: String,
-)
 
 /** Where on the plan, in cells, a part is pointed at: a column at its node, a beam or a wall at the middle of its side, a slab in its bay. */
 internal fun BuildingGrid.pointOf(part: BuildingPart): Offset =
