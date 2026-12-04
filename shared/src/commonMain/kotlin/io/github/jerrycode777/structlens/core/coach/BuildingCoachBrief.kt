@@ -56,6 +56,30 @@ fun buildingCoachBrief(
                             put("floor", load.level)
                             put("furniture", number(load.dead))
                             put("people", number(load.people))
+                            // A load on some bays only, each named by the lines around it; none means the whole floor.
+                            load.bays?.let { bays ->
+                                put(
+                                    "only_on_bays",
+                                    JsonArray(
+                                        bays.map { bay ->
+                                            JsonPrimitive(
+                                                "${lineLabel(FrameLine(Axis.X, bay.j))}-${lineLabel(
+                                                    FrameLine(
+                                                        Axis.X,
+                                                        bay.j + 1,
+                                                    ),
+                                                )} / " +
+                                                    "${lineLabel(FrameLine(Axis.Y, bay.i))}-${lineLabel(
+                                                        FrameLine(
+                                                            Axis.Y,
+                                                            bay.i + 1,
+                                                        ),
+                                                    )}",
+                                            )
+                                        },
+                                    ),
+                                )
+                            }
                         },
                     )
                 }

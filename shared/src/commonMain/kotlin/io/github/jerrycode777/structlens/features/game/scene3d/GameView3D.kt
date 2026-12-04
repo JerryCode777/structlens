@@ -39,8 +39,8 @@ import io.github.jerrycode777.structlens.features.building.scene3d.Viewpoint
 import io.github.jerrycode777.structlens.features.game.GameColors
 import io.github.jerrycode777.structlens.features.game.GameIcon
 import io.github.jerrycode777.structlens.features.game.GameIconButton
-import io.github.jerrycode777.structlens.features.game.GamePlayback
 import io.github.jerrycode777.structlens.features.game.GameType
+import io.github.jerrycode777.structlens.features.game.building.BuildingPlayback
 import io.github.jerrycode777.structlens.features.game.gameColors
 import io.github.jerrycode777.structlens.features.game.ofUse
 import io.github.jerrycode777.structlens.features.game.signboard
@@ -53,7 +53,6 @@ import org.jetbrains.compose.resources.stringResource
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
-import kotlin.math.sqrt
 import kotlin.math.tan
 
 internal const val GAME_VIEW_3D_TAG = "game-view-3d"
@@ -496,15 +495,11 @@ internal fun GameBuilding3D(
 }
 
 /**
- * How many times larger the 3D view draws the movement of [run]: the same rule as the levels drawn as
- * one frame, from the widest movement any joint made and how hard the hardest part worked. One with
- * no test, so a building at rest is drawn as built.
+ * How many times larger the 3D view draws the movement of [run]: exactly as many as the frame's
+ * playback draws it, so the two views of one test never state different factors. One with no test, so a
+ * building at rest is drawn as built.
  */
-internal fun buildingExaggeration(run: BuildingRun?): Int {
-    if (run == null) return 1
-    val widest = run.finalShifts.maxOfOrNull { sqrt(it.dx * it.dx + it.dy * it.dy + it.dz * it.dz) } ?: 0.0
-    return GamePlayback.exaggerationFor(widest, run.hardestUse, broke = run.breaks.isNotEmpty())
-}
+internal fun buildingExaggeration(run: BuildingRun?): Int = run?.let { BuildingPlayback(it).exaggeration } ?: 1
 
 internal const val GAME_3D_EXAGGERATED_TAG = "game-3d-exaggerated"
 private const val ZOOM_STEP = 1.25f

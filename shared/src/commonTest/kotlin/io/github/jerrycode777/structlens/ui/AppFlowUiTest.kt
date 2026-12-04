@@ -86,13 +86,14 @@ import io.github.jerrycode777.structlens.core.game.Axis
 import io.github.jerrycode777.structlens.core.game.BuildingFixtures
 import io.github.jerrycode777.structlens.core.game.BuildingLevels
 import io.github.jerrycode777.structlens.core.game.BuildingPart
-import io.github.jerrycode777.structlens.core.game.GameLevels
+import io.github.jerrycode777.structlens.core.game.Chapter
+import io.github.jerrycode777.structlens.core.game.GameProgress
 import io.github.jerrycode777.structlens.core.game.GameProgressStore
-import io.github.jerrycode777.structlens.core.game.GameSolutions
+import io.github.jerrycode777.structlens.core.game.GameStory
+import io.github.jerrycode777.structlens.core.game.LevelRecord
 import io.github.jerrycode777.structlens.core.game.PartType
 import io.github.jerrycode777.structlens.core.game.PlanNode
 import io.github.jerrycode777.structlens.core.game.buildingLevelText
-import io.github.jerrycode777.structlens.core.game.simulate
 import io.github.jerrycode777.structlens.core.storage.FileAssessmentRepository
 import io.github.jerrycode777.structlens.features.game.building.PlanViewKey
 import io.github.jerrycode777.structlens.features.game.cell
@@ -106,6 +107,7 @@ import kotlinx.io.files.Path
 import kotlinx.io.files.SystemFileSystem
 import kotlinx.io.files.SystemTemporaryDirectory
 import kotlinx.io.writeString
+import kotlinx.serialization.json.Json
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -1307,7 +1309,7 @@ class AppFlowUiTest {
             onNodeWithTag("game-title-play").performClick()
             awaitText("What's your name?")
             click("Skip")
-            waitUntil("the tutorial to open", TIMEOUT_MILLIS) { count(hasTestTag("game-stage")) > 0 }
+            waitUntil("the tutorial to open", TIMEOUT_MILLIS) { count(hasTestTag("building-plan")) > 0 }
             onNode(hasContentDescription("Back")).performClick()
             awaitText("The building sites")
             assertEquals(0, count(hasText("Assessments")), "The map has no rail of the screening")
@@ -1337,13 +1339,7 @@ class AppFlowUiTest {
     fun theTitleSaysWhereThePlayerHasGotToOpensTheFreeSiteAndSpeaksTheLanguageOfTheApp() =
         runComposeUiTest {
             // Three levels passed, one star or more each: the free site is open.
-            runTest {
-                val store = GameProgressStore(Path(dataDirectory.parent ?: dataDirectory, GameProgressStore.FILE_NAME))
-                GameLevels.all
-                    .take(
-                        3,
-                    ).forEach { store.record(simulate(it, GameSolutions.byLevel.getValue(it.id).solution)) }
-            }
+            passed(3, tutorialDone = false)
             launchApp(width = NARROW_WIDTH, intoTheScreening = false)
 
             awaitText("Level 4 · ")
@@ -1383,9 +1379,8 @@ class AppFlowUiTest {
             awaitText("Kept on this device only. It is never sent anywhere, not even to the AI coach.")
             onNodeWithTag("game-name-field").performTextInput("Ana")
             click("Start")
-            // The tutorial is the first day at the firm, and it says the name.
-            waitUntil("the tutorial to open", TIMEOUT_MILLIS) { count(hasTestTag("game-stage")) > 0 }
-            awaitText("Ana")
+            // The tutorial is the first day at the firm, and the name is kept for the story.
+            waitUntil("the tutorial to open", TIMEOUT_MILLIS) { count(hasTestTag("building-plan")) > 0 }
             val store = GameProgressStore(Path(dataDirectory.parent ?: dataDirectory, GameProgressStore.FILE_NAME))
             waitUntil("the name to be kept", TIMEOUT_MILLIS) {
                 runTest { store.load() }
@@ -1395,6 +1390,7 @@ class AppFlowUiTest {
             // Back on the title the name is there, and it is changed from there.
             onNode(hasContentDescription("Back")).performClick()
             onNode(hasContentDescription("Back")).performClick()
+            awaitText("Ana")
             onNodeWithTag("game-player").performClick()
             onNodeWithTag("game-name-field").performTextClearance()
             onNodeWithTag("game-name-field").performTextInput("Luz")
@@ -1403,25 +1399,43 @@ class AppFlowUiTest {
             assertEquals(0, count(hasText("What's your name?")))
         }
 
+    /** Writes the game's progress before the app starts: the first [count] levels passed with two stars. */
+    private fun passed(
+        count: Int,
+        tutorialDone: Boolean = true,
+    ) {
+        val progress =
+            GameProgress(
+                levels = BuildingLevels.all.take(count).associate { it.id to LevelRecord(stars = 2, bestCost = 100) },
+                tutorialDone = tutorialDone,
+            )
+        val folder = dataDirectory.parent ?: dataDirectory
+        SystemFileSystem.createDirectories(folder)
+        SystemFileSystem
+            .sink(Path(folder, GameProgressStore.FILE_NAME))
+            .buffered()
+            .use { it.writeString(Json.encodeToString(GameProgress.serializer(), progress)) }
+    }
+
     @Test
-    fun theWholeBuildingsWaitOnTheMapAfterChapterThreeAndHoldingItsTitleOpensThemForTesting() =
+    fun theCampaignWaitsOnTheMapUnderItsChaptersAndHoldingItsTitleOpensItForTesting() =
         runComposeUiTest {
             launchApp(intoTheScreening = false)
             awaitText(GAME_TITLE)
             onNodeWithTag("game-mode-levels").performScrollTo().performClick()
             awaitText("The building sites")
-            val first = BuildingLevels.all.first()
-            val title = buildingLevelText(first, Language.ENGLISH).title
+            val second = BuildingLevels.all[1]
+            val title = buildingLevelText(second, Language.ENGLISH).title
 
-            // After the levels drawn as one frame, under their chapter, behind a fence.
-            onNodeWithTag("game-chapter-${first.number}").performScrollTo()
-            awaitText("Whole buildings")
-            onNodeWithTag("game-level-${first.id}").performScrollTo().performClick()
-            assertEquals(0, count(hasText(title)))
+            // The first chapter's card, and the second level behind its fence.
+            onNodeWithTag("game-chapter-1").performScrollTo()
+            awaitText(GameStory.chapterCard(Chapter.FIRST_JOBS, Language.ENGLISH).title)
+            onNodeWithTag("game-level-${second.id}").performScrollTo().performClick()
+            assertEquals(0, count(hasTestTag("building-plan")))
 
-            // Held, the map's title opens them: for the owner's testing, and nothing says so.
+            // Held, the map's title opens every level: for the owner's testing, and nothing says so.
             onNodeWithTag("game-map-title").performTouchInput { longClick() }
-            onNodeWithTag("game-level-${first.id}").performScrollTo().performClick()
+            onNodeWithTag("game-level-${second.id}").performScrollTo().performClick()
             awaitText(title)
             assertEquals(0, count(hasText("The building sites")))
             assertEquals(0, count(hasText("Assessments")), "No rail of the screening on it")
@@ -1430,18 +1444,14 @@ class AppFlowUiTest {
         }
 
     @Test
-    fun afterTheTwelfthLevelPlayGoesOnIntoTheFirstWholeBuilding() =
+    fun playGoesOnIntoTheFirstLevelNotPassedYet() =
         runComposeUiTest {
-            runTest {
-                val store = GameProgressStore(Path(dataDirectory.parent ?: dataDirectory, GameProgressStore.FILE_NAME))
-                store.markTutorialDone()
-                GameLevels.all.forEach { store.record(simulate(it, GameSolutions.byLevel.getValue(it.id).solution)) }
-            }
+            passed(4)
             launchApp(intoTheScreening = false)
-            val first = BuildingLevels.all.first()
-            awaitText("Level ${first.number} · ")
+            val next = BuildingLevels.all[4]
+            awaitText("Level ${next.number} · ")
             onNodeWithTag("game-title-play").performClick()
-            awaitText(buildingLevelText(first, Language.ENGLISH).title)
+            awaitText(buildingLevelText(next, Language.ENGLISH).title)
             // Back from it is the map, as from any level Play opens.
             onNode(hasContentDescription("Back")).performClick()
             awaitText("The building sites")
@@ -1451,12 +1461,9 @@ class AppFlowUiTest {
     fun theFirstWholeBuildingIsWonOnItsPlanItsStarsAreKeptAndTheNextOneOpens() =
         runComposeUiTest {
             val store = GameProgressStore(Path(dataDirectory.parent ?: dataDirectory, GameProgressStore.FILE_NAME))
-            runTest {
-                store.markTutorialDone()
-                GameLevels.all.forEach { store.record(simulate(it, GameSolutions.byLevel.getValue(it.id).solution)) }
-            }
+            val rooms = BuildingLevels.byId("two-rooms")!!
+            passed(rooms.number - 1)
             launchApp(intoTheScreening = false)
-            val rooms = BuildingLevels.all.first()
             awaitText("Level ${rooms.number} · ")
             onNodeWithTag("game-title-play").performClick()
             awaitText(buildingLevelText(rooms, Language.ENGLISH).title)
@@ -1525,8 +1532,8 @@ class AppFlowUiTest {
             onNodeWithTag("game-view-3d").assertExists()
             onNode(hasContentDescription("The building in three dimensions", substring = true)).assertExists()
             onNodeWithTag("game-3d-exaggerated").assertExists()
-            // The next whole building is open now, and Next level leads into it.
-            val next = BuildingLevels.all[1]
+            // The next level is open now, and Next level leads into it.
+            val next = BuildingLevels.all.single { it.number == rooms.number + 1 }
             onNode(hasText("Next level") and hasClickAction()).performScrollTo().performClick()
             awaitText(buildingLevelText(next, Language.ENGLISH).title)
         }
@@ -1542,14 +1549,17 @@ class AppFlowUiTest {
             awaitText("The building sites")
             awaitText("A game with simplified physics. It says nothing about a real building.")
             // The first level is open and the second waits for a star in it.
+            val (first, second) = BuildingLevels.all
             awaitText("Locked: earn a star in level 1 first")
-            onNodeWithTag("game-level-two-storeys").performClick()
-            assertEquals(0, count(hasTestTag("game-stage")))
+            onNodeWithTag("game-level-${second.id}").performClick()
+            assertEquals(0, count(hasTestTag("building-plan")))
 
-            onNodeWithTag("game-level-first-beam").performClick()
-            waitUntil("the level to open", TIMEOUT_MILLIS) { count(hasTestTag("game-stage")) > 0 }
+            onNodeWithTag("game-level-${first.id}").performClick()
+            waitUntil("the level to open", TIMEOUT_MILLIS) { count(hasTestTag("building-plan")) > 0 }
+            awaitText(buildingLevelText(first, Language.ENGLISH).title)
             awaitText("A game with simplified physics. It says nothing about a real building.")
-            // Nothing of an assessment is on a level of the game.
+            // It is a whole building: no frame drawn as one elevation, and nothing of an assessment.
+            assertEquals(0, count(hasTestTag("game-stage")))
             assertEquals(0, count(hasText("Findings")))
             assertEquals(0, count(hasText("My assessments")))
         }
@@ -1558,25 +1568,45 @@ class AppFlowUiTest {
     fun aLevelPassedBeforeIsShownWithItsStarsAndOpensTheNextOne() =
         runComposeUiTest {
             // The game keeps its progress in a file of its own beside the assessments: one is written before the app starts.
-            val first = GameLevels.all.first()
-            val run = simulate(first, GameSolutions.byLevel.getValue(first.id).solution)
-            runTest {
-                GameProgressStore(Path(dataDirectory.parent ?: dataDirectory, GameProgressStore.FILE_NAME)).record(run)
-            }
+            passed(1)
             launchApp()
             awaitText(WELCOME_TITLE)
             onNodeWithTag("start-play").performClick()
 
             awaitText("The building sites")
             waitUntil("the stars of the first level to be shown", TIMEOUT_MILLIS) {
-                count(hasContentDescription("${run.stars} of 3 stars")) > 0
+                count(hasContentDescription("2 of 3 stars")) > 0
             }
             // The second level is open now, and it is the third that waits.
             awaitText("Locked: earn a star in level 2 first")
             assertEquals(0, count(hasText("Locked: earn a star in level 1 first")))
-            onNodeWithTag("game-level-${GameLevels.all[1].id}").performClick()
-            waitUntil("the level to open", TIMEOUT_MILLIS) { count(hasTestTag("game-stage")) > 0 }
-            awaitText("Level 2")
+            val second = BuildingLevels.all[1]
+            onNodeWithTag("game-level-${second.id}").performClick()
+            awaitText(buildingLevelText(second, Language.ENGLISH).title)
+        }
+
+    @Test
+    fun theFirstPlayGoesThroughTheTutorialOnAWholeBuilding() =
+        runComposeUiTest {
+            launchApp(intoTheScreening = false)
+            awaitText(GAME_TITLE)
+            onNodeWithTag("game-title-play").performClick()
+            awaitText("What's your name?")
+            click("Skip")
+
+            // The first day at the firm is played on a whole building, not on a frame drawn as one elevation.
+            waitUntil("the tutorial to open", TIMEOUT_MILLIS) { count(hasTestTag("building-plan")) > 0 }
+            awaitText(GameStory.firstDay(Language.ENGLISH, null).title)
+            assertEquals(0, count(hasTestTag("game-stage")))
+            assertEquals(0, count(hasText("Assessments")), "No rail of the screening on it")
+
+            // Leaving it early counts it as done: Play then leads to level 1, and the tutorial can be replayed.
+            onNode(hasContentDescription("Back")).performClick()
+            awaitText("The building sites")
+            onNode(hasContentDescription("Back")).performClick()
+            awaitText("Next: level 1")
+            onNodeWithTag("game-title-play").performClick()
+            awaitText(buildingLevelText(BuildingLevels.all.first(), Language.ENGLISH).title)
         }
 
     /** The magnification the board shows between its two zoom buttons. */

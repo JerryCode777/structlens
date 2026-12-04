@@ -8,29 +8,25 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import io.github.jerrycode777.structlens.core.coach.GameCoach
 import io.github.jerrycode777.structlens.core.game.BuildingLevels
 import io.github.jerrycode777.structlens.core.game.Chapter
-import io.github.jerrycode777.structlens.core.game.FreeSiteSize
 import io.github.jerrycode777.structlens.core.game.GameLevel
 import io.github.jerrycode777.structlens.core.game.GameLevels
 import io.github.jerrycode777.structlens.core.game.GameStory
 import io.github.jerrycode777.structlens.core.game.buildingLevelText
-import io.github.jerrycode777.structlens.core.game.levelText
 import io.github.jerrycode777.structlens.features.game.GameCoachSlot
 import io.github.jerrycode777.structlens.features.game.GameFreeSiteScreen
-import io.github.jerrycode777.structlens.features.game.GameLevelScreen
 import io.github.jerrycode777.structlens.features.game.GameMapScreen
 import io.github.jerrycode777.structlens.features.game.GameNameCard
 import io.github.jerrycode777.structlens.features.game.GamePlayer
 import io.github.jerrycode777.structlens.features.game.GameStanding
 import io.github.jerrycode777.structlens.features.game.GameTitleScreen
-import io.github.jerrycode777.structlens.features.game.GameTutorialScreen
 import io.github.jerrycode777.structlens.features.game.MapBuilding
 import io.github.jerrycode777.structlens.features.game.building.BuildingPlanScreen
+import io.github.jerrycode777.structlens.features.game.building.BuildingTutorialScreen
 import io.github.jerrycode777.structlens.features.game.coach.GameBuildingCoachPanel
 import io.github.jerrycode777.structlens.features.game.coach.GameCoachPanel
 import io.github.jerrycode777.structlens.features.game.scene3d.GameBuilding3D
@@ -69,24 +65,14 @@ internal fun GameTitleDestination(shown: Shown) {
     LoadGameProgress(state)
     val progress by state.services.gameProgress.progress
         .collectAsState()
-    val levels = GameLevels.all
+    // The campaign: every level is a whole building, in plan, frame and 3D.
+    val levels = BuildingLevels.all
     // Play leads to the first open level not passed yet, the whole buildings after the levels drawn as
     // one frame; once every open one is passed, to the last.
-    val next: PlayStop =
-        levels
-            .firstOrNull {
-                progress.isUnlocked(it) && progress.starsOf(it.id) == 0
-            }?.let { PlayStop(it.number, Screen.GameLevel(it.id)) }
-            ?: BuildingLevels.all
-                .firstOrNull { progress.isUnlocked(it) && progress.starsOf(it.id) == 0 }
-                ?.let { PlayStop(it.number, Screen.GameBuilding(it.id)) }
-            ?: BuildingLevels.all
-                .lastOrNull {
-                    progress.isUnlocked(
-                        it,
-                    )
-                }?.let { PlayStop(it.number, Screen.GameBuilding(it.id)) }
-            ?: levels.last { progress.isUnlocked(it) }.let { PlayStop(it.number, Screen.GameLevel(it.id)) }
+    // Play leads to the first open level not passed yet; once every open one is passed, to the last open.
+    val next =
+        levels.firstOrNull { progress.isUnlocked(it) && progress.starsOf(it.id) == 0 }
+            ?: levels.last { progress.isUnlocked(it) }
     // A new player starts with the tutorial. One who already earned stars, in a file written before the
     // tutorial existed, is not sent back to it; it can still be replayed from the title.
     val needsTutorial = !progress.tutorialDone && progress.totalStars == 0
@@ -99,7 +85,7 @@ internal fun GameTitleDestination(shown: Shown) {
                 GameStanding(
                     nextLevel = next.number,
                     stars = progress.totalStars,
-                    levels = levels.size + BuildingLevels.all.size,
+                    levels = levels.size,
                     starsToFreeSite = (FREE_SITE_STARS - progress.totalStars).coerceAtLeast(0),
                     training = needsTutorial,
                 ),
@@ -112,7 +98,7 @@ internal fun GameTitleDestination(shown: Shown) {
 
                     needsTutorial -> tutorial()
 
-                    else -> state.navigator.jumpTo(Screen.Game, next.screen)
+                    else -> state.navigator.jumpTo(Screen.Game, Screen.GameBuilding(next.id))
                 }
             },
             player =
@@ -148,12 +134,6 @@ internal fun GameTitleDestination(shown: Shown) {
     }
 }
 
-/** Where Play leads: the number of the level and its screen. */
-private data class PlayStop(
-    val number: Int,
-    val screen: Screen,
-)
-
 /** Why the name card is open: before the first day at the firm, or to change the name. */
 private enum class Naming { FIRST_DAY, CHANGE }
 
@@ -172,12 +152,12 @@ internal fun GameMapDestination(shown: Shown) {
         .collectAsState()
     val language = shown.language.content
     GameMapScreen(
-        levels = GameLevels.all,
-        titleOf = { levelText(it, language).title },
-        starsOf = { progress.starsOf(it.id) },
-        isOpen = { progress.isUnlocked(it) },
-        onOpen = { state.navigator.open(Screen.GameLevel(it.id)) },
-        // The whole buildings, after the levels drawn as one frame, under their own chapter.
+        // The levels drawn as one elevation have left the map: the campaign is whole buildings only.
+        levels = emptyList(),
+        titleOf = { null },
+        starsOf = { 0 },
+        isOpen = { false },
+        onOpen = {},
         buildings =
             BuildingLevels.all.map { level ->
                 MapBuilding(
@@ -188,16 +168,14 @@ internal fun GameMapDestination(shown: Shown) {
                     onOpen = { state.navigator.open(Screen.GameBuilding(level.id)) },
                 )
             },
-        buildingsChapter = GameStory.chapterCard(Chapter.WHOLE_BUILDINGS, language),
-        // Held, the title opens the whole buildings for testing; nothing on the map says so.
-        onSkipAhead = { state.gameSkipAhead = true },
         // The story's chapters: each card stands before the first level of its chapter.
-        chapterOf = { level ->
+        buildingChapterOf = { level ->
             Chapter.entries
-                .filter { it != Chapter.WHOLE_BUILDINGS }
                 .firstOrNull { it.levels.first == level.number }
                 ?.let { GameStory.chapterCard(it, language) }
         },
+        // Held, the title opens every level for testing; nothing on the map says so.
+        onSkipAhead = { state.gameSkipAhead = true },
         // Back from the map is back to the title, at any width.
         onBack = { state.navigator.back() },
         wide = shown.wide,
@@ -214,69 +192,46 @@ internal fun GameLevelDestination(
     LoadGameProgress(state)
     val progress by state.services.gameProgress.progress
         .collectAsState()
-    val scope = rememberCoroutineScope()
     // Until the progress has been read nothing is known about which levels are open: nothing is shown.
     if (!state.gameProgressLoaded) return
-    val level =
-        when (screen.levelId) {
-            // The free site, once enough stars have been earned to open it. Its screen sets its own size and test.
-            GameLevels.SANDBOX_ID -> {
-                GameLevels.freeSite(FreeSiteSize.MEDIUM).takeIf {
-                    progress.totalStars >=
-                        FREE_SITE_STARS
-                }
-            }
-
-            // The training site, played as the tutorial below.
-            GameLevels.TRAINING_ID -> {
-                GameLevels.training
-            }
-
-            else -> {
-                GameLevels.byId(screen.levelId)?.takeIf { progress.isUnlocked(it) }
+    when (screen.levelId) {
+        // The free site, once enough stars have been earned to open it. Its screen sets its own size and test.
+        GameLevels.SANDBOX_ID -> {
+            if (progress.totalStars < FREE_SITE_STARS) {
+                LaunchedEffect(screen) { state.navigator.replace(Screen.Game) }
+            } else {
+                GameFreeSiteScreen(onBack = { state.navigator.back() })
             }
         }
-    if (level == null) {
-        LaunchedEffect(screen) { state.navigator.replace(Screen.Game) }
-        return
+
+        // The training site is the tutorial, played on a whole building: always open, played again from its
+        // first step each time. Going on and leaving early both count as done, so a player is never sent back
+        // to it by Play.
+        GameLevels.TRAINING_ID -> {
+            BuildingTutorialScreen(
+                playerName = progress.playerName,
+                // Saved on the app's own scope: this screen is left at once, and its scope with it.
+                onDone = {
+                    state.scope.launch { state.services.gameProgress.markTutorialDone() }
+                    state.navigator.replace(Screen.GameBuilding(BuildingLevels.all.first().id))
+                },
+                onSkip = {
+                    state.scope.launch { state.services.gameProgress.markTutorialDone() }
+                    state.navigator.back()
+                },
+            )
+        }
+
+        // The levels drawn as one elevation are no longer played: a level of the campaign by the same id
+        // opens as a whole building, and anything else leads back to the map.
+        else -> {
+            LaunchedEffect(screen) {
+                state.navigator.replace(
+                    BuildingLevels.byId(screen.levelId)?.let { Screen.GameBuilding(it.id) } ?: Screen.Game,
+                )
+            }
+        }
     }
-    // The free site has a screen of its own, with the size of the site and the loads of its test to set.
-    if (level.id == GameLevels.SANDBOX_ID) {
-        GameFreeSiteScreen(onBack = { state.navigator.back() })
-        return
-    }
-    // The training site is the tutorial: always open, played again from its first step each time. Going on
-    // and leaving early both count as done, so a player is never sent back to it by Play.
-    if (level.id == GameLevels.TRAINING_ID) {
-        GameTutorialScreen(
-            playerName = progress.playerName,
-            // Saved on the app's own scope: this screen is left at once, and its scope with it.
-            onDone = {
-                state.scope.launch { state.services.gameProgress.markTutorialDone() }
-                state.navigator.replace(Screen.GameLevel(GameLevels.all.first().id))
-            },
-            onSkip = {
-                state.scope.launch { state.services.gameProgress.markTutorialDone() }
-                state.navigator.back()
-            },
-        )
-        return
-    }
-    val words = levelText(level, shown.language.content)
-    val next = GameLevels.all.firstOrNull { it.number == level.number + 1 }
-    val coach = state.services.gameCoach(shown.hasKey)
-    GameLevelScreen(
-        playerName = progress.playerName,
-        level = level,
-        title = words.title,
-        brief = words.goal,
-        lesson = words.lesson,
-        hint = words.hint,
-        onBack = { state.navigator.back() },
-        onResult = { run -> scope.launch { state.services.gameProgress.record(run) } },
-        onNext = next?.takeIf { progress.isUnlocked(it) }?.let { { state.navigator.replace(Screen.GameLevel(it.id)) } },
-        coach = gameCoachSlot(level, coach) { state.navigator.open(Screen.Settings) },
-    )
 }
 
 /**
