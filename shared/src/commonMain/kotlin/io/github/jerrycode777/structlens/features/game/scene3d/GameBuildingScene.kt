@@ -11,6 +11,9 @@ import io.github.jerrycode777.structlens.core.game.PartType
 import io.github.jerrycode777.structlens.core.game.nodesIn
 import io.github.jerrycode777.structlens.core.game.positionOf
 import io.github.jerrycode777.structlens.features.building.scene3d.P2
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
 
 /*
  * The game's building as solids for the 3D view, made from the level's grid and the parts on it: a
@@ -83,7 +86,7 @@ internal fun buildingScene(
                 }
 
                 is BuildingPart.Slab -> {
-                    GameSolid.Panel(part.id, SolidKind.SLAB, nodes, SLAB, isGiven)
+                    GameSolid.Panel(part.id, SolidKind.SLAB, seated(nodes), SLAB, isGiven)
                 }
             }
     }
@@ -116,7 +119,7 @@ internal fun buildingScene(
     val loads = level.loads.filter { it.dead > 0.0 }
     for (slab in (level.given + build.parts).filterIsInstance<BuildingPart.Slab>()) {
         if (loads.none { it.level == slab.level && (it.bays == null || slab.bay in it.bays) }) continue
-        solids += furnitureOn(slab.nodesIn(grid).map(::at))
+        solids += furnitureOn(seated(slab.nodesIn(grid).map(::at)))
     }
     return GameScene(solids, envelopeOf(level))
 }
@@ -172,8 +175,17 @@ internal fun worldOf(level: BuildingLevel): List<GameSolid> {
     val treeX = -TREE_AWAY
     val treeZ = -depth - MARGIN - TREE_AWAY
     world += GameSolid.Bar(null, SolidKind.TRUNK, P3(treeX, 0f, treeZ), P3(treeX, TRUNK_TALL, treeZ), TRUNK_WIDE)
-    world += crown(treeX, treeZ, TRUNK_TALL * CROWN_LOW, TRUNK_TALL + CROWN_SIDE, CROWN_SIDE)
-    world += crown(treeX, treeZ, TRUNK_TALL + CROWN_SIDE, TRUNK_TALL + CROWN_SIDE * 1.7f, CROWN_SIDE * 0.6f)
+    // Three layers, each narrower than the one under it, the middle one set a little off: a round crown.
+    world += crown(treeX, treeZ, TRUNK_TALL * CROWN_LOW, TRUNK_TALL + CROWN_SIDE * 0.5f, CROWN_SIDE * 0.8f)
+    world +=
+        crown(
+            treeX + CROWN_OFF,
+            treeZ - CROWN_OFF,
+            TRUNK_TALL + CROWN_SIDE * 0.5f,
+            TRUNK_TALL + CROWN_SIDE * 1.1f,
+            CROWN_SIDE,
+        )
+    world += crown(treeX, treeZ, TRUNK_TALL + CROWN_SIDE * 1.1f, TRUNK_TALL + CROWN_SIDE * 1.6f, CROWN_SIDE * 0.55f)
     // The flag, on the grass behind the site's right corner, only where the level has wind; it blows out
     // along the wind.
     if (level.wind > 0.0) {
@@ -201,6 +213,7 @@ internal fun worldOf(level: BuildingLevel): List<GameSolid> {
     return world
 }
 
+/** One layer of the tree's crown: an eight-sided block round ([x], [z]), so the crown reads round, not as a cube. */
 private fun crown(
     x: Float,
     z: Float,
@@ -210,10 +223,19 @@ private fun crown(
 ) = GameSolid.Block(
     null,
     SolidKind.CROWN,
-    listOf(P2(x - half, z - half), P2(x + half, z - half), P2(x + half, z + half), P2(x - half, z + half)),
+    (0 until CROWN_SIDES).map { side ->
+        val angle = (side + HALF_TURN) * 2 * PI.toFloat() / CROWN_SIDES
+        P2(x + half * cos(angle), z + half * sin(angle))
+    },
     y0,
     y1,
 )
+
+/**
+ * The corners of a slab on the nodes [corners], raised to lie on the beams: its underside at the top of
+ * the thickest beam, not through them, where the beams in front would hide it. The furniture stands on it.
+ */
+internal fun seated(corners: List<P3>): List<P3> = corners.map { it.copy(y = it.y + SEAT) }
 
 /** The ground under [level], a little wider than its grid on every side. */
 internal fun groundOf(level: BuildingLevel): GameSolid {
@@ -286,6 +308,9 @@ private const val HEAVY = 0.42f
 internal const val BRACE = 0.16f
 internal const val WALL = 0.24f
 internal const val SLAB = 0.2f
+
+/** How far a slab's middle stands above its nodes: half the thickest beam, and half the slab. */
+private const val SEAT = HEAVY / 2 + SLAB / 2
 private const val GLASS = 0.06f
 private const val FOOTING = 0.34f
 private const val FOOTING_DEEP = 0.1f
@@ -295,6 +320,11 @@ private const val TRUNK_TALL = 2.2f
 private const val TRUNK_WIDE = 0.3f
 private const val CROWN_LOW = 0.6f
 private const val CROWN_SIDE = 1.0f
+private const val CROWN_SIDES = 8
+private const val CROWN_OFF = 0.15f
+
+/** Half a side's turn, so a flat face, not a corner, looks at the camera. */
+private const val HALF_TURN = 0.5f
 private const val FLAG_AWAY = 0.8f
 private const val FLAG_BACK = 2.4f
 private const val POLE_TALL = 2.6f

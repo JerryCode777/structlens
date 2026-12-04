@@ -15,6 +15,7 @@ import androidx.compose.ui.unit.dp
 import io.github.jerrycode777.structlens.core.game.BuildingBuild
 import io.github.jerrycode777.structlens.core.game.BuildingFixtures
 import io.github.jerrycode777.structlens.core.game.BuildingLevels
+import io.github.jerrycode777.structlens.core.game.BuildingPart
 import io.github.jerrycode777.structlens.designsystem.StructLensTheme
 import io.github.jerrycode777.structlens.features.building.scene3d.Viewpoint
 import io.github.jerrycode777.structlens.features.settings.AppLanguage
@@ -104,6 +105,65 @@ class GameWorldTest {
             assertNotEquals(background, bottom, "the ground is drawn")
             assertNotEquals(top, bottom, "sky above, ground below")
         }
+
+    @Test
+    fun aSlabLiesOnItsBeamsAndFurnitureStandsOnlyOnASlab() {
+        val level = BuildingLevels.byId("first-beam")!!
+        val built = BuildingFixtures.frame(level)
+        val scene = buildingScene(level, built)
+        val slab =
+            scene.solids
+                .filter { it.kind == SolidKind.SLAB }
+                .map { it as GameSolid.Panel }
+                .single()
+        val beams = scene.solids.filter { it.kind == SolidKind.BEAM }.map { it as GameSolid.Bar }
+        assertTrue(beams.isNotEmpty())
+        // Its underside is at or above the top of every beam under it, so the beams in front cannot hide it.
+        val underside = slab.corners.minOf { it.y } - slab.thickness / 2
+        for (beam in beams) assertTrue(underside >= maxOf(beam.a.y, beam.b.y) + beam.width / 2 - 1e-3f, "$beam")
+        // The crates stand on its top.
+        val crates = scene.solids.filter { it.kind == SolidKind.FURNITURE }.map { it as GameSolid.Block }
+        assertTrue(crates.isNotEmpty())
+        assertTrue(crates.all { it.y0 >= slab.corners.maxOf { c -> c.y } + slab.thickness / 2 - 1e-3f })
+        // A loaded floor with no slab built carries no crates: furniture stands only on a slab.
+        val bare = BuildingBuild(built.parts.filter { it !is BuildingPart.Slab })
+        assertTrue(buildingScene(level, bare).solids.none { it.kind == SolidKind.FURNITURE })
+    }
+
+    @Test
+    fun theTreesCrownIsRoundNotACube() {
+        val crown =
+            worldOf(
+                BuildingLevels.all.first(),
+            ).filter { it.kind == SolidKind.CROWN }.map { it as GameSolid.Block }
+        assertTrue(crown.size >= 2)
+        assertTrue(crown.all { it.corners.size == 8 })
+    }
+
+    @Test
+    fun theTreeAndTheFlagFadeWhenTheyComeBetweenTheCameraAndTheBuilding() {
+        val windy = BuildingLevels.all.first { it.wind > 0.0 }
+        val scene = buildingScene(windy, BuildingFixtures.frame(windy))
+        val mesh = buildGameMesh(scene)
+        val polys = mutableListOf<io.github.jerrycode777.structlens.features.building.scene3d.MeshPoly>()
+
+        fun walk(node: io.github.jerrycode777.structlens.features.building.scene3d.BspNode?) {
+            if (node == null) return
+            polys += node.polys
+            walk(node.front)
+            walk(node.back)
+        }
+        walk(mesh.tree)
+        val scenery = polys.filter { isScenery(scene.solids[it.group].kind) }
+        assertTrue(scenery.isNotEmpty())
+        val view = Viewpoint()
+        // From the front, at the start, they stand beyond the building: drawn whole.
+        place(view, scene, GameCamera(), width, height)
+        assertTrue(scenery.none { nearerThanBuilding(it, scene, view) })
+        // Come round to their side and they are nearer than the building: drawn faint.
+        place(view, scene, GameCamera(yaw = 2.3f), width, height)
+        assertTrue(scenery.any { nearerThanBuilding(it, scene, view) })
+    }
 
     private companion object {
         const val WORLD_BUDGET = 60

@@ -168,10 +168,10 @@ internal class BuildingFall private constructor(
         val loads = level.loads.filter { it.dead > 0.0 }
         for (slab in parts.filterIsInstance<BuildingPart.Slab>()) {
             val corners = cornersOf(slab) ?: continue
-            solids += GameSolid.Panel(slab.id, SolidKind.SLAB, corners, SLAB, slab.id in given)
+            solids += GameSolid.Panel(slab.id, SolidKind.SLAB, seated(corners), SLAB, slab.id in given)
             if (loads.any { it.level == slab.level && (it.bays == null || slab.bay in it.bays) }) {
                 solids +=
-                    furnitureOn(corners)
+                    furnitureOn(seated(corners))
             }
         }
         // A piece crushed to a point, or a panel folded flat, has no face to draw, and would leave the
