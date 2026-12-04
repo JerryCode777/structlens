@@ -358,6 +358,19 @@ class GameLevelUiTest {
         }
 
     @Test
+    fun theTestShowsItsLoadsAsAStripOfPictures() =
+        runComposeUiTest {
+            show(build = weak)
+            mainClock.autoAdvance = false
+            onNode(hasTestTag(GAME_TEST_TAG)).performClick()
+            mainClock.advanceTimeBy(100)
+            // The first phase is the furniture, said in words for whoever does not see the pictures.
+            onNode(hasTestTag(GAME_PHASES_TAG)).assertExists()
+            onNode(hasContentDescription("Carrying its own weight and furniture")).assertExists()
+            mainClock.autoAdvance = true
+        }
+
+    @Test
     fun theLevelSpeaksSpanish() =
         runComposeUiTest {
             show(AppLanguage.SPANISH, build = weak)

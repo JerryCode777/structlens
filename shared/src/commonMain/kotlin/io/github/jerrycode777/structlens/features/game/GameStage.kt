@@ -298,6 +298,7 @@ internal fun GameStage(
         val view = viewState.view
         if (playback == null) {
             drawSite(level, view, colors)
+            drawWindScene(level, view, 0f, 0f, moving = false, colors)
             drawTask(level, view, colors, uncarried, unjoined)
             drawBuild(parts, givenIds, view, path, colors, highlighted)
             for (part in suggested) drawPartAtRest(part, view, path, colors.accent, colors, dashed = true)
@@ -317,6 +318,16 @@ internal fun GameStage(
             val swayed = view.pannedBy(playback.cameraShift * view.scale, 0f)
             translate(playback.joltX * view.scale, -playback.joltY * view.scale) {
                 drawSite(level, swayed, colors, playback.groundShift, playback.cameraShift)
+                if (!playback.calm) {
+                    drawWindScene(
+                        level,
+                        swayed,
+                        playback.wind,
+                        playback.millis / MILLIS_IN_SECOND,
+                        moving = true,
+                        colors,
+                    )
+                }
                 drawFilm(level, playback, givenIds, swayed, path, colors, highlighted)
             }
         }
@@ -429,6 +440,12 @@ private fun DrawScope.drawTest(
     drawTask(level, view, colors, emptySet(), emptySet()) { joint ->
         shown(joint) - view.cell(joint.x.toFloat(), joint.y.toFloat())
     }
+    drawPeople(
+        level,
+        playback,
+        view,
+        colors,
+    ) { joint -> shown(joint) - view.cell(joint.x.toFloat(), joint.y.toFloat()) }
     for (wallsTurn in listOf(true, false)) {
         playback.parts.forEachIndexed { index, part ->
             if ((part.type.kind == PartKind.WALL) != wallsTurn) return@forEachIndexed
@@ -478,6 +495,37 @@ private fun DrawScope.drawTest(
         }
     }
     for (joint in playback.joints) drawJoint(shown(joint), cell, colors)
+}
+
+/**
+ * The people of the test: walking in from the end of their floor to their place, and, before a
+ * fall, running off to the nearer side. Not drawn when less motion is asked for. Decoration.
+ */
+private fun DrawScope.drawPeople(
+    level: GameLevel,
+    playback: GamePlayback,
+    view: CanvasView,
+    colors: GameColors,
+    shiftOf: (GridPoint) -> Offset,
+) {
+    if (playback.calm) return
+    val cell = view.scale
+    playback.people.forEachIndexed { k, person ->
+        val came = playback.cameIn[k]
+        if (came < 0f) return@forEachIndexed
+        val walked = ((playback.millis - came) / WALK_MILLIS).coerceIn(0f, 1f)
+        val entry = if (k % 2 == 0) person.fromX.toFloat() else person.toX.toFloat()
+        var x = entry + (person.x - entry) * walked
+        // Leaving: to the nearer end of the floor and over it.
+        val middle = (person.fromX + person.toX) / 2f
+        val exit = if (person.x < middle) person.fromX - 1f else person.toX + 1f
+        x += (exit - x) * playback.fled
+        val stride = if (walked < 1f || playback.fled > 0f) playback.millis / STRIDE_MILLIS else 0f
+        val base = GridPoint(x.toInt().coerceIn(0, level.width), person.y)
+        val foot = view.cell(x, person.y.toFloat()) + shiftOf(base) + Offset(0f, -cell * SLAB_TOP)
+        if (playback.fled >= 1f) return@forEachIndexed
+        drawPerson(foot, cell, person.seed, stride, colors)
+    }
 }
 
 /** The fall: whole parts, the pieces of broken ones, the slabs of the floors and what stood on them. Decoration. */
@@ -573,6 +621,10 @@ private const val BROKEN_WALL_ALPHA = 0.5f
 private const val BROKEN_LINE = 0.1f
 private const val DUST_ALPHA = 0.5f
 private const val DUST_SIZE = 0.06f
+private const val WALK_MILLIS = 700f
+private const val MILLIS_IN_SECOND = 1000f
+private const val STRIDE_MILLIS = 320f
+private const val SLAB_TOP = 0.2f
 private const val FADE_AFTER = 1.5f
 private const val FADE_OVER = 2f
 private const val FADE_BY = 0.35f

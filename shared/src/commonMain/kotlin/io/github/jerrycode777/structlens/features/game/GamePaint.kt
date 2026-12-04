@@ -222,8 +222,8 @@ internal fun DrawScope.drawTask(
                 drawLine(colors.ink.copy(alpha = alpha), left + up, right + up, thick + line * 2, StrokeCap.Butt)
                 drawLine(colors.slab.copy(alpha = alpha), left + up, right + up, thick, StrokeCap.Butt)
             }
-            // The weight it carries, as a crate standing on it.
-            drawCrate(lerp(left, right, HALF) + up * 2f, cell * CRATE, colors, alpha)
+            // The weight it carries: a piece of furniture standing on it.
+            drawFurniture(furnitureAt(x, floor.y), lerp(left, right, HALF) + up * 2f, cell, colors, alpha)
         }
     }
     for (load in level.pointLoads) {
