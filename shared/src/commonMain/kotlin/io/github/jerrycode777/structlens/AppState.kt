@@ -173,6 +173,12 @@ internal class AppState(
     /** True when the list is opened to look at the examples: it then brings their row into view, once. */
     var showExamplesOnList by mutableStateOf(false)
 
+    /**
+     * The most stars each level of the game was passed with, by level id. Kept only while the app
+     * runs: the game's own store of progress replaces this when it exists.
+     */
+    val gameStars = mutableStateMapOf<String, Int>()
+
     private val visitedStorage = VisitedStepsStorage.besideAssessments(services.dataDirectory)
     private val visited = mutableStateMapOf<String, Set<PathStepId>>()
 

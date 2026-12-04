@@ -79,13 +79,8 @@ internal class StageViewState {
     /** Shows the whole of [level], with room for the ground under it and the sky over it. */
     fun fit(level: GameLevel) {
         if (size.width == 0 || size.height == 0) return
-        val wide = level.width + 2 * SIDE_ROOM
-        val tall = level.height + SKY_ROOM + GROUND_ROOM
-        val scale = min(size.width / wide, size.height / tall)
-        fitScale = scale
-        val centreX = level.width / 2f
-        val centreY = (level.height + SKY_ROOM - GROUND_ROOM) / 2f
-        view = CanvasView(scale, size.width / 2f - centreX * scale, size.height / 2f + centreY * scale)
+        view = fitView(level, size.width.toFloat(), size.height.toFloat())
+        fitScale = view.scale
         moved = false
     }
 
@@ -118,13 +113,23 @@ internal class StageViewState {
             (screen.x - view.offsetX) / view.scale,
             (view.offsetY - screen.y) / view.scale,
         )
-
-    private companion object {
-        const val SIDE_ROOM = 1.2f
-        const val SKY_ROOM = 1.6f
-        const val GROUND_ROOM = 1.1f
-    }
 }
+
+/** The view in which the whole of [level] is seen in [width] by [height] pixels, with its ground and some sky. */
+internal fun fitView(
+    level: GameLevel,
+    width: Float,
+    height: Float,
+): CanvasView {
+    val scale = min(width / (level.width + 2 * SIDE_ROOM), height / (level.height + SKY_ROOM + GROUND_ROOM))
+    val centreX = level.width / 2f
+    val centreY = (level.height + SKY_ROOM - GROUND_ROOM) / 2f
+    return CanvasView(scale, width / 2f - centreX * scale, height / 2f + centreY * scale)
+}
+
+private const val SIDE_ROOM = 1.2f
+private const val SKY_ROOM = 1.6f
+private const val GROUND_ROOM = 1.1f
 
 /**
  * The stage of a level: the site, what the level asks to be carried, the structure, and the hand.

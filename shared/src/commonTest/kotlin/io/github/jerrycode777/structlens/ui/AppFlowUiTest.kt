@@ -16,6 +16,7 @@ import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.isNotEnabled
@@ -1251,6 +1252,29 @@ class AppFlowUiTest {
             awaitText("Draw your house and get a list of what a professional should check")
             assertEquals(0, count(hasText("Take a photo and get a list", substring = true)))
             assertTrue(count(hasText("Draw a new house") and hasClickAction()) > 0)
+        }
+
+    @Test
+    fun theStartLeadsIntoTheGameWhichSaysItIsAGameAndOpensItsLevelsInOrder() =
+        runComposeUiTest {
+            launchApp()
+            awaitText(WELCOME_TITLE)
+            // The board keeps its title; the game is one button under it.
+            onNodeWithTag("start-play").assertIsDisplayed().performClick()
+
+            awaitText("Build it, test it")
+            awaitText("A game with simplified physics. It says nothing about a real building.")
+            // The first level is open and the second waits for a star in it.
+            awaitText("Locked: earn a star in level 1 first")
+            onNodeWithTag("game-level-two-storeys").performClick()
+            assertEquals(0, count(hasTestTag("game-stage")))
+
+            onNodeWithTag("game-level-first-beam").performClick()
+            waitUntil("the level to open", TIMEOUT_MILLIS) { count(hasTestTag("game-stage")) > 0 }
+            awaitText("A game with simplified physics. It says nothing about a real building.")
+            // Nothing of an assessment is on a level of the game.
+            assertEquals(0, count(hasText("Findings")))
+            assertEquals(0, count(hasText("My assessments")))
         }
 
     /** The magnification the board shows between its two zoom buttons. */

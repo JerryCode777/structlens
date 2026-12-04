@@ -137,12 +137,20 @@ internal fun AppScaffold(
                     photoStart = shown.photoStart,
                     onOpenAssessments = { navigator.open(Screen.Assessments) },
                     onOpenSettings = { navigator.open(Screen.Settings) },
+                    onPlay = { navigator.open(Screen.Game) },
                     // To the list with the row of examples in view, not into one of them.
                     onOpenExamples = {
                         state.showExamplesOnList = true
                         navigator.open(Screen.Assessments)
                     },
                 )
+            }
+
+            // A level of the game takes the whole screen: its site needs it, and it has its own way back.
+            current is Screen.GameLevel -> {
+                Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
+                    GameLevelDestination(shown, current)
+                }
             }
 
             wide -> {
