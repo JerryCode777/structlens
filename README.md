@@ -94,24 +94,34 @@ each of its screens, with a summary that says which step comes next:
 
 1. **Your drawing.** The owner draws the floor plan by hand, seen from above, and can add stamps for
    doors, windows, columns and stairs and measure lines with a length typed on them. With a provider
-   key, a model reads the drawing: it first asks the owner what the drawing does not tell it (how many
-   columns, how long a wall is, whether a side is open), and every question accepts "I don't know".
-   It then proposes an outline, walls, openings, columns and stairs, drawn over the ink. The owner corrects the
-   proposal and confirms it; only a confirmed plan is used. Photos of the building's own drawings can
+   key, a model reads the drawing: it first asks the owner what the drawing does not tell it (whether
+   two lines drawn side by side are a wall, a beam or a wall with a beam on top, what holds the house
+   up, how many columns, how long a wall is, whether a side is open), and every question accepts
+   "I don't know". It then proposes an outline, walls, openings, columns, beams and stairs, drawn over
+   the ink. The app itself then asks, on one card for each kind the plan shows, the typical size of the
+   columns, the beams and the walls in centimetres; a model never states a size, and "I don't know"
+   stays unknown. The owner corrects the proposal and confirms it; only a confirmed plan is used. Photos of the building's own drawings can
    be attached here too.
 2. **Your model.** The home as a 3D model raised from the confirmed plan: walls with their doors and
-   windows, columns, stairs, one level per declared storey and the roof. It can be turned, zoomed,
+   windows, columns, beams under the floor above, stairs, one level per declared storey and the roof.
+   Columns, beams and walls are drawn at the sizes the owner declared, and at schematic proportions
+   otherwise; the legend says which. It can be turned, zoomed,
    lifted apart storey by storey, cut away to look inside and reduced to its structure, and the owner
    can paint its walls, roof, doors and window frames. Whatever was not drawn or declared is translucent
    with dashed edges and named as unknown. Two things are asked here when they are not known: whether the
    roof is flat or sloped, and whether the other storeys have the same walls as the one drawn.
 3. **Photos.** The app asks for one photograph at a time, following the inspection plan, and keeps an
    interview log. With a key, the owner can send a photo for analysis and answer follow-up questions.
-4. **Place and details.** Where the building is, then what it is made of, its storeys and what only the
-   owner knows. Every question accepts "Not sure".
+4. **Place and details.** Where the building is, then what it is made of, its storeys, what holds it
+   up, the typical sizes of its columns, beams and walls, and what only the owner knows. Every question
+   accepts "Not sure".
 5. **Findings.** The rule engine turns everything recorded into findings with a review priority.
 6. **Report.** Counts per priority, ordered next steps, the declared location, what was asked about the
-   drawing with the owner's answers and declared lengths, what is still unknown, and the limits.
+   drawing with the owner's answers, declared lengths and declared sizes, what is still unknown, and
+   the limits.
+
+Beams, what holds the house up and the declared sizes shape the model and are printed in the report.
+No rule reads them, and no size is compared with a requirement of any building code.
 
 The first two steps are optional: an owner can also start from a photo, or from the list of
 assessments, and never draw. Without a key the drawing is kept but nothing reads it, so there is no
@@ -156,8 +166,8 @@ In the app:
   was seen in a photo, a dotted one was declared, a dashed one is unknown, and each finding is pinned on
   it. It takes its outline from the plan the owner confirmed, when there is one. It is not a survey or a
   structural model, and says so.
-- A 3D model of the home raised from the confirmed plan: walls with their doors and windows, columns and
-  storeys, drawn by a small 3D pipeline written in shared Kotlin on a Compose canvas. It can be turned,
+- A 3D model of the home raised from the confirmed plan: walls with their doors and windows, columns,
+  beams and storeys, with members at the sizes the owner declared when there are any, drawn by a small 3D pipeline written in shared Kotlin on a Compose canvas. It can be turned,
   zoomed, lifted apart, cut away and reduced to its structure. Whatever was not drawn or declared is
   translucent and named as unknown; the model is not a survey and says so.
 - What the building looks like: optional colours for walls, roof, door and window frames and a wall
@@ -312,7 +322,7 @@ Later builds are much faster.
 ./gradlew :shared:jvmTest
 ```
 
-Runs the shared test suite on the JVM: 1244 tests at commit `3626c40`. The `ui` test package holds 135 of
+Runs the shared test suite on the JVM: 1306 tests at commit `ce50122`. The `ui` test package holds 140 of
 them: user-interface tests that drive the real app or one of its components without a window, so they
 also run on a machine with no display. More tests of single screens, such as the whiteboard, the plan
 questions and the report, sit beside their features. Some of them run with an analysis in progress, using a scripted
@@ -399,7 +409,7 @@ assessment named "Untitled building" in the simulator app.
 Three kinds of evidence are kept apart here: what the automated tests check on every change, what was
 done by hand once on an earlier build and not repeated, and what has never been run.
 
-**Checked on every change, at commit `3626c40`:** `spotlessCheck`, the whole test suite on the JVM, the
+**Checked on every change, at commit `ce50122`:** `spotlessCheck`, the whole test suite on the JVM, the
 desktop compilation, the Android debug build and the iOS simulator compilation of the shared code. These
 run on a Mac; the tests, the formatting check and the desktop and Android builds also run in CI on
 `ubuntu-latest`, without a display.
@@ -414,6 +424,7 @@ run on a Mac; the tests, the formatting check and the desktop and Android builds
 | Photos: import, metadata stripping, viewer | Yes, on the JVM | Once, on the iOS simulator on an earlier build: a sample photo with camera, date and GPS blocks was imported and the stored copy held only image data and its colour profile | The camera, on any device |
 | Photo analysis and interview with a model | Yes, with a mock network and a scripted agent | A few live runs on an earlier build: the opt-in JVM test, and one photo from the Android emulator. See [docs/AI_AGENT.md](docs/AI_AGENT.md#recorded-live-run) | Real building photos; iOS; Desktop app; any physical device |
 | Colours of the building from a photo | Yes, with a scripted agent | | With a live model |
+| Beams, what holds the house up, declared sizes of columns, beams and walls | Yes: beams validated, stored and drawn; sizes accepted only as whole centimetres in range, unknown by default, never overwritten; the size cards and the details form, headless; and the rule engine gives the same findings, contradictions, inspection plan and report whatever they say | Headless renders of one example with beams were looked at | On a device; with a live model: whether a model asks about double lines or proposes beams well is unknown |
 | Roof shape, stairs, storeys alike, answers that settle a fact | Yes: each is unknown by default, and the rule engine gives the same output whatever they say | | On a device; with a live model |
 | Messages when reading a drawing fails | Yes, with a scripted agent and a mock network | | Against a real provider failure |
 | Place picker and map of Peru | Yes | | On a device |
@@ -489,33 +500,34 @@ cat iosApp/iosApp/*.swift | wc -l          # the iOS launcher
 cat iosApp/iosAppUITests/*.swift | wc -l   # the iOS UI tests
 ```
 
-Result at commit `3626c40` (lines include blank lines and comments):
+Result at commit `ce50122` (lines include blank lines and comments):
 
 | Source set | Kotlin lines | Files | What it contains |
 | --- | ---: | ---: | --- |
-| `shared/src/commonMain` | 50,576 | 227 | Domain, rule engine, agent, provider client, storage, evidence, the 3D model, all UI |
+| `shared/src/commonMain` | 52,749 | 231 | Domain, rule engine, agent, provider client, storage, evidence, the 3D model, all UI |
 | `shared/src/androidMain` | 260 | 5 | Camera launcher, locale switch, key storage in the Android Keystore, voice |
 | `shared/src/jvmMain` | 125 | 5 | Camera launcher (none on desktop), locale switch, key storage in a user-only file, voice (unavailable) |
 | `shared/src/iosMain` | 144 | 6 | Camera launcher, locale switch, in-memory key storage, read-aloud, `MainViewController` |
 | `androidApp` | 33 | 1 | `MainActivity` |
 | `desktopApp` | 92 | 2 | `main()`, the window and its icon |
-| **Production Kotlin** | **51,230** | **246** | |
-| `shared/src/commonTest` | 30,585 | 118 | Shared tests, including the UI tests |
-| `shared/src/jvmTest` | 1,809 | 14 | JVM-only tests |
+| **Production Kotlin** | **53,403** | **250** | |
+| `shared/src/commonTest` | 32,780 | 125 | Shared tests, including the UI tests |
+| `shared/src/jvmTest` | 1,852 | 14 | JVM-only tests |
 
-`commonMain` holds 50,576 of the 51,230 production Kotlin lines: **98.7%**. The iOS launcher adds 30 lines
-of Swift, and its UI tests 162 more. Of the 32,394 lines of Kotlin tests, 30,585 (94.4%) are in `commonTest`
+`commonMain` holds 52,749 of the 53,403 production Kotlin lines: **98.8%**. The iOS launcher adds 30 lines
+of Swift, and its UI tests 162 more. Of the 34,632 lines of Kotlin tests, 32,780 (94.7%) are in `commonTest`
 and run against the same shared code.
 
 The code was also scanned for the Kotlin coding conventions (public declarations without KDoc, constant
 naming, wildcard imports, non-null assertions, over-long lines, leftover TODOs, files over 450 lines):
-at the last full scan, across 176 Kotlin files, it reported nothing. The code has grown to 378 files since
-then and the scan has not been repeated in full; by line count alone, twenty-one production files are now
+at the last full scan, across 176 Kotlin files, it reported nothing. The code has grown to 389 files since
+then and the scan has not been repeated in full; by line count alone, twenty-five production files are now
 over 450 lines (`AnnotatedPhoto.kt`, `AppScaffold.kt`, `AssessmentDestinations.kt`, `BuildingModel3d.kt`,
 `DemoHomes.kt`, `FindingsScreen.kt`, `FreehandPlan.kt`, `InspectionAssistant.kt`, `InspectionScreen.kt`,
 `InspectionToolbox.kt`, `LocationPicker.kt`, `MeshBuilder.kt`, `ModelOverlay.kt`, `ModelRenderer.kt`,
-`OpenRouterAgent.kt`, `PathUi.kt`, `PeruDepartmentMap.kt`, `PlanSketchRule.kt`, `PlanWhiteboard.kt`,
-`ProfileScreen.kt` and `ReportScreen.kt`). Formatting is enforced by ktlint through Spotless.
+`OpenRouterAgent.kt`, `PathUi.kt`, `PeruDepartmentMap.kt`, `PlanInterview.kt`, `PlanQuestionStep.kt`,
+`PlanSketchRule.kt`, `PlanWhiteboard.kt`, `ProfileScreen.kt`, `ProposalEditing.kt`, `ReportScreen.kt` and
+`ToolSchemas.kt`). Formatting is enforced by ktlint through Spotless.
 
 ## Project layout
 

@@ -327,7 +327,10 @@ input of a rule.
   outline. A beam says that one is there and nothing else. The model hangs it under the floor above;
   where it runs along a wall it is drawn as a band at the top of that wall. A pair of lines drawn side
   by side in a sketch can be a wall, a beam or a wall with a beam on top, and the drawing does not say
-  which: the owner is asked (`PlanQuestionSubject.DOUBLE_LINES`), and "I don't know" stays unknown.
+  which: the owner is asked (`PlanQuestionSubject.DOUBLE_LINES`), and "I don't know" stays unknown:
+  such a pair is then read as the wall it looks like and no beam is proposed from it. The answer is an
+  instruction to the model for its proposal, which the owner still reviews; the app does not check
+  that the proposal followed it.
 - **What holds the building up.** The owner may say, in plain words, that columns and beams hold the
   building up, that the walls themselves do, or both (`BuildingProfile.structuralSystem`). It is the
   owner's description and not an engineering classification. It is kept beside the declared material
@@ -335,8 +338,9 @@ input of a rule.
   confined masonry may be described by its owner as standing on columns and beams, and both statements
   are kept as they were made. The rules that depend on whether the walls carry the building read the
   declared material, as before, and do not read this answer.
-- **Typical sizes.** After the model's questions the app itself asks, with fixed words, the usual size
-  of the columns, of the beams and of the walls, only for the kinds the plan shows
+- **Typical sizes.** After the model's proposal and before the owner reviews it, the app itself asks,
+  with fixed words, the usual size of the columns, of the beams and of the walls, only for the kinds
+  the plan shows and the details do not already hold a size for
   (`BuildingProfile.memberSizes`): two whole numbers of centimetres for a section, one for the
   thickness of a wall. One value stands for every member of its kind. Each is unknown until the owner
   gives it, "I don't know" leaves it unknown, and no default is ever shown as the owner's. A size given

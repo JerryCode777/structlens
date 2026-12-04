@@ -254,7 +254,9 @@ fun InspectionScreen(
  * The Photos step of an assessment that has no photo yet: the one photo to take, large, and one
  * line about what follows. Everything else the step can show (the other parts still needed, the
  * two questions about the home, the plan, the conversation) arrives with the first photo, so that
- * taking it is the one obvious thing to do here. The same at every width.
+ * taking it is the one obvious thing to do here. It says the same at every width; in a wide window the
+ * column is wider and the card puts its buttons beside its words, so the step does not sit as a narrow
+ * strip in the middle of an empty page.
  */
 @Composable
 private fun FirstPhotoStep(
@@ -263,18 +265,32 @@ private fun FirstPhotoStep(
     session: InspectionSession,
     header: @Composable () -> Unit,
 ) {
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val wide = maxWidth >= FirstPhotoWideMinWidth
+        FirstPhotoColumn(assessment, request, session, header, wide)
+    }
+}
+
+@Composable
+private fun FirstPhotoColumn(
+    assessment: BuildingAssessment,
+    request: PhotoRequest,
+    session: InspectionSession,
+    header: @Composable () -> Unit,
+    wide: Boolean,
+) {
     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxSize()) {
         Column(
             verticalArrangement = Arrangement.spacedBy(Spacing.Xl),
             modifier =
                 Modifier
-                    .widthIn(max = FirstPhotoMaxWidth)
+                    .widthIn(max = if (wide) FirstPhotoWideMaxWidth else FirstPhotoMaxWidth)
                     .weight(1f)
                     .verticalScroll(rememberScrollState())
-                    .padding(Spacing.Xl),
+                    .padding(if (wide) Spacing.Section else Spacing.Xl),
         ) {
             header()
-            NextPhotoCard(request, session, prominent = true)
+            NextPhotoCard(request, session, prominent = true, wide = wide)
             Note(stringResource(Res.string.inspection_after_first_photo))
             // What went wrong with a photo that was just tried is said here, where it happened.
             if (session.isBusy && session.stage == null) {
@@ -289,6 +305,10 @@ private fun FirstPhotoStep(
 }
 
 private val FirstPhotoMaxWidth = 560.dp
+private val FirstPhotoWideMaxWidth = 960.dp
+
+// Beside the step rail a window of 1000 dp leaves this step about 780 dp, which is room for the wide card.
+private val FirstPhotoWideMinWidth = 760.dp
 
 /**
  * The photo and the house together. With a session it is the outcome of the last photo; the

@@ -369,7 +369,7 @@ uses `assessment`, `demo` and `domain`; `assessment` uses `knowledge` and `domai
 20. **Beams, the structural system and member sizes are declared, drawn and printed, and never judged.**
     A plan may show beams; the owner may say in plain words what holds the building up
     (`StructuralSystem`) and give one typical size for columns, beams and walls (`MemberSizes`). The
-    sizes are asked by the app with fixed words after the model's questions, so a model never states
+    sizes are asked by the app with fixed words after the model's proposal, so a model never states
     one. The structural system is kept beside the declared material and neither is derived from the
     other. None of the three reaches a rule: no size is compared with a requirement, and a test holds
     the engine, the contradictions, the inspection plan and the report to the same output across all

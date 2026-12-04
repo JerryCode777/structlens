@@ -10,6 +10,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToNodeAction
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.isNotEnabled
@@ -32,6 +33,7 @@ import io.github.jerrycode777.structlens.core.domain.InformationSource
 import io.github.jerrycode777.structlens.core.domain.StructuralIndicator
 import io.github.jerrycode777.structlens.core.domain.StructuralObservation
 import io.github.jerrycode777.structlens.core.storage.FileAssessmentRepository
+import io.github.jerrycode777.structlens.features.inspection.WIDE_FIRST_PHOTO_TAG
 import io.github.jerrycode777.structlens.features.settings.AppLanguage
 import io.github.jerrycode777.structlens.features.settings.AppSettings
 import kotlinx.coroutines.test.runTest
@@ -278,7 +280,7 @@ class InspectionActionsUiTest {
     @Test
     fun beforeTheFirstPhotoThePhotosStepIsOnlyThePhotoToTake() {
         for (language in AppLanguage.entries) {
-            for (width in listOf(NARROW_WIDTH, TWO_PANE_WIDTH)) {
+            for (width in listOf(NARROW_WIDTH, TWO_PANE_WIDTH, 1000.dp, 1280.dp)) {
                 runComposeUiTest {
                     save(BuildingAssessment(id = "empty", title = "Empty house"))
                     val english = language == AppLanguage.ENGLISH
@@ -295,6 +297,19 @@ class InspectionActionsUiTest {
                     val choose = hasText(if (english) "Choose a photo" else "Elegir una foto") and hasClickAction()
                     assertEquals(1, count(choose), "$language $width")
                     onNode(choose).assertIsDisplayed()
+                    // A wide window gets a wide card with the button beside the words, not a narrow strip
+                    // in the middle of the page; a phone keeps the card it had.
+                    val wideCards = onAllNodes(hasTestTag(WIDE_FIRST_PHOTO_TAG)).fetchSemanticsNodes()
+                    if (width > NARROW_WIDTH) {
+                        val card = wideCards.single().boundsInRoot
+                        val cardWidth = with(density) { card.width.toDp() }
+                        assertTrue(cardWidth >= 640.dp, "$language $width: the card is $cardWidth wide")
+                        val button = onNode(choose).fetchSemanticsNode().boundsInRoot
+                        val words = onNode(hasText(if (english) "Take the first photo" else "Toma la primera foto"))
+                        assertTrue(button.left > words.fetchSemanticsNode().boundsInRoot.right, "$language $width")
+                    } else {
+                        assertEquals(0, wideCards.size, "$language $width")
+                    }
                     // The screen has no header of its own under the step bar.
                     assertEquals(0, count(hasContentDescription(words.getValue(language).back)))
                     // Everything else waits for the first photo. On a narrow window the step bar has no
