@@ -18,12 +18,14 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import io.github.jerrycode777.structlens.core.game.GameBuild
+import io.github.jerrycode777.structlens.core.game.GameFixtures
 import io.github.jerrycode777.structlens.core.game.GameLevels
 import io.github.jerrycode777.structlens.core.game.GameNotice
 import io.github.jerrycode777.structlens.core.game.GameRun
 import io.github.jerrycode777.structlens.core.game.GameSolutions
 import io.github.jerrycode777.structlens.core.game.PartType
 import io.github.jerrycode777.structlens.core.game.RunOutcome
+import io.github.jerrycode777.structlens.designsystem.QuietButton
 import io.github.jerrycode777.structlens.designsystem.StructLensTheme
 import io.github.jerrycode777.structlens.features.settings.AppLanguage
 import io.github.jerrycode777.structlens.ui.setContentIn
@@ -54,6 +56,10 @@ class GameLevelUiTest {
                         onBack = {},
                         onResult = { results += it },
                         onNext = { leftForNext++ },
+                        // A coach that puts forward one change as soon as a result is told, as the real panel may.
+                        coach = { _, _, _, onPropose ->
+                            QuietButton("Show the change", { onPropose(listOf(GameFixtures.fix)) })
+                        },
                         initialBuild = build,
                         // The film is played to its end at once; what it shows on the way is tested without a screen.
                         reducedMotion = true,
@@ -253,6 +259,43 @@ class GameLevelUiTest {
             onNode(hasTestTag(GAME_TEST_TAG)).performClick()
             waitUntil("the result to be told", TIMEOUT) { count("It fell") > 0 }
             assertEquals(1, count(GameNotice.ENGLISH))
+        }
+
+    @Test
+    fun aChangeTheCoachPutsForwardIsShownOnTheSiteAndBuiltOnlyByThePlayer() =
+        runComposeUiTest {
+            show(build = GameFixtures.failingBuild)
+            onNode(hasTestTag(GAME_TEST_TAG)).performClick()
+            waitUntil("the result to be told", TIMEOUT) { count("It fell") > 0 }
+
+            press("Show the change")
+
+            // Back on the site: the change is said to be a suggestion, and nothing was built.
+            assertEquals(1, count("the change the coach suggests"))
+            val parts = GameFixtures.failingBuild.parts.size
+            onNode(hasContentDescription("The site of the level, with $parts parts built")).assertExists()
+
+            // Dismissed, it is gone and still nothing was built.
+            press("Dismiss")
+            assertEquals(0, count("the change the coach suggests"))
+            onNode(hasContentDescription("The site of the level, with $parts parts built")).assertExists()
+        }
+
+    @Test
+    fun thePlayerMakesTheCoachsChangeWithOneTapAndCanUndoIt() =
+        runComposeUiTest {
+            show(build = GameFixtures.failingBuild)
+            onNode(hasTestTag(GAME_TEST_TAG)).performClick()
+            waitUntil("the result to be told", TIMEOUT) { count("It fell") > 0 }
+            press("Show the change")
+            val parts = GameFixtures.failingBuild.parts.size
+
+            press("Make this change")
+            onNode(hasContentDescription("The site of the level, with ${parts + 1} parts built")).assertExists()
+            assertEquals(0, count("the change the coach suggests"))
+
+            press("Undo")
+            onNode(hasContentDescription("The site of the level, with $parts parts built")).assertExists()
         }
 
     @Test

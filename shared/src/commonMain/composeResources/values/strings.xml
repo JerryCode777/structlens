@@ -962,4 +962,7 @@
     <string name="game_watch_again">Watch again</string>
     <string name="game_stage_description">The site of the level, with %1$d parts built</string>
     <string name="nav_game">Game</string>
+    <string name="game_suggestion">Dashed and crossed: the change the coach suggests. Make it or not; the next test decides.</string>
+    <string name="game_suggestion_make">Make this change</string>
+    <string name="game_suggestion_dismiss">Dismiss</string>
 </resources>

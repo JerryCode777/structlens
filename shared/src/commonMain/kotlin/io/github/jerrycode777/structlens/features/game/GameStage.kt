@@ -177,6 +177,10 @@ internal fun GameStage(
     playback: GamePlayback? = null,
     frame: Int = 0,
     highlighted: Set<String> = emptySet(),
+    /** Parts someone suggests adding, drawn dashed over the build: shown, never built. */
+    suggested: List<GamePart> = emptyList(),
+    /** Parts someone suggests taking away, crossed out: shown, never removed. */
+    crossed: Set<String> = emptySet(),
 ) {
     val colors = gameColors()
     val path = remember { Path() }
@@ -283,6 +287,16 @@ internal fun GameStage(
             drawSite(level, view, colors)
             drawTask(level, view, colors, uncarried, unjoined)
             drawBuild(parts, givenIds, view, path, colors, highlighted)
+            for (part in suggested) drawPartAtRest(part, view, path, colors.accent, colors.joint, dashed = true)
+            for (part in parts) {
+                if (part.id !in crossed) continue
+                // A cross on its middle: this is the part the suggestion would take away.
+                val middle = view.cell((part.a.x + part.b.x) / 2f, (part.a.y + part.b.y) / 2f)
+                val arm = max(CROSS_ARM.toPx(), view.scale * CROSS)
+                val line = max(2.5f, view.scale * RING_LINE)
+                drawLine(colors.refused, middle - Offset(arm, arm), middle + Offset(arm, arm), line, StrokeCap.Round)
+                drawLine(colors.refused, middle - Offset(arm, -arm), middle + Offset(arm, -arm), line, StrokeCap.Round)
+            }
             proposal?.let { drawProposal(it, view, path, colors) }
         } else {
             translate(playback.joltX * view.scale, -playback.joltY * view.scale) {
@@ -455,6 +469,8 @@ private fun DrawScope.drawFilm(
 
 private val PICK_REACH = 22.dp
 private val FINGER_RING = 20.dp
+private val CROSS_ARM = 9.dp
+private const val CROSS = 0.16f
 private const val GHOST_ID = "proposed"
 private const val END_RING = 0.22f
 private const val RING_LINE = 0.04f

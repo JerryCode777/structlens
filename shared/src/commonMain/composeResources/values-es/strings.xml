@@ -962,4 +962,7 @@
     <string name="game_watch_again">Ver otra vez</string>
     <string name="game_stage_description">La obra del nivel, con %1$d piezas construidas</string>
     <string name="nav_game">Juego</string>
+    <string name="game_suggestion">Punteado y tachado: el cambio que sugiere el entrenador. Hazlo o no; la próxima prueba decide.</string>
+    <string name="game_suggestion_make">Hacer este cambio</string>
+    <string name="game_suggestion_dismiss">Descartar</string>
 </resources>

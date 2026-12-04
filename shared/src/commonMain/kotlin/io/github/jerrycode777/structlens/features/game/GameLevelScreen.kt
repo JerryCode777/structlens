@@ -45,6 +45,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import io.github.jerrycode777.structlens.core.game.BuildEdit
 import io.github.jerrycode777.structlens.core.game.EditRefusal
 import io.github.jerrycode777.structlens.core.game.GameBuild
 import io.github.jerrycode777.structlens.core.game.GameLevel
@@ -98,6 +99,9 @@ import io.github.jerrycode777.structlens.resources.game_result_sways
 import io.github.jerrycode777.structlens.resources.game_skip
 import io.github.jerrycode777.structlens.resources.game_stage_description
 import io.github.jerrycode777.structlens.resources.game_stars
+import io.github.jerrycode777.structlens.resources.game_suggestion
+import io.github.jerrycode777.structlens.resources.game_suggestion_dismiss
+import io.github.jerrycode777.structlens.resources.game_suggestion_make
 import io.github.jerrycode777.structlens.resources.game_test
 import io.github.jerrycode777.structlens.resources.game_tool_build
 import io.github.jerrycode777.structlens.resources.game_tool_remove
@@ -110,7 +114,13 @@ internal const val GAME_STATUS_TAG = "game-status"
 internal const val GAME_BUDGET_TAG = "game-budget"
 
 /** What the coach of the game adds to a result. Filled by the coach's own file; the screen only gives it room. */
-typealias GameCoachSlot = @Composable (build: GameBuild, run: GameRun, onHighlight: (Set<String>) -> Unit) -> Unit
+typealias GameCoachSlot =
+    @Composable (
+        build: GameBuild,
+        run: GameRun,
+        onHighlight: (Set<String>) -> Unit,
+        onPropose: (List<BuildEdit>) -> Unit,
+    ) -> Unit
 
 private enum class LevelPhase { INTRO, BUILD, TEST, RESULT }
 
@@ -156,6 +166,8 @@ fun GameLevelScreen(
     var frame by remember { mutableIntStateOf(0) }
     var testing by remember(level.id) { mutableIntStateOf(0) }
     var highlighted by remember(level.id) { mutableStateOf(emptySet<String>()) }
+    // A change the coach put forward: shown on the site for the player to make or not, never made for them.
+    var suggestion by remember(level.id) { mutableStateOf(emptyList<BuildEdit>()) }
     val view = remember(level.id) { StageViewState() }
     val build = editor.build
     val parts = remember(level, build) { level.given + build.parts }
@@ -170,6 +182,7 @@ fun GameLevelScreen(
         val film = GamePlayback(level, level.given + tested.parts, result, calm = reducedMotion)
         run = result
         playback = film
+        suggestion = emptyList()
         highlighted = emptySet()
         phase = LevelPhase.TEST
         var last = 0L
@@ -212,12 +225,14 @@ fun GameLevelScreen(
                         if (type != null) {
                             val (next, refusal) = editor.adding(level, type, from, to)
                             editor = next
+                            suggestion = emptyList()
                             refused = refusal?.let { it to type.kind }
                         }
                     },
                     onRemove = { id ->
                         val (next, refusal) = editor.removing(level, id)
                         editor = next
+                        suggestion = emptyList()
                         refused = refusal?.let { it to null }
                     },
                     onProposal = {
@@ -228,6 +243,8 @@ fun GameLevelScreen(
                     playback = playback.takeIf { phase == LevelPhase.TEST || phase == LevelPhase.RESULT },
                     frame = frame,
                     highlighted = highlighted,
+                    crossed = suggestion.filterIsInstance<BuildEdit.Remove>().mapTo(HashSet()) { it.partId },
+                    suggested = suggestion.filterIsInstance<BuildEdit.Add>().map { it.part },
                 )
                 when (phase) {
                     LevelPhase.INTRO -> {
@@ -252,9 +269,44 @@ fun GameLevelScreen(
                             },
                             view = view,
                             narrow = narrow,
-                            status = statusOf(tool, proposal, refused, gaps.firstOrNull()?.kind?.sentence()),
+                            status =
+                                if (suggestion.isNotEmpty() && proposal == null && refused == null) {
+                                    stringResource(Res.string.game_suggestion) to false
+                                } else {
+                                    statusOf(tool, proposal, refused, gaps.firstOrNull()?.kind?.sentence())
+                                },
                             canTest = gaps.isEmpty(),
                             onTest = { testing++ },
+                            hasSuggestion = suggestion.isNotEmpty(),
+                            onMakeSuggestion = {
+                                // The player's own tap makes the change, as the ordinary edits it is made of:
+                                // each goes through the rules of the level and each can be undone.
+                                var next = editor
+                                var refusal: EditRefusal? = null
+                                for (edit in suggestion) {
+                                    val (after, why) =
+                                        when (edit) {
+                                            is BuildEdit.Remove -> {
+                                                next.removing(level, edit.partId)
+                                            }
+
+                                            is BuildEdit.Add -> {
+                                                next.adding(
+                                                    level,
+                                                    edit.part.type,
+                                                    edit.part.a,
+                                                    edit.part.b,
+                                                )
+                                            }
+                                        }
+                                    next = after
+                                    refusal = refusal ?: why
+                                }
+                                editor = next
+                                refused = refusal?.let { it to null }
+                                suggestion = emptyList()
+                            },
+                            onDismissSuggestion = { suggestion = emptyList() },
                         )
                     }
 
@@ -277,6 +329,7 @@ fun GameLevelScreen(
                                 fell = playback?.fall != null,
                                 narrow = narrow,
                                 onKeepBuilding = {
+                                    suggestion = emptyList()
                                     playback = null
                                     highlighted = emptySet()
                                     phase = LevelPhase.BUILD
@@ -288,6 +341,13 @@ fun GameLevelScreen(
                                 onHighlight = {
                                     highlighted = it
                                     frame++
+                                },
+                                onPropose = { edits ->
+                                    // Back on the site with the same build, and the change drawn over it.
+                                    suggestion = edits
+                                    playback = null
+                                    highlighted = emptySet()
+                                    phase = LevelPhase.BUILD
                                 },
                                 modifier = Modifier.align(if (narrow) Alignment.BottomCenter else Alignment.CenterEnd),
                             )
@@ -442,6 +502,9 @@ private fun BuildControls(
     status: Pair<String, Boolean>,
     canTest: Boolean,
     onTest: () -> Unit,
+    hasSuggestion: Boolean,
+    onMakeSuggestion: () -> Unit,
+    onDismissSuggestion: () -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
     Box(Modifier.fillMaxSize().padding(Spacing.Sm)) {
@@ -468,6 +531,12 @@ private fun BuildControls(
                         ).panel()
                         .padding(horizontal = Spacing.Md, vertical = Spacing.Xs),
             )
+            if (hasSuggestion) {
+                Row(horizontalArrangement = Arrangement.spacedBy(Spacing.Xs), modifier = Modifier.panel()) {
+                    QuietButton(stringResource(Res.string.game_suggestion_make), onMakeSuggestion)
+                    QuietButton(stringResource(Res.string.game_suggestion_dismiss), onDismissSuggestion)
+                }
+            }
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(Spacing.Sm),
@@ -725,6 +794,7 @@ private fun ResultCard(
     onLevels: () -> Unit,
     coach: GameCoachSlot?,
     onHighlight: (Set<String>) -> Unit,
+    onPropose: (List<BuildEdit>) -> Unit,
     modifier: Modifier,
 ) {
     val scheme = MaterialTheme.colorScheme
@@ -767,7 +837,7 @@ private fun ResultCard(
                 color = scheme.onSurfaceVariant,
             )
         }
-        coach?.invoke(build, run, onHighlight)
+        coach?.invoke(build, run, onHighlight, onPropose)
         val won = run.outcome == RunOutcome.STANDS
         if (won && onNext != null) PrimaryButton(stringResource(Res.string.game_next), onNext, Modifier.fillMaxWidth())
         if (won && onNext != null) {

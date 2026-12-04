@@ -77,7 +77,7 @@ internal fun GameLevelDestination(
         onBack = { state.navigator.back() },
         onResult = { run -> scope.launch { state.services.gameProgress.record(run) } },
         onNext = next?.takeIf { progress.isUnlocked(it) }?.let { { state.navigator.replace(Screen.GameLevel(it.id)) } },
-        coach = { build, run, onHighlight ->
+        coach = { build, run, onHighlight, onPropose ->
             GameCoachPanel(
                 level = level,
                 build = build,
@@ -85,6 +85,7 @@ internal fun GameLevelDestination(
                 coach = coach,
                 onHighlight = onHighlight,
                 onOpenSettings = { state.navigator.open(Screen.Settings) },
+                onPropose = onPropose,
             )
         },
     )
