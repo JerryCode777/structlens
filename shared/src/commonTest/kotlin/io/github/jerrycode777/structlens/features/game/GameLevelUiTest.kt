@@ -188,15 +188,15 @@ class GameLevelUiTest {
                 hasContentDescription("The site of the level, with ${weak.parts.size - 1} parts built"),
             ).assertExists()
 
-            press("Undo")
+            pick("Undo")
             onNode(hasContentDescription("The site of the level, with ${weak.parts.size} parts built")).assertExists()
-            press("Redo")
+            pick("Redo")
             onNode(
                 hasContentDescription("The site of the level, with ${weak.parts.size - 1} parts built"),
             ).assertExists()
-            press("Clear")
+            pick("Clear")
             onNode(hasContentDescription("The site of the level, with 0 parts built")).assertExists()
-            press("Undo")
+            pick("Undo")
             onNode(
                 hasContentDescription("The site of the level, with ${weak.parts.size - 1} parts built"),
             ).assertExists()
@@ -297,7 +297,7 @@ class GameLevelUiTest {
             onNode(hasContentDescription("The site of the level, with ${parts + 1} parts built")).assertExists()
             assertEquals(0, count("the change the coach suggests"))
 
-            press("Undo")
+            pick("Undo")
             onNode(hasContentDescription("The site of the level, with $parts parts built")).assertExists()
         }
 

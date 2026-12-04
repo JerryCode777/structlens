@@ -45,6 +45,9 @@ enum class FallBodyKind {
 
     /** Something heavy that stood on the structure. It is one point, not a bar. */
     LOAD,
+
+    /** A lump of a wall that broke up when it landed. */
+    BRICK,
 }
 
 /** One body of the fall: a bar between two points, or a single point for a [FallBodyKind.LOAD]. */
@@ -64,6 +67,10 @@ class FallBody(
     var settled = false
         internal set
     internal var stillFor = 0
+
+    /** False for the lumps of a wall that has not broken up yet, and for the bars of one that has. */
+    var active = true
+        internal set
 }
 
 /**
@@ -81,12 +88,17 @@ class FallSimulation internal constructor(
     val pointOf: Map<GridPoint, Int>,
     private val leftEdge: Float,
     bins: Int,
+    /** The walls that can still break up, each with its corners, its bars and the lumps it turns into. */
+    private val walls: List<FallWall>,
 ) {
     /** The height of the ground and of what lies on it, in strips [BIN] cells wide from [leftEdge]. */
     private val ground = FloatArray(bins)
 
     var steps = 0
         private set
+
+    /** The step from which the next whole wall breaks up after one has, or -1 while none has. */
+    private var crumblingFrom = -1
 
     /** True once everything that fell lies still, or the fall has gone on long enough. */
     var finished = false
@@ -98,6 +110,9 @@ class FallSimulation internal constructor(
     val impactSpeed = FloatArray(MOST_IMPACTS)
     var impacts = 0
         private set
+
+    /** True once the wall with [partId] has broken up into lumps. */
+    fun isShattered(partId: String): Boolean = walls.any { it.partId == partId && it.shattered }
 
     /** The height of the ground, with what has come to rest on it, under [atX]. */
     fun groundAt(atX: Float): Float = ground[binOf(atX)]
@@ -115,12 +130,21 @@ class FallSimulation internal constructor(
             y[i] += vy - GRAVITY * FALL_STEP_SECONDS * FALL_STEP_SECONDS
         }
         repeat(RELAXATIONS) { pass ->
-            for (body in bodies) if (body.from != body.to) keepLength(body)
+            for (body in bodies) if (body.active && body.from != body.to) keepLength(body)
             for (i in x.indices) land(i, record = pass == 0)
+        }
+        // A wall whose frame came down hard breaks up where it lands. Nothing in the test said so:
+        // it is what a wall that fell from a height looks like, and no more than that.
+        for (wall in walls) if (!wall.shattered && wall.struck) shatter(wall)
+        // Once one wall has gone the others follow, the lowest first, a moment apart: a building
+        // whose walls are breaking up does not keep a storey whole on top of the heap.
+        if (crumblingFrom >= 0 && steps >= crumblingFrom) {
+            val next = walls.filter { !it.shattered }.minByOrNull { wall -> wall.corners.minOf { y[it] } }
+            if (next != null) shatter(next)
         }
         var moving = false
         for (body in bodies) {
-            if (body.settled || (pinned[body.from] && pinned[body.to])) continue
+            if (!body.active || body.settled || (pinned[body.from] && pinned[body.to])) continue
             if (isStill(body)) {
                 body.stillFor++
                 if (body.stillFor >= STILL_STEPS) settle(body) else moving = true
@@ -144,6 +168,7 @@ class FallSimulation internal constructor(
         val floor = ground[binOf(x[i])]
         if (y[i] >= floor) return
         val speed = previousY[i] - y[i]
+        if (speed > SHATTER_SPEED) for (wall in walls) if (i in wall.corners) wall.struck = true
         if (record && speed > IMPACT_SPEED && impacts < MOST_IMPACTS) {
             impactX[impacts] = x[i]
             impactY[impacts] = floor
@@ -153,6 +178,44 @@ class FallSimulation internal constructor(
         y[i] = floor
         previousX[i] = x[i] - (x[i] - previousX[i]) * GROUND_SLIDE
         previousY[i] = floor
+    }
+
+    /** Turns [wall] from a panel into its lumps, thrown a little from where the panel was. */
+    private fun shatter(wall: FallWall) {
+        wall.shattered = true
+        crumblingFrom = steps + CRUMBLE_STEPS
+        for (bar in wall.bars) bar.active = false
+        val a = wall.corners[0]
+        val b = wall.corners[1]
+        val c = wall.corners[2]
+        val d = wall.corners[3]
+        wall.lumps.forEachIndexed { index, lump ->
+            // Each lump starts at its own place in the panel: across by s, up by t.
+            val s = wall.across[index]
+            val t = wall.up[index]
+            val lowX = x[a] + (x[b] - x[a]) * s
+            val lowY = y[a] + (y[b] - y[a]) * s
+            val highX = x[d] + (x[c] - x[d]) * s
+            val highY = y[d] + (y[c] - y[d]) * s
+            val atX = lowX + (highX - lowX) * t
+            val atY = lowY + (highY - lowY) * t
+            x[lump.from] = atX - lump.length / 2
+            x[lump.to] = atX + lump.length / 2
+            y[lump.from] = atY
+            y[lump.to] = atY + wall.tilt[index]
+            for (point in intArrayOf(lump.from, lump.to)) {
+                pinned[point] = false
+                previousX[point] = x[point] - wall.kickX[index]
+                previousY[point] = y[point] - wall.kickY[index]
+            }
+            lump.active = true
+        }
+        if (impacts < MOST_IMPACTS) {
+            impactX[impacts] = (x[a] + x[b]) / 2
+            impactY[impacts] = ground[binOf((x[a] + x[b]) / 2)]
+            impactSpeed[impacts] = SHATTER_DUST
+            impacts++
+        }
     }
 
     private fun isStill(body: FallBody): Boolean = isStill(body.from) && isStill(body.to)
@@ -220,6 +283,9 @@ class FallSimulation internal constructor(
         private const val HALF = 0.5f
         private const val TINY = 1e-5f
         private const val IMPACT_SPEED = 0.05f
+        private const val SHATTER_SPEED = 0.07f
+        private const val SHATTER_DUST = 0.2f
+        private const val CRUMBLE_STEPS = 9
         private const val STILL_MOVE = 0.004f
         private const val RESTING_GAP = 0.03f
         private const val STILL_STEPS = 14
@@ -229,6 +295,24 @@ class FallSimulation internal constructor(
         /** The longest a fall lasts: six seconds. */
         private const val MOST_STEPS = 360
     }
+}
+
+/** A wall of the fall that can break up when it lands. */
+internal class FallWall(
+    val partId: String,
+    /** Its corner points, in order around it from its lower left. */
+    val corners: IntArray,
+    val bars: List<FallBody>,
+    val lumps: List<FallBody>,
+    /** Where each lump starts in the panel, how it is tilted and how it is thrown: fixed when the fall is made. */
+    val across: FloatArray,
+    val up: FloatArray,
+    val tilt: FloatArray,
+    val kickX: FloatArray,
+    val kickY: FloatArray,
+) {
+    var struck = false
+    var shattered = false
 }
 
 /** The fixed rate the fall is stepped at. */
@@ -316,6 +400,7 @@ private class FallBuilder(
     private val kickX = ArrayList<Float>()
     private val kickY = ArrayList<Float>()
     private val bodies = ArrayList<FallBody>()
+    private val walls = ArrayList<FallWall>()
     private val pointOf = HashMap<GridPoint, Int>()
     private var state = seed
 
@@ -370,16 +455,13 @@ private class FallBuilder(
                     // A broken wall comes apart into its four edges, each a loose bar.
                     for ((from, to) in listOf(a to c, c to b, b to d, d to a)) pieces(part.id, from, to, PANEL_EDGE, 2)
                 } else {
-                    for ((from, to) in listOf(
-                        a to c,
-                        c to b,
-                        b to d,
-                        d to a,
-                    )) {
-                        bar(FallBodyKind.PART, part.id, from, to, PANEL_EDGE)
+                    val first = bodies.size
+                    for (edge in listOf(a to c, c to b, b to d, d to a)) {
+                        bar(FallBodyKind.PART, part.id, edge.first, edge.second, PANEL_EDGE)
                     }
                     bar(FallBodyKind.PART, part.id, a, b, 0f, hidden = true)
                     bar(FallBodyKind.PART, part.id, c, d, 0f, hidden = true)
+                    wall(part.id, intArrayOf(a, c, b, d), bodies.subList(first, bodies.size).toList())
                 }
             }
 
@@ -397,6 +479,38 @@ private class FallBuilder(
                 bar(FallBodyKind.PART, part.id, a, b, thickness)
             }
         }
+    }
+
+    /**
+     * The lumps a whole wall breaks into if it lands hard: made now, with their places and throws
+     * drawn from the fixed sequence, and left out of the fall until then.
+     */
+    private fun wall(
+        partId: String,
+        corners: IntArray,
+        bars: List<FallBody>,
+    ) {
+        val lumps = ArrayList<FallBody>()
+        val across = FloatArray(LUMPS)
+        val up = FloatArray(LUMPS)
+        val tilt = FloatArray(LUMPS)
+        val kickX = FloatArray(LUMPS)
+        val kickY = FloatArray(LUMPS)
+        for (i in 0 until LUMPS) {
+            // Spread over the panel, three across, with a little disorder.
+            across[i] = ((i % LUMPS_ACROSS) + HALF + (random() - HALF) * LUMP_SPREAD) / LUMPS_ACROSS
+            up[i] = ((i / LUMPS_ACROSS) + HALF + (random() - HALF) * LUMP_SPREAD) / (LUMPS / LUMPS_ACROSS)
+            tilt[i] = (random() - HALF) * LUMP_TILT
+            kickX[i] = (random() - HALF) * LUMP_KICK
+            kickY[i] = random() * LUMP_KICK * HALF
+            val from = point(0f, LUMP_PARKED, pinned = true)
+            val to = point(LUMP_LENGTH, LUMP_PARKED, pinned = true)
+            val lump = FallBody(FallBodyKind.BRICK, partId, from, to, LUMP_LENGTH, LUMP_THICK)
+            lump.active = false
+            lumps += lump
+            bodies += lump
+        }
+        walls += FallWall(partId, corners, bars, lumps, across, up, tilt, kickX, kickY)
     }
 
     /** The bar from [a] to [b] as [count] pieces with small gaps: the end ones still hang from their joints. */
@@ -467,7 +581,18 @@ private class FallBuilder(
         val previousX = FloatArray(x.size) { i -> if (pins[i]) x[i] else x[i] - push * (y[i] / tall) - kickX[i] }
         val previousY = FloatArray(y.size) { i -> if (pins[i]) y[i] else y[i] - kickY[i] }
         val bins = ((level.width + 2 * GROUND_MARGIN) / FallSimulation.BIN).toInt() + 1
-        return FallSimulation(x, y, previousX, previousY, pins.toBooleanArray(), bodies, pointOf, -GROUND_MARGIN, bins)
+        return FallSimulation(
+            x,
+            y,
+            previousX,
+            previousY,
+            pins.toBooleanArray(),
+            bodies,
+            pointOf,
+            -GROUND_MARGIN,
+            bins,
+            walls,
+        )
     }
 
     /** The next number between 0 and 1 of a fixed sequence. */
@@ -497,6 +622,14 @@ private const val LEAST_PIECES = 3
 private const val MOST_PIECES = 5
 private const val PIECE_GAP = 0.03f
 private const val PANEL_EDGE = 0.05f
+private const val LUMPS = 9
+private const val LUMPS_ACROSS = 3
+private const val LUMP_SPREAD = 0.5f
+private const val LUMP_TILT = 0.3f
+private const val LUMP_KICK = 0.09f
+private const val LUMP_LENGTH = 0.42f
+private const val LUMP_THICK = 0.16f
+private const val LUMP_PARKED = -50f
 private const val SLAB_GAP = 0.04f
 private const val SLAB_LIFT = 0.1f
 private const val SLAB_THICKNESS = 0.2f

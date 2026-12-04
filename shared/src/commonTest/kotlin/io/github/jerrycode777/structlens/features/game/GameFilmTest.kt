@@ -124,7 +124,7 @@ class GameFilmTest {
             assertTrue(fall.finished, "$kind comes to an end")
             assertTrue(fall.steps <= 360, "$kind ends within six seconds of film")
             assertTrue(fall.y.all { it >= -1e-3f }, "$kind: nothing goes through the ground")
-            for (body in fall.bodies.filter { it.from != it.to }) {
+            for (body in fall.bodies.filter { it.active && it.from != it.to }) {
                 val length = hypot(fall.x[body.to] - fall.x[body.from], fall.y[body.to] - fall.y[body.from])
                 assertEquals(body.length, length, 0.2f, "$kind: a ${body.kind} keeps its length")
             }
@@ -180,6 +180,37 @@ class GameFilmTest {
         val slabs = fall.bodies.filter { it.kind == FallBodyKind.SLAB }
         assertTrue(slabs.any { fall.y[it.from] < level.floors.minOf { floor -> floor.y } - 0.5f }, "A slab fell")
         assertTrue(broken.isNotEmpty() && (level.given + build.parts).any { it.id in broken })
+    }
+
+    @Test
+    fun aWallThatComesDownWithItsFrameBreaksIntoLumpsWhereItLands() {
+        // A structure with walls the test did not break, which comes down whole.
+        val case =
+            assertNotNull(
+                GameLevels.all.firstNotNullOfOrNull { level ->
+                    val build = GameSolutions.byLevel.getValue(level.id).naive
+                    val run = simulate(level, build)
+                    val broken = run.breaks.mapTo(HashSet()) { it.partId }
+                    val wholeWalls =
+                        (level.given + build.parts).any {
+                            it.type.kind == PartKind.WALL && it.id !in broken
+                        }
+                    Triple(level, build, run).takeIf { run.collapse == CollapseKind.OVERWHELMED && wholeWalls }
+                },
+            )
+        val (level, build, run) = case
+        val broken = run.breaks.mapTo(HashSet()) { it.partId }
+        val walls = (level.given + build.parts).filter { it.type.kind == PartKind.WALL && it.id !in broken }
+        val fall = fallOf(case)
+        assertTrue(walls.none { fall.isShattered(it.id) }, "Whole until it lands")
+        assertTrue(fall.bodies.filter { it.kind == FallBodyKind.BRICK }.none { it.active })
+
+        fall.runToItsEnd()
+
+        assertTrue(walls.all { fall.isShattered(it.id) }, "Once one wall broke up on landing, the others followed")
+        val lumps = fall.bodies.filter { it.kind == FallBodyKind.BRICK && it.active }
+        assertTrue(lumps.isNotEmpty())
+        assertTrue(lumps.all { fall.y[it.from] >= -1e-3f && fall.y[it.to] >= -1e-3f }, "Its lumps lie on the ground")
     }
 
     @Test

@@ -74,6 +74,12 @@ class GamePlayback(
     var groundShift = 0f
         private set
 
+    /**
+     * How far the whole scene sways with the shaking ground now, in cells: a share of [groundShift],
+     * so it grows as the shaking does. Decoration.
+     */
+    val cameraShift: Float get() = groundShift * CAMERA_SHARE
+
     /** How far the whole picture is thrown off now, in cells: the jolt of a break. Decoration. */
     var joltX = 0f
         private set
@@ -276,6 +282,7 @@ class GamePlayback(
         private const val MILLIS = 1000f
         private const val TURN = 6.2831855f
         private const val GROUND_SWING = 0.5f
+        private const val CAMERA_SHARE = 0.45f
         private const val HOLD_MILLIS = 1_100f
         private const val SETTLE_MILLIS = 900f
         private const val SETTLE_FADE = 4.5f

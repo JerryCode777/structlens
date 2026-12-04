@@ -77,6 +77,8 @@ internal fun DrawScope.drawSite(
     view: CanvasView,
     colors: GameColors,
     groundShift: Float = 0f,
+    /** How far the whole scene has swayed, in cells: already in [view], and told here for the soil, which has no place on the grid. */
+    cameraShift: Float = 0f,
 ) {
     val cell = view.scale
     val groundTop = view.cell(0f, 0f).y
@@ -91,7 +93,7 @@ internal fun DrawScope.drawSite(
     }
 
     // The ground, cut open: soil, a darker layer under a wavy line, stones, and grass along the top.
-    val slide = groundShift * cell
+    val slide = (groundShift + cameraShift) * cell
     val depth = (size.height - groundTop).coerceAtLeast(0f)
     drawRect(colors.ground, Offset(0f, groundTop), Size(size.width, depth))
     val deepTop = groundTop + cell * DEEP_AT
