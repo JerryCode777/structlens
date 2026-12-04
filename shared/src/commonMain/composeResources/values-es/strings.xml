@@ -809,6 +809,13 @@
     <string name="roof_unknown">No lo sé</string>
     <string name="roof_note">Solo da forma al modelo. Nada más lo usa.</string>
     <string name="storeys_alike_question">¿Los otros pisos tienen los mismos muros que el que dibujaste?</string>
+    <string name="sizes_title">Medidas típicas de columnas, vigas y muros, si las conoces</string>
+    <string name="sizes_note">Como las dirías: "las columnas son de 25 por 25". Deja vacío lo que no sepas. Solo dan forma al modelo y salen en el informe como declaradas: la app no juzga ninguna medida.</string>
+    <string name="sizes_columns">Columnas: dos lados en cm, como 25x25</string>
+    <string name="sizes_beams">Vigas: ancho y alto en cm, como 25x40</string>
+    <string name="sizes_walls">Muros: grosor en cm, como 15</string>
+    <string name="sizes_section_not_understood">No se guarda: escribe dos números enteros de %1$d a %2$d cm, como 25x40.</string>
+    <string name="sizes_wall_not_understood">No se guarda: escribe un número entero de %1$d a %2$d cm, como 15.</string>
     <string name="model_see_example">Ver un ejemplo</string>
     <string name="path_reason_model_example">Coloreado (datos de ejemplo)</string>
     <string name="model3d_without_place">Hallazgos sin lugar en el modelo: %1$d</string>

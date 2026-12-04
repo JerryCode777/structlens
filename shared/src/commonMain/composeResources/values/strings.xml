@@ -809,6 +809,13 @@
     <string name="roof_unknown">Not sure</string>
     <string name="roof_note">It only shapes the model. Nothing else reads it.</string>
     <string name="storeys_alike_question">Do the other floors have the same walls as the one you drew?</string>
+    <string name="sizes_title">Typical sizes of columns, beams and walls, if you know them</string>
+    <string name="sizes_note">As you would say them: "the columns are 25 by 25". Leave empty what you do not know. They only shape the model and are printed in the report as declared: the app does not judge a size.</string>
+    <string name="sizes_columns">Columns: two sides in cm, like 25x25</string>
+    <string name="sizes_beams">Beams: width and height in cm, like 25x40</string>
+    <string name="sizes_walls">Walls: thickness in cm, like 15</string>
+    <string name="sizes_section_not_understood">Not recorded: write two whole numbers from %1$d to %2$d cm, like 25x40.</string>
+    <string name="sizes_wall_not_understood">Not recorded: write one whole number from %1$d to %2$d cm, like 15.</string>
     <string name="model_see_example">See an example</string>
     <string name="path_reason_model_example">Coloured (example data)</string>
     <string name="model3d_without_place">Findings with no place on the model: %1$d</string>
