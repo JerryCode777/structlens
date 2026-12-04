@@ -44,7 +44,8 @@ enum class PartKind {
     /**
      * A wall filling the rectangle between two opposite corners. It works as two crossed struts
      * from corner to corner, each pulling or pushing along itself: a simple stand-in for a panel
-     * that resists being pushed out of square, and nothing finer than that.
+     * that resists being pushed out of square, and nothing finer than that. How braces and walls
+     * work is described, and can be changed, in `WallsAndBraces.kt`.
      */
     WALL,
 }
@@ -75,8 +76,8 @@ enum class PartType(
     HEAVY_COLUMN(PartKind.COLUMN, 9_000.0, 700.0, 380.0, 110.0, 110.0, 22, 4),
     LIGHT_BEAM(PartKind.BEAM, 3_000.0, 260.0, 120.0, 30.0, 70.0, 10, 6),
     HEAVY_BEAM(PartKind.BEAM, 6_000.0, 800.0, 260.0, 80.0, 160.0, 22, 6),
-    BRACE(PartKind.BRACE, 4_000.0, 60.0, 90.0, 0.0, 0.0, 6, 6),
-    WALL(PartKind.WALL, 5_000.0, 0.0, 130.0, 0.0, 0.0, 7, 4),
+    BRACE(PartKind.BRACE, 4_000.0, 150.0, 90.0, 0.0, 0.0, 6, 6),
+    WALL(PartKind.WALL, 15_000.0, 0.0, 130.0, 0.0, 0.0, 7, 4),
 }
 
 /**

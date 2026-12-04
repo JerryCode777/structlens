@@ -20,10 +20,10 @@ object GameLevels {
                 width = 4,
                 height = 3,
                 foundations = ground(0, 2, 4),
-                floors = listOf(FloorLoad(y = 2, fromX = 0, toX = 4, weightPerCell = 26.0)),
+                floors = listOf(FloorLoad(y = 2, fromX = 0, toX = 4, weightPerCell = 30.0)),
                 allowed = setOf(PartType.LIGHT_COLUMN, PartType.LIGHT_BEAM, PartType.HEAVY_BEAM),
-                budget = 130,
-                stars = StarRule(thriftyCost = 100, calmUse = 0.6),
+                budget = 150,
+                stars = StarRule(thriftyCost = 148, calmUse = 0.4),
             ),
             // 2. Two storeys: the columns below carry both floors.
             GameLevel(
@@ -34,12 +34,12 @@ object GameLevels {
                 foundations = ground(0, 2, 4),
                 floors =
                     listOf(
-                        FloorLoad(y = 2, fromX = 0, toX = 4, weightPerCell = 45.0),
-                        FloorLoad(y = 4, fromX = 0, toX = 4, weightPerCell = 45.0),
+                        FloorLoad(y = 2, fromX = 0, toX = 4, weightPerCell = 52.0),
+                        FloorLoad(y = 4, fromX = 0, toX = 4, weightPerCell = 52.0),
                     ),
                 allowed = FRAME,
-                budget = 280,
-                stars = StarRule(thriftyCost = 230, calmUse = 0.7),
+                budget = 340,
+                stars = StarRule(thriftyCost = 320, calmUse = 0.73),
             ),
             // 3. The ground shakes: a frame that carries its weight is pushed sideways.
             GameLevel(
@@ -51,8 +51,8 @@ object GameLevels {
                 floors = listOf(FloorLoad(y = 2, fromX = 0, toX = 3, weightPerCell = 16.0)),
                 allowed = BRACED,
                 budget = 130,
-                shake = 1.1,
-                stars = StarRule(thriftyCost = 100, calmUse = 0.7),
+                shake = 1.35,
+                stars = StarRule(thriftyCost = 115, calmUse = 0.6),
             ),
             // 4. Stiffness: it does not break, but it sways too far.
             GameLevel(
@@ -70,7 +70,7 @@ object GameLevels {
                 budget = 340,
                 shake = 0.4,
                 swayLimit = 0.06,
-                stars = StarRule(thriftyCost = 330, calmUse = 0.6),
+                stars = StarRule(thriftyCost = 330, calmUse = 0.42),
             ),
             // 5. A soft storey: the storeys above are stiff, and the open one below takes all the movement.
             GameLevel(
@@ -94,10 +94,10 @@ object GameLevels {
                     ),
                 // The shop front: the two bays on the left stay open.
                 keepOpen = listOf(GridArea(GridPoint(0, 0), GridPoint(4, 2))),
-                allowed = BRACED,
-                budget = 520,
-                shake = 0.7,
-                stars = StarRule(thriftyCost = 460, calmUse = 0.75),
+                allowed = BRACED + PartType.WALL - PartType.HEAVY_COLUMN,
+                budget = 700,
+                shake = 0.65,
+                stars = StarRule(thriftyCost = 685, calmUse = 0.79),
             ),
             // 6. A heavy top: a tank on the roof is pushed as hard as it is heavy.
             GameLevel(
@@ -113,9 +113,9 @@ object GameLevels {
                     ),
                 pointLoads = listOf(PointLoad(GridPoint(2, 4), 60.0)),
                 allowed = BRACED,
-                budget = 300,
-                shake = 0.5,
-                stars = StarRule(thriftyCost = 270, calmUse = 0.7),
+                budget = 310,
+                shake = 0.65,
+                stars = StarRule(thriftyCost = 305, calmUse = 0.76),
             ),
             // 7. A tall first storey: longer columns bend more and buckle sooner.
             GameLevel(
@@ -131,9 +131,9 @@ object GameLevels {
                     ),
                 keepOpen = listOf(GridArea(GridPoint(0, 0), GridPoint(2, 3))),
                 allowed = BRACED,
-                budget = 360,
-                shake = 0.7,
-                stars = StarRule(thriftyCost = 340, calmUse = 0.8),
+                budget = 300,
+                shake = 0.85,
+                stars = StarRule(thriftyCost = 295, calmUse = 0.76),
             ),
             // 8. A short column: on stepped ground the shortest column is the stiffest and takes most of the push.
             GameLevel(
@@ -144,9 +144,9 @@ object GameLevels {
                 foundations = listOf(GridPoint(0, 0), GridPoint(3, 0), GridPoint(6, 2)),
                 floors = listOf(FloorLoad(y = 3, fromX = 0, toX = 6, weightPerCell = 10.0)),
                 allowed = BRACED,
-                budget = 200,
-                shake = 0.8,
-                stars = StarRule(thriftyCost = 145, calmUse = 0.8),
+                budget = 230,
+                shake = 1.0,
+                stars = StarRule(thriftyCost = 220, calmUse = 0.57),
             ),
             // 9. The first wall: a wall in a bay is far stiffer than the frame around it.
             GameLevel(
@@ -162,8 +162,8 @@ object GameLevels {
                     ),
                 allowed = WALLED - PartType.HEAVY_COLUMN,
                 budget = 360,
-                shake = 0.7,
-                stars = StarRule(thriftyCost = 340, calmUse = 0.78),
+                shake = 0.85,
+                stars = StarRule(thriftyCost = 340, calmUse = 0.75),
             ),
             // 10. A wall must reach the ground: one that stops above an open storey leaves that storey alone.
             GameLevel(
@@ -180,9 +180,9 @@ object GameLevels {
                     ),
                 keepOpen = listOf(GridArea(GridPoint(2, 0), GridPoint(6, 2))),
                 allowed = WALLED - PartType.HEAVY_COLUMN,
-                budget = 540,
-                shake = 0.4,
-                stars = StarRule(thriftyCost = 505, calmUse = 0.75),
+                budget = 520,
+                shake = 0.55,
+                stars = StarRule(thriftyCost = 505, calmUse = 0.83),
             ),
             // 11. Walls and frame together: enough wall on every storey, and a frame that carries the weight.
             GameLevel(
@@ -200,9 +200,9 @@ object GameLevels {
                 pointLoads = listOf(PointLoad(GridPoint(4, 6), 50.0)),
                 keepOpen = listOf(GridArea(GridPoint(2, 0), GridPoint(6, 2))),
                 allowed = WALLED,
-                budget = 780,
-                shake = 0.4,
-                stars = StarRule(thriftyCost = 710, calmUse = 0.85),
+                budget = 800,
+                shake = 0.52,
+                stars = StarRule(thriftyCost = 775, calmUse = 0.8),
             ),
             // 12. The last one: four storeys, everything allowed, little money.
             GameLevel(
@@ -220,9 +220,9 @@ object GameLevels {
                     ),
                 keepOpen = listOf(GridArea(GridPoint(2, 0), GridPoint(4, 2))),
                 allowed = PartType.entries.toSet(),
-                budget = 880,
-                shake = 0.4,
-                stars = StarRule(thriftyCost = 790, calmUse = 0.8),
+                budget = 720,
+                shake = 0.47,
+                stars = StarRule(thriftyCost = 700, calmUse = 0.83),
             ),
         )
 
