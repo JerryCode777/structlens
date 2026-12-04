@@ -1,5 +1,8 @@
 package io.github.jerrycode777.structlens.features.game.building
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
@@ -23,6 +26,7 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -48,6 +52,7 @@ import io.github.jerrycode777.structlens.core.game.BuildingEdit
 import io.github.jerrycode777.structlens.core.game.BuildingLevel
 import io.github.jerrycode777.structlens.core.game.BuildingPart
 import io.github.jerrycode777.structlens.core.game.BuildingRun
+import io.github.jerrycode777.structlens.core.game.BuildingRunStep
 import io.github.jerrycode777.structlens.core.game.CommissionText
 import io.github.jerrycode777.structlens.core.game.EditRefusal
 import io.github.jerrycode777.structlens.core.game.FrameLine
@@ -56,6 +61,7 @@ import io.github.jerrycode777.structlens.core.game.PartKind
 import io.github.jerrycode777.structlens.core.game.PartType
 import io.github.jerrycode777.structlens.core.game.PlanNode
 import io.github.jerrycode777.structlens.core.game.RunOutcome
+import io.github.jerrycode777.structlens.core.game.RunPhase
 import io.github.jerrycode777.structlens.core.game.SlabType
 import io.github.jerrycode777.structlens.core.game.buildingGapSentence
 import io.github.jerrycode777.structlens.core.game.buildingGapsOf
@@ -95,6 +101,8 @@ import io.github.jerrycode777.structlens.resources.Res
 import io.github.jerrycode777.structlens.resources.board_redo
 import io.github.jerrycode777.structlens.resources.board_undo
 import io.github.jerrycode777.structlens.resources.game_back
+import io.github.jerrycode777.structlens.resources.game_building_along_x
+import io.github.jerrycode777.structlens.resources.game_building_along_y
 import io.github.jerrycode777.structlens.resources.game_building_beam_from
 import io.github.jerrycode777.structlens.resources.game_building_brace_hint
 import io.github.jerrycode777.structlens.resources.game_building_frame_description
@@ -111,13 +119,19 @@ import io.github.jerrycode777.structlens.resources.game_building_storeys
 import io.github.jerrycode777.structlens.resources.game_building_view_3d
 import io.github.jerrycode777.structlens.resources.game_building_view_frame
 import io.github.jerrycode777.structlens.resources.game_building_view_plan
+import io.github.jerrycode777.structlens.resources.game_exaggerated
 import io.github.jerrycode777.structlens.resources.game_hint_title
 import io.github.jerrycode777.structlens.resources.game_keep_building
 import io.github.jerrycode777.structlens.resources.game_next
+import io.github.jerrycode777.structlens.resources.game_phase_live
+import io.github.jerrycode777.structlens.resources.game_phase_shake
+import io.github.jerrycode777.structlens.resources.game_phase_weight
+import io.github.jerrycode777.structlens.resources.game_phase_wind
 import io.github.jerrycode777.structlens.resources.game_price
 import io.github.jerrycode777.structlens.resources.game_result_collapses
 import io.github.jerrycode777.structlens.resources.game_result_stands
 import io.github.jerrycode777.structlens.resources.game_result_sways
+import io.github.jerrycode777.structlens.resources.game_skip
 import io.github.jerrycode777.structlens.resources.game_test
 import io.github.jerrycode777.structlens.resources.game_tool_build
 import io.github.jerrycode777.structlens.resources.game_tool_remove
@@ -132,6 +146,7 @@ internal const val BUILDING_TAB_PLAN_TAG = "building-tab-plan"
 internal const val BUILDING_TAB_FRAME_TAG = "building-tab-frame"
 internal const val BUILDING_TAB_3D_TAG = "building-tab-3d"
 internal const val BUILDING_TWIST_TAG = "building-twist"
+internal const val BUILDING_SKIP_TAG = "building-skip"
 internal const val BUILDING_RESULT_TAG = "building-result"
 
 /** Which view a phone shows; a wide screen shows both side by side. */
@@ -185,12 +200,44 @@ internal fun BuildingPlanScreen(
     // The marks of what is missing show once the player has asked for a test, and follow the build after.
     var asked by remember(level.id) { mutableStateOf(false) }
     var run by remember(level.id) { mutableStateOf<BuildingRun?>(null) }
+    // A test is played back step by step before its result is told; with less motion it is told at once.
+    var playing by remember(level.id) { mutableStateOf(false) }
+    val clock = remember(level.id) { Animatable(0f) }
+    val playback =
+        remember(run) {
+            run?.takeIf { it.outcome != RunOutcome.NOT_READY && it.steps.isNotEmpty() }?.let { BuildingPlayback(it) }
+        }
+    val step =
+        when {
+            playback == null -> 0
+            playing -> clock.value.toInt().coerceAtMost(playback.steps.lastIndex)
+            else -> playback.steps.lastIndex
+        }
+    // While a sideways load plays, the frame shown is one along it, where the movement is seen.
+    val way = if (playing) playback?.directionAt(step) else null
+    val shownLine =
+        if (way == null || line.axis == way) {
+            line
+        } else {
+            playback?.run?.hardestLines?.firstOrNull { it.axis == way } ?: FrameLine(way, 0)
+        }
+    LaunchedEffect(run, playing) {
+        if (playing && playback != null) {
+            clock.snapTo(0f)
+            clock.animateTo(
+                playback.steps.size.toFloat(),
+                tween(playback.steps.size * BuildingPlayback.STEP_MILLIS, easing = LinearEasing),
+            )
+            playing = false
+        }
+    }
 
     fun commit(next: BuildingBuild) {
         undone = undone + build
         redone = emptyList()
         build = next
         run = null
+        playing = false
         lit = emptySet()
     }
 
@@ -231,7 +278,9 @@ internal fun BuildingPlanScreen(
         }
     val cost = build.costIn(grid)
 
-    val onPlanTap: (PlanTarget) -> Unit = { target ->
+    val onPlanTap: (PlanTarget) -> Unit = tap@{ target ->
+        // Nothing is built while a test plays.
+        if (playing) return@tap
         val there = partAt(parts, target, storey)
         val beam = tool as? BuildingTool.Beam
         when {
@@ -276,7 +325,8 @@ internal fun BuildingPlanScreen(
             }
         }
     }
-    val onFrameTap: (FrameTarget) -> Unit = { target ->
+    val onFrameTap: (FrameTarget) -> Unit = tap@{ target ->
+        if (playing) return@tap
         val there = framePartAt(grid, parts, line, target)
         when {
             tool == BuildingTool.Remove -> {
@@ -334,6 +384,8 @@ internal fun BuildingPlanScreen(
                         onMissed = { if (tool == BuildingTool.Brace) wrongView = tool },
                         modifier = Modifier.weight(1f).fillMaxHeight(),
                         colors = colors,
+                        playback = playback,
+                        step = step,
                     )
                     StoreyPicker(
                         storeys = grid.levels,
@@ -348,11 +400,11 @@ internal fun BuildingPlanScreen(
             }
             val frame: @Composable (Modifier) -> Unit = { m ->
                 Column(m) {
-                    LinePicker(grid.lines, line, { line = it }, Modifier.padding(horizontal = Spacing.Sm))
+                    LinePicker(grid.lines, shownLine, { line = it }, Modifier.padding(horizontal = Spacing.Sm))
                     ElevationStage(
                         level = level,
                         parts = parts,
-                        line = line,
+                        line = shownLine,
                         tool = tool,
                         places = framePlaces,
                         selected = selected,
@@ -361,14 +413,16 @@ internal fun BuildingPlanScreen(
                         description =
                             stringResource(
                                 Res.string.game_building_frame_description,
-                                lineLabel(line),
-                                parts.partsOn(line, grid).size,
+                                lineLabel(shownLine),
+                                parts.partsOn(shownLine, grid).size,
                             ),
                         onTap = onFrameTap,
                         onMissed = { if (tool is BuildingTool.Slab) wrongView = tool },
                         still = reducedMotion,
                         modifier = Modifier.weight(1f).fillMaxWidth(),
                         colors = colors,
+                        playback = playback,
+                        step = step,
                     )
                 }
             }
@@ -389,7 +443,7 @@ internal fun BuildingPlanScreen(
                 if (!split) {
                     PaneTabs(
                         pane,
-                        lineLabel(line),
+                        lineLabel(shownLine),
                         view3d != null,
                         { pane = it },
                         Modifier.padding(horizontal = Spacing.Sm),
@@ -410,7 +464,7 @@ internal fun BuildingPlanScreen(
                                         modifier = Modifier.padding(horizontal = Spacing.Sm).selectableGroup(),
                                     ) {
                                         Chip(
-                                            stringResource(Res.string.game_building_view_frame, lineLabel(line)),
+                                            stringResource(Res.string.game_building_view_frame, lineLabel(shownLine)),
                                             pane != BuildingPane.THREE_D,
                                             BUILDING_TAB_FRAME_TAG,
                                             small = true,
@@ -451,7 +505,7 @@ internal fun BuildingPlanScreen(
                             ClientDialogue(story, level.id, { taken = true })
                         }
                     }
-                    run?.takeIf { it.outcome != RunOutcome.NOT_READY }?.let { done ->
+                    run?.takeIf { it.outcome != RunOutcome.NOT_READY && !playing }?.let { done ->
                         ResultCard(
                             run = done,
                             words = buildingRunSentence(level, build, done, language),
@@ -484,8 +538,13 @@ internal fun BuildingPlanScreen(
                         ),
                 ) {
                     Column(verticalArrangement = Arrangement.spacedBy(Spacing.Xs), modifier = Modifier.weight(1f)) {
+                        val playedStep = playback?.step(step)
                         val words =
                             when {
+                                playing && playedStep != null -> {
+                                    phaseWords(playedStep)
+                                }
+
                                 refusal != null -> {
                                     refusal!!.sentence(kindOf(tool))
                                 }
@@ -530,16 +589,40 @@ internal fun BuildingPlanScreen(
                                     .signboard()
                                     .padding(horizontal = Spacing.Sm, vertical = Spacing.Xs),
                         )
-                        BuildingToolRow(level, tool, cost, narrow) {
-                            tool = it
-                            anchor = null
-                            refusal = null
-                            wrongView = null
+                        if (playing && playback != null) {
+                            // While it plays: how much larger the movement is drawn, and the way to the end.
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(Spacing.Sm),
+                            ) {
+                                Text(
+                                    stringResource(Res.string.game_exaggerated, playback.exaggeration),
+                                    style = GameType.label(),
+                                    color = colors.signTextSoft,
+                                    modifier =
+                                        Modifier.weight(1f, fill = false).signboard().padding(
+                                            horizontal = Spacing.Sm,
+                                            vertical = Spacing.Xs,
+                                        ),
+                                )
+                                GameButton(
+                                    stringResource(Res.string.game_skip),
+                                    { playing = false },
+                                    Modifier.testTag(BUILDING_SKIP_TAG),
+                                )
+                            }
+                        } else {
+                            BuildingToolRow(level, tool, cost, narrow) {
+                                tool = it
+                                anchor = null
+                                refusal = null
+                                wrongView = null
+                            }
                         }
                     }
                     TestButton(
                         stringResource(Res.string.game_test),
-                        enabled = true,
+                        enabled = !playing,
                         onClick = {
                             asked = true
                             refusal = null
@@ -551,6 +634,9 @@ internal fun BuildingPlanScreen(
                                 // The frame that worked hardest is the one to look at, with its hardest part chosen.
                                 tested.hardestLines.firstOrNull()?.let { line = it }
                                 selected = tested.hardestPartId
+                                // The test plays in the frame that matters; on a phone that is its tab.
+                                playing = !reducedMotion && tested.steps.isNotEmpty()
+                                if (!split && pane == BuildingPane.PLAN) pane = BuildingPane.FRAME
                             }
                         },
                         big = !narrow,
@@ -1051,3 +1137,22 @@ private const val SLAB_INSET = 0.12f
 private const val THICK_DROP = 0.14f
 private const val THIN_DROP = 0.07f
 private const val SLAB_EDGE = 1.5f
+
+/** What loads the building at [step], and from which way a sideways load comes. */
+@Composable
+private fun phaseWords(step: BuildingRunStep): String {
+    val phase =
+        when (step.phase) {
+            RunPhase.DEAD -> stringResource(Res.string.game_phase_weight)
+            RunPhase.LIVE -> stringResource(Res.string.game_phase_live, step.phaseStep, step.phaseSteps)
+            RunPhase.WIND -> stringResource(Res.string.game_phase_wind, step.phaseStep, step.phaseSteps)
+            RunPhase.QUAKE -> stringResource(Res.string.game_phase_shake, step.phaseStep, step.phaseSteps)
+        }
+    val way =
+        when (step.direction) {
+            Axis.X -> stringResource(Res.string.game_building_along_x)
+            Axis.Y -> stringResource(Res.string.game_building_along_y)
+            null -> null
+        }
+    return if (way == null) phase else "$phase. $way"
+}

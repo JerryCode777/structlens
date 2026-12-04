@@ -25,6 +25,7 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.testTag
@@ -43,6 +44,7 @@ import io.github.jerrycode777.structlens.core.game.FrameLine
 import io.github.jerrycode777.structlens.core.game.PartType
 import io.github.jerrycode777.structlens.core.game.PlanBay
 import io.github.jerrycode777.structlens.core.game.PlanNode
+import io.github.jerrycode777.structlens.core.game.RunPhase
 import io.github.jerrycode777.structlens.core.game.SlabSpan
 import io.github.jerrycode777.structlens.core.game.lineLabel
 import io.github.jerrycode777.structlens.features.game.GameColors
@@ -50,6 +52,7 @@ import io.github.jerrycode777.structlens.features.game.GameType
 import io.github.jerrycode777.structlens.features.game.cell
 import io.github.jerrycode777.structlens.features.game.drawBar
 import io.github.jerrycode777.structlens.features.game.gameColors
+import io.github.jerrycode777.structlens.features.game.ofUse
 import io.github.jerrycode777.structlens.features.game.thicknessOf
 import io.github.jerrycode777.structlens.features.plan.freehand.CanvasView
 import kotlin.math.abs
@@ -109,6 +112,9 @@ internal fun PlanStage(
     lit: Set<String> = emptySet(),
     // The colours of the site, taken where the theme of the app is still the player's, outside the signs.
     colors: GameColors = gameColors(),
+    // A test being played back, and its step: parts take the colour of their use, and the load's direction is drawn.
+    playback: BuildingPlayback? = null,
+    step: Int = 0,
 ) {
     val grid = level.grid
     val measurer = rememberTextMeasurer()
@@ -243,6 +249,19 @@ internal fun PlanStage(
 
         val mine = parts.filter { it.isOnStorey(storey) }
         val chosen = lit + listOfNotNull(selected)
+        val use = playback?.useAt(step).orEmpty()
+        val broken = playback?.brokenAt(step).orEmpty()
+
+        // A part's colour in a test: tinted by its use, red once broken.
+        fun tested(
+            id: String,
+            rest: Color,
+        ): Color =
+            when {
+                id in broken -> colors.breaking
+                playback != null -> colors.ofUse((use[id] ?: 0.0).toFloat(), rest)
+                else -> rest
+            }
         // What the level keeps open on this storey, a shop front or a garage: a pale strip where no wall may go.
         for (open in level.keepOpen.filter { it.storey == storey }) {
             val (a, b) = edgeEnds(grid, open.line, open.bay, view)
@@ -305,7 +324,7 @@ internal fun PlanStage(
         }
         for (part in mine.filterIsInstance<BuildingPart.Beam>()) {
             val (a, b) = edgeEnds(grid, part.line, part.bay, view)
-            val state = if (part.id in given) colors.given else colors.part
+            val state = tested(part.id, if (part.id in given) colors.given else colors.part)
             if (part.id in chosen) {
                 drawLine(colors.accent, a, b, cell * (thicknessOf(part.type) + SELECT_RING), StrokeCap.Round)
             }
@@ -329,7 +348,23 @@ internal fun PlanStage(
         for (part in mine.filterIsInstance<BuildingPart.Column>()) {
             val c = nodeAt(part.at)
             if (part.id in chosen) drawCircle(colors.accent, cell * (columnSide(part.type) + SELECT_RING), c)
-            drawColumn(c, part.type, cell, colors, if (part.id in hanging) blink else 1f, given = part.id in given)
+            drawColumn(
+                c,
+                part.type,
+                cell,
+                colors,
+                if (part.id in hanging) blink else 1f,
+                face = tested(part.id, if (part.id in given) colors.given else colors.part),
+            )
+        }
+
+        // In a test: where the sideways load comes from, and a warning outline where core says the storey would twist.
+        val along = playback?.directionAt(step)
+        val phase = playback?.step(step)?.phase
+        if (along != null && phase != null) {
+            drawLoadArrows(grid, view, along, quake = phase == RunPhase.QUAKE, colors)
+            val twist = playback.run.twist.firstOrNull { it.storey == storey && it.along == along }
+            if (twist != null) drawTwistOutline(grid, view, colors)
         }
 
         // A beam begun with a tap: its start ringed, the ends it could reach lit.
@@ -429,11 +464,10 @@ private fun DrawScope.drawColumn(
     cell: Float,
     colors: GameColors,
     alpha: Float,
-    given: Boolean = false,
+    face: Color = colors.part,
 ) {
     val half = cell * columnSide(type)
     val corner = Offset(centre.x - half, centre.y - half)
-    val face = if (given) colors.given else colors.part
     drawRect(
         colors.ink.copy(alpha = alpha),
         Offset(corner.x - cell * OUTLINE, corner.y - cell * OUTLINE),
@@ -599,3 +633,76 @@ private const val OPEN_WIDE = 2.4f
 private const val OPEN_EDGE = 0.4f
 private const val BLINK_LOW = 0.3f
 private const val BLINK_MILLIS = 600
+
+/**
+ * Where a sideways load comes from, at the edge of the plan: three arrows pushing in for the wind,
+ * three arrows both ways for the shaking.
+ */
+private fun DrawScope.drawLoadArrows(
+    grid: BuildingGrid,
+    view: CanvasView,
+    along: Axis,
+    quake: Boolean,
+    colors: GameColors,
+) {
+    val cell = view.scale
+    val wide = grid.xs.last().toFloat()
+    val deep = grid.ys.last().toFloat()
+    val color = colors.accent
+    val width = max(2f, cell * ARROW_LOAD)
+    for (n in 1..LOAD_ARROWS) {
+        val t = n / (LOAD_ARROWS + 1f)
+        val (from, to) =
+            if (along == Axis.X) {
+                view.cell(-LOAD_OUT - LOAD_LONG, deep * t) to view.cell(-LOAD_OUT, deep * t)
+            } else {
+                view.cell(wide * t, -LOAD_OUT - LOAD_LONG) to view.cell(wide * t, -LOAD_OUT)
+            }
+        val dir = (to - from) / (to - from).getDistance()
+        val across = Offset(-dir.y, dir.x)
+        val head = cell * ARROW_HEAD * 1.6f
+        drawLine(color, from, to, width, StrokeCap.Round)
+        drawLine(color, to, to - dir * head + across * head * 0.6f, width, StrokeCap.Round)
+        drawLine(color, to, to - dir * head - across * head * 0.6f, width, StrokeCap.Round)
+        if (quake) {
+            drawLine(color, from, from + dir * head + across * head * 0.6f, width, StrokeCap.Round)
+            drawLine(color, from, from + dir * head - across * head * 0.6f, width, StrokeCap.Round)
+        }
+    }
+}
+
+/**
+ * The storey's outline turned a little, dashed, where core warns it would twist. It is a warning
+ * drawn in place, not a movement: the game does not simulate twisting, and the result says so.
+ */
+private fun DrawScope.drawTwistOutline(
+    grid: BuildingGrid,
+    view: CanvasView,
+    colors: GameColors,
+) {
+    val a = view.cell(0f, grid.ys.last().toFloat())
+    val b = view.cell(grid.xs.last().toFloat(), 0f)
+    val centre = Offset((a.x + b.x) / 2, (a.y + b.y) / 2)
+    rotate(TWIST_DEGREES, centre) {
+        drawRect(
+            colors.refused.copy(alpha = TWIST_ALPHA),
+            a,
+            Size(b.x - a.x, b.y - a.y),
+            style =
+                Stroke(
+                    max(2f, view.scale * GAP_LINE * 2),
+                    pathEffect =
+                        PathEffect.dashPathEffect(
+                            floatArrayOf(view.scale * DASH, view.scale * DASH),
+                        ),
+                ),
+        )
+    }
+}
+
+private const val LOAD_ARROWS = 3
+private const val LOAD_OUT = 0.15f
+private const val LOAD_LONG = 0.55f
+private const val ARROW_LOAD = 0.06f
+private const val TWIST_DEGREES = 5f
+private const val TWIST_ALPHA = 0.75f

@@ -6,6 +6,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.click
@@ -20,7 +21,9 @@ import io.github.jerrycode777.structlens.core.domain.Language
 import io.github.jerrycode777.structlens.core.game.Axis
 import io.github.jerrycode777.structlens.core.game.BuildingBuild
 import io.github.jerrycode777.structlens.core.game.BuildingEdit
+import io.github.jerrycode777.structlens.core.game.BuildingFixtures
 import io.github.jerrycode777.structlens.core.game.BuildingLevels
+import io.github.jerrycode777.structlens.core.game.BuildingPart
 import io.github.jerrycode777.structlens.core.game.BuildingRun
 import io.github.jerrycode777.structlens.core.game.FrameLine
 import io.github.jerrycode777.structlens.core.game.GameNotice
@@ -47,6 +50,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
 
 @OptIn(ExperimentalTestApi::class)
 class BuildingPlanUiTest {
@@ -61,6 +65,7 @@ class BuildingPlanUiTest {
         takeTheJob: Boolean = true,
         width: Int = 1000,
         view3d: (@Composable (BuildingBuild, BuildingRun?, String?, (String?) -> Unit, Modifier) -> Unit)? = null,
+        still: Boolean = true,
     ) {
         setContentIn(language) {
             Box(Modifier.requiredSize(width.dp, 700.dp)) {
@@ -73,7 +78,7 @@ class BuildingPlanUiTest {
                     onResult = { results += it },
                     coach = { _, _, onHighlight -> QuietButton("Light it", { onHighlight(setOf("c-0-0-0")) }) },
                     initialBuild = build,
-                    reducedMotion = true,
+                    reducedMotion = still,
                     view3d = view3d,
                 )
             }
@@ -426,4 +431,67 @@ class BuildingPlanUiTest {
             waitForIdle()
             frameSays(FrameLine(Axis.X, 1), 1)
         }
+
+    @Test
+    fun aTestPlaysInTheFrameThatMattersBeforeItsResultAndCanBeSkipped() =
+        runComposeUiTest {
+            val build = complete()
+            show(build, still = false)
+            mainClock.autoAdvance = false
+            onNode(hasTestTag(GAME_TEST_TAG)).performClick()
+            mainClock.advanceTimeBy(BuildingPlayback.STEP_MILLIS.toLong())
+            // Playing: the steps are told, the movement's scale is said, and nothing is built meanwhile.
+            onNode(hasTestTag(BUILDING_SKIP_TAG)).assertExists()
+            onNode(hasTestTag(BUILDING_RESULT_TAG)).assertDoesNotExist()
+            assertEquals(1, count("larger than in the test"))
+            onNode(hasTestTag(BUILDING_SKIP_TAG)).performClick()
+            mainClock.advanceTimeBy(100)
+            onNode(hasTestTag(BUILDING_RESULT_TAG)).assertExists()
+            onNode(hasTestTag(BUILDING_SKIP_TAG)).assertDoesNotExist()
+        }
+
+    @Test
+    fun whileTheGroundShakesFrontToBackTheFrameShownRunsFrontToBack() =
+        runComposeUiTest {
+            val build = shopThatStands()
+            val run = simulateBuilding(site, build)
+            val firstAlongY = run.steps.indexOfFirst { it.direction == Axis.Y }
+            assertTrue(firstAlongY > 0, "The corner shop is shaken along Y too")
+            show(build, still = false)
+            mainClock.autoAdvance = false
+            onNode(hasTestTag(GAME_TEST_TAG)).performClick()
+            mainClock.advanceTimeBy(
+                firstAlongY * BuildingPlayback.STEP_MILLIS.toLong() + BuildingPlayback.STEP_MILLIS / 2,
+            )
+            val shown =
+                onNode(hasTestTag(ELEVATION_STAGE_TAG))
+                    .fetchSemanticsNode()
+                    .config[SemanticsProperties.ContentDescription]
+                    .single()
+            val yLabels = grid.xs.indices.map { lineLabel(FrameLine(Axis.Y, it)) }
+            assertTrue(yLabels.any { shown.startsWith("Frame $it,") }, shown)
+        }
+
+    /** Core's stored answer to the corner shop: a heavy line B, walls at the back and at both sides. */
+    private fun shopThatStands(): BuildingBuild {
+        val heavy = setOf("c-B-1-0", "c-B-2-0", "c-B-1-1", "c-B-2-1", "b-B-0-1", "b-B-0-2")
+        val frame = BuildingFixtures.frame(site)
+        val parts =
+            frame.parts.map { part ->
+                when {
+                    part.id !in heavy -> part
+                    part is BuildingPart.Column -> part.copy(type = PartType.HEAVY_COLUMN)
+                    part is BuildingPart.Beam -> part.copy(type = PartType.HEAVY_BEAM)
+                    else -> part
+                }
+            }
+        val walls =
+            listOf(
+                FrameLine(Axis.X, 1) to 0,
+                FrameLine(Axis.X, 1) to 1,
+                FrameLine(Axis.Y, 0) to 0,
+                FrameLine(Axis.Y, 2) to 0,
+            ).flatMap { (line, bay) -> (0..1).map { BuildingFixtures.wall(line, bay, it) } }
+        return BuildingBuild(parts + walls)
+    }
 }

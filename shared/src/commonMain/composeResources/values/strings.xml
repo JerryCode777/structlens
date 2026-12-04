@@ -1051,4 +1051,6 @@
     <string name="game_building_slab_hint">A slab is laid in the plan: tap a bay of the plan.</string>
     <string name="game_building_frame_hint">In a frame: tap the upright at a node for a column, between two nodes for a beam, a panel for a wall or a brace.</string>
     <string name="game_building_view_3d">3D</string>
+    <string name="game_building_along_x">Along the lines 1, 2…: from side to side.</string>
+    <string name="game_building_along_y">Along the lines A, B…: from front to back.</string>
 </resources>
