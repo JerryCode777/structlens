@@ -556,7 +556,7 @@ class PlanWhiteboardTest {
         runComposeUiTest {
             showBoard(AppLanguage.SPANISH)
 
-            onNode(hasText("Dibuja con un dedo el contorno de tu casa", substring = true)).assertExists()
+            onNode(hasText("Dibuja el contorno de tu casa y luego sus muros", substring = true)).assertExists()
             onNode(hasContentDescription("Lápiz: dibuja a mano alzada", substring = true)).assertIsSelected()
             pick("Goma")
             onNode(hasContentDescription("Goma", substring = true)).assertIsSelected()
