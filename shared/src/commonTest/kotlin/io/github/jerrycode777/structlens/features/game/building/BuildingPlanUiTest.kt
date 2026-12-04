@@ -17,7 +17,10 @@ import androidx.compose.ui.unit.dp
 import io.github.jerrycode777.structlens.core.domain.Language
 import io.github.jerrycode777.structlens.core.game.BuildingBuild
 import io.github.jerrycode777.structlens.core.game.BuildingEdit
+import io.github.jerrycode777.structlens.core.game.BuildingLevels
+import io.github.jerrycode777.structlens.core.game.BuildingRun
 import io.github.jerrycode777.structlens.core.game.GameNotice
+import io.github.jerrycode777.structlens.core.game.GameStory
 import io.github.jerrycode777.structlens.core.game.PartType
 import io.github.jerrycode777.structlens.core.game.PlanBay
 import io.github.jerrycode777.structlens.core.game.PlanNode
@@ -27,7 +30,11 @@ import io.github.jerrycode777.structlens.core.game.buildingGapSentence
 import io.github.jerrycode777.structlens.core.game.buildingGapsOf
 import io.github.jerrycode777.structlens.core.game.buildingRunSentence
 import io.github.jerrycode777.structlens.core.game.simulateBuilding
+import io.github.jerrycode777.structlens.designsystem.QuietButton
+import io.github.jerrycode777.structlens.features.game.CLIENT_DIALOGUE_TAG
+import io.github.jerrycode777.structlens.features.game.CLIENT_REACTION_TAG
 import io.github.jerrycode777.structlens.features.game.GAME_TEST_TAG
+import io.github.jerrycode777.structlens.features.game.GAME_WHY_TAG
 import io.github.jerrycode777.structlens.features.game.cell
 import io.github.jerrycode777.structlens.features.settings.AppLanguage
 import io.github.jerrycode777.structlens.ui.setContentIn
@@ -38,19 +45,47 @@ import kotlin.test.assertNotNull
 
 @OptIn(ExperimentalTestApi::class)
 class BuildingPlanUiTest {
-    private val site = PreviewBuildingSite
+    // The corner shop: three lines across, two deep, two storeys, and a shop front kept open.
+    private val site = assertNotNull(BuildingLevels.byId("corner-shop"))
     private val grid = site.grid
+    private val results = mutableListOf<BuildingRun>()
 
     private fun ComposeUiTest.show(
         build: BuildingBuild = BuildingBuild(),
         language: AppLanguage = AppLanguage.ENGLISH,
+        takeTheJob: Boolean = true,
     ) {
         setContentIn(language) {
             Box(Modifier.requiredSize(1000.dp, 700.dp)) {
-                BuildingPlanScreen(site, "A first building", onBack = {}, initialBuild = build, reducedMotion = true)
+                BuildingPlanScreen(
+                    site,
+                    "A corner shop",
+                    onBack = {},
+                    lesson = "Walls at one side only make a building twist.",
+                    hint = "Put a wall at the back too.",
+                    onResult = { results += it },
+                    coach = { _, _, onHighlight -> QuietButton("Light it", { onHighlight(setOf("c-0-0-0")) }) },
+                    initialBuild = build,
+                    reducedMotion = true,
+                )
             }
         }
         waitForIdle()
+        if (takeTheJob) {
+            onNode(hasTestTag(CLIENT_DIALOGUE_TAG)).assertExists()
+            onNode(
+                hasText(
+                    if (language ==
+                        AppLanguage.SPANISH
+                    ) {
+                        "Aceptar el encargo"
+                    } else {
+                        "Take the job"
+                    },
+                ),
+            ).performClick()
+            waitForIdle()
+        }
     }
 
     private fun ComposeUiTest.count(text: String): Int =
@@ -198,6 +233,8 @@ class BuildingPlanUiTest {
             onNode(hasTestTag(GAME_TEST_TAG)).performClick()
             waitForIdle()
             onNode(hasTestTag(BUILDING_RESULT_TAG)).assertExists()
+            onNode(hasTestTag(GAME_WHY_TAG)).performClick()
+            waitForIdle()
             assertEquals(1, count(buildingRunSentence(site, build, run, Language.ENGLISH)))
             assertEquals(1, count(GameNotice.ENGLISH))
             // Back to building: the card goes, the build stays.
@@ -214,6 +251,8 @@ class BuildingPlanUiTest {
             show(build, AppLanguage.SPANISH)
             onNode(hasTestTag(GAME_TEST_TAG)).performClick()
             waitForIdle()
+            onNode(hasTestTag(GAME_WHY_TAG)).performClick()
+            waitForIdle()
             assertEquals(1, count(buildingRunSentence(site, build, simulateBuilding(site, build), Language.SPANISH)))
         }
 
@@ -223,5 +262,56 @@ class BuildingPlanUiTest {
             show()
             // Core's labels, not the ids: the plan's description still counts parts, and no id is written.
             assertEquals(0, count("X0") + count("Y1"))
+        }
+
+    @Test
+    fun theClientsJobComesFirstAndBuildingStartsWhenItIsTaken() =
+        runComposeUiTest {
+            show(takeTheJob = false)
+            val story = assertNotNull(GameStory.commission(site.id)).text(Language.ENGLISH, null)
+            onNode(hasTestTag(CLIENT_DIALOGUE_TAG)).assertExists()
+            assertEquals(1, count(story.request))
+            onNode(hasText("Take the job")).performClick()
+            waitForIdle()
+            onNode(hasTestTag(CLIENT_DIALOGUE_TAG)).assertDoesNotExist()
+            planSays(0)
+        }
+
+    @Test
+    fun theShopFrontTheLevelKeepsOpenRefusesAWall() =
+        runComposeUiTest {
+            val front = site.keepOpen.first()
+            val columns =
+                grid.xs.indices.map {
+                    partFor(PlanTool.Column(PartType.LIGHT_COLUMN), PlanTarget.Node(PlanNode(it, 0)), 0)!!
+                }
+            show(BuildingBuild(columns))
+            pick("Wall")
+            val a = at(grid.nodeOn(front.line, front.bay))
+            val b = at(grid.nodeOn(front.line, front.bay + 1))
+            tap((a + b) / 2f)
+            planSays(columns.size)
+            assertEquals(1, count("keeps that space open"))
+        }
+
+    @Test
+    fun everyOutcomeIsHeardOnceAndTheReadingWaitsBehindWhy() =
+        runComposeUiTest {
+            val build = complete()
+            val run = simulateBuilding(site, build)
+            show(build)
+            onNode(hasTestTag(GAME_TEST_TAG)).performClick()
+            waitForIdle()
+            assertEquals(listOf(run.outcome), results.map { it.outcome })
+            val story = assertNotNull(GameStory.commission(site.id)).text(Language.ENGLISH, null)
+            onNode(hasTestTag(CLIENT_REACTION_TAG)).assertExists()
+            assertEquals(1, count(if (run.outcome == RunOutcome.STANDS) story.afterWin else story.afterCollapse))
+            // Core's sentence and the coach wait behind Why.
+            val words = buildingRunSentence(site, build, run, Language.ENGLISH)
+            assertEquals(0, count(words))
+            onNode(hasTestTag(GAME_WHY_TAG)).performClick()
+            waitForIdle()
+            assertEquals(1, count(words))
+            onNode(hasText("Light it")).assertExists()
         }
 }
