@@ -59,6 +59,18 @@ internal sealed interface GameSolid {
         override val given: Boolean = false,
     ) : GameSolid
 
+    /**
+     * A flat panel on the four [corners] around it, [thickness] thick across its face: a wall, or a
+     * slab. The corners may have been moved by a test; the panel follows them.
+     */
+    data class Panel(
+        override val partId: String?,
+        override val kind: SolidKind,
+        val corners: List<P3>,
+        val thickness: Float,
+        override val given: Boolean = false,
+    ) : GameSolid
+
     /** A bar of square section [width] from [a] to [b], at any slant: a brace, or a beam or column moved by a test. */
     data class Bar(
         override val partId: String?,
@@ -103,6 +115,7 @@ private fun GameSolid.points(): List<P3> =
     when (this) {
         is GameSolid.Block -> corners.flatMap { listOf(P3(it.x, y0, it.z), P3(it.x, y1, it.z)) }
         is GameSolid.Bar -> listOf(a, b)
+        is GameSolid.Panel -> corners
     }
 
 /** The polygons of [scene] in drawing order, and which solid each polygon came from. */
@@ -135,6 +148,10 @@ internal fun buildGameMesh(scene: GameScene): GameMesh {
 
             is GameSolid.Bar -> {
                 bar(polys, solid.a, solid.b, solid.width, index)
+            }
+
+            is GameSolid.Panel -> {
+                panel(polys, solid.corners, solid.thickness, index)
             }
         }
     }
@@ -204,6 +221,51 @@ private fun bar(
     polys += outward(atB, a, b, group)
 }
 
+/**
+ * A panel on four [corners] around it, [thickness] thick: its two faces moved apart along the
+ * panel's normal, and its four edges between them. Every face looks out of the panel.
+ */
+private fun panel(
+    polys: MutableList<MeshPoly>,
+    corners: List<P3>,
+    thickness: Float,
+    group: Int,
+) {
+    if (corners.size != PANEL_CORNERS) return
+    // The normal of the panel from two of its diagonals, which is steady even when the corners have
+    // been moved off one plane.
+    val (c0, c1, c2, c3) = corners
+    val ax = c2.x - c0.x
+    val ay = c2.y - c0.y
+    val az = c2.z - c0.z
+    val bx = c3.x - c1.x
+    val by = c3.y - c1.y
+    val bz = c3.z - c1.z
+    var nx = ay * bz - az * by
+    var ny = az * bx - ax * bz
+    var nz = ax * by - ay * bx
+    val length = sqrt(nx * nx + ny * ny + nz * nz)
+    if (length <= 0f) return
+    val h = thickness / 2 / length
+    nx *= h
+    ny *= h
+    nz *= h
+    val front = corners.map { floatArrayOf(it.x + nx, it.y + ny, it.z + nz) }
+    val back = corners.map { floatArrayOf(it.x - nx, it.y - ny, it.z - nz) }
+    val middle =
+        P3(
+            corners.sumOf { it.x.toDouble() }.toFloat() / 4,
+            corners.sumOf { it.y.toDouble() }.toFloat() / 4,
+            corners.sumOf { it.z.toDouble() }.toFloat() / 4,
+        )
+    polys += outward(front, middle, middle, group)
+    polys += outward(back, middle, middle, group)
+    for (index in 0 until PANEL_CORNERS) {
+        val next = (index + 1) % PANEL_CORNERS
+        polys += outward(listOf(front[index], front[next], back[next], back[index]), middle, middle, group)
+    }
+}
+
 /** A face on [corners], turned so that it looks away from the middle of the bar from [a] to [b]. */
 private fun outward(
     corners: List<FloatArray>,
@@ -225,4 +287,5 @@ private fun outward(
 }
 
 private const val UPRIGHT = 0.95f
+private const val PANEL_CORNERS = 4
 private const val ALL = -1

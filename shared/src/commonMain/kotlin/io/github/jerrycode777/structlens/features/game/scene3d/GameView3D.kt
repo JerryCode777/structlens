@@ -21,6 +21,9 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import io.github.jerrycode777.structlens.core.game.BuildingBuild
+import io.github.jerrycode777.structlens.core.game.BuildingLevel
+import io.github.jerrycode777.structlens.core.game.BuildingRun
 import io.github.jerrycode777.structlens.features.building.scene3d.BspNode
 import io.github.jerrycode777.structlens.features.building.scene3d.CameraPose
 import io.github.jerrycode777.structlens.features.building.scene3d.MeshPoly
@@ -364,3 +367,52 @@ private const val EDGE_WIDTH = 1.3f
 private const val SELECTED_WIDTH = 3.5f
 private const val EDGE_ALPHA = 0.85f
 private const val BROKEN_ALPHA = 0.3f
+
+/**
+ * The building of a level of the game in three dimensions, as the player has built it: what the plan
+ * and the elevation show, from any side. The mesh is made again only when the level, the build or
+ * the run changes; turning and zooming only look at it again. The camera is kept here.
+ *
+ * After a test, [run] colours every part by the most of its strength it used and draws broken parts
+ * faint; its final shape is drawn with its movement [exaggeration] times larger. Without a run, or
+ * before the engine has steps to give, the building is drawn as built.
+ *
+ * @param selectedPartId the part chosen in the plan, the elevation or here: drawn outlined in coral.
+ * @param onSelect the part tapped here, or null for a tap on nothing.
+ * @param modifier sizes the view; it has no size of its own.
+ */
+@Composable
+internal fun GameBuilding3D(
+    level: BuildingLevel,
+    build: BuildingBuild,
+    selectedPartId: String?,
+    onSelect: (String?) -> Unit,
+    description: String,
+    modifier: Modifier = Modifier,
+    run: BuildingRun? = null,
+    exaggeration: Float = 1f,
+) {
+    val mesh =
+        remember(level, build, run, exaggeration) { buildGameMesh(buildingScene(level, build, run, exaggeration)) }
+    val uses = remember(run) { usesOf(run) }
+    val broken =
+        remember(run) {
+            run
+                ?.breaks
+                .orEmpty()
+                .map { it.partId }
+                .toSet()
+        }
+    var camera by remember(level.id) { mutableStateOf(GameCamera()) }
+    GameView3D(
+        mesh = mesh,
+        camera = camera,
+        onCamera = { camera = it },
+        selectedPartId = selectedPartId,
+        onSelect = onSelect,
+        description = description,
+        modifier = modifier,
+        useOf = { uses[it] },
+        broken = broken,
+    )
+}
