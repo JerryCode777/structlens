@@ -499,19 +499,19 @@ private fun LevelScreen(
                     when {
                         step == null -> null
                         tutorialPhase == TutorialPhase.TESTING -> tutorial.watchingBefore(tutorialStep)
-                        step is TutorialStep.Finish && !stood -> step.again
+                        step is GuideStep.Finish && !stood -> step.again
                         else -> step.line
                     }
                 val pointer =
                     when {
                         tutorialPhase == TutorialPhase.TESTING -> null
-                        step is TutorialStep.Finish && !stood -> TutorialStep.AfterFall(step.again)
+                        step is GuideStep.Finish && !stood -> GuideStep.AfterFall(step.again)
                         else -> step
                     }
                 HudTheme {
                     TutorialLayer(
                         step = pointer,
-                        line = line?.let { stringResource(it) },
+                        line = line,
                         targets = targets.orEmpty(),
                         view = view,
                         origin = origin,
@@ -536,7 +536,7 @@ private fun phaseMotion(still: Boolean): ContentTransform {
 }
 
 /** The first tool in hand: the first column the level offers, or whatever it offers first. */
-private fun GameLevel.firstTool(): PartType =
+internal fun GameLevel.firstTool(): PartType =
     PartType.entries.firstOrNull { it in allowed && it.kind == PartKind.COLUMN }
         ?: PartType.entries.first { it in allowed }
 
@@ -638,11 +638,14 @@ private fun LevelHeader(
                 }
             }
             Column(Modifier.padding(vertical = Spacing.Xxs)) {
-                Text(
-                    text = stringResource(Res.string.game_level_number, level.number),
-                    style = GameType.label(),
-                    color = colors.signTextSoft,
-                )
+                // A site outside the numbered levels (training, a free site) has no number to show.
+                if (level.number > 0) {
+                    Text(
+                        text = stringResource(Res.string.game_level_number, level.number),
+                        style = GameType.label(),
+                        color = colors.signTextSoft,
+                    )
+                }
                 if (title != null) {
                     Text(
                         title,

@@ -16,6 +16,8 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
+import io.github.jerrycode777.structlens.core.domain.Language
+import io.github.jerrycode777.structlens.core.game.Tutorial
 import io.github.jerrycode777.structlens.designsystem.StructLensTheme
 import io.github.jerrycode777.structlens.features.settings.AppLanguage
 import io.github.jerrycode777.structlens.ui.setContentIn
@@ -25,6 +27,10 @@ import kotlin.test.assertEquals
 /** The tutorial played as a newcomer would: doing what the hand shows, or something else, or leaving. */
 @OptIn(ExperimentalTestApi::class)
 class GameTutorialUiTest {
+    private fun ask(id: String) = Tutorial.text(Tutorial.steps.first { it.id == id }, Language.ENGLISH).ask
+
+    private fun shows(id: String) = Tutorial.text(Tutorial.steps.first { it.id == id }, Language.ENGLISH).shows
+
     private var done = 0
     private var skipped = 0
 
@@ -87,18 +93,18 @@ class GameTutorialUiTest {
     fun aStepWaitsForWhatItAsksAndNothingElseMovesItOn() =
         runComposeUiTest {
             show()
-            assertEquals("Drag up from this footing to raise a column.", line())
+            assertEquals(ask("left-column"), line())
 
             // A column, but not where the hand shows: built, and the step stays.
-            drag(2, 0, 2, 2)
-            assertEquals("Drag up from this footing to raise a column.", line())
+            drag(1, 0, 1, 2)
+            assertEquals(ask("left-column"), line())
             // Picking another piece does not move it on either.
             pick("Build with: Light beam.")
-            assertEquals("Drag up from this footing to raise a column.", line())
+            assertEquals(ask("left-column"), line())
 
             pick("Build with: Light column.")
             drag(0, 0, 0, 2)
-            assertEquals("Now one more on the other side.", line())
+            assertEquals(ask("right-column"), line())
         }
 
     @Test
@@ -106,24 +112,24 @@ class GameTutorialUiTest {
         runComposeUiTest {
             show()
             drag(0, 0, 0, 2)
-            drag(4, 0, 4, 2)
+            drag(2, 0, 2, 2)
             assertEquals("Pick a beam from the tray.", line())
             pick("Build with: Light beam.")
-            assertEquals("Lay it across, from one column to the other.", line())
-            drag(0, 2, 4, 2)
-            assertEquals("Every piece costs coins. Now press Test!", line())
+            assertEquals(ask("beam"), line())
+            drag(0, 2, 2, 2)
+            assertEquals(ask("first-test"), line())
 
             onNode(hasTestTag(GAME_TEST_TAG)).performClick()
             // The first try falls on purpose, and the tutorial says why in one line.
-            awaitLine("Crack! A long beam on its own bends like a noodle. Press Keep building.")
+            awaitLine(shows("first-test") + " Press Keep building.")
             press("Keep building")
             assertEquals("Pick a column again.", line())
             pick("Build with: Light column.")
-            drag(2, 0, 2, 2)
-            assertEquals("Test it again.", line())
+            drag(1, 0, 1, 2)
+            assertEquals(ask("second-test"), line())
 
             onNode(hasTestTag(GAME_TEST_TAG)).performClick()
-            awaitLine("It stands! That is all there is to it. On to the levels.")
+            awaitLine(shows("second-test"))
             assertEquals(
                 1,
                 onAllNodes(hasContentDescription("of 3 stars", substring = true)).fetchSemanticsNodes().size,
@@ -149,14 +155,14 @@ class GameTutorialUiTest {
             }
             waitForIdle()
             drag(0, 0, 0, 2)
-            assertEquals("Now one more on the other side.", line())
+            assertEquals(ask("right-column"), line())
 
             onNode(hasTestTag(TUTORIAL_SKIP_TAG)).performClick()
             assertEquals(1, skipped)
 
             round.intValue++
             waitForIdle()
-            assertEquals("Drag up from this footing to raise a column.", line())
+            assertEquals(ask("left-column"), line())
             onNode(hasContentDescription("The site of the level, with 0 parts built")).assertExists()
         }
 
@@ -164,13 +170,13 @@ class GameTutorialUiTest {
     fun theTutorialSpeaksSpanishAndSaysItIsAGame() =
         runComposeUiTest {
             show(AppLanguage.SPANISH, width = 400)
-            assertEquals("Arrastra hacia arriba desde este cimiento para levantar una columna.", line())
+            assertEquals(Tutorial.text(Tutorial.steps.first(), Language.SPANISH).ask, line())
             assertEquals(
                 1,
                 onAllNodes(hasText("Un juego con física simplificada", substring = true)).fetchSemanticsNodes().size,
             )
             drag(0, 0, 0, 2)
-            assertEquals("Ahora otra al otro lado.", line())
+            assertEquals(Tutorial.text(Tutorial.steps[1], Language.SPANISH).ask, line())
         }
 
     private companion object {

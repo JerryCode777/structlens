@@ -33,32 +33,30 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import io.github.jerrycode777.structlens.core.domain.Language
 import io.github.jerrycode777.structlens.core.game.GameBuild
 import io.github.jerrycode777.structlens.core.game.GameLevel
-import io.github.jerrycode777.structlens.core.game.GameLevels
 import io.github.jerrycode777.structlens.core.game.GamePart
 import io.github.jerrycode777.structlens.core.game.GridPoint
+import io.github.jerrycode777.structlens.core.game.PartKind
 import io.github.jerrycode777.structlens.core.game.PartType
 import io.github.jerrycode777.structlens.core.game.RunOutcome
+import io.github.jerrycode777.structlens.core.game.Tutorial
+import io.github.jerrycode777.structlens.core.game.TutorialAction
+import io.github.jerrycode777.structlens.core.game.TutorialStep
+import io.github.jerrycode777.structlens.core.game.TutorialText
+import io.github.jerrycode777.structlens.core.game.levelText
 import io.github.jerrycode777.structlens.designsystem.QuietButton
 import io.github.jerrycode777.structlens.designsystem.Spacing
 import io.github.jerrycode777.structlens.features.building.systemPrefersReducedMotion
+import io.github.jerrycode777.structlens.features.settings.LocalAppLanguage
 import io.github.jerrycode777.structlens.resources.Res
-import io.github.jerrycode777.structlens.resources.game_tutorial_beam
-import io.github.jerrycode777.structlens.resources.game_tutorial_column
-import io.github.jerrycode777.structlens.resources.game_tutorial_done
-import io.github.jerrycode777.structlens.resources.game_tutorial_fell
-import io.github.jerrycode777.structlens.resources.game_tutorial_middle
+import io.github.jerrycode777.structlens.resources.game_tutorial_keep_building
 import io.github.jerrycode777.structlens.resources.game_tutorial_pick_beam
 import io.github.jerrycode777.structlens.resources.game_tutorial_pick_column
-import io.github.jerrycode777.structlens.resources.game_tutorial_retest
-import io.github.jerrycode777.structlens.resources.game_tutorial_second_column
 import io.github.jerrycode777.structlens.resources.game_tutorial_skip
-import io.github.jerrycode777.structlens.resources.game_tutorial_test
-import io.github.jerrycode777.structlens.resources.game_tutorial_title
 import io.github.jerrycode777.structlens.resources.game_tutorial_try_again
 import io.github.jerrycode777.structlens.resources.game_tutorial_watch
-import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.sin
 
@@ -103,45 +101,42 @@ internal sealed interface TutorialPointer {
     ) : TutorialPointer
 }
 
-/** One step of the tutorial: what it says, where the hand is, and what the player must do to move on. */
-internal sealed interface TutorialStep {
-    val line: StringResource
+/** One step as the screen walks it: what it says, where the hand is, and what the player must do to move on. */
+internal sealed interface GuideStep {
+    val line: String
     val pointer: TutorialPointer?
 
-    /** Done when the build holds a part of [type] between [a] and [b], in either direction. */
+    /** Done when the build holds a part like [part]: the same type between the same two points. */
     data class Build(
-        override val line: StringResource,
-        val type: PartType,
-        val a: GridPoint,
-        val b: GridPoint,
-    ) : TutorialStep {
-        override val pointer: TutorialPointer get() = TutorialPointer.Drag(a, b)
+        override val line: String,
+        val part: GamePart,
+    ) : GuideStep {
+        override val pointer: TutorialPointer get() = TutorialPointer.Drag(part.a, part.b)
 
-        fun isIn(build: GameBuild): Boolean = build.parts.any { it.type == type && setOf(it.a, it.b) == setOf(a, b) }
-
-        val part: GamePart get() = GamePart("tutorial", a, b, type)
+        fun isIn(build: GameBuild): Boolean =
+            build.parts.any { it.type == part.type && setOf(it.a, it.b) == setOf(part.a, part.b) }
     }
 
     /** Done when a piece of [type] is in hand. */
     data class Pick(
-        override val line: StringResource,
+        override val line: String,
         val type: PartType,
-    ) : TutorialStep {
+    ) : GuideStep {
         override val pointer: TutorialPointer get() = TutorialPointer.Tap(TutorialTarget.Tray(type))
     }
 
     /** Done when a test starts. While the test plays, [watching] is said instead. */
     data class Test(
-        override val line: StringResource,
-        val watching: StringResource,
-    ) : TutorialStep {
+        override val line: String,
+        val watching: String,
+    ) : GuideStep {
         override val pointer: TutorialPointer get() = TutorialPointer.Tap(TutorialTarget.Test)
     }
 
     /** Said over a result that fell; done when the player goes back to building. */
     data class AfterFall(
-        override val line: StringResource,
-    ) : TutorialStep {
+        override val line: String,
+    ) : GuideStep {
         override val pointer: TutorialPointer get() = TutorialPointer.Tap(TutorialTarget.KeepBuilding)
     }
 
@@ -150,66 +145,99 @@ internal sealed interface TutorialStep {
      * going back to building returns to the step [retry].
      */
     data class Finish(
-        override val line: StringResource,
-        val again: StringResource,
+        override val line: String,
+        val again: String,
         val retry: Int,
-    ) : TutorialStep {
+    ) : GuideStep {
         override val pointer: TutorialPointer get() = TutorialPointer.Tap(TutorialTarget.Next)
     }
 }
 
-/** A level and the steps that teach it. */
+/** The words the screen adds to the game's own words of a step: the ones about the hand and the screen. */
+internal class GuideWords(
+    val pick: (PartType) -> String,
+    val watching: String,
+    val keepBuilding: String,
+    val tryAgain: String,
+)
+
+/** A level and the steps that teach it, as the screen walks them. */
 internal class GameTutorial(
     val level: GameLevel,
-    val steps: List<TutorialStep>,
+    val steps: List<GuideStep>,
 ) {
     /** What the tutorial says while the test of the step before [index] plays. */
-    fun watchingBefore(index: Int): StringResource? =
+    fun watchingBefore(index: Int): String? =
         steps
             .take(index + 1)
-            .filterIsInstance<TutorialStep.Test>()
+            .filterIsInstance<GuideStep.Test>()
             .lastOrNull()
             ?.watching
 
-    /** The build the steps lead to before the first test: the one that is to fall. */
-    val firstTry: GameBuild get() = buildOf(steps.takeWhile { it !is TutorialStep.Test })
-
-    /** The build the steps lead to before the last test: the one that is to stand. */
-    val secondTry: GameBuild get() = buildOf(steps.dropLast(1))
-
-    private fun buildOf(steps: List<TutorialStep>): GameBuild =
-        GameBuild(steps.filterIsInstance<TutorialStep.Build>().mapIndexed { i, step -> step.part.copy(id = "t$i") })
-
     companion object {
-        private fun p(
-            x: Int,
-            y: Int,
-        ) = GridPoint(x, y)
-
         /**
-         * The tutorial on the first level: two columns and a long beam, which bends too far and
-         * lets its floor fall; then a column under the middle, and it stands. Written against the
-         * first level as the game has it now; `GameTutorialTest` checks with the engine that the
-         * first try falls and the second stands, so a retuned level cannot quietly break it.
+         * The game's tutorial ([Tutorial], data of the game) as steps a hand can show: a piece is
+         * picked from the tray before it is first built, a test that falls is followed by the way
+         * back to building, and the last test by the way on. [text] gives the game's words of a step,
+         * [words] the screen's own.
          */
-        val levelOne: GameTutorial by lazy {
-            val level = GameLevels.all.first()
-            GameTutorial(
-                level,
-                listOf(
-                    TutorialStep.Build(Res.string.game_tutorial_column, PartType.LIGHT_COLUMN, p(0, 0), p(0, 2)),
-                    TutorialStep.Build(Res.string.game_tutorial_second_column, PartType.LIGHT_COLUMN, p(4, 0), p(4, 2)),
-                    TutorialStep.Pick(Res.string.game_tutorial_pick_beam, PartType.LIGHT_BEAM),
-                    TutorialStep.Build(Res.string.game_tutorial_beam, PartType.LIGHT_BEAM, p(0, 2), p(4, 2)),
-                    TutorialStep.Test(Res.string.game_tutorial_test, Res.string.game_tutorial_watch),
-                    TutorialStep.AfterFall(Res.string.game_tutorial_fell),
-                    TutorialStep.Pick(Res.string.game_tutorial_pick_column, PartType.LIGHT_COLUMN),
-                    TutorialStep.Build(Res.string.game_tutorial_middle, PartType.LIGHT_COLUMN, p(2, 0), p(2, 2)),
-                    TutorialStep.Test(Res.string.game_tutorial_retest, Res.string.game_tutorial_watch),
-                    TutorialStep.Finish(Res.string.game_tutorial_done, Res.string.game_tutorial_try_again, retry = 6),
-                ),
-            )
+        fun of(
+            steps: List<TutorialStep>,
+            level: GameLevel,
+            text: (TutorialStep) -> TutorialText,
+            words: GuideWords,
+        ): GameTutorial {
+            val guide = ArrayList<GuideStep>()
+            var inHand = level.firstTool()
+            var retry = 0
+            val lastTest = steps.indexOfLast { it.action == TutorialAction.TEST }
+            steps.forEachIndexed { index, step ->
+                val said = text(step)
+                when (step.action) {
+                    TutorialAction.BUILD -> {
+                        val part = step.part ?: return@forEachIndexed
+                        if (part.type != inHand) {
+                            guide += GuideStep.Pick(words.pick(part.type), part.type)
+                            inHand = part.type
+                        }
+                        guide += GuideStep.Build(said.ask, part)
+                    }
+
+                    TutorialAction.TEST -> {
+                        guide += GuideStep.Test(said.ask, words.watching)
+                        if (index == lastTest) {
+                            guide += GuideStep.Finish(said.shows, words.tryAgain, retry)
+                        } else {
+                            guide += GuideStep.AfterFall(said.shows + " " + words.keepBuilding)
+                            // After a fall the player builds on from here; a last test that falls comes back here.
+                            retry = guide.size
+                            // The result's way back leaves the tool as it was: no pick is assumed.
+                        }
+                    }
+                }
+            }
+            return GameTutorial(level, guide)
         }
+    }
+}
+
+/** The game's tutorial in the words of [language], as the screen walks it. */
+@Composable
+internal fun rememberGameTutorial(language: Language): GameTutorial {
+    val column = stringResource(Res.string.game_tutorial_pick_column)
+    val beam = stringResource(Res.string.game_tutorial_pick_beam)
+    val watching = stringResource(Res.string.game_tutorial_watch)
+    val keepBuilding = stringResource(Res.string.game_tutorial_keep_building)
+    val tryAgain = stringResource(Res.string.game_tutorial_try_again)
+    return remember(language, column, beam, watching, keepBuilding, tryAgain) {
+        val words =
+            GuideWords(
+                pick = { type -> if (type.kind == PartKind.BEAM) beam else column },
+                watching = watching,
+                keepBuilding = keepBuilding,
+                tryAgain = tryAgain,
+            )
+        GameTutorial.of(Tutorial.steps, Tutorial.level, { Tutorial.text(it, language) }, words)
     }
 }
 
@@ -229,23 +257,23 @@ internal fun GameTutorial.advanced(
     while (at < steps.size) {
         val next =
             when (val step = steps[at]) {
-                is TutorialStep.Build -> {
+                is GuideStep.Build -> {
                     if (step.isIn(build)) at + 1 else at
                 }
 
-                is TutorialStep.Pick -> {
+                is GuideStep.Pick -> {
                     if (inHand == GameTool.Build(step.type)) at + 1 else at
                 }
 
-                is TutorialStep.Test -> {
+                is GuideStep.Test -> {
                     if (phase != TutorialPhase.BUILDING) at + 1 else at
                 }
 
-                is TutorialStep.AfterFall -> {
+                is GuideStep.AfterFall -> {
                     if (phase == TutorialPhase.BUILDING) at + 1 else at
                 }
 
-                is TutorialStep.Finish -> {
+                is GuideStep.Finish -> {
                     // Back to building after a last test that did not stand: try the fix again.
                     if (phase == TutorialPhase.BUILDING && lastOutcome != RunOutcome.STANDS) step.retry else at
                 }
@@ -290,7 +318,7 @@ internal fun ProvideTutorialTargets(
  */
 @Composable
 internal fun TutorialLayer(
-    step: TutorialStep?,
+    step: GuideStep?,
     line: String?,
     targets: Map<TutorialTarget, Rect>,
     view: StageViewState,
@@ -441,7 +469,7 @@ private fun DrawScope.drawHand(
 }
 
 /**
- * The tutorial, played: the first level with the hand. [onDone] when the player has seen it stand
+ * The tutorial, played: the training site with the hand. [onDone] when the player has seen it stand
  * and goes on; [onSkip] when they leave it before that. Opening it again starts it again.
  */
 @Composable
@@ -451,10 +479,11 @@ fun GameTutorialScreen(
     modifier: Modifier = Modifier,
     reducedMotion: Boolean = systemPrefersReducedMotion(),
 ) {
-    val tutorial = GameTutorial.levelOne
+    val language = LocalAppLanguage.current.content
+    val tutorial = rememberGameTutorial(language)
     GameLevelScreen(
         level = tutorial.level,
-        title = stringResource(Res.string.game_tutorial_title),
+        title = levelText(tutorial.level, language).title,
         brief = null,
         onBack = onSkip,
         onResult = {},
