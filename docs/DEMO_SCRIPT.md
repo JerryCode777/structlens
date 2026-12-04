@@ -68,6 +68,15 @@ is already passed.
 | C4 | The same panel, with a key saved | Tap **Ask the coach**. Read the line that says what is sent, then the coach's hints under "The AI coach", and the card "A change to try" with its sentence "The coach does not know whether this will hold." Tap **Show it on the board**, make the change yourself, and test again. | "With my own key I can ask an AI coach. It can only point at parts of this structure and steps of this test, and propose one change, which is checked by the level's rules like any move of mine. It decides nothing: the next test does." | **Never run** with a live model: no live coaching call has been made. Tested with a scripted agent, which the app labels "EXAMPLE · scripted coach, not a live AI answer". Rehearse it; drop it if it does not work. |
 | C5 | Level 5 again | Put one wall in the bay on the right of the ground floor, the one that is not shop front, and test: it stands. | "One wall where the building allows it, down at the ground, and the open storey holds." | The engine's result for this build is tested (it stands, with two stars). Built by hand: **never run**. |
 
+**Not in this script yet: the whole buildings.** Levels 13 to 15 (a building in plan with storeys,
+tested one frame for each line, with a twist warning in the corner shop) are in the engine and tested,
+and a plan editor and a 3D view of a building are merged, but in this build neither screen is reachable
+from the game's map and there is no elevation editor. Do not show them until they are. If they are
+wired before recording, the beat to add is the corner shop: walls only at the back and the sides,
+**Test it**, and the result with its warning "a real building would twist as well as sway. This game
+does not simulate twisting". That warning and the result are tested as data; on a screen they are
+**never run**.
+
 Then go on to professional mode: from the game back to the drawing board, which is where Part A begins.
 
 ## Part A: professional mode, the example, without a key

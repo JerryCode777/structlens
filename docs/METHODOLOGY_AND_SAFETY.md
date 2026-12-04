@@ -433,7 +433,7 @@ screen of the game, and it is meant literally:
   made-up load in a simplified calculation. It is not a check of any real structure, and the game
   never says a building is safe.
 
-**What is real in it is the method.** A level is a plane frame seen from the front, and the test solves
+**What is real in it is the method.** An elevation level (levels 1 to 12) is a plane frame seen from the front, and the test solves
 it with the direct stiffness method of a first course in structural analysis: three unknowns at each
 joint, a stiffness matrix put together from the members, one linear solve for each load. Columns and
 beams are joined rigidly and bend; a brace is a pinned bar; a wall is two crossed pinned struts in its
@@ -453,7 +453,7 @@ that cannot stand, which are refused instead of solved.
 | The shaking is a sideways push that grows step by step, one way and then the other, as a share of the weight present (furniture and people) | A building's own way of swinging, and everything that depends on time |
 | A part breaks when the force along it and its bending together, the force across it, or Euler buckling over its length between joints passes its strength; the hardest-worked part is removed and the frame is solved again | How real members and their joints fail, redistribute and fall |
 | A structure whose joints would move more than a cell is taken to be falling, and nothing more is calculated | The fall itself. What the screen shows falling is an animation, not a calculation |
-| One flat frame seen from the front | The third direction: a building twisting because its walls are not balanced in plan cannot be shown, and no level pretends to |
+| In the elevation levels, one flat frame seen from the front; in the whole-building levels, one flat frame for each line of the plan (see below) | A model of the whole building in three dimensions, in which a building whose walls are not balanced in plan twists. The game does not simulate twisting: the whole-building levels only warn of it |
 
 How braces and walls work is the part of this most likely to be argued with, so it is kept in one
 place: the file `WallsAndBraces.kt` and the two rows `BRACE` and `WALL` of `PartType`. A brace is one
@@ -472,6 +472,67 @@ on (the first three give three stars for the one move they teach); and in every 
 stands on foundations or on a wall below it. This
 says the levels behave as designed inside the game's model. It does not say they are fun, or that a
 person finds them fair; that has not been tried.
+
+### Whole buildings: plan, elevation and 3D
+
+From level 13 on, a level is a whole building drawn on a grid in plan with storeys: lines along X and
+along Y, columns where two lines cross, beams, walls and braces on one line, slabs over the bay between
+four lines. The plan, each elevation and the 3D view are drawings of that one model, and a part has the
+same id in all of them. Lines are labelled as on a structural drawing: letters for the lines along Y (A,
+B, C), numbers for the lines along X (1, 2, 3).
+
+There is no three-dimensional solver. The building is tested with the same plane-frame solver, by three
+simplifications, all in one file (`BuildingSimulation.kt`) and all stated here:
+
+1. **Each line of the plan is a flat frame, solved on its own.** A column stands on two lines, so it is
+   in two frames: it bends in each from that frame's loads, the push along it is the sum of the two, and
+   its use adds the two bendings. Each frame shortens it only by the push that frame gives it, so a node
+   drops by the sum of the two; each frame sees only its own share of that drop, a small effect on the
+   beams that is left out.
+2. **A slab is a weight and a floor, not a plate.** It is not analysed and has no strength of its own in
+   the game. Its weight (its own, the furniture and the people) goes to the beams at its edges: a bay at
+   least twice as long one way as the other spans the short way, half to each long side; any other bay
+   is shared by the 45° lines from its corners, a trapezoid to each long side and a triangle to each
+   short one. Each beam carries its share spread evenly along it: the total is right, the shape along
+   the beam is simplified. Which way a slab spans is decided by its bay, never chosen. If a beam that
+   carries a slab breaks, that floor falls.
+3. **Each floor with a slab moves sideways as one piece, and does not turn.** The sideways push at a
+   floor is shared among the frames along it by how stiff each is: every frame is pushed by one unit at
+   each floor in turn, which gives its stiffness at its floors, and the floors are then moved so that the
+   frames together balance the push. That is exact for a floor that moves as one piece without turning,
+   and nothing more. The push of each frame reaches it at the first joint of that floor on its line.
+
+The wind and the shaking come along X and along Y, one direction at a time: the furniture, then the
+people, then the wind along each direction in turn, each dropping before the next, then the ground
+shaking along each direction in turn. Never two sideways loads at once. The wind at a floor is the
+height it gathers (as in the elevation levels) times the width of the face it meets; a building one line
+deep counts as one cell deep, so that it still meets some wind. That is a game rule.
+
+**The twist warning.** A building whose stiff parts stand off the middle of its weight would twist as
+well as sway. The game cannot show that, and does not pretend to: for each storey and direction it
+compares where the frames take the push (each frame's share of that storey's push, by its place across
+the plan) with where the push comes from (the middle of the weight for the shaking, the middle of the
+face for the wind). When the two are further apart than a tenth of the plan's depth, the test carries a
+note, said in words as "a real building would twist as well as sway. This game does not simulate
+twisting, so the test does not count it." The note is computed once, on the intact building, and never
+changes how a test ends or its stars.
+
+**How the whole-building engine is checked.** A frame of a building and the same frame built as an
+elevation level give the same use of every part, the same sway and the same drop at every step, to
+nine decimal places, under the weight, the people and the wind. Under the shaking they agree to within
+1%: the building pushes a floor at its first joint, the elevation level where the weight is, so the beam
+is squeezed differently. Other tests check, by hand-worked numbers, how a slab is shared out, that a
+corner column under two frames shortens under the weight of both, that a push along X leaves every
+frame along Y still, that a floor moves the same on every frame, that a stiffer frame takes more, and
+that a lopsided building gets the warning and a balanced one does not.
+
+**How the whole-building levels are checked.** The search used for the elevation levels was not
+carried over. Each of the three levels is instead held to a list of tempting half-answers that must
+fail (the plain frame; in the windy tower, heavy columns without walls, walls along one direction only,
+one wall each way, walls with light columns beside them; in the corner shop, a heavier middle line
+without walls, walls at the sides only) and to one fair answer that must stand with every part below
+90% of its strength and the sway below 90% of the limit, and earn three stars. A cheap answer outside
+that list could exist; the tests do not rule it out. None of these levels has been played by a person.
 
 **The story around the levels.** The player is a young engineer at an invented firm, and each level
 is a commission from an invented client with one demand, which is the level's lesson. The story is
