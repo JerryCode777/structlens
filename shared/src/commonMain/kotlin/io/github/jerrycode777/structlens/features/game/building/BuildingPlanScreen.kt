@@ -151,6 +151,7 @@ import io.github.jerrycode777.structlens.resources.game_result_collapses
 import io.github.jerrycode777.structlens.resources.game_result_stands
 import io.github.jerrycode777.structlens.resources.game_result_sways
 import io.github.jerrycode777.structlens.resources.game_skip
+import io.github.jerrycode777.structlens.resources.game_story_start
 import io.github.jerrycode777.structlens.resources.game_test
 import io.github.jerrycode777.structlens.resources.game_tool_build
 import io.github.jerrycode777.structlens.resources.game_tool_remove
@@ -208,6 +209,7 @@ internal fun BuildingPlanScreen(
     val story = remember(level.id, language, playerName) { GameStory.commission(level.id)?.text(language, playerName) }
     // The tutorial has no client: the first day is its own story.
     var taken by remember(level.id) { mutableStateOf(story == null || guide != null) }
+    var welcomed by remember(level.id) { mutableStateOf(guide == null) }
     // Parts the coach points at, lit in both views.
     var lit by remember(level.id) { mutableStateOf(emptySet<String>()) }
     val grid = level.grid
@@ -247,7 +249,7 @@ internal fun BuildingPlanScreen(
             playback?.run?.hardestLines?.firstOrNull { it.axis == way } ?: FrameLine(way, 0)
         }
     var guideAt by remember(level.id) { mutableStateOf(0) }
-    val guideStep = guide?.steps?.getOrNull(guideAt)
+    val guideStep = guide?.steps?.getOrNull(guideAt)?.takeIf { welcomed }
     // The tutorial's line: what to do now, or, while a test plays, what to watch.
     val guideLine =
         if (playing) {
@@ -766,6 +768,19 @@ internal fun BuildingPlanScreen(
                                 contentAlignment = Alignment.Center,
                             ) {
                                 ClientDialogue(story, level.id, { taken = true })
+                            }
+                        }
+                        if (!welcomed && brief != null) {
+                            // The tutorial's welcome: the firm's senior greets the player by name before the first step.
+                            Box(
+                                Modifier
+                                    .fillMaxSize()
+                                    .background(colors.ink.copy(alpha = SCRIM))
+                                    .verticalScroll(rememberScrollState())
+                                    .padding(Spacing.Md),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Welcome(title, brief) { welcomed = true }
                             }
                         }
                     }
@@ -1432,3 +1447,32 @@ private fun guidePoint(
 }
 
 private val GUIDE_TOP = 64.dp
+
+/** The tutorial's welcome card: the firm's senior, the day's title and its greeting, and the way in. */
+@Composable
+private fun Welcome(
+    title: String,
+    line: String,
+    onStart: () -> Unit,
+) {
+    val colors = gameColors()
+    Column(
+        verticalArrangement = Arrangement.spacedBy(Spacing.Sm),
+        modifier =
+            Modifier
+                .widthIn(max = WELCOME_WIDTH)
+                .testTag(BUILDING_WELCOME_TAG)
+                .signboard()
+                .padding(Spacing.Lg),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.Sm)) {
+            Mentor()
+            Text(title, style = GameType.title(), color = colors.signText)
+        }
+        Text(line, style = GameType.body(), color = colors.signText)
+        GameButton(stringResource(Res.string.game_story_start), onStart, Modifier.fillMaxWidth(), GameButtonKind.ACTION)
+    }
+}
+
+internal const val BUILDING_WELCOME_TAG = "building-welcome"
+private val WELCOME_WIDTH = 440.dp
