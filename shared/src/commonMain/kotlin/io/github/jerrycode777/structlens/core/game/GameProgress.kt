@@ -68,6 +68,27 @@ data class GameProgress(
         return copy(levels = levels + (run.levelId to record))
     }
 
+    /** True when the building level [level] can be played: once the level numbered before it, of either kind, has been passed. */
+    fun isUnlocked(level: BuildingLevel): Boolean {
+        val before =
+            GameLevels.all.firstOrNull { it.number == level.number - 1 }?.id
+                ?: BuildingLevels.all.firstOrNull { it.number == level.number - 1 }?.id
+                ?: return true
+        return starsOf(before) > 0
+    }
+
+    /** This progress after [run] of a building level, kept as for [after] of an elevation level. */
+    fun after(run: BuildingRun): GameProgress {
+        if (run.outcome != RunOutcome.STANDS || run.stars < 1 || BuildingLevels.byId(run.levelId) == null) return this
+        val before = levels[run.levelId]
+        val record =
+            LevelRecord(
+                stars = maxOf(run.stars.coerceAtMost(MAX_STARS), before?.stars ?: 0),
+                bestCost = minOf(run.cost, before?.bestCost ?: run.cost),
+            )
+        return copy(levels = levels + (run.levelId to record))
+    }
+
     /** This progress without what a file written by hand might hold: levels that do not exist, stars out of range. */
     fun normalized(): GameProgress =
         copy(
@@ -75,7 +96,8 @@ data class GameProgress(
             levels =
                 levels
                     .filter { (id, record) ->
-                        GameLevels.byId(id) != null && record.stars in 1..MAX_STARS &&
+                        (GameLevels.byId(id) != null || BuildingLevels.byId(id) != null) &&
+                            record.stars in 1..MAX_STARS &&
                             record.bestCost >= 0
                     },
         )

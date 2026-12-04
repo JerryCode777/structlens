@@ -30,7 +30,10 @@ class GameStoryTest {
             val commission = assertNotNull(GameStory.commission(level.id), level.id)
             assertTrue(level.number in commission.chapter.levels, level.id)
         }
-        assertEquals((1..GameLevels.all.size).toList(), Chapter.entries.flatMap { it.levels.toList() })
+        assertEquals(
+            (1..GameLevels.all.size + BuildingLevels.all.size).toList(),
+            Chapter.entries.flatMap { it.levels.toList() },
+        )
         assertNull(GameStory.commission(GameLevels.TRAINING_ID))
         assertNull(GameStory.commission(GameLevels.SANDBOX_ID))
     }

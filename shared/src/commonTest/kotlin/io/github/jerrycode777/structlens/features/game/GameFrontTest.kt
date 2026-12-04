@@ -345,8 +345,11 @@ class GameFrontTest {
                 }
             }
 
-            // Every chapter has its card, before the plot of its first level.
-            for (chapter in Chapter.entries) onNodeWithTag(GAME_CHAPTER_TAG + chapter.levels.first).assertExists()
+            // Every chapter on the map has its card, before the plot of its first level. The building
+            // levels' chapter opens on a level this map of elevation levels does not hold.
+            val onMap = Chapter.entries.filter { chapter -> levels.any { it.number == chapter.levels.first } }
+            assertTrue(onMap.size >= 3, "$onMap")
+            for (chapter in onMap) onNodeWithTag(GAME_CHAPTER_TAG + chapter.levels.first).assertExists()
             val first = onNodeWithTag(GAME_CHAPTER_TAG + 1).fetchSemanticsNode()
             assertTrue(
                 "First jobs" in
