@@ -181,7 +181,7 @@ internal fun place(
 
 /**
  * The part under the point ([x], [y]) of the picture: the nearest polygon whose picture holds the
- * point, found by walking the tree from the eye outwards. Null for the sky, the ground and furniture.
+ * point, found by walking the tree from the eye outwards, through glass. Null for the sky, the ground and furniture.
  */
 internal fun pick(
     mesh: GameMesh,
@@ -202,6 +202,13 @@ internal fun pick(
         if (hit != null) return
         for (poly in node.polys) {
             if (!facesEye(poly, viewpoint)) continue
+            // Glass is seen through, and tapped through, to the part behind it.
+            if (mesh.scene.solids
+                    .getOrNull(poly.group)
+                    ?.kind == SolidKind.GLASS
+            ) {
+                continue
+            }
             val count = viewpoint.projectClipped(poly.xyz, poly.size, buffer)
             if (count >= 3 && contains(buffer, count, x, y)) {
                 hit = poly
@@ -339,11 +346,19 @@ private fun fill(
     val base =
         when (kind) {
             SolidKind.COLUMN, SolidKind.BEAM -> if (solid?.given == true) colors.given else colors.part
+
             SolidKind.BRACE -> colors.steel
+
             SolidKind.WALL -> colors.brick
+
             SolidKind.SLAB -> colors.slab
+
             SolidKind.FURNITURE -> colors.load
+
             SolidKind.GROUND -> if (poly.ny > TOP) colors.grass else colors.ground
+
+            // The sky seen through it: light, and let through.
+            SolidKind.GLASS -> return lerp(colors.skyBottom, Color.White, GLASS_SHINE).copy(alpha = GLASS_ALPHA)
         }
     val worked = if (use != null) colors.ofUse(use, base) else base
     return when {
@@ -493,3 +508,6 @@ internal fun buildingExaggeration(run: BuildingRun?): Int {
 
 internal const val GAME_3D_EXAGGERATED_TAG = "game-3d-exaggerated"
 private const val ZOOM_STEP = 1.25f
+
+private const val GLASS_SHINE = 0.35f
+private const val GLASS_ALPHA = 0.45f

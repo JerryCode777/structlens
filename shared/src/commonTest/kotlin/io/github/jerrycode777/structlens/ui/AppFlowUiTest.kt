@@ -1316,7 +1316,7 @@ class AppFlowUiTest {
             onNode(hasText("Replay the tutorial") and hasClickAction()).assertExists()
 
             // The free site waits for a few stars, and says how many.
-            awaitText("Opens with 3 stars")
+            awaitText("Opens with 3 more stars")
             onNodeWithTag("game-mode-free").performScrollTo().performClick()
             awaitText("Give a building its frame. Then shake the ground.")
             assertEquals(0, count(hasTestTag("game-stage")))

@@ -243,7 +243,11 @@ internal fun GameTitleScreen(
                 val levelsLine = stringResource(Res.string.game_mode_levels_line, standing.levels)
                 val freeLine =
                     if (locked) {
-                        stringResource(Res.string.game_mode_free_locked, standing.starsToFreeSite)
+                        pluralStringResource(
+                            Res.plurals.game_mode_free_locked,
+                            standing.starsToFreeSite,
+                            standing.starsToFreeSite,
+                        )
                     } else {
                         stringResource(Res.string.game_mode_free_line)
                     }

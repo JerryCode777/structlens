@@ -22,9 +22,11 @@ import io.github.jerrycode777.structlens.core.game.RunPhase
 import io.github.jerrycode777.structlens.core.game.SlabType
 import io.github.jerrycode777.structlens.core.game.StarRule
 import io.github.jerrycode777.structlens.core.game.StoreyLoad
+import io.github.jerrycode777.structlens.core.game.positionOf
 import io.github.jerrycode777.structlens.core.game.simulateBuilding
 import io.github.jerrycode777.structlens.features.building.scene3d.Viewpoint
 import io.github.jerrycode777.structlens.features.game.GamePlayback
+import kotlin.math.abs
 import kotlin.math.sqrt
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -176,5 +178,49 @@ class GameBuildingSceneTest {
         assertTrue(widest > 0.0)
         assertEquals(GamePlayback.exaggerationFor(widest, run.hardestUse, broke = false), buildingExaggeration(run))
         assertTrue(buildingExaggeration(run) > 1, "A standing building moves too little to see unscaled")
+    }
+
+    @Test
+    fun theShopFrontTheClientKeepsOpenIsGlassThatBelongsToNoPartAndIsTappedThrough() {
+        val shop = BuildingLevels.all.single { it.keepOpen.isNotEmpty() }
+        val scene = buildingScene(shop, BuildingBuild())
+        val panes = scene.solids.filter { it.kind == SolidKind.GLASS }
+        assertEquals(shop.keepOpen.size, panes.size)
+        assertTrue(panes.all { it.partId == null })
+        // Each pane stands in its bay of the front, clear of the ground and below the floor above.
+        val front = shop.grid.positionOf(GridNode(0, 0, 0))
+        for (pane in panes.map { it as GameSolid.Panel }) {
+            assertTrue(pane.corners.all { abs(it.z + front.y.toFloat()) < 1e-3f }, "On the front line: ${pane.corners}")
+            assertTrue(pane.corners.minOf { it.y } > 0f && pane.corners.maxOf { it.y } < shop.grid.storeys[0].toFloat())
+        }
+        // A tap on the middle of the glass finds nothing behind it here, not the glass.
+        val mesh = buildGameMesh(scene)
+        val view = Viewpoint().also { place(it, scene, GameCamera(yaw = 0f, pitch = 0.2f), 800f, 600f) }
+        val pane = panes.first() as GameSolid.Panel
+        val mx =
+            pane.corners
+                .map { it.x }
+                .average()
+                .toFloat()
+        val my =
+            pane.corners
+                .map { it.y }
+                .average()
+                .toFloat()
+        val mz =
+            pane.corners
+                .map { it.z }
+                .average()
+                .toFloat()
+        assertEquals(null, pick(mesh, view, view.screenX(mx, my, mz), view.screenY(mx, my, mz)))
+        // Levels with nothing kept open have no glass.
+        assertTrue(
+            BuildingLevels.all.filter { it.keepOpen.isEmpty() }.none { level ->
+                buildingScene(level, BuildingBuild()).solids.any {
+                    it.kind ==
+                        SolidKind.GLASS
+                }
+            },
+        )
     }
 }

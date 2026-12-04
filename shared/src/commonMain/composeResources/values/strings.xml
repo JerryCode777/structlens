@@ -914,7 +914,10 @@
     <string name="game_mode_levels_line">%1$d sites, one after another</string>
     <string name="game_mode_free">Free site</string>
     <string name="game_mode_free_line">Build anything, shake it</string>
-    <string name="game_mode_free_locked">Opens with %1$d stars</string>
+    <plurals name="game_mode_free_locked">
+        <item quantity="one">Opens with %1$d more star</item>
+        <item quantity="other">Opens with %1$d more stars</item>
+    </plurals>
     <string name="game_mode_pro">Professional mode</string>
     <string name="game_mode_pro_line">Structure a real house</string>
     <string name="game_mode_pro_note">Draw your own home: an AI reads the plan and a checklist says what an engineer should look at. No stars and no test here.</string>
