@@ -810,6 +810,24 @@ class AppFlowUiTest {
             awaitText("The answer given: Both")
             click("Next")
 
+            // After the AI's questions come the sizes the app asked, in its own name, still marked as
+            // an example and still only looked at.
+            awaitText("Size 1 of")
+            awaitText("The app asks, to draw your home closer to the real one:")
+            awaitText("EXAMPLE · synthetic questions and answers, not a live AI analysis")
+            awaitText("The answer given:")
+            assertEquals(0, count(hasSetTextAction()), "Nothing can be typed into a replay")
+            assertEquals(0, count(hasText("The AI asks", substring = true)))
+            var size = 1
+            while (count(hasText("Size $size of", substring = true)) > 0) {
+                click("Next")
+                size++
+                waitUntil("the next size or the drawing", TIMEOUT_MILLIS) {
+                    count(hasText("Size $size of", substring = true)) > 0 ||
+                        count(hasText("See how this plan was read")) > 0
+                }
+            }
+
             // Back on the drawing, with the plan those answers led to.
             awaitText("See how this plan was read")
             assertEquals(0, count(hasText("Interpret my drawing")))

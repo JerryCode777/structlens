@@ -38,6 +38,7 @@ import io.github.jerrycode777.structlens.features.settings.AppLanguage
 import io.github.jerrycode777.structlens.ui.setContentIn
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -524,4 +525,32 @@ class FreehandPlanTest {
     private companion object {
         const val BOARD = 760
     }
+
+    @Test
+    fun withAConfirmedPlanTheBoardSaysWhatAppliesNowAndDoesNotAskForTheAiItNoLongerNeeds() =
+        runComposeUiTest {
+            plan = confirmedPlanOf(drawing, proposal, PlanProposer.AI_INFERENCE)
+            show(withModel = false)
+
+            // One message and the one thing that can be done about it.
+            assertTrue(shown("Plan confirmed. The findings use it now."))
+            onNode(hasText("Edit the confirmed plan") and hasClickAction()).assertExists()
+            // Nothing here waits for the AI, so it is not asked for.
+            assertFalse(shown("Reading your drawing needs the AI"))
+            assertEquals(0, onAllNodes(hasText("Open Settings")).fetchSemanticsNodes().size)
+            assertEquals(0, onAllNodes(hasText("See an example being read")).fetchSemanticsNodes().size)
+        }
+
+    @Test
+    fun onceTheDrawingChangedAfterThePlanTheBoardAsksForTheAiAgain() =
+        runComposeUiTest {
+            plan = confirmedPlanOf(drawing, proposal, PlanProposer.AI_INFERENCE)
+            show(withModel = false, stale = true)
+
+            // The plan no longer matches the ink: reading it again is what applies, and that needs the AI.
+            assertTrue(shown("The drawing changed since it was interpreted."))
+            assertTrue(shown("Reading your drawing needs the AI, which is not set up. Your drawing is kept."))
+            onNode(hasText("Open Settings") and hasClickAction()).assertExists()
+            assertEquals(0, onAllNodes(hasText("Edit the confirmed plan")).fetchSemanticsNodes().size)
+        }
 }

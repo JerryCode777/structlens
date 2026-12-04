@@ -377,22 +377,44 @@ fun FreehandPlan(
     val reviewing = review
     val box = drawing?.normalisedBox()
     val waiting = asked?.pending?.firstOrNull()
-    val replayed = replayAt?.let { confirmed?.interview?.exchanges?.getOrNull(it) }
-    if (replayed != null && drawing != null && reviewing == null) {
-        val exchanges = confirmed?.interview?.exchanges.orEmpty()
-        val at = replayAt ?: 0
-        PlanQuestionStep(
-            drawing = drawing,
-            question = replayed.question,
-            number = at + 1,
-            total = exchanges.size,
-            onAnswer = { replayAt = (at + 1).takeIf { it < exchanges.size } },
-            onBack = { replayAt = (at - 1).takeIf { it >= 0 } },
-            modifier = modifier,
-            recorded = replayed.answer,
-            isReplay = true,
-            isExample = isExample,
-        )
+    // The replay goes through the model's questions and then the sizes the app asked, in that order.
+    val replayedExchanges = confirmed?.interview?.exchanges.orEmpty()
+    val replayedSizes = confirmed?.interview?.sizes.orEmpty()
+    val replaySteps = replayedExchanges.size + replayedSizes.size
+    val replaying = replayAt?.takeIf { it in 0 until replaySteps && drawing != null && reviewing == null }
+    if (replaying != null && drawing != null) {
+        val forward = { replayAt = (replaying + 1).takeIf { it < replaySteps } }
+        val back = { replayAt = (replaying - 1).takeIf { it >= 0 } }
+        val exchange = replayedExchanges.getOrNull(replaying)
+        if (exchange != null) {
+            PlanQuestionStep(
+                drawing = drawing,
+                question = exchange.question,
+                number = replaying + 1,
+                total = replayedExchanges.size,
+                onAnswer = { forward() },
+                onBack = back,
+                modifier = modifier,
+                recorded = exchange.answer,
+                isReplay = true,
+                isExample = isExample,
+            )
+        } else {
+            val at = replaying - replayedExchanges.size
+            val size = replayedSizes[at]
+            PlanSizeStep(
+                drawing = drawing,
+                member = size.member,
+                number = at + 1,
+                total = replayedSizes.size,
+                onAnswer = { forward() },
+                onBack = back,
+                modifier = modifier,
+                recorded = size,
+                isReplay = true,
+                isExample = isExample,
+            )
+        }
         return
     }
     if (asking && !busy && waiting != null && drawing != null && reviewing == null && enabled) {
@@ -572,9 +594,7 @@ fun FreehandPlan(
                     },
                 )
             }
-            if (!busy && hasInk && confirmed != null && !stale &&
-                confirmed.interview?.exchanges?.isNotEmpty() == true
-            ) {
+            if (!busy && hasInk && confirmed != null && !stale && replaySteps > 0) {
                 // What was asked and answered on the way to this plan can be looked at again, step by step.
                 SecondaryButton(stringResource(Res.string.free_replay), onClick = { replayAt = 0 })
             }
@@ -587,12 +607,12 @@ fun FreehandPlan(
                     SecondaryButton(stringResource(Res.string.free_start_over), onStartOver, enabled = !busy)
                 }
             } else if (interpret != null) {
-                PrimaryButton(
-                    stringResource(Res.string.free_interpret),
-                    ::askModel,
-                    enabled =
-                        enabled && hasInk && !busy,
-                )
+                // With a confirmed plan the drawing has been read: reading it again is offered, not urged.
+                if (confirmed != null && !stale) {
+                    SecondaryButton(stringResource(Res.string.free_interpret), ::askModel, enabled = hasInk && !busy)
+                } else {
+                    PrimaryButton(stringResource(Res.string.free_interpret), ::askModel, enabled = hasInk && !busy)
+                }
                 if (sendsToProvider) {
                     Text(
                         text = stringResource(Res.string.free_consent),
@@ -600,6 +620,9 @@ fun FreehandPlan(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
+            } else if (confirmed != null && !stale) {
+                // The plan of this drawing is confirmed: nothing here waits for the AI, so the board
+                // does not ask for it. What applies now is said above, with the way to correct the plan.
             } else {
                 // Only the AI reads a drawing. Without it the drawing is kept, and the way to set it up is here.
                 Text(

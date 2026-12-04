@@ -37,9 +37,11 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import io.github.jerrycode777.structlens.core.assessment.sizeText
 import io.github.jerrycode777.structlens.core.domain.BuildingProfile
 import io.github.jerrycode777.structlens.core.domain.DoubleLineMeaning
 import io.github.jerrycode777.structlens.core.domain.MemberKind
+import io.github.jerrycode777.structlens.core.domain.MemberSizeAnswer
 import io.github.jerrycode777.structlens.core.domain.MemberSizes
 import io.github.jerrycode777.structlens.core.domain.PlanAnswer
 import io.github.jerrycode777.structlens.core.domain.PlanDimension
@@ -388,7 +390,12 @@ private fun AnswerControls(
  * is typed and is not such a size is said to be so and nothing is kept. "I don't know" is always
  * there and stays unknown.
  *
+ * With [isReplay] the step only shows a size that was already asked and what was replied
+ * ([recorded]), as in the replay of how a plan was read: nothing can be changed, and [onAnswer]
+ * moves on.
+ *
  * @param number the place of this size among [total], from 1.
+ * @param isExample true when the replies are synthetic, and said to be so.
  * @param onAnswer the size as the details store it, or null for "I don't know".
  * @param onBack goes one step back; what that is depends on the caller.
  */
@@ -402,6 +409,9 @@ internal fun PlanSizeStep(
     onAnswer: (String?) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    recorded: MemberSizeAnswer? = null,
+    isReplay: Boolean = false,
+    isExample: Boolean = false,
 ) {
     val scheme = MaterialTheme.colorScheme
     val inkColor = StructLensTheme.palette.drawingLine
@@ -438,6 +448,13 @@ internal fun PlanSizeStep(
                     .padding(Spacing.Lg)
                     .testTag(PLAN_SIZE_TAG),
         ) {
+            if (isExample) {
+                Text(
+                    text = stringResource(Res.string.ask_example),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = scheme.tertiary,
+                )
+            }
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.Xs)) {
                 Text(
                     text = stringResource(Res.string.ask_size_progress, number, total),
@@ -465,57 +482,78 @@ internal fun PlanSizeStep(
                     ),
                 style = MaterialTheme.typography.titleLarge,
             )
-            // One number for the thickness of a wall, two for the section of a column or a beam.
-            val isWall = member == MemberKind.WALL
-            var first by rememberSaveable(member) { mutableStateOf("") }
-            var second by rememberSaveable(member) { mutableStateOf("") }
-            val typed = if (isWall) first else "${first.trim()}x${second.trim()}"
-            val stored = MemberSizes.canonical(member, typed)
-            val started = if (isWall) first.isNotBlank() else first.isNotBlank() && second.isNotBlank()
-            val range = if (isWall) MemberSizes.WALL_THICKNESS_RANGE_CM else SectionCm.SIDE_RANGE_CM
-            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.Sm)) {
-                val labels =
-                    when (member) {
-                        MemberKind.COLUMN -> listOf(Res.string.ask_size_side, Res.string.ask_size_other_side)
-                        MemberKind.BEAM -> listOf(Res.string.ask_size_width, Res.string.ask_size_height)
-                        MemberKind.WALL -> listOf(Res.string.ask_size_thickness)
-                    }
-                labels.forEachIndexed { index, label ->
-                    OutlinedTextField(
-                        value = if (index == 0) first else second,
-                        onValueChange = { text ->
-                            val digits = text.filter(Char::isDigit).take(MAX_SIZE_DIGITS)
-                            if (index == 0) first = digits else second = digits
+            if (isReplay) {
+                val value = recorded?.value
+                Text(
+                    text =
+                        if (value == null) {
+                            stringResource(Res.string.ask_recorded_unknown)
+                        } else {
+                            stringResource(Res.string.ask_recorded, sizeText(member, value))
                         },
-                        label = { Text(stringResource(label)) },
-                        suffix = { Text("cm") },
-                        isError = started && stored == null,
-                        singleLine = true,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        modifier = Modifier.weight(1f).testTag(PLAN_SIZE_FIELD_TAG + index),
+                    style = MaterialTheme.typography.bodyLarge,
+                )
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.Sm)) {
+                    PrimaryButton(stringResource(Res.string.ask_next), { onAnswer(value) })
+                    SecondaryButton(stringResource(Res.string.ask_size_back), onBack)
+                }
+            } else {
+                // One number for the thickness of a wall, two for the section of a column or a beam.
+                val isWall = member == MemberKind.WALL
+                var first by rememberSaveable(member) { mutableStateOf("") }
+                var second by rememberSaveable(member) { mutableStateOf("") }
+                val typed = if (isWall) first else "${first.trim()}x${second.trim()}"
+                val stored = MemberSizes.canonical(member, typed)
+                val started = if (isWall) first.isNotBlank() else first.isNotBlank() && second.isNotBlank()
+                val range = if (isWall) MemberSizes.WALL_THICKNESS_RANGE_CM else SectionCm.SIDE_RANGE_CM
+                Row(horizontalArrangement = Arrangement.spacedBy(Spacing.Sm)) {
+                    val labels =
+                        when (member) {
+                            MemberKind.COLUMN -> listOf(Res.string.ask_size_side, Res.string.ask_size_other_side)
+                            MemberKind.BEAM -> listOf(Res.string.ask_size_width, Res.string.ask_size_height)
+                            MemberKind.WALL -> listOf(Res.string.ask_size_thickness)
+                        }
+                    labels.forEachIndexed { index, label ->
+                        OutlinedTextField(
+                            value = if (index == 0) first else second,
+                            onValueChange = { text ->
+                                val digits = text.filter(Char::isDigit).take(MAX_SIZE_DIGITS)
+                                if (index == 0) first = digits else second = digits
+                            },
+                            label = { Text(stringResource(label)) },
+                            suffix = { Text("cm") },
+                            isError = started && stored == null,
+                            singleLine = true,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            modifier = Modifier.weight(1f).testTag(PLAN_SIZE_FIELD_TAG + index),
+                        )
+                    }
+                }
+                if (started && stored == null) {
+                    Text(
+                        text = stringResource(Res.string.ask_size_not_a_size, range.first, range.last),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = scheme.error,
                     )
                 }
-            }
-            if (started && stored == null) {
                 Text(
-                    text = stringResource(Res.string.ask_size_not_a_size, range.first, range.last),
+                    text = stringResource(Res.string.ask_size_yours),
                     style = MaterialTheme.typography.bodySmall,
-                    color = scheme.error,
+                    color = scheme.onSurfaceVariant,
                 )
-            }
-            Text(
-                text = stringResource(Res.string.ask_size_yours),
-                style = MaterialTheme.typography.bodySmall,
-                color = scheme.onSurfaceVariant,
-            )
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(Spacing.Sm),
-                verticalArrangement = Arrangement.spacedBy(Spacing.Sm),
-            ) {
-                PrimaryButton(stringResource(Res.string.ask_confirm), { onAnswer(stored) }, enabled = stored != null)
-                // Not knowing is an answer: it is kept as unknown, and nothing fills it in.
-                SecondaryButton(stringResource(Res.string.ask_unknown), { onAnswer(null) })
-                SecondaryButton(stringResource(Res.string.ask_size_back), onBack)
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.Sm),
+                    verticalArrangement = Arrangement.spacedBy(Spacing.Sm),
+                ) {
+                    PrimaryButton(
+                        text = stringResource(Res.string.ask_confirm),
+                        onClick = { onAnswer(stored) },
+                        enabled = stored != null,
+                    )
+                    // Not knowing is an answer: it is kept as unknown, and nothing fills it in.
+                    SecondaryButton(stringResource(Res.string.ask_unknown), { onAnswer(null) })
+                    SecondaryButton(stringResource(Res.string.ask_size_back), onBack)
+                }
             }
         }
     }
