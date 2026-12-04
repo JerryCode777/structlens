@@ -5,6 +5,7 @@ import io.github.jerrycode777.structlens.core.agent.openrouter.OpenRouterAgent
 import io.github.jerrycode777.structlens.core.agent.settings.AgentSettingsRepository
 import io.github.jerrycode777.structlens.core.agent.settings.createSecretStore
 import io.github.jerrycode777.structlens.core.bundle.AssessmentTransfer
+import io.github.jerrycode777.structlens.core.coach.GameCoach
 import io.github.jerrycode777.structlens.core.evidence.EvidencePhotoStore
 import io.github.jerrycode777.structlens.core.evidence.ThumbnailLoader
 import io.github.jerrycode777.structlens.core.game.GameProgressStore
@@ -109,6 +110,12 @@ internal class AppServices(
                     .takeIf { agentOverride == null }
             },
         )
+
+    /**
+     * The coach of the building game for the current configuration, or null without a key: the game
+     * then reads a test by itself, with no AI. It shares nothing with an assessment.
+     */
+    fun gameCoach(hasKey: Boolean): GameCoach? = (agentOverride ?: if (hasKey) liveAgent else null)?.let(::GameCoach)
 
     /** The drawings use cases for the current configuration. Without a key, sheets are kept without an AI reading. */
     fun drawingsController(hasKey: Boolean): DrawingsController =

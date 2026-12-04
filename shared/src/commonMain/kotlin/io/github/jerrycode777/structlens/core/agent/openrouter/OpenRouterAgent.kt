@@ -12,6 +12,7 @@ import io.github.jerrycode777.structlens.core.agent.PlanInterpretationRequest
 import io.github.jerrycode777.structlens.core.agent.Speaker
 import io.github.jerrycode777.structlens.core.agent.ToolCall
 import io.github.jerrycode777.structlens.core.agent.ToolDefinition
+import io.github.jerrycode777.structlens.core.agent.ToolTurnRequest
 import io.github.jerrycode777.structlens.core.agent.VisionAgent
 import io.github.jerrycode777.structlens.core.agent.briefForModel
 import io.github.jerrycode777.structlens.core.domain.DoubleLineMeaning
@@ -127,6 +128,29 @@ class OpenRouterAgent(
         // A whole plan as tool arguments is longer than any other reply: it gets more room, so that
         // a house with many walls is not cut off halfway through its list.
         return complete(messages, request.tools, workDone = request.steps.isNotEmpty(), maxTokens = PLAN_OUTPUT_TOKENS)
+    }
+
+    override suspend fun runToolTurn(request: ToolTurnRequest): AgentReply {
+        val language = ownerLanguage()
+        val reminder =
+            if (request.remindToUseTools) {
+                "\nYour last reply called no tool, so nothing came of it. Call one of the offered tools now."
+            } else {
+                ""
+            }
+        val messages =
+            buildJsonArray {
+                // The caller's own rules, and after them only the language the owner reads.
+                addMessage("system", AgentInstructions.inLanguage(request.instructions, language))
+                addMessage("user", request.data + reminder + "\n" + AgentInstructions.languageNote(language))
+                addSteps(request.steps)
+            }
+        return complete(
+            messages,
+            request.tools,
+            workDone = request.steps.isNotEmpty(),
+            maxTokens = request.maxOutputTokens.coerceIn(1, PLAN_OUTPUT_TOKENS),
+        )
     }
 
     override suspend fun readDrawing(request: DrawingReadingRequest): AgentReply {

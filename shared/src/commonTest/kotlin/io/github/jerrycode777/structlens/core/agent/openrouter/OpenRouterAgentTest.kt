@@ -16,8 +16,10 @@ import io.github.jerrycode777.structlens.core.agent.PhotoConsent
 import io.github.jerrycode777.structlens.core.agent.PlanInterpretationRequest
 import io.github.jerrycode777.structlens.core.agent.Speaker
 import io.github.jerrycode777.structlens.core.agent.ToolCall
+import io.github.jerrycode777.structlens.core.agent.ToolDefinition
 import io.github.jerrycode777.structlens.core.agent.ToolOutcome
 import io.github.jerrycode777.structlens.core.agent.ToolRejection
+import io.github.jerrycode777.structlens.core.agent.ToolTurnRequest
 import io.github.jerrycode777.structlens.core.agent.TurnEnd
 import io.github.jerrycode777.structlens.core.agent.TurnScope
 import io.github.jerrycode777.structlens.core.domain.BuildingAssessment
@@ -685,5 +687,49 @@ class OpenRouterAgentTest {
 
             val (system, _) = instructionsOf(requests.single())
             assertTrue("the app did not say which language the owner reads" in system)
+        }
+
+    @Test
+    fun aTurnWithTheCallersOwnRulesIsTextOnlyCarriesOnlyThoseRulesAndSaysTheLanguage() =
+        runTest {
+            val rules = "RULES OF ANOTHER KIND OF TURN"
+            val tool =
+                ToolDefinition(
+                    "say_something",
+                    "Says something.",
+                    JsonObject(
+                        mapOf("type" to JsonPrimitive("object")),
+                    ),
+                )
+            val call = toolCallJson("call_1", "say_something", """{"text":"hola"}""")
+            val agent = agent(ok(callsMessage(call)), ok(callsMessage(call)), language = { "Spanish" })
+
+            val reply = agent.runToolTurn(ToolTurnRequest(rules, "THE DATA", listOf(tool), maxOutputTokens = 300))
+            agent.runToolTurn(ToolTurnRequest(rules, "THE DATA", listOf(tool), remindToUseTools = true))
+
+            assertEquals("say_something", assertIs<AgentReply.Proposal>(reply).toolCalls.single().name)
+            val body = bodyOf(requests.first())
+            val offered =
+                body
+                    .getValue(
+                        "tools",
+                    ).jsonArray
+                    .map {
+                        it.jsonObject
+                            .getValue("function")
+                            .jsonObject
+                            .text("name")
+                    }
+            assertEquals(listOf("say_something"), offered, "Only the caller's tools are offered")
+            val (system, user) = instructionsOf(requests.first())
+            assertTrue(system.startsWith(rules))
+            assertFalse("home owner" in system, "The rules of the screening are not added to another kind of turn")
+            assertTrue("the owner reads Spanish" in system && "the owner reads Spanish" in user)
+            assertTrue(user.startsWith("THE DATA"))
+            // Words only: no picture goes with such a turn.
+            assertFalse("image_url" in body.toString())
+            assertFalse(key in body.toString())
+            assertEquals("300", body.getValue("max_tokens").toString())
+            assertTrue("Call one of the offered tools now." in instructionsOf(requests.last()).second)
         }
 }

@@ -36,6 +36,36 @@ interface VisionAgent {
      */
     suspend fun interpretPlan(request: PlanInterpretationRequest): AgentReply =
         AgentReply.Failure(AgentFailure.REQUEST_REJECTED, "This agent does not read plans.")
+
+    /**
+     * One step of a turn whose rules, data and tools all come from the caller: see [ToolTurnRequest].
+     * An agent that does not offer such turns answers with a failure, which is what this default does.
+     */
+    suspend fun runToolTurn(request: ToolTurnRequest): AgentReply =
+        AgentReply.Failure(AgentFailure.REQUEST_REJECTED, "This agent does not run tool turns.")
+}
+
+/**
+ * Everything a model needs for one step of a turn that is not about an assessment: the caller's own
+ * [instructions], its [data] as text, and the [tools] it validates itself. The agent only carries
+ * them to the model and the proposal back; it adds the language the owner reads and nothing else.
+ */
+data class ToolTurnRequest(
+    /** The system message of the turn. It replaces the rules of the screening: none of them is added. */
+    val instructions: String,
+    /** What the turn is about, already written as text for the model. Words only: no picture goes with it. */
+    val data: String,
+    val tools: List<ToolDefinition>,
+    /** Earlier steps of this same turn. */
+    val steps: List<AgentStep> = emptyList(),
+    /** True when the model already answered once in words, calling no tool: it is told only a tool counts. */
+    val remindToUseTools: Boolean = false,
+    /** The most the model may write in its reply, in tokens. */
+    val maxOutputTokens: Int = DEFAULT_OUTPUT_TOKENS,
+) {
+    companion object {
+        const val DEFAULT_OUTPUT_TOKENS = 700
+    }
 }
 
 /**
