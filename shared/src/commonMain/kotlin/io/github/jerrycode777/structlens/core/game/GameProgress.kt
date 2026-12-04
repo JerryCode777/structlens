@@ -33,6 +33,8 @@ data class LevelRecord(
 @Serializable
 data class GameProgress(
     val levels: Map<String, LevelRecord> = emptyMap(),
+    /** True once the player has finished the tutorial, or chosen to skip it. Files from before the tutorial load as false. */
+    val tutorialDone: Boolean = false,
 ) {
     /** The stars earned in the level with [levelId]; zero while it has not been passed. */
     fun starsOf(levelId: String): Int = levels[levelId]?.stars ?: 0
@@ -63,12 +65,13 @@ data class GameProgress(
 
     /** This progress without what a file written by hand might hold: levels that do not exist, stars out of range. */
     fun normalized(): GameProgress =
-        GameProgress(
-            levels
-                .filter { (id, record) ->
-                    GameLevels.byId(id) != null && record.stars in 1..MAX_STARS &&
-                        record.bestCost >= 0
-                },
+        copy(
+            levels =
+                levels
+                    .filter { (id, record) ->
+                        GameLevels.byId(id) != null && record.stars in 1..MAX_STARS &&
+                            record.bestCost >= 0
+                    },
         )
 
     companion object {
@@ -116,7 +119,14 @@ class GameProgressStore(
         }
     }
 
-    /** Forgets all progress. */
+    /** Records that the tutorial was finished or skipped, and saves it when that is new. */
+    suspend fun markTutorialDone() {
+        writing.withLock {
+            if (!state.value.tutorialDone) save(state.value.copy(tutorialDone = true))
+        }
+    }
+
+    /** Forgets all progress, the tutorial included. */
     suspend fun reset() {
         writing.withLock { save(GameProgress()) }
     }

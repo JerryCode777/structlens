@@ -192,6 +192,8 @@ data class GameLevel(
     /** The most any joint may move sideways, in cells, or null when the level sets no such limit. */
     val swayLimit: Double? = null,
     val stars: StarRule,
+    /** False for a site to build freely on: a test there gives no stars, whatever stands. */
+    val scored: Boolean = true,
 ) {
     companion object {
         /** The side of a cell in world units. Movements in a test's timeline are in these units. */

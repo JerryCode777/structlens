@@ -130,7 +130,7 @@ data class GameRun(
     val hardestUse: Double = 0.0,
     /** The furthest any joint moved sideways, in world units. */
     val widestSway: Double = 0.0,
-    /** 0 unless it stands; then one, two or three (see [StarRule]). */
+    /** 0 unless it stands on a level that is scored (see [GameLevel.scored]); then one, two or three (see [StarRule]). */
     val stars: Int = 0,
 ) {
     /** The first part that broke, or null when none did. */
@@ -249,7 +249,7 @@ private class Simulation(
             hardestPartId = hardestPartId,
             hardestUse = hardestUse,
             widestSway = widestSway,
-            stars = if (stands) 1 + (if (thrifty) 1 else 0) + (if (calm) 1 else 0) else 0,
+            stars = if (stands && level.scored) 1 + (if (thrifty) 1 else 0) + (if (calm) 1 else 0) else 0,
         )
     }
 

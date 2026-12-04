@@ -230,8 +230,30 @@ object GameLevels {
     fun byId(id: String): GameLevel? = all.firstOrNull { it.id == id }
 
     /**
+     * The training site the tutorial is played on, before level 1. One bay two cells wide with a
+     * heavy floor: two columns and a beam is the obvious first build, and under the weight alone its
+     * beam breaks and the floor falls. One more column, under the middle of the beam, makes it
+     * stand. It is not one of [all]: it has no number on the map and opens nothing.
+     */
+    val training: GameLevel =
+        GameLevel(
+            id = TRAINING_ID,
+            number = 0,
+            width = 2,
+            height = 3,
+            foundations = ground(0, 1, 2),
+            floors = listOf(FloorLoad(y = 2, fromX = 0, toX = 2, weightPerCell = 80.0)),
+            allowed = setOf(PartType.LIGHT_COLUMN, PartType.LIGHT_BEAM),
+            budget = 100,
+            stars = StarRule(thriftyCost = 80, calmUse = 0.8),
+        )
+
+    const val TRAINING_ID = "training"
+
+    /**
      * A level without a lesson, to build freely in: the whole grid may be built on, every part is
-     * allowed, there is as good as no budget, and it gives no stars worth keeping.
+     * allowed, there is as good as no budget, and a test there gives no stars ([GameLevel.scored] is
+     * false). Prefer [freeSite], which offers the sizes a screen should show.
      */
     fun sandbox(
         width: Int = 8,
@@ -250,7 +272,27 @@ object GameLevels {
             budget = SANDBOX_BUDGET,
             shake = shake,
             stars = StarRule(thriftyCost = 0, calmUse = 0.0),
+            scored = false,
         )
+
+    /**
+     * The free site at [size], tested with the ground shaking up to [shake]: a share of every weight,
+     * clamped to [FREE_SHAKE]; zero tests the weight alone. A change of [shake] is a change of the
+     * level, so a build is simply tested again on the level with the new value. No stars.
+     */
+    fun freeSite(
+        size: FreeSiteSize,
+        shake: Double = FreeSiteSize.DEFAULT_SHAKE,
+    ): GameLevel =
+        sandbox(
+            width = size.width,
+            height = size.height,
+            floorsAt = size.floorsAt,
+            shake = if (shake.isFinite()) shake.coerceIn(FREE_SHAKE) else FreeSiteSize.DEFAULT_SHAKE,
+        )
+
+    /** The shaking a free site may be tested with, as a share of the weight. */
+    val FREE_SHAKE: ClosedFloatingPointRange<Double> = 0.0..1.5
 
     const val SANDBOX_ID = "sandbox"
     private const val SANDBOX_BUDGET = 100_000
