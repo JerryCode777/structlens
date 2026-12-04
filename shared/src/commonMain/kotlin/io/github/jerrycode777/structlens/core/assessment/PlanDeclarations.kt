@@ -51,6 +51,8 @@ data class PlanDeclarations(
      * walls of the plan, with "I don't know" kept as that. Declared and printed; never judged.
      */
     val sizes: List<ReportMemberSize> = emptyList(),
+    /** The heading over [sizes], in the report's language. */
+    val sizesHeading: String = "",
     /** How many beams the confirmed plan shows, or null when it shows none. */
     val beams: String? = null,
 )
@@ -108,6 +110,11 @@ fun planDeclarationsFor(
                     isUnknown = reply.value == null,
                 )
             },
+        sizesHeading =
+            language.text(
+                english = "Typical sizes, as the owner declared them",
+                spanish = "Tamaños típicos, como los declaró el propietario",
+            ),
         beams =
             beams.takeIf { it > 0 }?.let {
                 language.text(

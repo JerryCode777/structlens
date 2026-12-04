@@ -12,12 +12,15 @@ import io.github.jerrycode777.structlens.core.domain.EvidenceQuality
 import io.github.jerrycode777.structlens.core.domain.GeographicSetting
 import io.github.jerrycode777.structlens.core.domain.Interviewer
 import io.github.jerrycode777.structlens.core.domain.Language
+import io.github.jerrycode777.structlens.core.domain.MemberSizes
 import io.github.jerrycode777.structlens.core.domain.PhotoRegion
 import io.github.jerrycode777.structlens.core.domain.ProfileField
 import io.github.jerrycode777.structlens.core.domain.RoofShape
+import io.github.jerrycode777.structlens.core.domain.SectionCm
 import io.github.jerrycode777.structlens.core.domain.SettlementKind
 import io.github.jerrycode777.structlens.core.domain.SiteContext
 import io.github.jerrycode777.structlens.core.domain.StructuralIndicator
+import io.github.jerrycode777.structlens.core.domain.StructuralSystem
 import io.github.jerrycode777.structlens.core.domain.text
 
 /*
@@ -171,6 +174,9 @@ internal fun openGroundFloorIn(language: Language) =
                 approximateAgeYears = 20,
                 primaryMaterial = ConstructionMaterial.CONFINED_MASONRY,
                 storeysAlike = Answer.NO,
+                // What the owner answered about the drawing and when the app asked the sizes (see SHOP_SIZES).
+                structuralSystem = StructuralSystem.BOTH,
+                memberSizes = MemberSizes(column = SectionCm(25, 25), beam = SectionCm(25, 40)),
                 use = BuildingUse.MIXED_USE,
                 hasVerticalExpansion = Answer.NO,
                 hasStructuralDrawings = Answer.NO,

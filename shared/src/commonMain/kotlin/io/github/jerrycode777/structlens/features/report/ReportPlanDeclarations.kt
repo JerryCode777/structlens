@@ -17,6 +17,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import io.github.jerrycode777.structlens.core.assessment.PlanDeclarations
 import io.github.jerrycode777.structlens.core.assessment.ReportDeclaredLength
+import io.github.jerrycode777.structlens.core.assessment.ReportMemberSize
 import io.github.jerrycode777.structlens.core.assessment.ReportPlanExchange
 import io.github.jerrycode777.structlens.designsystem.MonoLabel
 import io.github.jerrycode777.structlens.designsystem.Spacing
@@ -33,6 +34,9 @@ internal const val PLAN_DECLARATIONS_TAG = "report-plan-declarations"
 
 /** Tag of an answer the owner did not know or did not give, for tests. */
 internal const val PLAN_UNKNOWN_ANSWER_TAG = "report-plan-unknown-answer"
+
+/** Tag of a typical size the owner did not know, for tests. */
+internal const val PLAN_UNKNOWN_SIZE_TAG = "report-plan-unknown-size"
 
 /** What marks an answer as unknown, on the screen and on the exported page. */
 internal const val UNKNOWN_ANSWER_MARK = "?"
@@ -65,6 +69,23 @@ internal fun PlanDeclarationsPanel(declarations: PlanDeclarations) {
         if (declarations.lengths.isNotEmpty()) {
             MonoLabel(stringResource(Res.string.report_plan_lengths))
             declarations.lengths.forEach { Line(lengthLine(it), MaterialTheme.colorScheme.onSurface) }
+        }
+        declarations.beams?.let { Line(it, MaterialTheme.colorScheme.onSurface) }
+        if (declarations.sizes.isNotEmpty()) {
+            MonoLabel(declarations.sizesHeading)
+            declarations.sizes.forEach { size ->
+                if (size.isUnknown) {
+                    Text(
+                        text = "$UNKNOWN_ANSWER_MARK ${sizeLine(size)}",
+                        style = MaterialTheme.typography.bodySmall,
+                        fontStyle = FontStyle.Italic,
+                        color = StructLensTheme.palette.drawingUnknownLine,
+                        modifier = Modifier.testTag(PLAN_UNKNOWN_SIZE_TAG),
+                    )
+                } else {
+                    Line(sizeLine(size), MaterialTheme.colorScheme.onSurface)
+                }
+            }
         }
         declarations.disagreement?.let { disagreement ->
             Text(
@@ -126,6 +147,9 @@ private fun Line(
 /** A declared length with where the owner gave it, as one line. */
 internal fun lengthLine(length: ReportDeclaredLength): String = "${length.length} · ${length.origin}"
 
+/** The typical size of one kind of member, as one line: "Columns: 25 × 25 cm". */
+internal fun sizeLine(size: ReportMemberSize): String = "${size.member}: ${size.size}"
+
 /**
  * The plan block of the exported page. Every text is escaped: the questions are a model's words and
  * the answers the owner's, and neither may add markup.
@@ -153,6 +177,18 @@ internal fun StringBuilder.appendPlanDeclarations(
         if (lengthsHeading.isNotBlank()) append("<p class=\"mono\">${escapeHtml(lengthsHeading)}</p>\n")
         append("<ul>\n")
         declarations.lengths.forEach { append("<li>${escapeHtml(lengthLine(it))}</li>\n") }
+        append("</ul>\n")
+    }
+    declarations.beams?.let { append("<p>${escapeHtml(it)}</p>\n") }
+    if (declarations.sizes.isNotEmpty()) {
+        append("<p class=\"mono\">${escapeHtml(declarations.sizesHeading)}</p>\n<ul>\n")
+        declarations.sizes.forEach { size ->
+            if (size.isUnknown) {
+                append("<li class=\"unknown\">$UNKNOWN_ANSWER_MARK ${escapeHtml(sizeLine(size))}</li>\n")
+            } else {
+                append("<li>${escapeHtml(sizeLine(size))}</li>\n")
+            }
+        }
         append("</ul>\n")
     }
     declarations.disagreement?.let { append("<p class=\"differ\">${escapeHtml(it)}</p>\n") }

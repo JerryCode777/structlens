@@ -318,9 +318,45 @@ is not identified; a no or an unknown leaves them as translucent shells. That an
 about a look and is read by the model alone. It is not evidence that the storeys are alike, and no rule
 reads it; the rule about storeys that do not line up works only from what was observed.
 
-A question about the drawing can settle three facts of the profile when the model marks it as doing so:
-the number of storeys, the shape of the roof and whether the storeys are alike
-(`PlanQuestionSubject`). The reply is typed, never read out of free words, and it fills only what the
+#### Beams, what holds the building up, and the sizes of its members
+
+Three more things can be declared so that the model is nearer to the real building. None of them is an
+input of a rule.
+
+- **Beams.** A confirmed plan may show beams (`PlanProposal.beams`), each a straight stretch inside the
+  outline. A beam says that one is there and nothing else. The model hangs it under the floor above;
+  where it runs along a wall it is drawn as a band at the top of that wall. A pair of lines drawn side
+  by side in a sketch can be a wall, a beam or a wall with a beam on top, and the drawing does not say
+  which: the owner is asked (`PlanQuestionSubject.DOUBLE_LINES`), and "I don't know" stays unknown.
+- **What holds the building up.** The owner may say, in plain words, that columns and beams hold the
+  building up, that the walls themselves do, or both (`BuildingProfile.structuralSystem`). It is the
+  owner's description and not an engineering classification. It is kept beside the declared material
+  and neither is worked out from the other, even where one seems to imply the other: a home declared as
+  confined masonry may be described by its owner as standing on columns and beams, and both statements
+  are kept as they were made. The rules that depend on whether the walls carry the building read the
+  declared material, as before, and do not read this answer.
+- **Typical sizes.** After the model's questions the app itself asks, with fixed words, the usual size
+  of the columns, of the beams and of the walls, only for the kinds the plan shows
+  (`BuildingProfile.memberSizes`): two whole numbers of centimetres for a section, one for the
+  thickness of a wall. One value stands for every member of its kind. Each is unknown until the owner
+  gives it, "I don't know" leaves it unknown, and no default is ever shown as the owner's. A size given
+  later that differs from one already in the details does not replace it: the difference is raised as
+  a contradiction to ask about. The model draws a member at its declared size and at a schematic
+  proportion otherwise, and its description says which, so the legend can tell them apart. A declared
+  size is true to the plan only when the plan itself has a declared size.
+
+**No size is judged.** StructLens does not compare a declared size with a minimum, a maximum or any
+requirement of a building code, does not derive a capacity, a stiffness, a wall density or an adequacy
+statement from it, and does not use it in any finding or priority. The accepted ranges below exist only
+to catch a slip of the finger, such as metres typed for centimetres; a size inside a range is not
+thereby adequate, and the ranges are not taken from any standard. A test holds every demo case to the
+same findings, priority, contradictions, inspection plan and report with and without beams, with every
+structural system and with sizes from one end of the ranges to the other. The report prints the sizes
+as declared, under a note that says none was compared with a requirement.
+
+A question about the drawing can settle four facts of the profile when the model marks it as doing so:
+the number of storeys, the shape of the roof, whether the storeys are alike and what holds the building
+up (`PlanQuestionSubject`). The reply is typed, never read out of free words, and it fills only what the
 profile does not know yet. A reply that says something else than what was already declared is not
 written: the earlier declaration stays, and the difference is raised as a contradiction to ask about.
 
@@ -340,9 +376,12 @@ can be reviewed and changed; each is a named constant in the code.
 | Longest declared length | 200 m | Which typed lengths are accepted | No |
 | Questions about a drawing | At most 12 in all, 4 at a time, in 3 rounds | How much a model may ask before it must propose | No |
 | Tying a question to a wall | Both ends within 0.08 of the drawing | Which wall an answered length is declared for | No |
+| Accepted side of a column or beam section | 5 cm to 200 cm, whole centimetres | Which typed sizes are accepted; it only catches slips | No |
+| Accepted wall thickness | 5 cm to 150 cm, whole centimetres | Which typed thicknesses are accepted; it only catches slips | No |
+| Sizes the model can draw | A side between 0.08 and 1.2, a wall between 0.08 and 0.8 thick, in the model's units | A declared size outside them is drawn at the nearest one the model can draw | No |
 | Size at which a plan is drawn in metres | The longer side between 3 m and 60 m | Whether the model uses the declared size or stays schematic | No |
 | The geometric first reading (`tidy`) | A set of tolerances as shares of the drawing, such as 0.03 to simplify a stroke and 0.07 to merge its ends | The outline handed to the model as a guess that may be wrong | No |
-| The model's proportions | Storey height, wall thickness, the rise of a roof, the run of a flight of stairs | How the model looks; none is declared by the owner and none is to scale | No |
+| The model's proportions | Storey height, the rise of a roof, the run of a flight of stairs, and the thickness of walls, columns and beams when the owner declared none | How the model looks; none is declared by the owner and none is to scale | No |
 
 Only the first four reach a finding, and each of those findings is "further investigation", prints the
 numbers it used and says what it does not conclude.

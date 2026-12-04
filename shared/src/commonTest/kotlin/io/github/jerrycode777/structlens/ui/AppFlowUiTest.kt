@@ -745,7 +745,7 @@ class AppFlowUiTest {
 
             awaitText("EXAMPLE · synthetic questions and answers, not a live AI analysis")
             awaitText("In this example the AI asked:")
-            awaitText("Question 1 of 3")
+            awaitText("Question 1 of 4")
             awaitText("Is the front of the shop open from side to side, with no wall?")
             awaitText("The answer given: Yes")
             assertEquals(0, count(hasText("I don't know")), "An example is only looked at")
@@ -753,7 +753,11 @@ class AppFlowUiTest {
             awaitText("How many columns stand along that open front?")
             awaitText("The answer given: 4")
             click("Next")
-            awaitText("Question 3 of 3")
+            awaitText("Question 3 of 4")
+            click("Next")
+            // What holds the house up is asked in plain words, and the stored choice is shown as words.
+            awaitText("What holds the house up: columns and beams, or the walls themselves?")
+            awaitText("The answer given: Both")
             click("Next")
 
             // Back on the drawing, with the plan those answers led to.
