@@ -343,7 +343,7 @@ data class BuildingLevel(
         const val MAX_STOREYS = 4
 
         /** Most parts a building level and a build may have together. */
-        const val MAX_PARTS = 300
+        const val MAX_PARTS = 400
     }
 }
 

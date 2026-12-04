@@ -71,11 +71,10 @@ class BuildingRulesTest {
     }
 
     @Test
-    fun aCompleteBuildHasNoGapsAndTheStubNeverSaysItStands() {
+    fun aCompleteBuildHasNoGapsAndIsTested() {
         assertEquals(emptyList(), buildingGapsOf(level, complete))
         val run = simulateBuilding(level, complete)
-        assertEquals(RunOutcome.NOT_READY, run.outcome)
-        assertTrue(run.steps.isEmpty())
+        assertTrue(run.outcome != RunOutcome.NOT_READY && run.steps.isNotEmpty(), "${run.outcome}")
     }
 
     @Test

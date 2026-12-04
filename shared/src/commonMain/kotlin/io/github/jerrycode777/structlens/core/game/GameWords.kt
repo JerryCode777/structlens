@@ -354,34 +354,7 @@ fun breakSentence(
     val name =
         (part?.let { partName(level, it, language) } ?: language.text(english = "a part", spanish = "una pieza"))
             .replaceFirstChar(Char::uppercase)
-    val how =
-        when (broke.mode) {
-            BreakMode.BENDING -> {
-                language.text(english = "it was bent beyond its strength", spanish = "se dobló más de lo que resiste")
-            }
-
-            BreakMode.SHEAR -> {
-                language.text(
-                    english = "it was cut across: the force across it was more than it could take",
-                    spanish = "se cortó: la fuerza que la atraviesa fue más de lo que resiste",
-                )
-            }
-
-            BreakMode.TENSION -> {
-                language.text(english = "it was pulled apart", spanish = "se partió por tracción, al estirarse")
-            }
-
-            BreakMode.CRUSHING -> {
-                language.text(english = "it was crushed", spanish = "se aplastó")
-            }
-
-            BreakMode.BUCKLING -> {
-                language.text(
-                    english = "it was pushed until it bowed out sideways",
-                    spanish = "se pandeó: el empuje a lo largo hizo que se curvara de lado",
-                )
-            }
-        }
+    val how = howItBroke(broke.mode, language)
     val step = broke.phaseStep
     val whenIt =
         when (broke.phase) {
@@ -418,6 +391,39 @@ fun breakSentence(
         }
     return "$name, $broken: $how, $whenIt."
 }
+
+/** How a part broke, in plain words of [language]: "it was bent beyond its strength". */
+internal fun howItBroke(
+    mode: BreakMode,
+    language: Language,
+): String =
+    when (mode) {
+        BreakMode.BENDING -> {
+            language.text(english = "it was bent beyond its strength", spanish = "se dobló más de lo que resiste")
+        }
+
+        BreakMode.SHEAR -> {
+            language.text(
+                english = "it was cut across: the force across it was more than it could take",
+                spanish = "se cortó: la fuerza que la atraviesa fue más de lo que resiste",
+            )
+        }
+
+        BreakMode.TENSION -> {
+            language.text(english = "it was pulled apart", spanish = "se partió por tracción, al estirarse")
+        }
+
+        BreakMode.CRUSHING -> {
+            language.text(english = "it was crushed", spanish = "se aplastó")
+        }
+
+        BreakMode.BUCKLING -> {
+            language.text(
+                english = "it was pushed until it bowed out sideways",
+                spanish = "se pandeó: el empuje a lo largo hizo que se curvara de lado",
+            )
+        }
+    }
 
 /** A part by what it is and where it is: "the column of the first storey, on the left". Lower case. */
 fun partName(
@@ -463,7 +469,7 @@ fun partName(
     return "$kind $place, $side"
 }
 
-private fun ordinal(
+internal fun ordinal(
     number: Int,
     language: Language,
 ): String {
@@ -476,7 +482,7 @@ private fun ordinal(
 }
 
 /** [value] to two decimals, with a decimal comma in Spanish. */
-private fun hundredths(
+internal fun hundredths(
     value: Double,
     language: Language,
 ): String {
