@@ -1,7 +1,7 @@
 # Demo script
 
 A screencast of three to five minutes that a judge without an engineering background can follow. It
-follows the order the app is heading for: the title, the tutorial, a level won, a collapse, the coach,
+follows the order of the app: the title, the tutorial, a level won, a collapse, the coach, a warning,
 and then professional mode, where an AI reads a hand-drawn plan and a rule engine lists what an engineer
 should check.
 
@@ -12,9 +12,7 @@ provider key. Of Part B, only reading a drawing has been seen with a live model,
 desktop app, on builds before beams and sizes existed; nothing in it has been run live on this build or
 on a tablet or phone, so it must be rehearsed and can be dropped.
 
-**The title screen is not in this build.** The app still opens on the drawing board of professional
-mode, with the game one tap away ("Play: build it, test it"). Until a title screen exists, open the game
-from there, and change C0 to whatever the title becomes.
+The app opens on the title screen of the game; professional mode is reached from it.
 
 Each step lists the screen, the action and one line of narration. The **Status** column says how far that
 step has been verified, in these words only:
@@ -51,33 +49,33 @@ examples.
 
 The game needs no key. Its buildings and clients are made up, and every game screen says so: keep the
 line "A game with simplified physics. It says nothing about a real building." in frame at least once.
+Every level is a whole building, edited in plan and in the frame of one line at a time, and seen in 3D.
 
-Before recording, pass levels 1 to 4, because a level opens only when the one before it has a star:
-level 1 with a column under the middle of the floor, level 2 with a heavy column in the middle of the
-ground storey, level 3 with one diagonal from the top of the left column down to the foot of the right
-one (the wind comes from the left), level 4 with a diagonal in the left bay of the ground storey and
-both diagonals in the right bay of the upper storey. Then reset nothing: C1 is replayed on a level that
-is already passed.
+Before recording, pass levels 1 to 5, because a level opens only when the one before it has a star.
+Each of these builds is the plain frame (a light column on every node of every storey, a light beam on
+every bay of every line and floor, a thin slab on every bay) with one change, and each is held by the
+level tests to stand with three stars:
+
+- Level 1, "A long room": the two beams on lines A and B made heavy.
+- Level 2, "Floors on floors": the four columns of the ground storey made heavy.
+- Level 3, "Two rooms": the two ground columns on line B and the beam on line B made heavy.
+- Level 4, "The wind": one diagonal in the frame of line 1 and one in the frame of line 2.
+- Level 5, "Too much sway": a diagonal in every bay of lines 1 and 2, on both storeys, slanting one
+  way and the other in turn.
+
+Then reset nothing: C2 is replayed on a level that is already passed.
 
 | # | Screen | Action | Narration | Status |
 | --- | --- | --- | --- | --- |
-| C0 | The title, then the tutorial | Give a name, read the first-day card from Viga & Vaivén, and play the tutorial on the training site: two columns, a beam, **Test it** (the beam holds its own weight, then breaks once the people come in), one more column under the middle, test again. | "In StructLens I am a young engineer at a small firm. On my first day I build one floor. It holds the furniture; then the people come in, and the beam breaks. One more column, and it stands." | The tutorial's steps and their results are tested as data, and ui-b9's tutorial screen headless. The title screen does not exist in this build. **Never run**: watched on a screen. |
-| C1 | The game's map, then level 1, "A beam on two columns" | Open level 1 and read the client's card (Doña Petronila's reading room). Drag a light column at each end and one long light beam under the floor, and press **Test it**: the people come in and the beam breaks. Add a column under the middle and test again: it stands, with three stars. | "Every level is a client. A long beam bends too much once the people are in; one column in the middle, and it stands. The numbers are game values, but the calculation behind the test is a real frame solver." | Tested headless: building by dragging, the test, a build that falls and one that stands with its stars. The engine's results for exactly these two builds are tested. **Never run**: the fall watched on a screen. |
-| C2 | Level 5, "The open ground floor" | Build the plain frame: a light column on each of the four foundations for all three storeys and a light beam under every floor. Press **Test it**: the furniture, then the people, then the ground shakes harder and harder (this level has no wind; on a level with both, the wind blows and drops before the ground shakes); at the last step a ground-floor column on the right is bent beyond its strength, the next is crushed, and everything goes at once. Hold on the result "It fell" and on the line "The fall is only for show". | "Señora Migas wants her bakery open to the street. The building has stiff walls upstairs and an open front below. When the ground shakes, almost all the movement happens in the open storey, and that is where it breaks. It is the same idea the screening raises as an open ground floor; here I can see why." | The level tests hold that this build falls, and still falls with less shaking. The details (two ground-floor columns at step 5 of 5, then everything at once) are what the engine does on this build; no test asserts them, so check them in rehearsal. Building it by hand and watching it: **never run**. It takes 21 drags; speed that part up in the edit, or build it before recording if the build is still there when you come back (not checked). |
-| C3 | The same result, the panel under it | Read the panel headed "From the test", with its note "Written by the game from what the test measured. No AI." Tap a line to light up the parts it is about. | "Without any AI the game tells me what broke first, how and when, from the test's own record." | Tested headless, in English and Spanish. |
-| C4 | The same panel, with a key saved | Tap **Ask the coach**. Read the line that says what is sent, then the coach's hints under "The AI coach", and the card "A change to try" with its sentence "The coach does not know whether this will hold." Tap **Show it on the board**, make the change yourself, and test again. | "With my own key I can ask an AI coach. It can only point at parts of this structure and steps of this test, and propose one change, which is checked by the level's rules like any move of mine. It decides nothing: the next test does." | **Never run** with a live model: no live coaching call has been made. Tested with a scripted agent, which the app labels "EXAMPLE · scripted coach, not a live AI answer". Rehearse it; drop it if it does not work. |
-| C5 | Level 5 again | Put one wall in the bay on the right of the ground floor, the one that is not shop front, and test: it stands. | "One wall where the building allows it, down at the ground, and the open storey holds." | The engine's result for this build is tested (it stands, with two stars). Built by hand: **never run**. |
+| C0 | The title, then the tutorial | Give a name, read the first-day card from Viga & Vaivén, and follow the hand. In this build the tutorial is played on "Two rooms": build the columns and the beam of line B and the slab beside it, press **Test it** and watch it fall, swap the beam on line B for a heavy one, test again, and look at it in 3D. | "In StructLens I am a young engineer at a small firm. On my first day I build the line between two rooms; it falls. One heavier beam where both rooms meet, and it stands. Every line of the plan is a frame, and here it is in 3D." | The tutorial screen is tested headless, and the result of each of its tests is core's engine on this build. The training building's tutorial (one bay, its two long beams made heavy) is in the shared code and tested, and its screen is not in this build: if it lands before recording, change this row. **Never run**: watched on a screen. |
+| C1 | The map, then level 1, "A long room" | Read Doña Petronila's card. Build the plain frame: a column on each corner, a beam on each side, the slab. Press **Test it**: under the furniture alone, the beam on line A bends beyond its strength, and the floor falls. Make the beams on lines A and B heavy and test again: it stands, with three stars. | "Every level is a client, and every line of the plan is a frame. The room is narrow, so the slab rests on its two long sides, and those beams carry it all. Heavier beams there, and it stands. The numbers are game values, but the calculation behind the test is a real frame solver." | The engine's results for exactly these two builds are what this text says: the first falls at that beam under its own weight and furniture, the second stands at three stars with a column at 81% of its strength (checked on this build, not asserted by a test). Building it by hand: **never run**. |
+| C2 | Level 6, "The open ground floor" | Read Señora Migas's card: the walls of the two upper storeys are already there, and the bay on the left of the shop front stays open. Build the plain frame and press **Test it**: the furniture, the people, then the ground shakes along X, harder and harder; at step 5 of 5 a ground-floor column on line B is bent beyond its strength, and everything goes at once. Watch the playback in the frame where it matters and in plan, then the result. | "The building has stiff walls upstairs and an open storey below. When the ground shakes, almost all the movement happens in the open storey, and that is where it breaks. It is the same idea the screening raises as an open ground floor; here I can see why." | The level tests hold that the plain frame falls and that its first break is in the ground storey. The column, the step and "everything at once" are what the engine does on this build (checked, not asserted by a test). The playback is tested headless. A building falling on screen is **not in this build**: the playback ends at the result. Building it by hand: **never run**; it is 45 parts, so build it before recording or speed that part up. |
+| C3 | The same result, the panel under it | Read the panel headed "From the test", with its note "Written by the game from what the test measured. No AI." | "Without any AI the game tells me what broke first, how and when, from the test's own record." | Tested headless, in English and Spanish. |
+| C4 | The same panel, with a key saved | Tap **Ask the coach**. Read the line that says what is sent, then the coach's hints and the card "A change to try" with its sentence "The coach does not know whether this will hold." Make the change yourself, and test again. | "With my own key I can ask an AI coach. It can only point at parts of this building and steps of this test, and propose one change, which is checked by the level's rules like any move of mine. It decides nothing: the next test does." | **Never run** with a live model: no live coaching call has been made. Tested with a scripted agent, which the app labels "EXAMPLE · scripted coach, not a live AI answer". Rehearse it; drop it if it does not work. |
+| C5 | Level 6 again | In the frames of lines 1 and 2, put a diagonal in every ground-floor bay that is not shop front (three of them), and test: it stands, with three stars. | "Diagonals where the building allows them, down in the open storey, and it holds." | The level tests hold that this build stands with every part below 90% of its strength and three stars. One diagonal alone can also stand, at 99% of a column's strength, which is why this step uses three. Built by hand: **never run**. |
+| C6 | Level 13, "Corner shop" (open every level for testing by holding the map's title) | Build the stored answer: the plain frame, line B made heavy (its four columns and two beams), walls on both bays of line 2 and on lines A and C, both storeys; nothing on the glass front of line 1. Press **Test it**: it stands, with three stars, and under the buttons the warning that on storeys 1 and 2, for a push along X, the stiff parts stand about 40% of the plan off the middle of the weight. | "The front is glass, so the walls stand at the back and at the sides. It stands, and the game tells me honestly what it cannot show: a real building like this would twist as well as sway. This game does not simulate twisting, and says so." | The level tests hold that this build stands with three stars and gets the warning for storey 1 along X; the shares (42% and 41%) are what the engine gives on this build. Opening a level ahead by holding the title is tested headless and shown nowhere on screen. **Never run** on a device. |
 
-**Not in this script yet: the whole buildings.** Levels 13 to 15 (a building in plan with storeys,
-tested one frame for each line, with a twist warning in the corner shop) are on the map after chapter
-three, with a plan editor and an elevation editor side by side; the game's 3D view is merged but the
-route does not hand it to the editor in this build. If they are recorded, the beat to add is the corner
-shop: walls only at the back and the sides, **Test it**, and the result with its warning that a real
-building would twist as well as sway and that this game does not simulate twisting. The editors, that
-warning and the result are tested headless and seen in rendered pictures; on a device they are **never
-run**.
-
-Then go on to professional mode: from the game back to the drawing board, which is where Part A begins.
+Then go on to professional mode, from the title screen, which is where Part A begins.
 
 ## Part A: professional mode, the example, without a key
 
@@ -108,9 +106,9 @@ Then go on to professional mode: from the game back to the drawing board, which 
 
 ## If something cannot be shown
 
-- **The game's long build is too slow to record:** show the collapse on level 2 instead, "Two storeys":
-  the plain frame of light columns and beams falls under its weight alone, because the middle column of
-  the ground storey is crushed; a heavy column there makes it stand.
+- **The game's long build is too slow to record:** show the collapse on level 1 instead, "A long room":
+  its plain frame is nine parts, and it falls under its own weight and furniture when the beam on line A
+  breaks; heavy beams on lines A and B make it stand.
 - **The coach does not answer in rehearsal:** drop C4. Do not present the scripted example as a live
   coach.
 
