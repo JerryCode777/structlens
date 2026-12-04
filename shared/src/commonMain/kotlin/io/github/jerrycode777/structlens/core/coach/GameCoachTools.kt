@@ -261,12 +261,18 @@ object GameCoachTools {
         level: GameLevel,
         build: GameBuild,
         run: GameRun,
+    ): Pair<ToolOutcome, GameCoaching?> = execute(call, coachTestOf(level, build, run))
+
+    /** The same check, against a test of either kind (see [CoachTest]). */
+    fun execute(
+        call: ToolCall,
+        test: CoachTest,
     ): Pair<ToolOutcome, GameCoaching?> =
         try {
             if (call.name != GIVE_GAME_HINTS) {
                 reject(ToolRejection.NOT_ALLOWED_IN_THIS_TURN, "Only $GIVE_GAME_HINTS can be used here.")
             }
-            val coaching = coachingFrom(call.arguments, level, build, run)
+            val coaching = coachingFrom(call.arguments, test)
             ToolOutcome.Accepted(call.id, call.name) to coaching
         } catch (rejection: Rejection) {
             ToolOutcome.Rejected(call.id, call.name, rejection.reason, rejection.detail) to null
@@ -274,17 +280,15 @@ object GameCoachTools {
 
     private fun coachingFrom(
         arguments: JsonObject,
-        level: GameLevel,
-        build: GameBuild,
-        run: GameRun,
+        test: CoachTest,
     ): GameCoaching {
         arguments.keys.firstOrNull { it !in setOf("hints", "story") }?.let {
             reject(ToolRejection.UNKNOWN_ARGUMENT, "Unknown argument. The tool takes hints and story.")
         }
-        val known = (level.given + build.parts).map { it.id }.toSet()
+        val known = test.partIds
         val workedHard =
-            run.breaks.map { it.partId }.toSet() +
-                run.steps.flatMap { step -> step.use.filterValues { it >= GameCoaching.WORKED_HARD }.keys }
+            test.breaks.map { it.partId }.toSet() +
+                test.steps.flatMap { step -> step.use.filterValues { it >= GameCoaching.WORKED_HARD }.keys }
 
         val hints =
             arguments.items("hints").mapIndexed { index, element ->
@@ -302,7 +306,7 @@ object GameCoachTools {
                 if (kind == GameHintKind.WHAT_HAPPENED) {
                     // "It broke" is said only of what the record shows breaking: working hard is not giving way.
                     if (SAYS_BROKE.containsMatchIn(sentence.lowercase())) {
-                        val broken = run.breaks.map { it.partId }.toSet()
+                        val broken = test.breaks.map { it.partId }.toSet()
                         if (broken.isEmpty()) {
                             reject(
                                 ToolRejection.INVALID_VALUE,
@@ -355,11 +359,11 @@ object GameCoachTools {
                     (fields.getValue("step") as? JsonPrimitive)?.takeIf { !it.isString }?.intOrNull
                         ?: reject(ToolRejection.INVALID_VALUE, "'$where.step' must be a whole number.")
                 val step =
-                    run.steps.getOrNull(at)
+                    test.steps.getOrNull(at)
                         ?: reject(
                             ToolRejection.OUT_OF_RANGE,
-                            "'$where.step' is $at, but the timeline has steps 0 to ${run.steps.lastIndex}. Tell only " +
-                                "what the timeline holds.",
+                            "'$where.step' is $at, but the timeline has steps 0 to ${test.steps.lastIndex}. " +
+                                "Tell only what the timeline holds.",
                         )
                 if (at <
                     last
@@ -369,14 +373,14 @@ object GameCoachTools {
                 last = at
                 val parts = fields.parts(where, known)
                 // A part that had already broken and gone is not part of what happens at a later step.
-                parts.firstOrNull { it !in step.use && it != step.broke?.partId }?.let { gone ->
+                parts.firstOrNull { it !in step.use && it != step.brokeId }?.let { gone ->
                     reject(
                         ToolRejection.INVALID_VALUE,
                         "'$where' points at '$gone', which was no longer standing at step $at.",
                     )
                 }
                 val sentence = fields.sentence(where)
-                if (step.broke == null && SAYS_BROKE.containsMatchIn(sentence.lowercase())) {
+                if (step.brokeId == null && SAYS_BROKE.containsMatchIn(sentence.lowercase())) {
                     reject(
                         ToolRejection.INVALID_VALUE,
                         "'$where' says something broke at step $at, but the timeline shows no break at that step.",

@@ -26,17 +26,20 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import io.github.jerrycode777.structlens.core.coach.CoachTest
 import io.github.jerrycode777.structlens.core.coach.GameChange
 import io.github.jerrycode777.structlens.core.coach.GameCoach
 import io.github.jerrycode777.structlens.core.coach.GameCoachOutcome
 import io.github.jerrycode777.structlens.core.coach.GameHintKind
-import io.github.jerrycode777.structlens.core.coach.gameReading
+import io.github.jerrycode777.structlens.core.coach.coachTestOf
 import io.github.jerrycode777.structlens.core.domain.Language
 import io.github.jerrycode777.structlens.core.game.BuildEdit
+import io.github.jerrycode777.structlens.core.game.BuildingBuild
+import io.github.jerrycode777.structlens.core.game.BuildingLevel
+import io.github.jerrycode777.structlens.core.game.BuildingRun
 import io.github.jerrycode777.structlens.core.game.GameBuild
 import io.github.jerrycode777.structlens.core.game.GameLevel
 import io.github.jerrycode777.structlens.core.game.GameRun
-import io.github.jerrycode777.structlens.core.game.RunOutcome
 import io.github.jerrycode777.structlens.core.game.partName
 import io.github.jerrycode777.structlens.designsystem.QuietButton
 import io.github.jerrycode777.structlens.designsystem.Spacing
@@ -115,7 +118,6 @@ internal const val GAME_COACH_CARD_TAG = "game-coach-"
  *   the rest, where the panel shares a small card. The AI coach's part is not folded.
  * @param startWith what the coach is taken to have answered already, for tests and still pictures.
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun GameCoachPanel(
     level: GameLevel,
@@ -129,6 +131,82 @@ fun GameCoachPanel(
     onPropose: ((List<BuildEdit>) -> Unit)? = null,
     collapsed: Boolean = false,
     headed: Boolean = true,
+) {
+    val test = remember(level, build, run) { coachTestOf(level, build, run) }
+    val language = LocalAppLanguage.current.content
+    CoachPanel(
+        run = run,
+        test = test,
+        coach = coach,
+        ask = { offerChange ->
+            // A change is asked for only where the board can show one.
+            coach?.advise(level, build, run, ownerAgreedToShare = true, offerChange = offerChange && onPropose != null)
+        },
+        changeCard =
+            onPropose?.let { propose ->
+                { change -> ChangeCard(level, build, change, language) { propose(change.edits) } }
+            },
+        onHighlight = onHighlight,
+        modifier = modifier,
+        onOpenSettings = onOpenSettings,
+        startWith = startWith,
+        collapsed = collapsed,
+        headed = headed,
+    )
+}
+
+/**
+ * The coach's panel for a test of a whole building: the same panel, with the building's own reading
+ * and the building's words in the model's data. The coach proposes no change here: a building's
+ * changes are made in its plan and elevations.
+ */
+@Composable
+fun GameBuildingCoachPanel(
+    level: BuildingLevel,
+    build: BuildingBuild,
+    run: BuildingRun,
+    coach: GameCoach?,
+    onHighlight: (Set<String>) -> Unit,
+    modifier: Modifier = Modifier,
+    onOpenSettings: (() -> Unit)? = null,
+    startWith: GameCoachOutcome? = null,
+    collapsed: Boolean = false,
+    headed: Boolean = true,
+) {
+    val test = remember(level, build, run) { coachTestOf(level, build, run) }
+    CoachPanel(
+        run = run,
+        test = test,
+        coach = coach,
+        ask = { coach?.advise(level, build, run, ownerAgreedToShare = true) },
+        changeCard = null,
+        onHighlight = onHighlight,
+        modifier = modifier,
+        onOpenSettings = onOpenSettings,
+        startWith = startWith,
+        collapsed = collapsed,
+        headed = headed,
+    )
+}
+
+/**
+ * The panel itself, for a [test] of either kind. [run] is the run it is about, so that a new test
+ * starts afresh; [ask] asks the coach, offering a change when the caller can show one ([changeCard]).
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun CoachPanel(
+    run: Any,
+    test: CoachTest,
+    coach: GameCoach?,
+    ask: suspend (offerChange: Boolean) -> GameCoachOutcome?,
+    changeCard: (@Composable (GameChange) -> Unit)?,
+    onHighlight: (Set<String>) -> Unit,
+    modifier: Modifier,
+    onOpenSettings: (() -> Unit)?,
+    startWith: GameCoachOutcome?,
+    collapsed: Boolean,
+    headed: Boolean,
 ) {
     // The long sentence of what is sent, shown when the player asks for it.
     var consentOpen by remember { mutableStateOf(false) }
@@ -151,7 +229,7 @@ fun GameCoachPanel(
         onHighlight(if (selected == null) emptySet() else parts.toSet())
     }
 
-    val reading = remember(level, build, run, language) { gameReading(level, build, run, language) }
+    val reading = remember(test, language) { test.reading(language) }
     val advice = outcome as? GameCoachOutcome.Advice
     Column(
         verticalArrangement = Arrangement.spacedBy(Spacing.Md),
@@ -200,9 +278,7 @@ fun GameCoachPanel(
                     }
                 }
                 val change = advice.change
-                if (change != null && onPropose != null) {
-                    ChangeCard(level, build, change, language) { onPropose(change.edits) }
-                }
+                if (change != null && changeCard != null) changeCard(change)
             }
         }
         if (outcome is GameCoachOutcome.Failed && !busy) {
@@ -213,7 +289,7 @@ fun GameCoachPanel(
             )
         }
         // A build that was not tested has no record to read: what is missing is said by the game.
-        val testable = run.outcome != RunOutcome.NOT_READY && run.steps.isNotEmpty()
+        val testable = test.tested
         if (coach == null) {
             Text(
                 text = stringResource(Res.string.game_coach_no_key),
@@ -233,15 +309,7 @@ fun GameCoachPanel(
                     scope.launch {
                         try {
                             // Pressing the button, with the line beside it, is the agreement to send this test.
-                            outcome =
-                                coach.advise(
-                                    level,
-                                    build,
-                                    run,
-                                    ownerAgreedToShare = true,
-                                    // A change is asked for only where the board can show one.
-                                    offerChange = onPropose != null,
-                                )
+                            outcome = ask(changeCard != null) ?: outcome
                             selected = null
                             onHighlight(emptySet())
                         } finally {
