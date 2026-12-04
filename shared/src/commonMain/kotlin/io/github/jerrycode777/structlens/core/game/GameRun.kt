@@ -46,9 +46,10 @@ data class JointShift(
 )
 
 /**
- * What is loading the structure in a step. A test goes through them in this order, and each adds to
- * what is already there: the dead load stays while the people come in, both stay while the wind
- * grows, and all of it stays while the ground shakes. A level runs only the phases it has.
+ * What is loading the structure in a step. A test goes through them in this order. The dead load
+ * and the people, once in, stay to the end. The wind grows on top of them and then drops; only then
+ * does the ground shake, on the dead load and the people. The two sideways loads are tested one after
+ * the other, never together. A level runs only the phases it has.
  */
 @Serializable
 enum class RunPhase {
@@ -58,10 +59,10 @@ enum class RunPhase {
     /** The people come in, in steps (see [FloorLoad.peoplePerCell]). */
     LIVE,
 
-    /** The wind blows from the left and grows, in steps (see [GameLevel.wind]). */
+    /** The wind blows from the left and grows, in steps (see [GameLevel.wind]). It drops when the phase ends. */
     WIND,
 
-    /** The ground shakes, harder at every step, one way and then the other (see [GameLevel.shake]). */
+    /** The ground shakes, harder at every step, one way and then the other (see [GameLevel.shake]), with no wind. */
     QUAKE,
 }
 
@@ -169,9 +170,10 @@ data class GameRun(
 }
 
 /**
- * Tests [build] in [level], through the phases of [RunPhase] that the level has, each adding to the
- * last: the dead load; the people coming in, step by step; the wind from the left, growing step by
- * step; and the ground shaking harder step by step, one way and then the other. After each solve
+ * Tests [build] in [level], through the phases of [RunPhase] that the level has: the dead load; the
+ * people coming in, step by step, who then stay; the wind from the left, growing step by step, which
+ * then drops; and the ground shaking harder step by step, one way and then the other, on the dead
+ * load and the people. After each solve
  * the part used furthest beyond its strength breaks, and the structure is solved again without it,
  * until nothing is beyond its strength or nothing can stand.
  *
@@ -534,14 +536,14 @@ private fun loadsOf(level: GameLevel): List<TestLoad> {
             loads += TestLoad(++loadStep, RunPhase.WIND, step, count, people, step.toDouble() / count, 0.0)
         }
     }
+    // The wind has dropped before the ground shakes: the two are never tested together.
     if (level.shake > 0.0) {
         val count = level.shakeSteps.coerceIn(1, GameLevel.MAX_SHAKE_STEPS)
-        val blowing = if (windy) 1.0 else 0.0
         for (step in 1..count) {
             val push = level.shake * step / count
             loadStep++
             for (way in listOf(push, -push)) {
-                loads += TestLoad(loadStep, RunPhase.QUAKE, step, count, people, blowing, way)
+                loads += TestLoad(loadStep, RunPhase.QUAKE, step, count, people, 0.0, way)
             }
         }
     }
