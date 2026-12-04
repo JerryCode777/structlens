@@ -153,9 +153,9 @@ internal fun AppScaffold(
             }
 
             // A level of the game takes the whole screen: its site needs it, and it has its own way back.
-            current is Screen.GameLevel -> {
+            current is Screen.GameLevel || current is Screen.GameBuilding -> {
                 Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
-                    GameLevelDestination(shown, current)
+                    if (current is Screen.GameLevel) GameLevelDestination(shown, current) else Destination(shown)
                 }
             }
 
@@ -188,7 +188,8 @@ internal fun AppScaffold(
 }
 
 /** True for the screens of the game: its title, its map and its levels. */
-private fun Screen?.isOfTheGame(): Boolean = this == Screen.Welcome || this == Screen.Game || this is Screen.GameLevel
+private fun Screen?.isOfTheGame(): Boolean =
+    this == Screen.Welcome || this == Screen.Game || this is Screen.GameLevel || this is Screen.GameBuilding
 
 /** What is shown, laid out as on a phone: no rail, and each screen with its own way back. */
 private fun Shown.withoutRail(): Shown =

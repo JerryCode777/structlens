@@ -5,6 +5,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -42,6 +43,7 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
@@ -54,6 +56,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import io.github.jerrycode777.structlens.core.game.BuildingLevel
 import io.github.jerrycode777.structlens.core.game.GameLevel
 import io.github.jerrycode777.structlens.core.game.StoryCard
 import io.github.jerrycode777.structlens.designsystem.Spacing
@@ -86,6 +89,8 @@ internal const val GAME_MAP_TAG = "game-map"
  * @param isOpen whether a level can be played.
  * @param chapterOf the card of the chapter that [GameLevel] opens, or null for a level inside a chapter:
  *   the card stands on the path before that level's plot, so the map reads as the story's chapters.
+ * @param buildings the whole buildings, after the levels, under [buildingsChapter].
+ * @param onSkipAhead called when the title is held: opens the whole buildings for testing. Nothing shows it.
  * @param onBack the way back to the title of the game; null hides it.
  * @param animated false to draw the map still, for tests and still pictures.
  */
@@ -100,16 +105,29 @@ fun GameMapScreen(
     wide: Boolean,
     modifier: Modifier = Modifier,
     chapterOf: (GameLevel) -> StoryCard? = { null },
+    buildings: List<MapBuilding> = emptyList(),
+    buildingsChapter: StoryCard? = null,
+    onSkipAhead: (() -> Unit)? = null,
     animated: Boolean = true,
 ) {
     val colors = gameColors()
-    // What stands along the path, in order: a chapter's card, then the plots of its levels.
+    // What stands along the path, in order: a chapter's card, then the plots of its levels, and after
+    // the levels drawn as one frame, the whole buildings with their own chapter.
     val slots =
         levels.flatMap { level ->
-            listOfNotNull(chapterOf(level)?.let { MapSlot.Chapter(it, level) }, MapSlot.Plot(level))
-        }
+            listOfNotNull(chapterOf(level)?.let { MapSlot.Chapter(it, level.number) }, MapSlot.Plot(level))
+        } +
+            listOfNotNull(
+                buildingsChapter?.takeIf { buildings.isNotEmpty() }?.let {
+                    MapSlot.Chapter(
+                        it,
+                        buildings.first().level.number,
+                    )
+                },
+            ) +
+            buildings.map { MapSlot.Building(it) }
     // The plot the player has reached: the last one that is open.
-    val reached = levels.lastOrNull(isOpen)
+    val reached = (levels.filter(isOpen).map { it.id } + buildings.filter { it.open }.map { it.level.id }).lastOrNull()
     Column(modifier.fillMaxSize().background(colors.ground).testTag(GAME_MAP_TAG)) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -126,11 +144,25 @@ fun GameMapScreen(
                 style = if (wide) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Black,
                 color = colors.signText,
-                modifier = Modifier.signboard().padding(horizontal = Spacing.Md, vertical = Spacing.Xxs),
+                modifier =
+                    Modifier
+                        .testTag(GAME_MAP_TITLE_TAG)
+                        .then(
+                            if (onSkipAhead == null) {
+                                Modifier
+                            } else {
+                                Modifier.pointerInput(
+                                    onSkipAhead,
+                                ) { detectTapGestures(onLongPress = { onSkipAhead() }) }
+                            },
+                        ).signboard()
+                        .padding(horizontal = Spacing.Md, vertical = Spacing.Xxs),
             )
             Box(Modifier.weight(1f))
             Text(
-                text = "★ ${levels.sumOf(starsOf)} / ${levels.size * STARS_A_LEVEL}",
+                text = "★ ${levels.sumOf(
+                    starsOf,
+                ) + buildings.sumOf { it.stars }} / ${(levels.size + buildings.size) * STARS_A_LEVEL}",
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
                 color = colors.signText,
@@ -157,8 +189,8 @@ fun GameMapScreen(
             }
             val window = if (lying) maxWidth else maxHeight
             // The map opens with the plot the player has reached in the middle of the window.
-            LaunchedEffect(lying, reached?.id) {
-                val index = slots.indexOfFirst { it is MapSlot.Plot && it.level.id == reached?.id }.coerceAtLeast(0)
+            LaunchedEffect(lying, reached) {
+                val index = slots.indexOfFirst { it.id == reached }.coerceAtLeast(0)
                 val target = place(index).first - window / 2
                 scroll.scrollTo(with(density) { target.roundToPx() }.coerceAtLeast(0))
             }
@@ -197,14 +229,13 @@ fun GameMapScreen(
                                         .offset(
                                             (if (lying) forward else side) - CHAPTER_WIDTH / 2,
                                             (if (lying) side else forward) - CHAPTER_HEIGHT / 2,
-                                        ).testTag(GAME_CHAPTER_TAG + slot.opens.number),
+                                        ).testTag(GAME_CHAPTER_TAG + slot.opens),
                             )
                             return@forEachIndexed
                         }
-                        val level = (slot as MapSlot.Plot).level
                         val x = (if (lying) forward else side) - PLOT_WIDTH / 2
                         val y = (if (lying) side else forward) - PLOT_HEIGHT / 2
-                        val isReached = level.id == reached?.id
+                        val isReached = slot.id == reached
                         // The plot the player has reached hops: up quickly, down, and a short rest.
                         val hop =
                             if (isReached && animated) {
@@ -213,18 +244,42 @@ fun GameMapScreen(
                             } else {
                                 0f
                             }
-                        Plot(
-                            level = level,
-                            title = titleOf(level),
-                            stars = starsOf(level),
-                            open = isOpen(level),
-                            reached = isReached,
-                            onOpen = { onOpen(level) },
-                            modifier =
-                                Modifier
-                                    .offset(x, y)
-                                    .graphicsLayer { translationY = hop * density.density },
-                        )
+                        val placed = Modifier.offset(x, y).graphicsLayer { translationY = hop * density.density }
+                        when (slot) {
+                            is MapSlot.Plot -> {
+                                val level = slot.level
+                                Plot(
+                                    id = level.id,
+                                    number = level.number,
+                                    title = titleOf(level),
+                                    stars = starsOf(level),
+                                    open = isOpen(level),
+                                    reached = isReached,
+                                    onOpen = { onOpen(level) },
+                                    picture = { LevelPicture(level, it) },
+                                    modifier = placed,
+                                )
+                            }
+
+                            is MapSlot.Building -> {
+                                val building = slot.building
+                                Plot(
+                                    id = building.level.id,
+                                    number = building.level.number,
+                                    title = building.title,
+                                    stars = building.stars,
+                                    open = building.open,
+                                    reached = isReached,
+                                    onOpen = building.onOpen,
+                                    picture = { BuildingPicture(building.level, it) },
+                                    modifier = placed,
+                                )
+                            }
+
+                            is MapSlot.Chapter -> {
+                                Unit
+                            }
+                        }
                     }
                 }
             }
@@ -235,15 +290,84 @@ fun GameMapScreen(
 
 /** What stands at one place along the path of the map. */
 private sealed interface MapSlot {
-    /** The card of a chapter, before the plot of [opens], the first level of that chapter. */
+    /** What it is called on the path: the id of a level, or of the chapter it opens. */
+    val id: String
+
+    /** The card of a chapter, before the plot of the level numbered [opens], the first of that chapter. */
     data class Chapter(
         val card: StoryCard,
-        val opens: GameLevel,
-    ) : MapSlot
+        val opens: Int,
+    ) : MapSlot {
+        override val id: String get() = "chapter-$opens"
+    }
 
     data class Plot(
         val level: GameLevel,
-    ) : MapSlot
+    ) : MapSlot {
+        override val id: String get() = level.id
+    }
+
+    data class Building(
+        val building: MapBuilding,
+    ) : MapSlot {
+        override val id: String get() = building.level.id
+    }
+}
+
+/** A whole building on the map: its level, its name, the stars earned there, whether it is open, and the way in. */
+class MapBuilding(
+    val level: BuildingLevel,
+    val title: String?,
+    val stars: Int,
+    val open: Boolean,
+    val onOpen: () -> Unit,
+)
+
+/** A whole building as the plot shows it: its grid seen from above, the ground under it and its footings. */
+@Composable
+internal fun BuildingPicture(
+    level: BuildingLevel,
+    modifier: Modifier = Modifier,
+) {
+    val colors = gameColors()
+    // A picture of what the plot already says in words.
+    Canvas(modifier.clearAndSetSemantics { }) {
+        drawRect(colors.skyBottom)
+        val grid = level.grid
+        val width =
+            grid.xs
+                .last()
+                .coerceAtLeast(1)
+                .toFloat()
+        val depth =
+            grid.ys
+                .last()
+                .coerceAtLeast(1)
+                .toFloat()
+        val cell = minOf(size.width / (width + 2), size.height / (depth + 2))
+        val left = (size.width - width * cell) / 2
+        val top = (size.height - depth * cell) / 2
+
+        fun at(
+            x: Int,
+            y: Int,
+        ) = Offset(left + x * cell, top + (depth - y) * cell)
+        drawRect(colors.grass, Offset(left - cell / 2, top - cell / 2), Size(width * cell + cell, depth * cell + cell))
+        val line = (cell * 0.08f).coerceAtLeast(1.5f)
+        for (x in grid.xs) drawLine(colors.ink, at(x, 0), at(x, grid.ys.last()), line)
+        for (y in grid.ys) drawLine(colors.ink, at(0, y), at(grid.xs.last(), y), line)
+        val footing = cell * 0.32f
+        for (node in level.foundations) {
+            val centre = at(grid.xs[node.i], grid.ys[node.j])
+            drawRect(colors.foundation, centre - Offset(footing / 2, footing / 2), Size(footing, footing))
+            drawRect(
+                colors.ink,
+                centre - Offset(footing / 2, footing / 2),
+                Size(footing, footing),
+                style = Stroke(line),
+            )
+        }
+    }
 }
 
 /** The card of a chapter of the story: a wide sign on the path, with its title and one line. */
@@ -276,22 +400,25 @@ private fun ChapterSign(
 }
 
 internal const val GAME_CHAPTER_TAG = "game-chapter-"
+internal const val GAME_MAP_TITLE_TAG = "game-map-title"
 private val CHAPTER_WIDTH = 220.dp
 private val CHAPTER_HEIGHT = 150.dp
 
 /** One plot of the map: the site of its level, and under it the sign with its number and stars. */
 @Composable
 private fun Plot(
-    level: GameLevel,
+    id: String,
+    number: Int,
     title: String?,
     stars: Int,
     open: Boolean,
     reached: Boolean,
     onOpen: () -> Unit,
+    picture: @Composable (Modifier) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val locked = stringResource(Res.string.game_level_locked, level.number - 1)
-    val named = stringResource(Res.string.game_map_plot, level.number, title.orEmpty())
+    val locked = stringResource(Res.string.game_level_locked, number - 1)
+    val named = stringResource(Res.string.game_map_plot, number, title.orEmpty())
     val earned = stringResource(Res.string.game_stars, stars)
     val here = stringResource(Res.string.game_map_here)
     val colors = gameColors()
@@ -310,7 +437,7 @@ private fun Plot(
         modifier =
             modifier
                 .size(PLOT_WIDTH, PLOT_HEIGHT)
-                .testTag(GAME_LEVEL_CARD_TAG + level.id)
+                .testTag(GAME_LEVEL_CARD_TAG + id)
                 .clip(RoundedCornerShape(PLOT_CORNER))
                 .then(if (open) Modifier.clickable(onClick = onOpen) else Modifier)
                 .semantics(mergeDescendants = true) {
@@ -343,8 +470,7 @@ private fun Plot(
                 ).background(colors.groundDeep, RoundedCornerShape(PLOT_CORNER))
                 .border(2.dp, colors.ink, RoundedCornerShape(PLOT_CORNER)),
         ) {
-            LevelPicture(
-                level,
+            picture(
                 Modifier
                     .matchParentSize()
                     .clip(RoundedCornerShape(PLOT_CORNER))
@@ -365,7 +491,7 @@ private fun Plot(
                     .padding(horizontal = Spacing.Sm, vertical = Spacing.Xs),
         ) {
             Text(
-                text = if (title.isNullOrBlank()) "${level.number}" else "${level.number} · $title",
+                text = if (title.isNullOrBlank()) "$number" else "$number · $title",
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.Bold,
                 color = colors.signText,

@@ -2,6 +2,9 @@ package io.github.jerrycode777.structlens.features.game
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
@@ -13,18 +16,22 @@ import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import io.github.jerrycode777.structlens.core.domain.Language
+import io.github.jerrycode777.structlens.core.game.BuildingLevels
 import io.github.jerrycode777.structlens.core.game.Chapter
 import io.github.jerrycode777.structlens.core.game.GameLevel
 import io.github.jerrycode777.structlens.core.game.GameLevels
 import io.github.jerrycode777.structlens.core.game.GameStory
+import io.github.jerrycode777.structlens.core.game.StoryCard
 import io.github.jerrycode777.structlens.core.game.levelText
 import io.github.jerrycode777.structlens.designsystem.StructLensTheme
 import io.github.jerrycode777.structlens.features.settings.AppLanguage
@@ -361,5 +368,56 @@ class GameFrontTest {
             // The track climbs: what comes first stands lower, so the chapter's card is below level 1.
             val plot = onNodeWithTag(GAME_LEVEL_CARD_TAG + levels.first().id).fetchSemanticsNode()
             assertTrue(first.boundsInRoot.top > plot.boundsInRoot.top, "${first.boundsInRoot} ${plot.boundsInRoot}")
+        }
+
+    @Test
+    fun theWholeBuildingsStandAfterTheLevelsUnderTheirChapterLockedUntilReachedAndHoldingTheTitleSkipsAhead() =
+        runComposeUiTest {
+            var skipped = false
+            var open by mutableStateOf(false)
+            setContentIn(AppLanguage.ENGLISH) {
+                StructLensTheme {
+                    Box(Modifier.requiredSize(400.dp, 760.dp)) {
+                        GameMapScreen(
+                            levels = GameLevels.all,
+                            titleOf = { null },
+                            starsOf = { 0 },
+                            isOpen = { it.number == 1 },
+                            onOpen = {},
+                            onBack = {},
+                            wide = false,
+                            buildings =
+                                BuildingLevels.all.map { level ->
+                                    MapBuilding(level, "Building ${level.number}", 0, open && level.number == 13) {
+                                        pressed += level.id
+                                    }
+                                },
+                            buildingsChapter = StoryCard("Whole buildings", "Every line is a frame."),
+                            onSkipAhead = {
+                                skipped = true
+                                open = true
+                            },
+                            animated = false,
+                        )
+                    }
+                }
+            }
+
+            val first = BuildingLevels.all.first()
+            // Its chapter's card stands before the first whole building, which waits behind its fence.
+            onNodeWithTag(GAME_CHAPTER_TAG + first.number).performScrollTo()
+            assertTrue("Whole buildings" in words(GAME_CHAPTER_TAG + first.number))
+            onNodeWithTag(GAME_LEVEL_CARD_TAG + first.id).performScrollTo()
+            assertTrue("Locked: earn a star in level 12 first" in words(GAME_LEVEL_CARD_TAG + first.id))
+            onNodeWithTag(GAME_LEVEL_CARD_TAG + first.id).performClick()
+            assertEquals(emptyList(), pressed)
+
+            // Holding the title opens it; nothing on the map says it can.
+            onNodeWithTag(GAME_MAP_TITLE_TAG).performTouchInput { longClick() }
+            assertTrue(skipped)
+            onNodeWithTag(GAME_LEVEL_CARD_TAG + first.id).performScrollTo().performClick()
+            assertEquals(listOf(first.id), pressed)
+            // The stars count the whole buildings too.
+            onNode(hasText("★ 0 / ${(GameLevels.all.size + BuildingLevels.all.size) * 3}")).assertExists()
         }
 }

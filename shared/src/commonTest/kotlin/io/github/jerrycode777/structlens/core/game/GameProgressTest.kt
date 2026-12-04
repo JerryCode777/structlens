@@ -121,4 +121,23 @@ class GameProgressTest {
             fresh.load()
             assertEquals(GameProgress(), fresh.progress.value)
         }
+
+    @Test
+    fun theStoreCountsAWholeBuildingThatStandsAndOpensTheNextOne() =
+        runTest {
+            val folder = Path(SystemTemporaryDirectory, "structlens-game-${Random.nextLong().toString(16)}")
+            val store = GameProgressStore(Path(folder, GameProgressStore.FILE_NAME))
+            store.load()
+            val rooms = BuildingLevels.byId("two-rooms")!!
+            val plain = BuildingFixtures.frame(rooms)
+            store.record(simulateBuilding(rooms, plain))
+            assertEquals(0, store.progress.value.starsOf(rooms.id), "a building that fell earns nothing")
+
+            store.record(simulateBuilding(rooms, BuildingFixtures.twoRoomsThatStand(rooms)))
+            assertEquals(3, store.progress.value.starsOf(rooms.id))
+            assertTrue(store.progress.value.isUnlocked(BuildingLevels.all[1]))
+            val again = GameProgressStore(Path(folder, GameProgressStore.FILE_NAME))
+            again.load()
+            assertEquals(store.progress.value, again.progress.value)
+        }
 }

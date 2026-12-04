@@ -38,6 +38,7 @@ internal fun Destination(shown: Shown) {
         Screen.Settings -> SettingsDestination(shown)
         Screen.Game -> GameMapDestination(shown)
         is Screen.GameLevel -> GameLevelDestination(shown, current)
+        is Screen.GameBuilding -> GameBuildingDestination(shown, current)
         is Screen.Profile -> ProfileDestination(shown, current)
         is Screen.Inspection -> assessment.orLeave(shown) { InspectionDestination(shown, it) }
         is Screen.Evidence -> assessment.orLeave(shown) { EvidenceDestination(shown, it, current) }
