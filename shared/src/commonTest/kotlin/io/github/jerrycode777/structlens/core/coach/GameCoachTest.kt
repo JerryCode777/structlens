@@ -7,22 +7,29 @@ import io.github.jerrycode777.structlens.core.agent.ToolCall
 import io.github.jerrycode777.structlens.core.agent.ToolOutcome
 import io.github.jerrycode777.structlens.core.agent.ToolRejection
 import io.github.jerrycode777.structlens.core.coach.GameCoachFixtures.calling
+import io.github.jerrycode777.structlens.core.coach.GameCoachFixtures.callingBoth
+import io.github.jerrycode777.structlens.core.coach.GameCoachFixtures.change
 import io.github.jerrycode777.structlens.core.coach.GameCoachFixtures.failedRun
 import io.github.jerrycode777.structlens.core.coach.GameCoachFixtures.failing
 import io.github.jerrycode777.structlens.core.coach.GameCoachFixtures.goodCall
 import io.github.jerrycode777.structlens.core.coach.GameCoachFixtures.hint
 import io.github.jerrycode777.structlens.core.coach.GameCoachFixtures.hints
 import io.github.jerrycode777.structlens.core.coach.GameCoachFixtures.level
+import io.github.jerrycode777.structlens.core.coach.GameCoachFixtures.middleColumn
 import io.github.jerrycode777.structlens.core.coach.GameCoachFixtures.scripted
 import io.github.jerrycode777.structlens.core.coach.GameCoachFixtures.standing
 import io.github.jerrycode777.structlens.core.coach.GameCoachFixtures.standingRun
 import io.github.jerrycode777.structlens.core.coach.GameCoachFixtures.story
 import io.github.jerrycode777.structlens.core.domain.Language
 import io.github.jerrycode777.structlens.core.game.BreakMode
+import io.github.jerrycode777.structlens.core.game.BuildEdit
 import io.github.jerrycode777.structlens.core.game.CollapseKind
 import io.github.jerrycode777.structlens.core.game.GameBuild
+import io.github.jerrycode777.structlens.core.game.GridPoint
+import io.github.jerrycode777.structlens.core.game.PartType
 import io.github.jerrycode777.structlens.core.game.RunOutcome
 import io.github.jerrycode777.structlens.core.game.breakSentence
+import io.github.jerrycode777.structlens.core.game.checkEdit
 import io.github.jerrycode777.structlens.core.game.runSentence
 import io.github.jerrycode777.structlens.core.game.simulate
 import kotlinx.coroutines.test.runTest
@@ -43,6 +50,15 @@ import kotlin.test.assertTrue
  * is held against the engine's record of the test, and without a model the game reads the test itself.
  */
 class GameCoachTest {
+    /** A part to add, as a change names it: its type and its two ends on the grid. */
+    private fun part(
+        type: String,
+        fromX: Int,
+        fromY: Int,
+        toX: Int,
+        toY: Int,
+    ) = Triple(type, GridPoint(fromX, fromY), GridPoint(toX, toY))
+
     private fun rejected(
         call: ToolCall,
         expected: ToolRejection,
@@ -96,7 +112,7 @@ class GameCoachTest {
         // A part that neither broke nor worked hard, blamed for what happened.
         val blamed =
             rejected(
-                hints(listOf(hint("WHAT_HAPPENED", "The left column gave way.", "left"))),
+                hints(listOf(hint("WHAT_HAPPENED", "The left column was working at its limit.", "left"))),
                 ToolRejection.INVALID_VALUE,
             )
         assertTrue("neither broke nor worked hard" in blamed, blamed)
@@ -215,7 +231,7 @@ class GameCoachTest {
     @Test
     fun aRefusedAnswerIsToldWhyAndTheCorrectedOneIsTaken() =
         runTest {
-            val wrong = hints(listOf(hint("WHAT_HAPPENED", "The left column gave way.", "left")))
+            val wrong = hints(listOf(hint("WHAT_HAPPENED", "The left column was working at its limit.", "left")))
             val agent = scripted(calling(wrong), calling(goodCall))
 
             val outcome = GameCoach(agent).advise(level, failing, failedRun)
@@ -319,5 +335,124 @@ class GameCoachTest {
                 request.instructions.length + request.data.length +
                     request.tools.sumOf { it.parameters.toString().length }
             assertTrue(size < 12_000, "A coaching request stays small: $size characters")
+        }
+
+    @Test
+    fun aSentenceThatSaysAPartBrokeMustPointAtOneThatDid() {
+        // In the real test both columns worked hard and only the beam broke.
+        val real = simulate(level, failing)
+
+        fun refused(call: ToolCall): String {
+            val outcome = GameCoachTools.execute(call, level, failing, real).first
+            return assertIs<ToolOutcome.Rejected>(outcome, call.arguments.toString()).detail
+        }
+        val blamed = refused(hints(listOf(hint("WHAT_HAPPENED", "The left column gave way under the floor.", "left"))))
+        assertTrue("points at 'left', which did not break" in blamed, blamed)
+        assertTrue("The parts that broke are beam" in blamed, blamed)
+        refused(hints(listOf(hint("WHAT_HAPPENED", "La columna izquierda se rompió.", "left"))))
+        refused(hints(listOf(hint("WHAT_HAPPENED", "Something broke early on."))))
+        // Saying that it worked hard is still true of the column, and saying the beam broke is true.
+        for (fine in listOf(
+            hint("WHAT_HAPPENED", "The left column was working close to its limit.", "left"),
+            hint("WHAT_HAPPENED", "The beam broke under the floor.", "beam"),
+            hint("WHAT_HAPPENED", "La viga se rompió bajo el piso.", "beam"),
+        )) {
+            assertIs<ToolOutcome.Accepted>(GameCoachTools.execute(hints(listOf(fine)), level, failing, real).first)
+        }
+        // A test in which nothing broke has no sentence about a break, and a story step neither.
+        val calm = hint("WHAT_HAPPENED", "The beam broke.", "beam")
+        val nothing =
+            assertIs<ToolOutcome.Rejected>(
+                GameCoachTools.execute(hints(listOf(calm)), level, standing, standingRun).first,
+            )
+        assertTrue("nothing broke in this test" in nothing.detail, nothing.detail)
+        val look = hint("WHERE_TO_LOOK", "Look at the beam.", "beam")
+        val told = hints(listOf(look), listOf(story(0, "Here the beam broke.", "beam")))
+        val noBreak = assertIs<ToolOutcome.Rejected>(GameCoachTools.execute(told, level, standing, standingRun).first)
+        assertTrue("the timeline shows no break at that step" in noBreak.detail, noBreak.detail)
+    }
+
+    @Test
+    fun aProposedChangeIsCheckedByTheLevelsOwnRulesAndComesBackAsOrdinaryEdits() {
+        fun propose(call: ToolCall) = GameCoachTools.proposeChange(call, level, failing)
+
+        fun refused(call: ToolCall): String =
+            assertIs<ToolOutcome.Rejected>(propose(call).first, call.arguments.toString()).detail
+
+        val (outcome, added) = propose(middleColumn)
+        assertIs<ToolOutcome.Accepted>(outcome)
+        val add = assertIs<BuildEdit.Add>(assertNotNull(added).edits.single())
+        assertEquals(GameCoachTools.NEW_PART_ID + "1", add.part.id, "The id is the app's, and free")
+        assertEquals(GridPoint(2, 0) to GridPoint(2, 2), add.part.a to add.part.b)
+        assertNull(checkEdit(level, failing, add), "It is an edit the game itself would take")
+
+        // A swap is a removal and then an addition, checked one after the other.
+        val heavier = change("SWAP", remove = "beam", add = part("HEAVY_BEAM", 0, 2, 4, 2))
+        val swap = assertNotNull(propose(heavier).second).edits
+        assertEquals(BuildEdit.Remove("beam"), swap.first())
+        assertEquals(PartType.HEAVY_BEAM, assertIs<BuildEdit.Add>(swap.last()).part.type)
+        val removal = assertNotNull(propose(change("REMOVE", remove = "beam")).second)
+        assertEquals(listOf(BuildEdit.Remove("beam")), removal.edits)
+
+        // What the level does not allow is refused with the level's own reason.
+        assertTrue("TYPE_NOT_ALLOWED" in refused(change("ADD", add = part("BRACE", 0, 0, 2, 2))))
+        assertTrue("OUTSIDE_THE_GRID" in refused(change("ADD", add = part("LIGHT_COLUMN", 9, 0, 9, 2))))
+        assertTrue("NOT_FOUND" in refused(change("REMOVE", remove = "no-such-part")))
+        assertTrue("OVER_BUDGET" in refused(change("ADD", add = part("HEAVY_BEAM", 0, 1, 4, 1))))
+        // A swap that puts the same part back, a missing half, a promise, a number, a field of its own.
+        val same = change("SWAP", remove = "beam", add = part("LIGHT_BEAM", 4, 2, 0, 2))
+        assertTrue("puts back the same part" in refused(same))
+        refused(change("SWAP", remove = "beam"))
+        refused(change("ADD", remove = "beam", add = part("LIGHT_COLUMN", 2, 0, 2, 2)))
+        refused(change("ADD", text = "Add 1 column and it holds.", add = part("LIGHT_COLUMN", 2, 0, 2, 2)))
+        val promised = JsonObject(middleColumn.arguments + ("will_stand" to JsonPrimitive(true)))
+        refused(ToolCall("x", GameCoachTools.PROPOSE_GAME_CHANGE, promised))
+        // Nothing was applied by any of it.
+        assertEquals(3, failing.parts.size)
+    }
+
+    @Test
+    fun aChangeIsAskedForOnlyWhereItCanBeShownAndNeverCostsAnotherCall() =
+        runTest {
+            // Not offered: the tool is not in the request, and a change sent anyway is not taken.
+            val unasked = scripted(callingBoth(goodCall, middleColumn))
+            val plain = assertIs<GameCoachOutcome.Advice>(GameCoach(unasked).advise(level, failing, failedRun))
+            assertNull(plain.change)
+            val offered =
+                unasked.toolTurnRequests
+                    .single()
+                    .tools
+                    .map { it.name }
+            assertEquals(listOf(GameCoachTools.GIVE_GAME_HINTS), offered)
+
+            // Offered: hints and one change in the same reply.
+            val both = scripted(callingBoth(goodCall, middleColumn))
+            val advice =
+                assertIs<GameCoachOutcome.Advice>(
+                    GameCoach(both).advise(level, failing, failedRun, offerChange = true),
+                )
+            assertEquals(
+                2,
+                both.toolTurnRequests
+                    .single()
+                    .tools.size,
+            )
+            assertIs<BuildEdit.Add>(assertNotNull(advice.change).edits.single())
+            assertEquals(3, advice.coaching.hints.size)
+
+            // A change the level refuses is dropped; the hints are kept and the model is not asked again.
+            val bad = change("ADD", add = part("BRACE", 0, 0, 2, 2))
+            val dropped = scripted(callingBoth(goodCall, bad))
+            val kept =
+                assertIs<GameCoachOutcome.Advice>(
+                    GameCoach(dropped).advise(level, failing, failedRun, offerChange = true),
+                )
+            assertNull(kept.change)
+            assertEquals(1, dropped.toolTurnRequests.size)
+
+            // A change without hints is not shown by itself: the hints are what was asked for.
+            val alone = scripted(calling(middleColumn))
+            assertIs<GameCoachOutcome.Failed>(GameCoach(alone).advise(level, failing, failedRun, offerChange = true))
+            assertTrue("never that it works" in GameCoachInstructions.TEXT)
         }
 }

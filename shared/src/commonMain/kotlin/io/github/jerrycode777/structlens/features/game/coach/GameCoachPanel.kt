@@ -20,14 +20,18 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import io.github.jerrycode777.structlens.core.coach.GameChange
 import io.github.jerrycode777.structlens.core.coach.GameCoach
 import io.github.jerrycode777.structlens.core.coach.GameCoachOutcome
 import io.github.jerrycode777.structlens.core.coach.GameHintKind
 import io.github.jerrycode777.structlens.core.coach.gameReading
+import io.github.jerrycode777.structlens.core.domain.Language
+import io.github.jerrycode777.structlens.core.game.BuildEdit
 import io.github.jerrycode777.structlens.core.game.GameBuild
 import io.github.jerrycode777.structlens.core.game.GameLevel
 import io.github.jerrycode777.structlens.core.game.GameRun
 import io.github.jerrycode777.structlens.core.game.RunOutcome
+import io.github.jerrycode777.structlens.core.game.partName
 import io.github.jerrycode777.structlens.designsystem.PrimaryButton
 import io.github.jerrycode777.structlens.designsystem.SecondaryButton
 import io.github.jerrycode777.structlens.designsystem.Spacing
@@ -38,6 +42,11 @@ import io.github.jerrycode777.structlens.resources.free_open_settings
 import io.github.jerrycode777.structlens.resources.game_coach_ask
 import io.github.jerrycode777.structlens.resources.game_coach_ask_again
 import io.github.jerrycode777.structlens.resources.game_coach_asking
+import io.github.jerrycode777.structlens.resources.game_coach_change_add
+import io.github.jerrycode777.structlens.resources.game_coach_change_remove
+import io.github.jerrycode777.structlens.resources.game_coach_change_show
+import io.github.jerrycode777.structlens.resources.game_coach_change_title
+import io.github.jerrycode777.structlens.resources.game_coach_change_unknown
 import io.github.jerrycode777.structlens.resources.game_coach_consent
 import io.github.jerrycode777.structlens.resources.game_coach_failed
 import io.github.jerrycode777.structlens.resources.game_coach_from_ai
@@ -73,12 +82,20 @@ internal const val GAME_COACH_CARD_TAG = "game-coach-"
  * Tapping a sentence hands the ids of the parts it is about to [onHighlight]; tapping it again, or a
  * new test, hands back an empty set.
  *
+ * With [onPropose] the coach may also put one change to the build before the player. The panel says
+ * what the change is in the game's own words, that the coach does not know whether it will hold, and
+ * offers to show it on the board. It applies nothing: the player makes the change, or not, with an
+ * ordinary edit, and the next test decides.
+ *
  * Asking sends the level, the structure and the test to the provider, and nothing else; the line
  * beside the button says so, and pressing it is the player's agreement. The coach may be asked
  * [MAX_ASKS] times about one test.
  *
  * @param coach asks the model; null when no AI is set up. The panel then says an AI coach exists,
  *   offers the way to the settings when [onOpenSettings] is given, and is complete without it.
+ * @param onPropose shows a change the coach puts forward on the board, as the ordinary edits it is
+ *   made of (a swap is a removal and then an addition), for the player to make or not. Null where
+ *   the board cannot show one: the coach is then not asked for a change, and none is shown.
  * @param startWith what the coach is taken to have answered already, for tests and still pictures.
  */
 @OptIn(ExperimentalLayoutApi::class)
@@ -92,6 +109,7 @@ fun GameCoachPanel(
     modifier: Modifier = Modifier,
     onOpenSettings: (() -> Unit)? = null,
     startWith: GameCoachOutcome? = null,
+    onPropose: ((List<BuildEdit>) -> Unit)? = null,
 ) {
     val scope = rememberCoroutineScope()
     val language = LocalAppLanguage.current.content
@@ -149,6 +167,10 @@ fun GameCoachPanel(
                         Sentence(key, null, step.text, step.partIds, selected == key) { select(key, step.partIds) }
                     }
                 }
+                val change = advice.change
+                if (change != null && onPropose != null) {
+                    ChangeCard(level, build, change, language) { onPropose(change.edits) }
+                }
             }
         }
         if (outcome is GameCoachOutcome.Failed && !busy) {
@@ -179,7 +201,15 @@ fun GameCoachPanel(
                     scope.launch {
                         try {
                             // Pressing the button, with the line beside it, is the agreement to send this test.
-                            outcome = coach.advise(level, build, run, ownerAgreedToShare = true)
+                            outcome =
+                                coach.advise(
+                                    level,
+                                    build,
+                                    run,
+                                    ownerAgreedToShare = true,
+                                    // A change is asked for only where the board can show one.
+                                    offerChange = onPropose != null,
+                                )
                             selected = null
                             onHighlight(emptySet())
                         } finally {
@@ -271,6 +301,56 @@ private fun Sentence(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
+        }
+    }
+}
+
+/**
+ * A change the coach puts forward. What it is, is said by the app from the edits themselves; why, by
+ * the coach; and that nobody knows yet whether it holds, by the app again.
+ */
+@Composable
+private fun ChangeCard(
+    level: GameLevel,
+    build: GameBuild,
+    change: GameChange,
+    language: Language,
+    onShow: () -> Unit,
+) {
+    StructLensCard(modifier = Modifier.fillMaxWidth().testTag(GAME_COACH_CARD_TAG + "change")) {
+        Column(
+            verticalArrangement = Arrangement.spacedBy(Spacing.Xs),
+            modifier = Modifier.padding(Spacing.Md),
+        ) {
+            Text(
+                text = stringResource(Res.string.game_coach_change_title),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.primary,
+            )
+            change.edits.forEach { edit ->
+                val words =
+                    when (edit) {
+                        is BuildEdit.Add -> {
+                            stringResource(Res.string.game_coach_change_add, partName(level, edit.part, language))
+                        }
+
+                        is BuildEdit.Remove -> {
+                            val part = build.parts.firstOrNull { it.id == edit.partId }
+                            stringResource(
+                                Res.string.game_coach_change_remove,
+                                part?.let { partName(level, it, language) } ?: edit.partId,
+                            )
+                        }
+                    }
+                Text(words, style = MaterialTheme.typography.bodyLarge)
+            }
+            Text(change.text, style = MaterialTheme.typography.bodyMedium)
+            Text(
+                text = stringResource(Res.string.game_coach_change_unknown),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            SecondaryButton(stringResource(Res.string.game_coach_change_show), onShow)
         }
     }
 }

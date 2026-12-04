@@ -23,17 +23,23 @@ import io.github.jerrycode777.structlens.core.agent.AgentReply
 import io.github.jerrycode777.structlens.core.agent.VisionAgent
 import io.github.jerrycode777.structlens.core.coach.GameCoach
 import io.github.jerrycode777.structlens.core.coach.GameCoachFixtures.calling
+import io.github.jerrycode777.structlens.core.coach.GameCoachFixtures.callingBoth
 import io.github.jerrycode777.structlens.core.coach.GameCoachFixtures.failedRun
 import io.github.jerrycode777.structlens.core.coach.GameCoachFixtures.failing
 import io.github.jerrycode777.structlens.core.coach.GameCoachFixtures.goodCall
 import io.github.jerrycode777.structlens.core.coach.GameCoachFixtures.level
+import io.github.jerrycode777.structlens.core.coach.GameCoachFixtures.middleColumn
 import io.github.jerrycode777.structlens.core.coach.GameCoachFixtures.scripted
 import io.github.jerrycode777.structlens.core.coach.GameCoachFixtures.standing
 import io.github.jerrycode777.structlens.core.coach.GameCoachFixtures.standingRun
 import io.github.jerrycode777.structlens.core.domain.Language
+import io.github.jerrycode777.structlens.core.game.BuildEdit
 import io.github.jerrycode777.structlens.core.game.GameBuild
+import io.github.jerrycode777.structlens.core.game.GameFixtures
 import io.github.jerrycode777.structlens.core.game.GameRun
+import io.github.jerrycode777.structlens.core.game.GridPoint
 import io.github.jerrycode777.structlens.core.game.breakSentence
+import io.github.jerrycode777.structlens.core.game.partName
 import io.github.jerrycode777.structlens.core.game.runSentence
 import io.github.jerrycode777.structlens.core.game.simulate
 import io.github.jerrycode777.structlens.designsystem.StructLensTheme
@@ -42,13 +48,16 @@ import io.github.jerrycode777.structlens.ui.setContentIn
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
-/** The coach's panel on the result of a test: the game's own reading at once, the AI's when asked, each under its name. */
+/** The coach's panel on the result of a test: the game's own reading at once, the AI's when asked, each named. */
 @OptIn(ExperimentalTestApi::class)
 class GameCoachPanelTest {
     private val highlights = mutableListOf<Set<String>>()
     private var settingsOpened = 0
+    private val proposed = mutableListOf<List<BuildEdit>>()
+    private var showsChanges = false
     private var shownBuild by mutableStateOf(failing)
     private var shownRun by mutableStateOf(failedRun)
 
@@ -71,6 +80,7 @@ class GameCoachPanelTest {
                         coach = coach,
                         onHighlight = { highlights += it },
                         onOpenSettings = { settingsOpened++ },
+                        onPropose = if (showsChanges) ({ proposed += it }) else null,
                     )
                 }
             }
@@ -224,5 +234,58 @@ class GameCoachPanelTest {
             assertTrue(shown(runSentence(level, GameBuild(), simulate(level, GameBuild()), Language.ENGLISH)))
             assertEquals(0, onAllNodes(hasText("Ask the coach")).fetchSemanticsNodes().size)
             assertEquals(1, agent.toolTurnRequests.size)
+        }
+
+    @Test
+    fun aProposedChangeIsShownAsACardThatSaysNobodyKnowsYetAndIsOnlyHandedToTheBoard() =
+        runComposeUiTest {
+            showsChanges = true
+            val agent = scripted(callingBoth(goodCall, middleColumn))
+            show(LiveLike(agent))
+            press("Ask the coach")
+
+            assertTrue(shown("A change to try"))
+            // What the change is, in the game's own words; why, in the coach's.
+            assertTrue(
+                shown(
+                    "Add " +
+                        partName(
+                            level,
+                            GameFixtures.fix.let { (it as BuildEdit.Add).part },
+                            Language.ENGLISH,
+                        ) + ".",
+                ),
+            )
+            assertTrue(shown("A support under the middle shortens how far the beam has to reach."))
+            assertTrue(
+                shown("The coach does not know whether this will hold. If you make the change, the test decides."),
+            )
+            assertTrue(proposed.isEmpty(), "Nothing is handed over until the player asks to see it")
+
+            press("Show it on the board")
+            val add = assertIs<BuildEdit.Add>(proposed.single().single())
+            assertEquals(GridPoint(2, 0) to GridPoint(2, 2), add.part.a to add.part.b)
+            // The panel changed nothing: the build it was given is the one it still shows.
+            assertEquals(failing, shownBuild)
+        }
+
+    @Test
+    fun whereTheBoardCannotShowAChangeNoneIsAskedForAndNoneIsShown() =
+        runComposeUiTest {
+            showsChanges = false
+            val agent = scripted(callingBoth(goodCall, middleColumn))
+            show(LiveLike(agent))
+            press("Ask the coach")
+
+            assertTrue(shown("The AI coach"))
+            assertFalse(shown("A change to try"))
+            assertEquals(0, onAllNodes(hasText("Show it on the board")).fetchSemanticsNodes().size)
+            assertEquals(
+                1,
+                agent.toolTurnRequests
+                    .single()
+                    .tools.size,
+                "The change tool was not even offered",
+            )
         }
 }

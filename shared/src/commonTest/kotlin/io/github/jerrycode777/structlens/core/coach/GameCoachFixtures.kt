@@ -5,6 +5,7 @@ import io.github.jerrycode777.structlens.core.agent.ScriptedVisionAgent
 import io.github.jerrycode777.structlens.core.agent.ToolCall
 import io.github.jerrycode777.structlens.core.agent.ToolTurnRequest
 import io.github.jerrycode777.structlens.core.game.GameFixtures
+import io.github.jerrycode777.structlens.core.game.GridPoint
 import io.github.jerrycode777.structlens.core.game.applying
 import io.github.jerrycode777.structlens.core.game.simulate
 import kotlinx.serialization.json.JsonArray
@@ -82,6 +83,47 @@ object GameCoachFixtures {
             ),
             listOf(story(0, "Under the weight alone the beam was already past what it can take.", "beam")),
         )
+
+    /** A change as the arguments of `propose_game_change`, the way a model would send it. */
+    fun change(
+        action: String,
+        text: String = "A support under the middle shortens how far the beam has to reach.",
+        remove: String? = null,
+        add: Triple<String, GridPoint, GridPoint>? = null,
+    ) = ToolCall(
+        "change",
+        GameCoachTools.PROPOSE_GAME_CHANGE,
+        buildJsonObject {
+            put("action", action)
+            if (remove != null) put("remove", remove)
+            if (add != null) {
+                put(
+                    "add",
+                    buildJsonObject {
+                        put("type", add.first)
+                        for ((name, point) in listOf("from" to add.second, "to" to add.third)) {
+                            put(
+                                name,
+                                buildJsonObject {
+                                    put("x", point.x)
+                                    put("y", point.y)
+                                },
+                            )
+                        }
+                    },
+                )
+            }
+            put("text", text)
+        },
+    )
+
+    /** The change that makes the fixture stand, as a model would propose it: a column under the middle. */
+    val middleColumn = change("ADD", add = Triple("LIGHT_COLUMN", GridPoint(2, 0), GridPoint(2, 2)))
+
+    fun callingBoth(
+        first: ToolCall,
+        second: ToolCall,
+    ): (ToolTurnRequest) -> AgentReply = { AgentReply.Proposal(listOf(first, second)) }
 
     /** A scripted agent that answers each coaching request with the next of [replies], repeating the last. */
     fun scripted(vararg replies: (ToolTurnRequest) -> AgentReply): ScriptedVisionAgent {

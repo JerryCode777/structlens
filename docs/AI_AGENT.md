@@ -684,6 +684,22 @@ engine's record:
   or safety to live somewhere. Words such as "collapse" and "unstable" are allowed: in the game they
   are events of a test.
 
+- a `WHAT_HAPPENED` sentence, or a story step, that says something broke (in English or Spanish:
+  "broke", "gave way", "se rompió", "cedió" and the like) must be about a break the record holds:
+  the hint must point at parts in `run.breaks` and only at those, and the story step must be one at
+  which a part broke. A part that only worked hard did not give way, and cannot be said to have.
+
+Where the screen can show it, a second tool is offered in the same turn, `propose_game_change`: one
+change to the build, `ADD`, `REMOVE` or `SWAP`, with one sentence saying why it is worth trying. It
+is turned into the ordinary edits a player makes (`BuildEdit`; a swap is a removal and then an
+addition, a new part gets an id of the app's) and each is checked by the level's own rule for an edit
+(`checkEdit`): the level's types, grid, budget and areas kept open. A change that fails is dropped
+without another model call; the hints are kept. The coach applies nothing and tests nothing: nobody
+knows whether the structure holds with the change, the card says so in fixed words, and it only
+offers to show the change on the board. The player makes it, or not, with an ordinary edit, and the
+engine tests it like any other build. A change is never shown without hints, and the tool is not
+offered at all where no board can show one.
+
 A refused call is told why and may be corrected, within three model calls in all; a reply in words
 is reminded once that only the tool counts. After that the coach has nothing to say and the player
 is told so.
