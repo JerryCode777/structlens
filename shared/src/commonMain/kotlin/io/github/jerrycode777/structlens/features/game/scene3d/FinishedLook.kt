@@ -157,4 +157,37 @@ internal val FINISHED_LOOKS: Map<String, FinishedLook> =
             FinishedLook(RoomUse.HOME, Palette.SAND, groundUse = RoomUse.SHOP, clientIn = ClientPlace.GROUND),
         // Four storeys of flats, the courtyard below.
         "four-storeys" to FinishedLook(RoomUse.HOME, Palette.SAGE, GroundFloor.GARDEN),
+        // Three workshops side by side, each with its window on the street.
+        "long-rooms" to
+            FinishedLook(
+                RoomUse.SHOP,
+                Palette.TERRACOTTA,
+                groundUse = RoomUse.SHOP,
+                clientIn = ClientPlace.GROUND,
+                flatRoof = true,
+            ),
+        // A small office, and the chess hall beside it: tables and chairs.
+        "big-room" to
+            FinishedLook(
+                RoomUse.CAFE,
+                Palette.LILAC,
+                groundUse = RoomUse.READING,
+                besideUse = RoomUse.CAFE,
+                clientIn = ClientPlace.GROUND,
+                flatRoof = true,
+            ),
+        // A store for potatoes behind a big door.
+        "long-shed" to
+            FinishedLook(
+                RoomUse.STORE,
+                Palette.SAND,
+                groundUse = RoomUse.STORE,
+                clientIn = ClientPlace.GROUND,
+                flatRoof = true,
+            ),
+        // A tower with a telescope at the top.
+        "narrow-tower" to
+            FinishedLook(RoomUse.LOOKOUT, Palette.SKY, groundUse = RoomUse.HOME, clientIn = ClientPlace.TOP_FLOOR),
+        // Shops below, homes above.
+        "row-houses" to FinishedLook(RoomUse.HOME, Palette.ROSE, groundUse = RoomUse.SHOP, seated = true),
     )
