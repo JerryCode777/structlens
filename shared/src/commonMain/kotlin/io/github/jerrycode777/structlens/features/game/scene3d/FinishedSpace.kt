@@ -82,7 +82,7 @@ internal fun finishedSpace(
     // The rooms on the floors: one on every carrying slab, but none on the roof that holds the tank.
     val rooms = mutableListOf<Room>()
     for (slab in carried.sortedWith(compareBy({ it.level }, { it.bay.j }, { it.bay.i }))) {
-        if (look.roofTank && slab.level == top) continue
+        if ((look.roofTank || look.flatRoof) && slab.level == top) continue
         val floor = height(slab.level) + SLAB_TOP
         val roofed = slab.level == top
         val ceiling = if (roofed) floor + ROOM_TALL else height(slab.level + 1) - BEAM_DROP
@@ -94,7 +94,11 @@ internal fun finishedSpace(
     val under = carried.filter { it.level == 1 }.map { it.bay }.distinct()
     val groundRooms =
         if (look.ground == GroundFloor.ROOM && top >= 1) {
-            under.map { Room(it, 0, look.groundUse, 0f, height(1) - BEAM_DROP, roofed = false) }
+            under.mapIndexed { index, bay ->
+                // On a building of one storey, the room beside the first is for its own use.
+                val use = if (index > 0 && look.flatRoof && look.besideUse != null) look.besideUse else look.groundUse
+                Room(bay, 0, use, 0f, height(1) - BEAM_DROP, roofed = false)
+            }
         } else {
             emptyList()
         }
@@ -131,7 +135,8 @@ internal fun finishedSpace(
             )
         for (side in sides) {
             val storey = room.level
-            val across = all.any { it.level == room.level && it != room && side.line.bounds(it.bay) }
+            val beyond = side.line.beyond(room.bay)
+            val across = all.any { it.level == room.level && it.bay == beyond }
             if (across) continue
             if (level.keepOpen.any { it.line == side.line && it.bay == side.bay && it.storey == storey }) continue
             if (walls.any { it.line == side.line && it.bay == side.bay && it.storey == storey }) continue
@@ -140,7 +145,7 @@ internal fun finishedSpace(
             val door =
                 when {
                     !room.onGround || !side.front || side.line.index != 0 -> null
-                    room.use == RoomUse.GARAGE -> Opening.GARAGE
+                    room.use == RoomUse.GARAGE || room.use == RoomUse.STORE -> Opening.GARAGE
                     room.use in SHOPFRONTS -> Opening.SHOPFRONT
                     room.bay.i == (grid.xs.size - 2) / 2 -> Opening.DOOR
                     else -> null
@@ -150,7 +155,16 @@ internal fun finishedSpace(
         if (room.roofed) {
             pieces += Finish(top + 1, roof(room, grid.xs, grid.ys, look.palette, cut))
         }
-        val furnished = furnish(room, grid.xs, grid.ys, look, seatedHere = look.seated && room == clientRoom)
+        val furnished =
+            furnish(
+                room,
+                grid.xs,
+                grid.ys,
+                look,
+                seatedHere = look.seated && room == clientRoom,
+                near =
+                    room == clientRoom,
+            )
         furnished.forEach { pieces += Finish(order, it) }
     }
     if (look.roofTank) {
@@ -192,9 +206,13 @@ private data class Side(
     val front: Boolean,
 )
 
-/** True when this line is one of the four sides of [bay]. */
-private fun FrameLine.bounds(bay: PlanBay): Boolean =
-    if (axis == Axis.X) index == bay.j || index == bay.j + 1 else index == bay.i || index == bay.i + 1
+/** The bay on the other side of this line from [bay], one of whose four sides it is. */
+private fun FrameLine.beyond(bay: PlanBay): PlanBay =
+    if (axis == Axis.X) {
+        PlanBay(bay.i, if (index == bay.j) bay.j - 1 else bay.j + 1)
+    } else {
+        PlanBay(if (index == bay.i) bay.i - 1 else bay.i + 1, bay.j)
+    }
 
 private fun sideEnds(
     side: Side,
@@ -271,9 +289,18 @@ private fun wall(
         null -> {
             if (end - start < WINDOW_LEAST) {
                 listOf(panel(start, end, floor, ceiling))
+            } else if (cut == null) {
+                // Away from the client's room: plaster to the sill and glass above it, which reads as a window
+                // from afar in a third of the faces.
+                val sill = floor + min(SILL, tall * 0.35f)
+                listOf(
+                    panel(start, end, floor, sill),
+                    panel(start, end, sill, ceiling, SolidKind.GLASS, null, GLASS_THICK),
+                )
             } else {
                 val sill = floor + min(SILL, tall * 0.35f)
                 val lintel = ceiling - min(LINTEL, tall * 0.15f)
+                // In the client's room, where the camera comes close: a window with its piers, lintel and ledge.
                 listOf(
                     panel(start, end, floor, sill),
                     panel(start, end, lintel, ceiling),
@@ -471,6 +498,7 @@ private fun furnish(
     ys: List<Int>,
     look: FinishedLook,
     seatedHere: Boolean,
+    near: Boolean,
 ): List<GameSolid> {
     val r = Rect.of(room, xs, ys)
     val f = r.floor
@@ -724,6 +752,19 @@ private fun furnish(
             out += block(r.x0 + 0.3f, r.x1 - 0.3f, r.back + 0.1f, r.back + 0.5f, f, f + 0.45f, WOOD)
         }
 
+        RoomUse.STORE -> {
+            // Sacks stacked in rows, two high, along the back and down one side.
+            for (row in 0 until 2) {
+                for (n in 0 until 3) {
+                    val s = r.at(0.2f + n * 0.3f, 0.15f + row * 0.3f)
+                    out += block(s.x - 0.35f, s.x + 0.35f, s.z - 0.25f, s.z + 0.25f, f, f + 0.45f, SACK)
+                    if ((n + row) % 2 == 0) {
+                        out += block(s.x - 0.3f, s.x + 0.3f, s.z - 0.22f, s.z + 0.22f, f + 0.45f, f + 0.85f, SACK_DARK)
+                    }
+                }
+            }
+        }
+
         RoomUse.HOME -> {
             val sofa = r.at(0.5f, 0.2f)
             val wide = min(r.wide * 0.6f, 2.0f)
@@ -749,7 +790,8 @@ private fun furnish(
                 )
             if (seatedHere) armchair(out, r.at(CHAIR_U, CHAIR_V), f, ARMCHAIR)
             table(out, r.at(0.5f, 0.55f), f, low = true)
-            plant(out, r.at(0.1f, 0.12f), f)
+            // A plant only where the camera comes close: homes come many to a building.
+            if (near) plant(out, r.at(0.1f, 0.12f), f)
         }
     }
     return out
@@ -834,19 +876,36 @@ internal fun figure(
 ): List<GameSolid> {
     val out = mutableListOf<GameSolid>()
     val hip = if (seated) floor + SEAT_HIGH + 0.08f else floor + LEGS
-    if (seated) {
-        // Thighs on the seat, shins down to the floor.
-        out += figureBlock(x - 0.17f, x + 0.17f, z - 0.15f, z + 0.3f, hip - 0.14f, hip, TROUSERS)
-        out += figureBlock(x - 0.17f, x + 0.17f, z + 0.22f, z + 0.36f, floor, hip - 0.14f, TROUSERS)
-    } else {
-        out += figureBlock(x - 0.17f, x - 0.02f, z - 0.09f, z + 0.09f, floor, hip, TROUSERS)
-        out += figureBlock(x + 0.02f, x + 0.17f, z - 0.09f, z + 0.09f, floor, hip, TROUSERS)
-    }
     val shoulders = hip + TORSO
     val bz = if (seated) z - 0.2f else z
-    out += figureBlock(x - 0.21f, x + 0.21f, bz - 0.12f, bz + 0.12f, hip, shoulders, look.shirt)
-    out += figureBlock(x - 0.29f, x - 0.21f, bz - 0.08f, bz + 0.08f, shoulders - 0.48f, shoulders - 0.02f, look.shirt)
-    out += figureBlock(x + 0.21f, x + 0.29f, bz - 0.08f, bz + 0.08f, shoulders - 0.48f, shoulders - 0.02f, look.shirt)
+    // Legs, rounded, and shoes; seated, the thighs lie on the seat and the shins come down to the floor.
+    for (side in listOf(-1f, 1f)) {
+        val lx = x + side * LEG_APART
+        if (seated) {
+            val knee = P3(lx, hip - 0.07f, z + 0.28f)
+            out += limb(P3(lx, hip - 0.07f, bz), knee, LEG_WIDE, TROUSERS)
+            out += limb(knee, P3(lx, floor + SHOE, z + 0.3f), LEG_WIDE * 0.9f, TROUSERS)
+            out += figureBlock(lx - 0.06f, lx + 0.06f, z + 0.24f, z + 0.42f, floor, floor + SHOE, EYES)
+        } else {
+            out += oval(lx, z, floor + SHOE, hip, LEG_WIDE / 2, LEG_WIDE / 2, TROUSERS)
+            out += figureBlock(lx - 0.06f, lx + 0.06f, z - 0.07f, z + 0.13f, floor, floor + SHOE, EYES)
+        }
+    }
+    // A round body, narrower at the shoulders.
+    out += oval(x, bz, hip, shoulders - SHOULDER, BODY_X, BODY_Z, look.shirt)
+    out += oval(x, bz, shoulders - SHOULDER, shoulders, BODY_X * 0.8f, BODY_Z * 0.85f, look.shirt)
+    // Arms down the sides, or, seated, forward onto the lap; and hands.
+    for (side in listOf(-1f, 1f)) {
+        val from = P3(x + side * (BODY_X + 0.02f), shoulders - 0.06f, bz)
+        val to =
+            if (seated) {
+                P3(x + side * (BODY_X - 0.02f), hip + 0.08f, bz + 0.3f)
+            } else {
+                P3(x + side * (BODY_X + 0.07f), shoulders - ARM, bz + 0.03f)
+            }
+        out += limb(from, to, ARM_WIDE, look.shirt)
+        out += octagon(SolidKind.FIGURE, to.x, to.z, to.y - HAND, to.y + HAND * 0.4f, HAND, look.skin)
+    }
     val chin = shoulders + 0.04f
     val crown = chin + HEAD
     out += octagon(SolidKind.FIGURE, x, bz, shoulders, chin, 0.07f, look.skin)
@@ -890,6 +949,35 @@ internal fun figure(
     }
     return out
 }
+
+/** A rounded limb of the client from [a] to [b]. */
+private fun limb(
+    a: P3,
+    b: P3,
+    width: Float,
+    tint: Color,
+) = GameSolid.Bar(null, SolidKind.FIGURE, a, b, width, tint = tint)
+
+/** An upright, eight-sided block round ([x], [z]), [rx] wide and [rz] deep: the client's body or a leg. */
+private fun oval(
+    x: Float,
+    z: Float,
+    y0: Float,
+    y1: Float,
+    rx: Float,
+    rz: Float,
+    tint: Color,
+) = GameSolid.Block(
+    null,
+    SolidKind.FIGURE,
+    (0 until SIDES).map { side ->
+        val angle = (side + 0.5f) * 2 * PI.toFloat() / SIDES
+        P2(x + rx * cos(angle), z + rz * sin(angle))
+    },
+    y0,
+    y1,
+    tint = tint,
+)
 
 private fun figureBlock(
     x0: Float,
@@ -1006,6 +1094,15 @@ private const val LAMP_TALL = 1.55f
 private const val LEGS = 0.78f
 private const val TORSO = 0.55f
 private const val HEAD = 0.3f
+private const val LEG_APART = 0.085f
+private const val LEG_WIDE = 0.14f
+private const val SHOE = 0.08f
+private const val SHOULDER = 0.08f
+private const val BODY_X = 0.2f
+private const val BODY_Z = 0.13f
+private const val ARM = 0.5f
+private const val ARM_WIDE = 0.09f
+private const val HAND = 0.05f
 private const val BED = 0.5f
 private const val BED_HIGH = 0.18f
 private const val FLOWER = 0.14f
@@ -1037,6 +1134,8 @@ private val SOIL = Color(0xFF7A5538)
 private val TANK = Color(0xFF6F8FA8)
 private val TANK_LID = Color(0xFF4F6A80)
 private val TROUSERS = Color(0xFF3A4058)
+private val SACK = Color(0xFFC9A56E)
+private val SACK_DARK = Color(0xFFAE8A55)
 private val EYES = Color(0xFF26262E)
 private val BOOKS =
     listOf(
