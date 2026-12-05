@@ -25,6 +25,7 @@ import io.github.jerrycode777.structlens.core.game.BuildingFixtures
 import io.github.jerrycode777.structlens.core.game.BuildingLevels
 import io.github.jerrycode777.structlens.core.game.BuildingPart
 import io.github.jerrycode777.structlens.core.game.BuildingRun
+import io.github.jerrycode777.structlens.core.game.BuildingRunStep
 import io.github.jerrycode777.structlens.core.game.FrameLine
 import io.github.jerrycode777.structlens.core.game.GameNotice
 import io.github.jerrycode777.structlens.core.game.GameStory
@@ -65,7 +66,9 @@ class BuildingPlanUiTest {
         language: AppLanguage = AppLanguage.ENGLISH,
         takeTheJob: Boolean = true,
         width: Int = 1000,
-        view3d: (@Composable (BuildingBuild, BuildingRun?, String?, (String?) -> Unit, Modifier) -> Unit)? = null,
+        view3d: (
+            @Composable (BuildingBuild, BuildingRun?, String?, (String?) -> Unit, Modifier, BuildingRunStep?) -> Unit
+        )? = null,
         still: Boolean = true,
     ) {
         setContentIn(language) {
@@ -398,7 +401,7 @@ class BuildingPlanUiTest {
     @Test
     fun onAPhoneThePlanTheFrameAndThe3dViewAreTabs() =
         runComposeUiTest {
-            show(width = 420, view3d = { _, _, _, _, m -> Box(m.testTag("fake-3d")) })
+            show(width = 420, view3d = { _, _, _, _, m, _ -> Box(m.testTag("fake-3d")) })
             onNode(hasTestTag(PLAN_STAGE_TAG)).assertExists()
             onNode(hasTestTag(ELEVATION_STAGE_TAG)).assertDoesNotExist()
             onNode(hasTestTag(BUILDING_TAB_FRAME_TAG)).performClick()
@@ -417,7 +420,7 @@ class BuildingPlanUiTest {
             var shown: String? = null
             show(
                 BuildingBuild(listOf(column)),
-                view3d = { _, _, selected, onSelect, m ->
+                view3d = { _, _, selected, onSelect, m, _ ->
                     shown = selected
                     QuietButton("Pick in 3D", { onSelect(column.id) }, m)
                 },

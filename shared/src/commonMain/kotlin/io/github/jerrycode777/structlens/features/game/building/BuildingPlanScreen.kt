@@ -216,7 +216,10 @@ internal fun BuildingPlanScreen(
     guide: BuildingGuide? = null,
     onGuideDone: () -> Unit = {},
     onSkipGuide: () -> Unit = onBack,
-    view3d: (@Composable (BuildingBuild, BuildingRun?, String?, (String?) -> Unit, Modifier) -> Unit)? = null,
+    // The building in 3D: the build, its test, the part chosen, how to choose one, its size, and the wind step that plays now.
+    view3d: (
+        @Composable (BuildingBuild, BuildingRun?, String?, (String?) -> Unit, Modifier, BuildingRunStep?) -> Unit
+    )? = null,
 ) {
     // The colours of the site, taken before the signs set their own light theme.
     val colors = gameColors()
@@ -258,6 +261,8 @@ internal fun BuildingPlanScreen(
         }
     // While a sideways load plays, the frame shown is one along it, where the movement is seen.
     val way = if (playing) playback?.directionAt(step) else null
+    // The wind step that plays now, for the 3D view to show the wind blowing; null at any other time.
+    val windStep = if (playing) playback?.step(step)?.takeIf { it.phase == RunPhase.WIND } else null
     val shownLine =
         if (way == null || line.axis == way) {
             line
@@ -634,7 +639,7 @@ internal fun BuildingPlanScreen(
                             ) {
                                 val solid: @Composable (Modifier) -> Unit = { m ->
                                     val pick: (String?) -> Unit = { id -> choose(parts.firstOrNull { it.id == id }) }
-                                    view3d?.invoke(build, run, selected, pick, m)
+                                    view3d?.invoke(build, run, selected, pick, m, windStep)
                                 }
                                 if (split) {
                                     Row(Modifier.fillMaxSize()) {

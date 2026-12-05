@@ -6,6 +6,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Density
+import io.github.jerrycode777.structlens.core.game.Axis
 import io.github.jerrycode777.structlens.core.game.BuildingBuild
 import io.github.jerrycode777.structlens.core.game.BuildingFixtures
 import io.github.jerrycode777.structlens.core.game.BuildingLevels
@@ -15,6 +16,7 @@ import io.github.jerrycode777.structlens.features.game.scene3d.BuildingFall
 import io.github.jerrycode777.structlens.features.game.scene3d.GameCamera
 import io.github.jerrycode777.structlens.features.game.scene3d.GameSceneFixtures
 import io.github.jerrycode777.structlens.features.game.scene3d.GameView3D
+import io.github.jerrycode777.structlens.features.game.scene3d.Wind3D
 import io.github.jerrycode777.structlens.features.game.scene3d.buildGameMesh
 import io.github.jerrycode777.structlens.features.game.scene3d.buildingScene
 import java.io.File
@@ -158,6 +160,48 @@ class GameView3DRenderTest {
             sheet.canvas.drawImage(image, (index % 4 * SHEET_WIDTH).toFloat(), (index / 4 * SHEET_HEIGHT).toFloat())
         }
         File(folder, "game-3d-world.png").writeBytes(checkNotNull(sheet.makeImageSnapshot().encodeToData()).bytes)
+    }
+
+    @Test
+    fun drawTheWindBlowingThroughTheSite() {
+        val folder = System.getenv("STRUCTLENS_RENDER_DIR")?.takeIf { it.isNotBlank() }?.let(::File) ?: return
+        folder.mkdirs()
+        val windy = checkNotNull(BuildingLevels.all.first { it.wind > 0.0 })
+        val build = BuildingFixtures.frame(windy)
+        // Along X from the front and the side, a light wind, along Y, at dusk, and with less motion.
+        val shots =
+            listOf(
+                Triple(Wind3D(Axis.X, 1f, 0.4f), GameCamera(), false),
+                Triple(Wind3D(Axis.X, 1f, 0.9f), GameCamera(), false),
+                Triple(Wind3D(Axis.X, 1f, 1.3f), GameCamera(yaw = 2.3f), false),
+                Triple(Wind3D(Axis.X, 0.3f, 0.9f), GameCamera(), false),
+                Triple(Wind3D(Axis.Y, 1f, 0.9f), GameCamera(), false),
+                Triple(Wind3D(Axis.Y, 1f, 0.9f), GameCamera(yaw = 1.2f, pitch = 0.4f), false),
+                Triple(Wind3D(Axis.X, 1f, 0.9f), GameCamera(), true),
+                Triple(Wind3D(Axis.X, 1f, still = true), GameCamera(), false),
+            )
+        val frames =
+            shots.map { (wind, camera, dusk) ->
+                val mesh = buildGameMesh(buildingScene(windy, build, windAxis = wind.axis))
+                val scene =
+                    ImageComposeScene(SHEET_WIDTH, SHEET_HEIGHT, Density(1f)) {
+                        StructLensTheme(darkTheme = dusk) {
+                            GameView3D(mesh, camera, {}, null, {}, "", Modifier.fillMaxSize(), wind = wind)
+                        }
+                    }
+                try {
+                    scene.render(0)
+                } finally {
+                    scene.close()
+                }
+            }
+        val sheet =
+            org.jetbrains.skia.Surface
+                .makeRasterN32Premul(SHEET_WIDTH * 4, SHEET_HEIGHT * 2)
+        frames.forEachIndexed { index, image ->
+            sheet.canvas.drawImage(image, (index % 4 * SHEET_WIDTH).toFloat(), (index / 4 * SHEET_HEIGHT).toFloat())
+        }
+        File(folder, "game-3d-wind.png").writeBytes(checkNotNull(sheet.makeImageSnapshot().encodeToData()).bytes)
     }
 
     private fun render(

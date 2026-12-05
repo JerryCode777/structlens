@@ -301,7 +301,7 @@ internal fun GameBuildingDestination(
                     ?.let { { state.navigator.replace(Screen.GameBuilding(it.id)) } }
             },
         // The building in 3D, moved by its test as much larger as the frame levels draw it, and saying so.
-        view3d = { build, run, selected, onSelect, modifier ->
+        view3d = { build, run, selected, onSelect, modifier, windStep ->
             GameBuilding3D(
                 level = level,
                 build = build,
@@ -311,6 +311,7 @@ internal fun GameBuildingDestination(
                 modifier = modifier,
                 run = run,
                 exaggeration = buildingExaggeration(run).toFloat(),
+                windStep = windStep,
             )
         },
         coach = { build, run, onHighlight ->
