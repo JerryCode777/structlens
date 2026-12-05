@@ -184,7 +184,7 @@ class FinishedSpaceTest {
     }
 
     @Test
-    fun eachUseOfTheFreeSiteFinishesAsItselfWithNobodyInItOnEveryShapeAndCheaply() {
+    fun eachUseOfTheFreeSiteFinishesAsItselfWithNobodyInItAndTheWholeBuildingInFrame() {
         assertEquals(5, FreeSiteLooks.all.toSet().size, "five looks, each its own")
         for (level in BuildingLevels.all) {
             val build = BuildingFixtures.frame(level)
@@ -192,14 +192,15 @@ class FinishedSpaceTest {
             val withClient = finishedSpace(level, build, finishedLookOf(level.id), client)
             val clientsOwn = withClient.pieces.filter { it.solid.kind == SolidKind.FIGURE }
             assertTrue(clientsOwn.isNotEmpty(), "${level.id}: a campaign level has its client")
+            assertTrue(withClient.roomFocus.isNotEmpty(), "${level.id}: the camera comes in to see the client")
             val spaces =
                 FreeSiteLooks.all.map { look ->
                     val space = finishedSpace(level, build, look, client)
                     val mesh = buildGameMesh(finishedScene(level, build, space, space.steps))
                     assertTrue(mesh.polygons <= FINISHED_BUDGET, "${level.id} $look: ${mesh.polygons} polygons")
                     assertTrue(space.pieces.none { it.solid.kind == SolidKind.FIGURE }, "${level.id} $look")
-                    // Nobody stands there, but the camera still looks into the room on the ground.
-                    assertNotNull(space.clientRoom, "${level.id} $look")
+                    // Nobody stands there: the camera keeps the whole building in frame, not coming into a room.
+                    assertTrue(space.roomFocus.isEmpty(), "${level.id} $look")
                     space.pieces.map { it.solid }
                 }
             // What stands in the rooms, and their colours, tell the uses apart.
