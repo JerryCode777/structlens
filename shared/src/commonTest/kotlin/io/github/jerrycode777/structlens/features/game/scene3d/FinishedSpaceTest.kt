@@ -5,8 +5,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import io.github.jerrycode777.structlens.core.game.Axis
@@ -226,6 +229,68 @@ class FinishedSpaceTest {
             finished.value = false
             waitForIdle()
             onNodeWithTag(GAME_3D_FINISHED_NOTE_TAG).assertDoesNotExist()
+        }
+
+    @Test
+    fun aFinishedBuildingKeepsTurningAllTheWayThroughADrag() =
+        runComposeUiTest {
+            setContentIn(AppLanguage.ENGLISH) {
+                StructLensTheme {
+                    Box(Modifier.requiredSize(400.dp, 300.dp)) {
+                        GameBuilding3D(
+                            level = first,
+                            build = BuildingFixtures.frame(first),
+                            selectedPartId = null,
+                            onSelect = {},
+                            description = "The building in three dimensions",
+                            modifier = Modifier.fillMaxSize(),
+                            reducedMotion = true,
+                            finished = true,
+                            client = clientLookOf(first.id),
+                        )
+                    }
+                }
+            }
+            waitForIdle()
+            val view = onNodeWithTag(GAME_VIEW_3D_TAG)
+            view.performTouchInput {
+                down(center)
+                moveBy(
+                    androidx.compose.ui.geometry
+                        .Offset(40f, 0f),
+                )
+                moveBy(
+                    androidx.compose.ui.geometry
+                        .Offset(40f, 0f),
+                )
+            }
+            waitForIdle()
+            val early = view.captureToImage().toPixelMap()
+            // Still the same finger, further on: the building has turned further.
+            view.performTouchInput {
+                moveBy(
+                    androidx.compose.ui.geometry
+                        .Offset(60f, 0f),
+                )
+                moveBy(
+                    androidx.compose.ui.geometry
+                        .Offset(60f, 0f),
+                )
+            }
+            waitForIdle()
+            val later = view.captureToImage().toPixelMap()
+            view.performTouchInput { up() }
+            var differ = 0
+            for (x in 0 until early.width step 2) {
+                for (y in 0 until early.height step 2) {
+                    if (early[x, y] !=
+                        later[x, y]
+                    ) {
+                        differ++
+                    }
+                }
+            }
+            assertTrue(differ > 200, "the drag kept turning it: $differ pixels changed")
         }
 
     private fun GameSolid.y0OrNull(): Float? =
