@@ -1,6 +1,7 @@
 package io.github.jerrycode777.structlens.features.game.scene3d
 
 import androidx.compose.ui.graphics.Color
+import io.github.jerrycode777.structlens.core.game.FreeSiteUse
 
 /*
  * How a building that passed looks when it is finished: the space its client asked for, dressed for
@@ -224,3 +225,13 @@ internal object FreeSiteLooks {
         ground: RoomUse,
     ) = FinishedLook(use, palette, groundUse = ground, clientIn = ClientPlace.GROUND, withClient = false)
 }
+
+/** The finished look of a free building the player said is for [use]. */
+internal fun finishedLookOfUse(use: FreeSiteUse): FinishedLook =
+    when (use) {
+        FreeSiteUse.HOME -> FreeSiteLooks.HOME
+        FreeSiteUse.OFFICE -> FreeSiteLooks.OFFICE
+        FreeSiteUse.SHOP -> FreeSiteLooks.SHOP
+        FreeSiteUse.LIBRARY -> FreeSiteLooks.LIBRARY
+        FreeSiteUse.HALL -> FreeSiteLooks.HALL
+    }

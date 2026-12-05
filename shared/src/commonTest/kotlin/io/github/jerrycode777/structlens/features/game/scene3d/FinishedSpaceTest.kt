@@ -16,6 +16,8 @@ import io.github.jerrycode777.structlens.core.game.Axis
 import io.github.jerrycode777.structlens.core.game.BuildingFixtures
 import io.github.jerrycode777.structlens.core.game.BuildingLevels
 import io.github.jerrycode777.structlens.core.game.BuildingPart
+import io.github.jerrycode777.structlens.core.game.FreeSiteSpec
+import io.github.jerrycode777.structlens.core.game.FreeSiteUse
 import io.github.jerrycode777.structlens.designsystem.StructLensTheme
 import io.github.jerrycode777.structlens.features.building.scene3d.Viewpoint
 import io.github.jerrycode777.structlens.features.game.clientLookOf
@@ -202,6 +204,47 @@ class FinishedSpaceTest {
                 }
             // What stands in the rooms, and their colours, tell the uses apart.
             assertEquals(spaces.size, spaces.toSet().size, "${level.id}: two uses finish the same")
+        }
+    }
+
+    @Test
+    fun aFreeBuildingFinishesAsItsUseAndAddsNoMoreThanTheBudgetAtAnySize() {
+        assertEquals(
+            FreeSiteUse.entries.size,
+            FreeSiteUse.entries
+                .map { finishedLookOfUse(it) }
+                .toSet()
+                .size,
+        )
+        assertEquals(RoomUse.READING, finishedLookOfUse(FreeSiteUse.LIBRARY).groundUse)
+        assertEquals(RoomUse.SHOP, finishedLookOfUse(FreeSiteUse.SHOP).groundUse)
+        assertEquals(RoomUse.THEATRE, finishedLookOfUse(FreeSiteUse.HALL).groundUse)
+        // Every level of the campaign keeps every room furnished.
+        for (level in BuildingLevels.all) {
+            val grid = level.grid
+            val most = (grid.xs.size - 1) * (grid.ys.size - 1) * (grid.levels + 1)
+            assertTrue(most <= FURNISHED_ROOMS, "${level.id}: $most rooms")
+        }
+        val spans = FreeSiteSpec.SPANS.last
+        for (bx in 1..FreeSiteSpec.MAX_BAYS) {
+            for (by in 1..FreeSiteSpec.MAX_BAYS) {
+                for (storeys in listOf(1, 2, 4)) {
+                    val spec = FreeSiteSpec(bx, by, spans, spans, storeys, FreeSiteSpec.STOREY_HEIGHTS.last)
+                    val level = BuildingLevels.freeSite(spec)
+                    val build = BuildingFixtures.frame(level)
+                    for (use in FreeSiteUse.entries) {
+                        val space = finishedSpace(level, build, finishedLookOfUse(use), clientLookOf(level.id))
+                        assertTrue(space.pieces.isNotEmpty(), "$spec $use")
+                        // The frame is what the player built, drawn anyway; the finish is what is added to it.
+                        val frame = buildGameMesh(finishedScene(level, build, space, 0)).polygons
+                        val finished = buildGameMesh(finishedScene(level, build, space, space.steps)).polygons
+                        assertTrue(
+                            finished - frame <= FINISHED_BUDGET,
+                            "${bx}x${by}x$storeys $use: +${finished - frame}",
+                        )
+                    }
+                }
+            }
         }
     }
 
