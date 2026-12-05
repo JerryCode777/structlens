@@ -8,6 +8,7 @@ import io.github.jerrycode777.structlens.core.game.RunOutcome
 import io.github.jerrycode777.structlens.core.game.RunPhase
 import io.github.jerrycode777.structlens.core.game.simulateBuilding
 import io.github.jerrycode777.structlens.features.game.GamePlayback
+import io.github.jerrycode777.structlens.features.game.PhaseMark
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.test.Test
@@ -53,6 +54,25 @@ class BuildingPlaybackTest {
         run.steps.forEachIndexed { index, step ->
             if (step.phase == RunPhase.DEAD || step.phase == RunPhase.LIVE) assertNull(playback.directionAt(index))
             if (step.phase == RunPhase.QUAKE) assertEquals(step.direction, playback.directionAt(index))
+        }
+    }
+
+    @Test
+    fun theStripHasOnePictureForEachLoadAndWayInTheOrderTheTestGoesAndLightsThemInTurn() {
+        for (run in listOf(
+            simulateBuilding(rooms, BuildingFixtures.twoRoomsThatStand(rooms)),
+            simulateBuilding(shop, BuildingFixtures.frame(shop)),
+        )) {
+            val playback = BuildingPlayback(run)
+            val marks = playback.marks
+            assertEquals(marks.distinct(), marks)
+            assertEquals(run.steps.map { PhaseMark(it.phase, it.direction) }.toSet(), marks.toSet())
+            val lit = run.steps.indices.map { playback.markAt(it) }
+            run.steps.forEachIndexed { index, step ->
+                assertEquals(PhaseMark(step.phase, step.direction), marks[lit[index]])
+            }
+            // Never back to a load already passed: the strip goes one way.
+            assertEquals(lit.sorted(), lit)
         }
     }
 }

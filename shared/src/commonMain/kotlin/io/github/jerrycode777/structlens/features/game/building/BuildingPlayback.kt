@@ -7,6 +7,7 @@ import io.github.jerrycode777.structlens.core.game.FrameLine
 import io.github.jerrycode777.structlens.core.game.GridNode
 import io.github.jerrycode777.structlens.core.game.RunPhase
 import io.github.jerrycode777.structlens.features.game.GamePlayback
+import io.github.jerrycode777.structlens.features.game.PhaseMark
 import kotlin.math.abs
 import kotlin.math.max
 
@@ -69,6 +70,12 @@ internal class BuildingPlayback(
     /** The direction a sideways load comes along at step [index], or null for the weight and the people. */
     fun directionAt(index: Int): Axis? =
         step(index)?.takeIf { it.phase == RunPhase.WIND || it.phase == RunPhase.QUAKE }?.direction
+
+    /** The loads of the test in their order, each sideways one once along each way it came: the pictures of its strip. */
+    val marks: List<PhaseMark> = steps.map { PhaseMark(it.phase, it.direction) }.distinct()
+
+    /** Which of [marks] is under way at step [index]. */
+    fun markAt(index: Int): Int = step(index)?.let { marks.indexOf(PhaseMark(it.phase, it.direction)) } ?: 0
 
     companion object {
         /** How long each step of a test is shown. */

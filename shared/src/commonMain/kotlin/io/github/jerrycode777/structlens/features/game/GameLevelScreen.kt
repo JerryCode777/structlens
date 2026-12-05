@@ -72,6 +72,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import io.github.jerrycode777.structlens.core.game.Axis
 import io.github.jerrycode777.structlens.core.game.BuildEdit
 import io.github.jerrycode777.structlens.core.game.CommissionText
 import io.github.jerrycode777.structlens.core.game.EditRefusal
@@ -1148,7 +1149,7 @@ private fun TestOverlay(
                     ).signboard()
                     .padding(horizontal = Spacing.Md, vertical = Spacing.Xs),
         ) {
-            PhaseStrip(phases, now, phase)
+            PhaseStrip(phases.map { PhaseMark(it) }, phases.indexOf(now), phase)
             Text(phase, style = GameType.label(), color = colors.signTextSoft)
             // Said only when it is so: at 1 the movement is drawn as the test found it.
             if (film.exaggeration > 1) {
@@ -1163,15 +1164,22 @@ private fun TestOverlay(
     }
 }
 
+/** One picture of a [PhaseStrip]: a load of the test and, for a building's sideways load, the way it comes [along]. */
+internal data class PhaseMark(
+    val phase: RunPhase,
+    val along: Axis? = null,
+)
+
 /**
- * The loads of a test as a row of pictures, lit in turn: furniture, people, wind, quake. Those
- * already applied stay lit, the one under way is ringed, and those to come are faint. [words], the
- * phase on screen in words, is what a screen reader hears.
+ * The loads of a test as a row of pictures, lit in turn: furniture, people, wind, quake, and in a
+ * building each sideways load once along each way, with a small plan that shows which. Those
+ * already applied stay lit, the one under way ([now], an index in [marks]) is ringed, and those to
+ * come are faint. [words], the phase on screen in words, is what a screen reader hears.
  */
 @Composable
-private fun PhaseStrip(
-    phases: List<RunPhase>,
-    now: RunPhase,
+internal fun PhaseStrip(
+    marks: List<PhaseMark>,
+    now: Int,
     words: String,
 ) {
     val colors = gameColors()
@@ -1179,9 +1187,9 @@ private fun PhaseStrip(
         horizontalArrangement = Arrangement.spacedBy(Spacing.Xs),
         modifier = Modifier.testTag(GAME_PHASES_TAG).semantics(mergeDescendants = true) { contentDescription = words },
     ) {
-        for (phase in phases) {
-            val done = phase.ordinal < now.ordinal
-            val here = phase == now
+        marks.forEachIndexed { index, mark ->
+            val done = index < now
+            val here = index == now
             val ink = colors.signText.copy(alpha = if (done || here) 1f else PHASE_FAINT)
             val fill =
                 when {
@@ -1189,19 +1197,62 @@ private fun PhaseStrip(
                     done -> colors.coin.copy(alpha = PHASE_DONE)
                     else -> Color.Transparent
                 }
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier =
-                    Modifier
-                        .size(PHASE_ICON)
-                        .clip(RoundShape)
-                        .background(fill)
-                        .border(if (here) 2.5.dp else 1.5.dp, ink, RoundShape),
-            ) {
-                Canvas(Modifier.size(PHASE_ICON * PHASE_PICTURE)) { phaseIcon(phase, ink) }
+            Box(Modifier.size(PHASE_ICON + if (mark.along != null) PHASE_BADGE_OUT else 0.dp)) {
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier =
+                        Modifier
+                            .size(PHASE_ICON)
+                            .clip(RoundShape)
+                            .background(fill)
+                            .border(if (here) 2.5.dp else 1.5.dp, ink, RoundShape),
+                ) {
+                    Canvas(Modifier.size(PHASE_ICON * PHASE_PICTURE)) { phaseIcon(mark.phase, ink) }
+                }
+                mark.along?.let { along ->
+                    Canvas(
+                        Modifier
+                            .align(Alignment.BottomEnd)
+                            .size(PHASE_BADGE)
+                            .clip(RoundShape)
+                            .background(colors.sign)
+                            .border(1.dp, ink, RoundShape),
+                    ) { wayIcon(along, ink) }
+                }
             }
         }
     }
+}
+
+/**
+ * The way a sideways load comes, as on the plan: a small square, and an arrow across it from side
+ * to side along X, or from front to back (up the sheet) along Y.
+ */
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.wayIcon(
+    along: Axis,
+    ink: Color,
+) {
+    val w = size.width
+    val h = size.height
+    val line = w * PHASE_LINE
+    drawRect(
+        ink.copy(alpha = PHASE_FAINT),
+        Offset(w * 0.3f, h * 0.3f),
+        androidx.compose.ui.geometry
+            .Size(w * 0.4f, h * 0.4f),
+        style = Stroke(line * 0.8f),
+    )
+    val (from, to) =
+        if (along == Axis.X) {
+            Offset(w * 0.18f, h / 2) to Offset(w * 0.82f, h / 2)
+        } else {
+            Offset(w / 2, h * 0.82f) to Offset(w / 2, h * 0.18f)
+        }
+    drawLine(ink, from, to, line, StrokeCap.Round)
+    val back = (from - to) / (from - to).getDistance() * (w * 0.2f)
+    val side = Offset(-back.y, back.x)
+    drawLine(ink, to, to + back + side, line, StrokeCap.Round)
+    drawLine(ink, to, to + back - side, line, StrokeCap.Round)
 }
 
 /** What a level asks of its building, as a row of small pictures, so the goal is seen without being read. */
@@ -1593,6 +1644,8 @@ private val HUD_TOP = 72.dp
 private val TEST_SIGN = 64.dp
 private const val COIN_TICK_MILLIS = 450
 private val PHASE_ICON = 34.dp
+private val PHASE_BADGE = 18.dp
+private val PHASE_BADGE_OUT = 6.dp
 private val GOAL_ICON = 18.dp
 private const val PHASE_PICTURE = 0.62f
 private const val PHASE_FAINT = 0.35f

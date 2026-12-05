@@ -42,6 +42,7 @@ import io.github.jerrycode777.structlens.core.game.simulateBuilding
 import io.github.jerrycode777.structlens.designsystem.QuietButton
 import io.github.jerrycode777.structlens.features.game.CLIENT_DIALOGUE_TAG
 import io.github.jerrycode777.structlens.features.game.CLIENT_REACTION_TAG
+import io.github.jerrycode777.structlens.features.game.GAME_PHASES_TAG
 import io.github.jerrycode777.structlens.features.game.GAME_TEST_TAG
 import io.github.jerrycode777.structlens.features.game.GAME_WHY_TAG
 import io.github.jerrycode777.structlens.features.game.cell
@@ -471,6 +472,28 @@ class BuildingPlanUiTest {
                     .single()
             val yLabels = grid.xs.indices.map { lineLabel(FrameLine(Axis.Y, it)) }
             assertTrue(yLabels.any { shown.startsWith("Frame $it,") }, shown)
+        }
+
+    @Test
+    fun whileATestPlaysItsLoadsAreShownAsPicturesWithTheOneUnderWayInWords() =
+        runComposeUiTest {
+            val build = shopThatStands()
+            val run = simulateBuilding(site, build)
+            val firstAlongY = run.steps.indexOfFirst { it.direction == Axis.Y }
+            show(build, still = false)
+            onNode(hasTestTag(GAME_PHASES_TAG)).assertDoesNotExist()
+            mainClock.autoAdvance = false
+            onNode(hasTestTag(GAME_TEST_TAG)).performClick()
+            mainClock.advanceTimeBy(BuildingPlayback.STEP_MILLIS.toLong() / 2)
+            onNode(hasTestTag(GAME_PHASES_TAG)).assertExists()
+            mainClock.advanceTimeBy(firstAlongY * BuildingPlayback.STEP_MILLIS.toLong())
+            // The strip is heard as the load under way, and the way it comes.
+            onNode(
+                hasTestTag(GAME_PHASES_TAG) and hasContentDescription("from front to back", substring = true),
+            ).assertExists()
+            onNode(hasTestTag(BUILDING_SKIP_TAG)).performClick()
+            mainClock.advanceTimeBy(100)
+            onNode(hasTestTag(GAME_PHASES_TAG)).assertDoesNotExist()
         }
 
     @Test
