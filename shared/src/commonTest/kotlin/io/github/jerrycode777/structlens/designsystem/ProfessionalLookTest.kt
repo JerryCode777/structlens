@@ -7,17 +7,21 @@ import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.runComposeUiTest
+import io.github.jerrycode777.structlens.Screen
+import io.github.jerrycode777.structlens.duskIn
 import io.github.jerrycode777.structlens.features.game.GameColors
 import io.github.jerrycode777.structlens.features.game.gameColors
 import io.github.jerrycode777.structlens.ui.setContentIn
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 
 /**
  * The screening is the serious desk inside the same game: its theme is drawn from the game's
- * palette, the game's coral is kept for the one thing to press next, and every word stays readable.
+ * palette, the game's coral is kept for the one thing to press next, every word stays readable, and
+ * it keeps the game's day look when the system is dark.
  */
 @OptIn(ExperimentalTestApi::class)
 class ProfessionalLookTest {
@@ -113,6 +117,19 @@ class ProfessionalLookTest {
                 val ratio = contrast(p.edge, back)
                 assertTrue(ratio >= MIN_LINE_CONTRAST, "dark=$dark: an edge of contrast $ratio is hard to see")
             }
+        }
+    }
+
+    @Test
+    fun professionalModeFollowsTheGameNotTheSystem() {
+        val game = listOf(Screen.Welcome, Screen.Game, Screen.GameBuilding("first-beam"))
+        val desk = listOf(Screen.Start, Screen.Assessments, Screen.Settings, Screen.Overview("a"), Screen.Report("a"))
+        for (screen in game) {
+            assertTrue(duskIn(systemDark = true, screen), "$screen: the game turns to dusk")
+            assertFalse(duskIn(systemDark = false, screen), "$screen: and is by day otherwise")
+        }
+        for (screen in desk) {
+            assertFalse(duskIn(systemDark = true, screen), "$screen: the firm's desk stays on the game's day look")
         }
     }
 
