@@ -183,8 +183,10 @@ internal fun finishedSpace(
     var middle: P3? = null
     if (clientRoom != null) {
         val spot = clientSpot(clientRoom, grid.xs, grid.ys, look.seated)
-        figure(client, spot.x, spot.z, clientRoom.floor, look.seated && chairOf(clientRoom.use))
-            .forEach { pieces += Finish(top + 2, it) }
+        if (look.withClient) {
+            figure(client, spot.x, spot.z, clientRoom.floor, look.seated && chairOf(clientRoom.use))
+                .forEach { pieces += Finish(top + 2, it) }
+        }
         middle = centreOf(clientRoom, grid.xs, grid.ys)
         val x0 = grid.xs[clientRoom.bay.i].toFloat()
         val x1 = grid.xs[clientRoom.bay.i + 1].toFloat()
@@ -519,6 +521,7 @@ private fun furnish(
                 f,
                 high,
                 alongX = true,
+                runs = if (near) 3 else 1,
             )
             for (left in listOf(true, false)) {
                 val sx0 = if (left) r.x0 else r.x1 - SHELF_DEEP
@@ -528,7 +531,18 @@ private fun furnish(
                 out += block(sx0, sx1, z0, z1, f, f + LOW_SHELF, WOOD)
                 val bx0 = if (left) sx1 else sx0 - BOOK_OUT
                 val bx1 = if (left) sx1 + BOOK_OUT else sx0
-                books(out, bx0, bx1, z0 + 0.08f, z1 - 0.08f, f, LOW_SHELF, alongX = false, rows = 2)
+                books(
+                    out,
+                    bx0,
+                    bx1,
+                    z0 + 0.08f,
+                    z1 - 0.08f,
+                    f,
+                    LOW_SHELF,
+                    alongX = false,
+                    rows = 2,
+                    runs = if (near) 3 else 1,
+                )
                 // And a row of books lying on top.
                 out +=
                     block(
@@ -797,7 +811,10 @@ private fun furnish(
     return out
 }
 
-/** Rows of books, three shelves high, in mixed colours, on the face from ([x0], [z0]) to ([x1], [z1]). */
+/**
+ * Rows of books, three shelves high, on the face from ([x0], [z0]) to ([x1], [z1]): [runs] of them along
+ * each shelf in mixed colours, or, away from where the camera comes close, one.
+ */
 private fun books(
     out: MutableList<GameSolid>,
     x0: Float,
@@ -808,8 +825,8 @@ private fun books(
     high: Float,
     alongX: Boolean,
     rows: Int = 3,
+    runs: Int = 3,
 ) {
-    val runs = 3
     for (row in 0 until rows) {
         val y0 = floor + 0.15f + row * (high - 0.2f) / rows
         val y1 = y0 + (high - 0.2f) / rows - 0.12f
