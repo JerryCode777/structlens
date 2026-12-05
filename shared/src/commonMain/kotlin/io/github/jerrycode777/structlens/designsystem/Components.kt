@@ -5,6 +5,8 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.IntrinsicSize
@@ -14,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -23,17 +26,24 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -41,6 +51,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.jerrycode777.structlens.core.domain.InspectionPriority
 
@@ -87,7 +98,10 @@ private fun StatusDot(
     }
 }
 
-/** White card with a hairline border. [highlighted] marks the selected card in a list. */
+/**
+ * A card as the game's signboards are drawn: the page's sign colour, an ink outline and a hard
+ * shadow under it, as if cut from board. [highlighted] marks the selected card in a list.
+ */
 @Composable
 fun StructLensCard(
     modifier: Modifier = Modifier,
@@ -95,15 +109,17 @@ fun StructLensCard(
     onClick: (() -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
+    val palette = StructLensTheme.palette
     val border =
         if (highlighted) {
-            BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary)
+            BorderStroke(Dimens.SelectedEdge, MaterialTheme.colorScheme.primary)
         } else {
-            BorderStroke(Dimens.Hairline, MaterialTheme.colorScheme.outlineVariant)
+            BorderStroke(Dimens.Edge, palette.edge)
         }
     Surface(
         modifier =
             modifier
+                .hardShadow(palette.shadow, StructLensShapes.Card, Dimens.CardDepth)
                 .clip(StructLensShapes.Card)
                 .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
         shape = StructLensShapes.Card,
@@ -112,6 +128,20 @@ fun StructLensCard(
         content = content,
     )
 }
+
+/**
+ * Keeps [depth] under the content and draws a hard shadow of [shape] there, offset straight down:
+ * the shadow of the game's signboards, never a soft Material elevation.
+ */
+fun Modifier.hardShadow(
+    color: Color,
+    shape: Shape,
+    depth: Dp,
+): Modifier =
+    padding(bottom = depth).drawBehind {
+        val outline = shape.createOutline(size, layoutDirection, this)
+        translate(top = depth.toPx()) { drawOutline(outline, color) }
+    }
 
 /** Small monospaced caption for ids, sources and drawing labels. The caller passes the final casing. */
 @Composable
@@ -152,13 +182,13 @@ fun <T> SegmentedAnswer(
                 .defaultMinSize(minHeight = Dimens.SegmentedHeight)
                 .clip(StructLensShapes.Control)
                 .background(colors.surface)
-                .border(Dimens.Hairline, StructLensTheme.palette.controlBorder, StructLensShapes.Control)
+                .border(Dimens.ControlEdge, StructLensTheme.palette.edge, StructLensShapes.Control)
                 .selectableGroup(),
     ) {
         options.forEachIndexed { index, option ->
             val isSelected = option == selected
             if (index > 0) {
-                Box(Modifier.width(Dimens.Hairline).fillMaxHeight().background(colors.outlineVariant))
+                Box(Modifier.width(Dimens.Hairline).fillMaxHeight().background(StructLensTheme.palette.controlBorder))
             }
             Box(
                 contentAlignment = Alignment.Center,
@@ -220,8 +250,10 @@ fun ChoicePill(
 }
 
 /**
- * The single main action of a screen. Colors can be overridden for use on an ink surface. The label
- * may wrap to two lines, and the button grows with it, so long translations and large fonts fit.
+ * The single main action of a screen, drawn as the game's buttons are: a slab with a visible side
+ * that sinks onto it while pressed, in the coral the game keeps for the one thing to press next.
+ * Colors can be overridden for use on an ink surface. The label may wrap to two lines, and the
+ * button grows with it, so long translations and large fonts fit.
  */
 @Composable
 fun PrimaryButton(
@@ -229,31 +261,26 @@ fun PrimaryButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    containerColor: Color = MaterialTheme.colorScheme.primary,
-    contentColor: Color = MaterialTheme.colorScheme.onPrimary,
+    containerColor: Color = StructLensTheme.palette.action,
+    contentColor: Color = StructLensTheme.palette.onAction,
 ) {
-    Box(
-        contentAlignment = Alignment.Center,
-        modifier =
-            modifier
-                .defaultMinSize(minHeight = Dimens.PrimaryButtonHeight)
-                .clip(StructLensShapes.Card)
-                .background(containerColor.copy(alpha = if (enabled) 1f else DISABLED_ALPHA))
-                .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-                .padding(horizontal = Spacing.Xl, vertical = Spacing.Sm),
-    ) {
-        Text(
-            text = text,
-            style = MaterialTheme.typography.labelLarge,
-            color = contentColor,
-            textAlign = TextAlign.Center,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-        )
-    }
+    SlabButton(
+        text = text,
+        onClick = onClick,
+        modifier = modifier,
+        enabled = enabled,
+        face = containerColor,
+        words = contentColor,
+        edge = StructLensTheme.palette.edge,
+        minHeight = Dimens.PrimaryButtonHeight,
+        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+    )
 }
 
-/** An alternative action: outlined, never competing with the primary button. */
+/**
+ * An alternative action: the game's plain slab, in the page's sign colour, never competing with the
+ * primary button. [containerColor] is the face; an ink surface passes its own.
+ */
 @Composable
 fun SecondaryButton(
     text: String,
@@ -261,28 +288,79 @@ fun SecondaryButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     contentColor: Color = MaterialTheme.colorScheme.onSurface,
-    borderColor: Color = StructLensTheme.palette.controlBorder,
+    borderColor: Color = StructLensTheme.palette.edge,
+    containerColor: Color = MaterialTheme.colorScheme.surface,
 ) {
+    SlabButton(
+        text = text,
+        onClick = onClick,
+        modifier = modifier,
+        enabled = enabled,
+        face = containerColor,
+        words = contentColor,
+        edge = borderColor,
+        minHeight = Dimens.SecondaryButtonHeight,
+        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+    )
+}
+
+/**
+ * A slab: a face over a darker side of [ButtonDepth], both outlined in [edge]. Pressed, the face
+ * sinks onto its side at once, with no animation to wait for.
+ */
+@Composable
+private fun SlabButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier,
+    enabled: Boolean,
+    face: Color,
+    words: Color,
+    edge: Color,
+    minHeight: Dp,
+    style: TextStyle,
+) {
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val sunk = if (pressed && enabled) ButtonDepth else 0.dp
+    val side = lerp(face, Color.Black, SIDE_DARKER)
+    val off = if (enabled) 1f else DISABLED_ALPHA
     Box(
-        contentAlignment = Alignment.Center,
         modifier =
             modifier
-                .defaultMinSize(minHeight = Dimens.SecondaryButtonHeight)
-                .clip(StructLensShapes.Card)
-                .border(Dimens.Hairline, borderColor, StructLensShapes.Card)
-                .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-                .padding(horizontal = Spacing.Xl, vertical = Spacing.Sm),
+                .padding(top = ButtonDepth)
+                .background(side.copy(alpha = side.alpha * off), StructLensShapes.Card)
+                .border(Dimens.Edge, edge.copy(alpha = edge.alpha * off), StructLensShapes.Card),
+        // A button asked to be as wide as its place has a face as wide as its side.
+        propagateMinConstraints = true,
     ) {
-        Text(
-            text = text,
-            style = MaterialTheme.typography.titleSmall,
-            color = contentColor.copy(alpha = if (enabled) 1f else DISABLED_ALPHA),
-            textAlign = TextAlign.Center,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-        )
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier =
+                Modifier
+                    .offset(y = sunk - ButtonDepth)
+                    .defaultMinSize(minHeight = minHeight - ButtonDepth)
+                    .clip(StructLensShapes.Card)
+                    .background(lerp(face, side, if (enabled) 0f else DISABLED_FACE))
+                    .border(Dimens.Edge, edge.copy(alpha = edge.alpha * off), StructLensShapes.Card)
+                    .clickable(interaction, indication = null, enabled = enabled, role = Role.Button, onClick = onClick)
+                    .padding(horizontal = Spacing.Xl, vertical = Spacing.Sm),
+        ) {
+            Text(
+                text = text,
+                style = style,
+                color = words.copy(alpha = words.alpha * off),
+                textAlign = TextAlign.Center,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
     }
 }
+
+private val ButtonDepth = 4.dp
+private const val SIDE_DARKER = 0.32f
+private const val DISABLED_FACE = 0.25f
 
 /**
  * An action that must not compete with the main one on its screen: words in the accent colour, no
@@ -314,7 +392,10 @@ fun QuietButton(
     }
 }
 
-/** Square 44 dp button holding a drawn icon, so no icon dependency is needed. */
+/**
+ * A round button holding a drawn icon, as the game's picture buttons are: the sign colour inside an
+ * ink ring, a full 48 dp target. Drawn, so no icon dependency is needed.
+ */
 @Composable
 fun SquareIconButton(
     contentDescription: String,
@@ -328,9 +409,9 @@ fun SquareIconButton(
         modifier =
             modifier
                 .size(Dimens.TouchTarget)
-                .clip(StructLensShapes.Control)
+                .clip(StructLensShapes.Pill)
                 .background(colors.surface)
-                .border(Dimens.Hairline, colors.outlineVariant, StructLensShapes.Control)
+                .border(Dimens.Edge, StructLensTheme.palette.edge, StructLensShapes.Pill)
                 .clickable(role = Role.Button, onClick = onClick)
                 .semantics { this.contentDescription = contentDescription },
     ) {
@@ -339,7 +420,7 @@ fun SquareIconButton(
     }
 }
 
-/** Back chevron in a 44 dp square. [contentDescription] says where it leads, for screen readers. */
+/** Back chevron in a round game button. [contentDescription] says where it leads, for screen readers. */
 @Composable
 fun BackButton(
     contentDescription: String,
@@ -347,7 +428,7 @@ fun BackButton(
     modifier: Modifier = Modifier,
 ) {
     SquareIconButton(contentDescription, onClick, modifier) { color ->
-        val width = 1.8.dp.toPx()
+        val width = 2.4.dp.toPx()
         val tip = Offset(size.width * 0.3f, size.height * 0.5f)
         drawLine(color, Offset(size.width * 0.6f, size.height * 0.2f), tip, width, StrokeCap.Round)
         drawLine(color, tip, Offset(size.width * 0.6f, size.height * 0.8f), width, StrokeCap.Round)
@@ -393,7 +474,7 @@ fun NumberStepper(
                 .fillMaxWidth()
                 .height(Dimens.PrimaryButtonHeight)
                 .background(colors.surface, StructLensShapes.Card)
-                .border(Dimens.Hairline, colors.outlineVariant, StructLensShapes.Card)
+                .border(Dimens.ControlEdge, StructLensTheme.palette.edge, StructLensShapes.Card)
                 .padding(horizontal = Spacing.Xs),
     ) {
         StepperKey(symbol = "−", description = decreaseDescription, onClick = onDecrease)
