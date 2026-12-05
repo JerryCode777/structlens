@@ -17,9 +17,35 @@ StructLens is a building game first and a professional tool second, and the two 
   It gives no stars and no stand-or-fall verdict, and the game's engine never simulates a drawn or
   assessed home: `core/game` imports nothing of an assessment, and a test reads the sources to hold it.
 
-The order the app is heading for is a title screen, the tutorial, the levels, and professional mode
-reached from the title. In this build the app still opens on professional mode's drawing board, with
-the game one tap away.
+The app opens on the game's title. Play leads to the tutorial the first time and then to the levels;
+professional mode is reached from the title and starts on its drawing board. Professional mode is drawn
+in the game's look (its palette, signboard cards and game buttons) and keeps its own words, rules and
+data.
+
+## The game's 3D view
+
+`features/game/scene3d` draws a level's building in 3D beside its plan and frame. Like the model of a
+home below, it is shared Kotlin on a Compose canvas with no 3D engine, and the same building model, with
+the same part ids, as the plan and the frames. What it adds is decoration, and none of it changes a
+result:
+
+- **The site.** The building stands on its footings on grass, under a sky with hills and a tree
+  (`GameBuildingScene`, `GameScene`); scenery between the camera and the building fades.
+- **The test.** The building moves as its test solved it, drawn larger and saying so. While a wind step
+  plays, the wind blows: streaks drift, the tree leans and a flag flaps (`GameWind3D`). A building that
+  cannot stand comes down from the same fall its frame shows (`BuildingFall`), and says the fall is only
+  for show.
+- **The finish.** After a test that stands, the building is finished floor by floor as the space its
+  client asked for, from a small look for each level (`FinishedLook`): rooms dressed for their use, a
+  garden or a door on the ground, a roof, and the client in their room (`FinishedSpace`). A test holds
+  every level's finished building to a budget of faces a tablet can turn.
+- **Speed.** A frame's faces and outlines go to the canvas as one list of triangles in one call
+  (`TriangleBatch`, `drawTriangles`), drawn in a layer of its own clipped to the view, with each face's
+  colour worked out once and kept between frames. A drag turns the building without recomposing the
+  screen, and outlines are left out while a finger is down. The one call that hands the triangles to
+  the canvas is the only platform code in the game: on Android it is used from Android 10, and only once
+  a test triangle drawn the way the screen draws comes out in its colours; otherwise every face is drawn
+  as a path, slower and never wrong.
 
 ## Principle of professional mode: the AI proposes, the engine decides
 
@@ -150,7 +176,8 @@ moves the view by itself (a fling, an ease to a finding, a reset) runs one at a 
 `BuildingModel3d` is the other picture of the home: not what the photographs show, but what the owner
 drew and declared, raised into a small architectural model that can be turned, zoomed, lifted apart and
 looked into. It is shown right after a plan is confirmed and can be placed on any screen. Everything is
-shared Kotlin on a Compose canvas: there is no 3D engine, no shader and no platform graphics API. The
+shared Kotlin on a Compose canvas: there is no 3D engine, no shader and no platform graphics API (the
+game's 3D view, above, adds one platform call for its triangles). The
 geometry lives in `features/building/scene3d`, which has no Compose in it and is tested on its own.
 
 1. **Description.** `modelSpecOf(assessment)` returns a `BuildingModelSpec`: the outline, the walls with
@@ -304,19 +331,25 @@ Shared user interface:
 - `features/settings` — language, provider key, model, privacy option, delete all.
 - `features/transfer` — the file dialogs for import and export, and the staged export file.
 - `features/shell` — navigation rail, system back and system bar appearance.
+- `features/game` — the game: the title, the map and its chapters, the elevation levels' stage and fall,
+  the free site, and the coach's card (`coach`); the whole buildings' screens, the plan and frame
+  editors, their playback and fall and the tutorial on the training building (`building`); and the 3D
+  view with its site, wind, fall and finished spaces (`scene3d`).
 
 At the root of the package:
 
 - `App.kt` — the single entry point every platform calls.
 - `AppState.kt` — the state that outlives a screen: the navigator, drafts and inspection memories.
 - `AppScaffold.kt` — the wide layout with the navigation rail or the narrow one, and the banners.
-- `Destinations.kt`, `ListDestinations.kt`, `AssessmentDestinations.kt` — one composable per destination.
+- `Destinations.kt`, `ListDestinations.kt`, `AssessmentDestinations.kt`, `GameDestinations.kt` — one
+  composable per destination.
 - `Navigation.kt` — `Screen`, the `Navigator` back stack (saveable) and the rail sections.
 - `AppServices.kt` — the composition root: builds the store, the photo store, the agent and the
   other long-lived objects from the one directory the platform supplies.
 
 Platform-specific code is limited to ports: photo capture and picking, voice, the default locale,
-key storage and the HTTP engine dependency.
+key storage, the HTTP engine dependency, and the call that draws the game's 3D triangles
+(`drawTriangles`, with Android's check that it draws them right).
 
 Dependencies point inwards. Nothing under `core` imports `features` or `designsystem`. Within `core`:
 `agent` uses `assessment`, `evidence` and `domain`; `bundle` uses `evidence` and `domain`; `storage`
@@ -435,6 +468,13 @@ uses `assessment`, `demo` and `domain`; `assessment` uses `knowledge` and `domai
     One lesson, the short column on stepped ground, was dropped rather than faked: the building model
     has every foundation on level ground. The elevation levels, the tutorial on them and their solver
     are kept, because the building engine is checked against them, but nothing on the map uses them.
+24. **A level passed stays open.** A level opens once the one numbered before it has a star. When new
+    levels were put into the campaign, a level a player had already passed could have found a new,
+    unpassed level before it; a level with stars of its own is therefore always open.
+25. **Professional mode wears the game's look.** The game is the front door, so professional mode is
+    drawn as the serious desk of the same game: its palette, signboard cards, game buttons and a sky
+    band behind the headers. Only the look is shared: its words still say what it does and does not
+    conclude, and it shares no data with the game.
 
 ## SOLID in this codebase
 
@@ -456,5 +496,6 @@ uses `assessment`, `demo` and `domain`; `assessment` uses `knowledge` and `domai
 | 4. Integration | Merge the parallel work, wire inspection with photos and the agent | Done |
 | 5. Draw-first flow | The drawing board as the start, stamps and measure lines, the model's questions about the drawing, the confirmed plan, declared lengths in the report, the six-step path, a drawn plan for nine examples | Done |
 | 6. 3D model view | The model step draws the confirmed plan in 3D: walls with openings, columns, stairs, storeys, a declared roof, the building's colours and painting by the owner, in shared Kotlin with no 3D engine | Done |
-| 7. Verification | Acceptance cases, code review, convention review: done on the earlier flow. Still open: a run on a device beyond install and launch, a live model reading a drawing on this build (the owner saw two readings on the desktop app before beams and sizes existed), a run of the iOS UI tests, which were rewritten for the new start and only compiled, a repeat of the fresh-clone pass | In progress |
-| 8. Delivery | README, essay, screencast, public repository, submission | Pending |
+| 7. The game | A building game as the front door: a plane-frame solver, levels first in elevation and then nineteen whole buildings in plan, frame and 3D, a story of a firm and its clients, a tutorial, a free site, an optional coach, the 3D view with its wind, fall and finished spaces, and professional mode in the game's look | Done, apart from the free building site's screen |
+| 8. Verification | Acceptance cases, code review, convention review: done on the earlier flow. Still open: professional mode on a device beyond install and launch (parts of the game were seen on a tablet), a play-through of the campaign by a person, a live model reading a drawing on this build (the owner saw two readings on the desktop app before beams and sizes existed), a run of the iOS UI tests, which were rewritten for the new start and only compiled, a repeat of the fresh-clone pass | In progress |
+| 9. Delivery | README, essay, screencast, public repository, submission | Pending |
