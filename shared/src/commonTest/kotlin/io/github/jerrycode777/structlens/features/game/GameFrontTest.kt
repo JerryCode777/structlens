@@ -367,10 +367,10 @@ class GameFrontTest {
                 }
             }
 
-            // Every chapter on the map has its card, before the plot of its first level. The building
-            // levels' chapter opens on a level this map of elevation levels does not hold.
+            // Every chapter on the map has its card, before the plot of its first level. The campaign is
+            // longer than this map of elevation levels, so only the chapters that open on one of them show.
             val onMap = Chapter.entries.filter { chapter -> levels.any { it.number == chapter.levels.first } }
-            assertTrue(onMap.size >= 3, "$onMap")
+            assertTrue(onMap.size >= 2, "$onMap")
             for (chapter in onMap) onNodeWithTag(GAME_CHAPTER_TAG + chapter.levels.first).assertExists()
             val first = onNodeWithTag(GAME_CHAPTER_TAG + 1).fetchSemanticsNode()
             assertTrue(

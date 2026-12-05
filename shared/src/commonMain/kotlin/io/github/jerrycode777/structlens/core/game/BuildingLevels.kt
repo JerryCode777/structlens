@@ -4,6 +4,8 @@ package io.github.jerrycode777.structlens.core.game
  * The campaign: every level of the game, a whole building seen in plan, in elevation and in 3D, in
  * the order they are played. The first ones are one bay deep, so a first player meets the plan, the
  * frames and the 3D view with almost nothing in them; depth and both directions of push come later.
+ * Bays are square, long (twice as deep as wide, so the slab spans one way) or too wide for the thin
+ * slab, so which beams carry a floor, and which slab reaches, are part of the lessons.
  * Every number is a game value, chosen so that each level shows its lesson (see `BuildingLevelsTest`).
  *
  * Most keep the id of the elevation level that taught the same lesson before, so the stars a player
@@ -16,6 +18,7 @@ object BuildingLevels {
     private val BRACED = FRAME + PartType.BRACE
     private val WALLED = FRAME + PartType.WALL
     private val THIN = setOf(SlabType.THIN_SLAB)
+    private val BOTH_SLABS = setOf(SlabType.THIN_SLAB, SlabType.THICK_SLAB)
 
     private val X1 = FrameLine(Axis.X, 0)
     private val X2 = FrameLine(Axis.X, 1)
@@ -59,10 +62,36 @@ object BuildingLevels {
                 budget = 900,
                 stars = StarRule(thriftyCost = 680, calmUse = 0.75),
             ),
-            // 4. The wind along X: a brace in each frame along it, front and back.
+            // 4. Three long rooms side by side, each twice as deep as it is wide: the slabs span the short way,
+            //    onto the beams on lines A to D, and the beams across the front and the back carry nothing.
+            BuildingLevel(
+                id = "long-rooms",
+                number = 4,
+                grid = BuildingGrid(xs = listOf(0, 3, 6, 9), ys = listOf(0, 6), storeys = listOf(3)),
+                foundations = nodes(4, 2),
+                loads = listOf(StoreyLoad(level = 1, dead = 0.5, people = 0.5)),
+                allowed = FRAME,
+                slabs = THIN,
+                budget = 1_300,
+                stars = StarRule(thriftyCost = 1_260, calmUse = 0.85),
+            ),
+            // 5. A small room and a big one: the thin slab cannot reach across the big one, the thick one can,
+            //    and it is heavy, so the beams and the columns around the big room carry it.
+            BuildingLevel(
+                id = "big-room",
+                number = 5,
+                grid = BuildingGrid(xs = listOf(0, 3, 8), ys = listOf(0, 5), storeys = listOf(3)),
+                foundations = nodes(3, 2),
+                loads = listOf(StoreyLoad(level = 1, dead = 0.5, people = 0.5)),
+                allowed = FRAME,
+                slabs = BOTH_SLABS,
+                budget = 1_100,
+                stars = StarRule(thriftyCost = 1_060, calmUse = 0.8),
+            ),
+            // 6. The wind along X: a brace in each frame along it, front and back.
             BuildingLevel(
                 id = "first-shake",
-                number = 4,
+                number = 6,
                 grid = BuildingGrid(xs = listOf(0, 4), ys = listOf(0, 4), storeys = listOf(3)),
                 foundations = nodes(2, 2),
                 loads = listOf(StoreyLoad(level = 1, dead = 1.0, people = 0.5)),
@@ -72,10 +101,10 @@ object BuildingLevels {
                 wind = 16.0,
                 stars = StarRule(thriftyCost = 390, calmUse = 0.9),
             ),
-            // 5. Stiffness: the plain frame does not break in the wind, but it sways too far.
+            // 7. Stiffness: the plain frame does not break in the wind, but it sways too far.
             BuildingLevel(
                 id = "too-much-sway",
-                number = 5,
+                number = 7,
                 grid = BuildingGrid(xs = listOf(0, 3, 6), ys = listOf(0, 3), storeys = listOf(3, 3)),
                 foundations = nodes(3, 2),
                 loads = (1..2).map { StoreyLoad(level = it, dead = 0.5, people = 0.5) },
@@ -86,10 +115,25 @@ object BuildingLevels {
                 swayLimit = 0.09,
                 stars = StarRule(thriftyCost = 1_100, calmUse = 0.6),
             ),
-            // 6. A soft storey: walls stiffen the storeys above, and the open one below takes all the movement.
+            // 8. A long shed with the wind on its long face: the frames across it, 6 cells deep, are too long
+            //    for a brace, so they stand the wind by their own strength, the end ones as much as the middle.
+            BuildingLevel(
+                id = "long-shed",
+                number = 8,
+                grid = BuildingGrid(xs = listOf(0, 3, 6, 9, 12), ys = listOf(0, 6), storeys = listOf(3)),
+                foundations = nodes(5, 2),
+                loads = listOf(StoreyLoad(level = 1, dead = 0.5, people = 0.5)),
+                allowed = BRACED,
+                slabs = THIN,
+                budget = 1_800,
+                wind = 4.0,
+                windAlong = listOf(Axis.Y),
+                stars = StarRule(thriftyCost = 1_780, calmUse = 0.85),
+            ),
+            // 9. A soft storey: walls stiffen the storeys above, and the open one below takes all the movement.
             BuildingLevel(
                 id = "soft-storey",
-                number = 6,
+                number = 9,
                 grid = BuildingGrid(xs = listOf(0, 3, 6), ys = listOf(0, 3), storeys = listOf(3, 3, 3)),
                 foundations = nodes(3, 2),
                 given =
@@ -110,10 +154,10 @@ object BuildingLevels {
                 shakeAlong = listOf(Axis.X),
                 stars = StarRule(thriftyCost = 1_420, calmUse = 0.85),
             ),
-            // 7. A heavy top: a full tank on half the roof is pushed as hard as it is heavy, through both storeys.
+            // 10. A heavy top: a full tank on half the roof is pushed as hard as it is heavy, through both storeys.
             BuildingLevel(
                 id = "heavy-top",
-                number = 7,
+                number = 10,
                 grid = BuildingGrid(xs = listOf(0, 3, 6), ys = listOf(0, 3), storeys = listOf(3, 3)),
                 foundations = nodes(3, 2),
                 loads =
@@ -126,10 +170,10 @@ object BuildingLevels {
                 shakeAlong = listOf(Axis.X),
                 stars = StarRule(thriftyCost = 1_100, calmUse = 0.7),
             ),
-            // 8. A tall first storey: its longer columns bend more, and the bus door keeps one bay open.
+            // 11. A tall first storey: its longer columns bend more, and the bus door keeps one bay open.
             BuildingLevel(
                 id = "tall-first-storey",
-                number = 8,
+                number = 11,
                 grid = BuildingGrid(xs = listOf(0, 3, 6), ys = listOf(0, 3), storeys = listOf(4, 3)),
                 foundations = nodes(3, 2),
                 loads = (1..2).map { StoreyLoad(level = it, dead = 0.5, people = 0.5) },
@@ -141,10 +185,26 @@ object BuildingLevels {
                 shakeAlong = listOf(Axis.X),
                 stars = StarRule(thriftyCost = 1_330, calmUse = 0.85),
             ),
-            // 9. The first wall: a wall in a bay is far stiffer than the frame around it.
+            // 12. A narrow tower in the wind from both sides: it bends as a whole, so it needs a brace in every
+            //     storey both ways, and the columns at its foot are pulled and squashed the most.
+            BuildingLevel(
+                id = "narrow-tower",
+                number = 12,
+                grid = BuildingGrid(xs = listOf(0, 3), ys = listOf(0, 3), storeys = listOf(3, 3, 3, 3)),
+                foundations = nodes(2, 2),
+                loads = (1..4).map { StoreyLoad(level = it, dead = 0.5, people = 0.5) },
+                allowed = BRACED,
+                slabs = THIN,
+                budget = 1_850,
+                wind = 2.0,
+                windAlong = listOf(Axis.X, Axis.Y),
+                swayLimit = 0.42,
+                stars = StarRule(thriftyCost = 1_800, calmUse = 0.6),
+            ),
+            // 13. The first wall: a wall in a bay is far stiffer than the frame around it.
             BuildingLevel(
                 id = "first-wall",
-                number = 9,
+                number = 13,
                 grid = BuildingGrid(xs = listOf(0, 3, 6), ys = listOf(0, 3), storeys = listOf(3, 3)),
                 foundations = nodes(3, 2),
                 loads = (1..2).map { StoreyLoad(level = it, dead = 0.5, people = 0.5) },
@@ -155,10 +215,10 @@ object BuildingLevels {
                 shakeAlong = listOf(Axis.X),
                 stars = StarRule(thriftyCost = 1_150, calmUse = 0.85),
             ),
-            // 10. A wall must reach the ground: one that stops above the open shop fronts leaves them alone.
+            // 14. A wall must reach the ground: one that stops above the open shop fronts leaves them alone.
             BuildingLevel(
                 id = "walls-to-the-ground",
-                number = 10,
+                number = 14,
                 grid = BuildingGrid(xs = listOf(0, 3, 6, 9), ys = listOf(0, 3), storeys = listOf(3, 3)),
                 foundations = nodes(4, 2),
                 loads = (1..2).map { StoreyLoad(level = it, dead = 0.5, people = 0.5) },
@@ -170,10 +230,10 @@ object BuildingLevels {
                 shakeAlong = listOf(Axis.X),
                 stars = StarRule(thriftyCost = 1_500, calmUse = 0.88),
             ),
-            // 11. Walls and frame together: a hall open from the ground to the roof, a tank above it, walls at both ends.
+            // 15. Walls and frame together: a hall open from the ground to the roof, a tank above it, walls at both ends.
             BuildingLevel(
                 id = "walls-and-frame",
-                number = 11,
+                number = 15,
                 grid = BuildingGrid(xs = listOf(0, 3, 6, 9), ys = listOf(0, 3), storeys = listOf(3, 3, 3)),
                 foundations = nodes(4, 2),
                 loads =
@@ -187,11 +247,11 @@ object BuildingLevels {
                 shakeAlong = listOf(Axis.X),
                 stars = StarRule(thriftyCost = 3_300, calmUse = 0.85),
             ),
-            // 12. A tower in the wind from two sides: a wall along X does nothing against a push along Y, and
+            // 16. A tower in the wind from two sides: a wall along X does nothing against a push along Y, and
             //     the columns beside the walls carry what the walls turn into a push down.
             BuildingLevel(
                 id = "wind-from-two-sides",
-                number = 12,
+                number = 16,
                 grid = BuildingGrid(xs = listOf(0, 4), ys = listOf(0, 4), storeys = listOf(3, 3, 3)),
                 foundations = nodes(2, 2),
                 loads = (1..3).map { StoreyLoad(level = it, dead = 2.0, people = 1.0) },
@@ -203,11 +263,11 @@ object BuildingLevels {
                 swayLimit = 0.1,
                 stars = StarRule(thriftyCost = 2_200, calmUse = 0.7),
             ),
-            // 13. A corner shop: no wall in its shop front, so the walls stand at the back and the sides, and the
+            // 17. A corner shop: no wall in its shop front, so the walls stand at the back and the sides, and the
             //     building is told it would twist. The game does not simulate the twist: it only says so.
             BuildingLevel(
                 id = "corner-shop",
-                number = 13,
+                number = 17,
                 grid = BuildingGrid(xs = listOf(0, 4, 8), ys = listOf(0, 4), storeys = listOf(3, 3)),
                 foundations = nodes(3, 2),
                 loads = (1..2).map { StoreyLoad(level = it, dead = 2.0, people = 1.5) },
@@ -219,11 +279,27 @@ object BuildingLevels {
                 shakeAlong = listOf(Axis.X, Axis.Y),
                 stars = StarRule(thriftyCost = 2_050, calmUse = 0.82),
             ),
-            // 14. The last one: four storeys shaken both ways, everything allowed, not enough money for
+            // 18. Row houses, shop fronts all along the street: the slabs span front to back onto the party
+            //     lines, the push along Y goes into walls at both ends, and the push along X into the back.
+            BuildingLevel(
+                id = "row-houses",
+                number = 18,
+                grid = BuildingGrid(xs = listOf(0, 2, 4, 6, 8), ys = listOf(0, 4), storeys = listOf(3, 3)),
+                foundations = nodes(5, 2),
+                loads = (1..2).map { StoreyLoad(level = it, dead = 0.5, people = 0.5) },
+                keepOpen = (0..3).map { OpenBay(X1, it, 0) },
+                allowed = WALLED,
+                slabs = THIN,
+                budget = 2_100,
+                shake = 0.3,
+                shakeAlong = listOf(Axis.X, Axis.Y),
+                stars = StarRule(thriftyCost = 2_050, calmUse = 0.9),
+            ),
+            // 19. The last one: four storeys shaken both ways, everything allowed, not enough money for
             //     the heaviest parts everywhere.
             BuildingLevel(
                 id = "four-storeys",
-                number = 14,
+                number = 19,
                 grid = BuildingGrid(xs = listOf(0, 3, 6), ys = listOf(0, 3), storeys = listOf(3, 3, 3, 3)),
                 foundations = nodes(3, 2),
                 loads = (1..4).map { StoreyLoad(level = it, dead = 0.5, people = 0.5) },

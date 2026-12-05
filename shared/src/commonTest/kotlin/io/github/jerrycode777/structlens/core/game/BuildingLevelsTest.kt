@@ -20,6 +20,8 @@ class BuildingLevelsTest {
     private val lineA = FrameLine(Axis.Y, 0)
     private val lineB = FrameLine(Axis.Y, 1)
     private val lineC = FrameLine(Axis.Y, 2)
+    private val lineD = FrameLine(Axis.Y, 3)
+    private val lineE = FrameLine(Axis.Y, 4)
 
     private fun level(id: String) = BuildingLevels.byId(id)!!
 
@@ -51,6 +53,12 @@ class BuildingLevelsTest {
     private fun BuildingBuild.columnsOf(storey: Int) =
         parts.filter { it is BuildingPart.Column && it.storey == storey }.map { it.id }
 
+    private fun BuildingBuild.beamsOn(vararg lines: FrameLine) =
+        parts.filter { it is BuildingPart.Beam && it.line in lines }.map { it.id }
+
+    private fun BuildingBuild.columnsAt(where: (PlanNode) -> Boolean) =
+        parts.filter { it is BuildingPart.Column && where(it.at) }.map { it.id }
+
     private fun fails(
         level: BuildingLevel,
         build: BuildingBuild,
@@ -79,7 +87,7 @@ class BuildingLevelsTest {
     @Test
     fun theCampaignIsNumberedFromOneAndKeepsTheIdsOfTheElevationLevels() {
         assertEquals((1..BuildingLevels.all.size).toList(), BuildingLevels.all.map { it.number })
-        assertTrue(BuildingLevels.all.size in 12..15, "${BuildingLevels.all.size} levels")
+        assertTrue(BuildingLevels.all.size in 18..21, "${BuildingLevels.all.size} levels")
         val ids = BuildingLevels.all.map { it.id }
         assertEquals(ids.distinct(), ids)
         // Every elevation level carries over by its id, but the one whose stepped ground the building model has not.
@@ -126,6 +134,97 @@ class BuildingLevelsTest {
             frame(level, PartType.HEAVY_COLUMN, PartType.HEAVY_BEAM).costIn(level.grid) > level.budget,
             "not all heavy",
         )
+    }
+
+    @Test
+    fun longRoomsTeachThatASlabSpansTheShortWayOntoTheLongBeams() {
+        val level = level("long-rooms")
+        val plain = frame(level)
+        // Each room is 3 cells wide and 6 deep: its slab spans along X, onto the beams on the Y lines.
+        assertEquals(SlabSpan.ALONG_X, level.grid.sidesOf(PlanBay(0, 0)).let { (x, y) -> slabSpanOf(x, y) })
+        val run = fails(level, plain, "the plain frame")
+        assertTrue(run.firstBreak!!.partId in plain.beamsOn(lineB, lineC), "an inner long beam: ${run.firstBreak}")
+        fails(level, plain.heavy(plain.beamsOn(x1, x2)), "heavy beams across the front and the back")
+        val inner = plain.beamsOn(lineB, lineC)
+        fails(level, plain.heavy(inner), "heavy inner long beams on light columns")
+        val longLines = plain.beamsOn(lineA, lineB, lineC, lineD)
+        standsWell(level, plain.heavy(longLines + plain.columnsAt { it.i in 1..2 }))
+        // Heavy beams on the front and the back only cost: they carry no slab.
+        val facade = simulateBuilding(level, plain.heavy(plain.beamsOn(x1, x2)))
+        assertEquals(run.firstBreak!!.partId, facade.firstBreak!!.partId)
+        assertTrue(heaviestFrameCostOf(level) > level.budget, "not every part heavy")
+    }
+
+    @Test
+    fun aBigRoomNeedsTheThickSlabAndStrengthAroundIt() {
+        val level = level("big-room")
+        val plain = frame(level)
+        val big = PlanBay(1, 0)
+        assertEquals(
+            SlabType.THICK_SLAB,
+            plain.parts
+                .filterIsInstance<BuildingPart.Slab>()
+                .single { it.bay == big }
+                .type,
+        )
+        assertEquals(
+            EditRefusal.TOO_LONG,
+            checkBuildingPart(level, plain, BuildingPart.Slab("thin", big, level = 1, type = SlabType.THIN_SLAB)),
+            "the thin slab cannot reach across the big room",
+        )
+        fails(level, plain, "the plain frame")
+        fails(level, frame(level, slab = SlabType.THICK_SLAB), "thick slabs everywhere")
+        val around =
+            plain.parts
+                .filter {
+                    it is BuildingPart.Beam &&
+                        (it.line == lineB || it.line == lineC || (it.line.axis == Axis.X && it.bay == 1))
+                }.map { it.id }
+        val columns = plain.columnsAt { it.i >= 1 }
+        fails(level, plain.heavy(around), "heavy beams around the big room on light columns")
+        fails(level, plain.heavy(columns), "heavy columns around the big room under light beams")
+        standsWell(level, plain.heavy(around + columns))
+        assertTrue(BuildingSearch.heaviestFrame(level).costIn(level.grid) > level.budget, "not every part heavy")
+    }
+
+    @Test
+    fun aLongShedStandsTheWindOnItsLongFaceWithStrongFramesAcrossIt() {
+        val level = level("long-shed")
+        val plain = frame(level)
+        assertEquals(
+            EditRefusal.TOO_LONG,
+            checkBuildingPart(level, plain, BuildingPart.Brace("across", lineB, 0, 0)),
+            "a frame 6 cells deep is too long for a brace",
+        )
+        fails(level, plain, "the plain frame")
+        fails(
+            level,
+            plain.braces(Triple(x1, 0, 0..0), Triple(x1, 3, 0..0), Triple(x2, 0, 0..0), Triple(x2, 3, 0..0)),
+            "braces along the long faces, which the wind does not push along",
+        )
+        val inner = plain.beamsOn(lineB, lineC, lineD)
+        val innerFrames = plain.heavy(inner + plain.columnsAt { it.i in 1..3 })
+        val run = fails(level, innerFrames, "strong frames in the middle only")
+        assertEquals(RunPhase.WIND, run.firstBreak!!.phase, "it carries the weight, and the wind breaks an end frame")
+        val across = plain.beamsOn(lineA, lineB, lineC, lineD, lineE)
+        standsWell(level, plain.heavy(across + plain.columnsOf(0)))
+        assertTrue(BuildingSearch.heaviestFrame(level).costIn(level.grid) > level.budget, "not every part heavy")
+    }
+
+    @Test
+    fun aNarrowTowerIsBracedInEveryStoreyBothWaysOnStrongColumnsAtItsFoot() {
+        val level = level("narrow-tower")
+        val plain = frame(level)
+        val all = 0..3
+        val braced = plain.braces(Triple(x1, 0, all), Triple(x2, 0, all), Triple(lineA, 0, all), Triple(lineB, 0, all))
+        fails(level, plain, "the plain frame")
+        fails(level, plain.braces(Triple(x1, 0, all), Triple(x2, 0, all)), "braces along X only")
+        val light = fails(level, braced, "braces everywhere on light columns")
+        assertEquals(BreakMode.CRUSHING, light.firstBreak!!.mode, "a column at the foot is squashed")
+        assertTrue(light.firstBreak!!.partId.endsWith("-0"), "${light.firstBreak}")
+        val low = plain.braces(Triple(x1, 0, 0..1), Triple(x2, 0, 0..1), Triple(lineA, 0, 0..1), Triple(lineB, 0, 0..1))
+        fails(level, low.heavy(plain.columnsOf(0)), "braces in the lower storeys only")
+        standsWell(level, braced.heavy(plain.columnsOf(0) + plain.columnsOf(1)))
     }
 
     @Test
@@ -273,6 +372,29 @@ class BuildingLevelsTest {
             run.twist.any { it.along == Axis.X && it.storey == 0 },
             "the back walls pull the stiffness off the middle",
         )
+    }
+
+    @Test
+    fun rowHousesStandOnWallsAtBothEndsAndAtTheBack() {
+        val level = level("row-houses")
+        val plain = frame(level)
+        val both = 0..1
+        assertEquals(SlabSpan.ALONG_X, level.grid.sidesOf(PlanBay(0, 0)).let { (x, y) -> slabSpanOf(x, y) })
+        assertEquals(
+            EditRefusal.IN_AN_OPEN_AREA,
+            checkBuildingPart(level, plain, wall(x1, 2, 0)),
+            "the shop fronts stay open",
+        )
+        val ends = plain.walls(Triple(lineA, 0, both), Triple(lineE, 0, both))
+        val back = plain.walls(Triple(x2, 0, both), Triple(x2, 3, both))
+        fails(level, plain, "the plain frame")
+        fails(level, ends, "walls at the ends only")
+        fails(level, back, "walls at the back only")
+        fails(level, ends.walls(Triple(x2, 1, both)), "walls at the ends and one in the middle of the back")
+        val run = standsWell(level, ends.walls(Triple(x2, 0, both), Triple(x2, 3, both)))
+        assertTrue(run.twist.any { it.along == Axis.X }, "walls only at the back are told they would twist")
+        val party = plain.walls(*listOf(lineA, lineB, lineC, lineD, lineE).map { Triple(it, 0, both) }.toTypedArray())
+        assertTrue(party.costIn(level.grid) > level.budget, "a wall on every party line is out of reach")
     }
 
     @Test

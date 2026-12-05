@@ -93,13 +93,15 @@ stepped by a test clock.
 The game is called "Build it, test it". The player gives a made-up building its structure, in plan,
 in the elevation of each line and in 3D, presses Test, and watches it stand or fall. A tutorial on a
 one-bay training building comes first: four columns, four beams and a slab, a test in which the two
-long beams that carry the slab break, and heavier beams there that make it stand. Then fourteen levels
+long beams that carry the slab break, and heavier beams there that make it stand. Then nineteen levels
 teach, in order, how a building is given its structure. The first five are one bay deep, so the plan,
 the frames and the 3D view start nearly empty: a long room whose slab rests on its long sides, floors
-on floors, two rooms that share a line, the wind, and stiffness. Then an open ground floor, a heavy
-tank on the roof, a tall first storey; walls, that they reach the ground, and how they work with a
-frame; and last, buildings pushed along X and along Y: a tower in the wind from two sides, a corner
-shop whose glass front cannot take a wall, and four storeys on a tight budget. A free building site, in
+on floors, two rooms that share a line, three long rooms whose slabs span one way, and a room too wide
+for the thin slab. Then the wind, stiffness, and a long shed whose frames across it are too deep for a
+brace; an open ground floor, a heavy tank on the roof, a tall first storey, a narrow tower in the wind;
+walls, that they reach the ground, and how they work with a frame; and last, buildings pushed along X
+and along Y: a tower in the wind from two sides, a corner shop whose glass front cannot take a wall, row
+houses with shop fronts all along the street, and four storeys on a tight budget. A free building site, in
 three sizes, lets the player build anything and switch the people, the wind and the shaking, and their
 directions, on and off; it gives no stars. **In this build** the free site the title opens is still the
 one seen from the front, and the tutorial's screen still plays a script on "Two rooms" (the player
@@ -176,7 +178,7 @@ elevation levels, which stay in the code: the plain light
 frame a first player builds, every build one move away from it, and the heaviest parts everywhere. For
 every level the plain frame must fall, and still fall with 15% less wind and shaking; where the lesson is about
 arrangement, buying heavier parts must not win; a stored answer must pass with a margin; and a stored
-build must take three stars. In every stored answer the walls reach the ground. The fourteen levels
+build must take three stars. In every stored answer the walls reach the ground. The nineteen levels
 of the campaign are held to a smaller search: from the plain light frame, every single move (one part
 heavier, one wall or one brace in any bay of any line and storey) must lose, except in the four levels
 whose lesson is one move, where only that move may win: a heavier part on the middle line of "Two
@@ -604,7 +606,7 @@ run on a Mac; the tests, the formatting check and the desktop and Android builds
 | Import and export of an assessment file | Yes: the file format, limits and fresh ids | | The platform file dialogs |
 | English and Spanish | Yes: every screen test names its language; engine text is compared across languages | | A review of the Spanish by a second reader |
 | The building game: solver, levels, test, progress | Yes: the solver against closed-form cases; every elevation level (kept in the code, off the map) lost by the plain frame and won by stored builds, by search; old progress files loading, with stars kept under the same ids; the timeline of a test; the wall between the game and the screening, on the source files | | By a person: no level was play-tested |
-| Whole buildings: frames per line, slabs, floors shared out, twist warning, the fourteen levels, the tutorial and the free site | Yes: a frame of a building against the same frame as an elevation level; slab shares, a column under two frames, a floor moving as one piece, by hand-worked numbers; each level's half-answers lost, a fair answer won with three stars, and the one-move search; the tutorial walked step by step; the twist warning on a lopsided building and not on a balanced one | | By a person: no level was play-tested. The map, the editors in plan and frame, the 3D view, the tutorial screen and the coach are reachable and tested headless, never played on a device in this build. A building's fall, its loads drawn on screen and the free building site's screen are not in this build |
+| Whole buildings: frames per line, slabs, floors shared out, twist warning, the nineteen levels, the tutorial and the free site | Yes: a frame of a building against the same frame as an elevation level; slab shares, a column under two frames, a floor moving as one piece, by hand-worked numbers; each level's half-answers lost, a fair answer won with three stars, and the one-move search; the tutorial walked step by step; the twist warning on a lopsided building and not on a balanced one | | By a person: no level was play-tested. The map, the editors in plan and frame, the 3D view, the tutorial screen and the coach are reachable and tested headless, never played on a device in this build. A building's fall, its loads drawn on screen and the free building site's screen are not in this build |
 | The game's screens and the fall | Yes, headless: building by dragging, refusals, the test, the result and its stars, a phone-sized layout, Spanish; the fall as numbers | | Watched on a screen, anywhere; on a device |
 | The game's coach | Yes, with a scripted agent: every hint and proposed change held against the test's record and the level's rules | | With a live model |
 | Voice | Compiles on every platform | | Everywhere |

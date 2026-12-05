@@ -528,40 +528,51 @@ corner column under two frames shortens under the weight of both, that a push al
 frame along Y still, that a floor moves the same on every frame, that a stiffer frame takes more, and
 that a lopsided building gets the warning and a balanced one does not.
 
-**The campaign.** Fourteen levels, in four chapters. The first five are one bay deep, so a first
-player meets the plan, the frames and the 3D view with almost nothing in them, and the push comes only
-along X until the last chapter. Eleven keep the id and the client of the elevation level that taught the
-same idea, so stars earned there carry over: a long room whose slab rests on its long sides, floors on
-floors, the wind, stiffness, an open ground floor under stiff walls, a heavy tank on the roof, a tall
-first storey, the first wall, walls down to the ground, and walls with a frame. The tank is a heavy load
-on the slab of one bay of the top floor: a weight on a slab, carried by its beams and shaken with it, not
-a point load on a joint. The elevation level "The short column" has no building version: its lesson
-needs a foundation higher on one side, the building model puts every foundation on level ground, and a
-stepped site would be a new kind of foundation that would need a check of its own. Three levels were
-made for the building model: two rooms that share a line, a tower in the wind from two sides, and a
-corner shop. The last level, four storeys shaken both ways, needs walls in each direction and stronger
-columns at the bottom, and the heaviest frame costs more than its budget. A tutorial on a one-bay
-training building and a free building site, with no stars, come with them.
+**The campaign.** Nineteen levels, in four chapters. The first five are one bay deep, so a first
+player meets the plan, the frames and the 3D view with almost nothing in them, and the push comes from
+one direction at a time until the last chapter, but for the narrow tower. Eleven keep the id and the client of the elevation level
+that taught the same idea, so stars earned there carry over: a long room whose slab rests on its long
+sides, floors on floors, the wind, stiffness, an open ground floor under stiff walls, a heavy tank on the
+roof, a tall first storey, the first wall, walls down to the ground, and walls with a frame. The tank is
+a heavy load on the slab of one bay of the top floor: a weight on a slab, carried by its beams and shaken
+with it, not a point load on a joint. The elevation level "The short column" has no building version: its
+lesson needs a foundation higher on one side, the building model puts every foundation on level ground,
+and a stepped site would be a new kind of foundation that would need a check of its own. Eight levels
+were made for the building model: two rooms that share a line; long rooms and row houses, whose bays are
+twice as deep as they are wide, so their slabs span one way and the beams across the front carry none of
+them; a big room too wide for the thin slab, where only the thick one reaches and its weight must be
+carried; a long shed with the wind on its long face, whose frames across it are too deep for a brace; a
+narrow tower in the wind from both sides; a tower in the wind from two sides; and a corner shop. The last
+level, four storeys shaken both ways, needs walls in each direction and stronger columns at the bottom,
+and the heaviest frame costs more than its budget. A tutorial on a one-bay training building and a free
+building site, with no stars, come with them.
 
 | # | Id | Title | Plan, storeys | Pushed by | Lesson | Won by one move? |
 | ---: | --- | --- | --- | --- | --- | --- |
 | 1 | `first-beam` | A long room | 1 × 1 bay, 3 × 6; 1 | Weight | The slab spans its short way, onto the beams of its long sides | No |
 | 2 | `two-storeys` | Floors on floors | 1 × 1 bay; 3 | Weight | The columns below carry every floor | No |
 | 3 | `two-rooms` | Two rooms | 2 × 1 bays; 1 | Weight | The line between two rooms carries both | Yes: a heavier part on line B |
-| 4 | `first-shake` | The wind | 1 × 1 bay; 1 | Wind along X | A brace in each frame along the wind | No |
-| 5 | `too-much-sway` | Too much sway | 2 × 1 bays; 2 | Wind along X, sway limit | Strong is not stiff | No |
-| 6 | `soft-storey` | The open ground floor | 2 × 1 bays; 3, walls given above | Shaking along X | The open storey takes the movement | Yes: a brace in the ground storey |
-| 7 | `heavy-top` | A tank on the roof | 2 × 1 bays; 2, a tank on one bay | Shaking along X | A heavy top pushes hard, all the way down | No |
-| 8 | `tall-first-storey` | A tall first storey | 2 × 1 bays; 2, the first 4 high | Shaking along X | The tall storey moves most | No |
-| 9 | `first-wall` | The first wall | 2 × 1 bays; 2 | Shaking along X | A wall is far stiffer than the frame | Yes: a wall |
-| 10 | `walls-to-the-ground` | Walls down to the ground | 3 × 1 bays; 2 | Shaking along X | A wall works when it reaches the ground | Yes: a wall in the ground storey |
-| 11 | `walls-and-frame` | Walls and frame together | 3 × 1 bays; 3, a tank on the open middle | Shaking along X | Walls take the push, the frame the weight | No |
-| 12 | `wind-from-two-sides` | Wind from two sides | 1 × 1 bay; 3 | Wind along X and Y, sway limit | Each direction needs its own walls | No |
-| 13 | `corner-shop` | Corner shop | 2 × 1 bays; 2, open front | Shaking along X and Y | Walls off the middle: a real building would twist (a warning only) | No |
-| 14 | `four-storeys` | Four storeys | 2 × 1 bays; 4, a gate kept open | Shaking along X and Y, tight budget | Strength at the bottom and in what reaches the ground, each way | No |
+| 4 | `long-rooms` | Long rooms | 3 × 1 bays, each 3 × 6; 1 | Weight | Slabs span one way: the long beams carry them, the front and back beams nothing | No |
+| 5 | `big-room` | A big room | 2 × 1 bays, 3 × 5 and 5 × 5; 1 | Weight | Only the thick slab reaches the big room, and its weight needs strength around it | No |
+| 6 | `first-shake` | The wind | 1 × 1 bay; 1 | Wind along X | A brace in each frame along the wind | No |
+| 7 | `too-much-sway` | Too much sway | 2 × 1 bays; 2 | Wind along X, sway limit | Strong is not stiff | No |
+| 8 | `long-shed` | A long shed | 4 × 1 bays, each 3 × 6; 1 | Wind along Y | Frames too deep for a brace resist by their own strength, the end ones too | No |
+| 9 | `soft-storey` | The open ground floor | 2 × 1 bays; 3, walls given above | Shaking along X | The open storey takes the movement | Yes: a brace in the ground storey |
+| 10 | `heavy-top` | A tank on the roof | 2 × 1 bays; 2, a tank on one bay | Shaking along X | A heavy top pushes hard, all the way down | No |
+| 11 | `tall-first-storey` | A tall first storey | 2 × 1 bays; 2, the first 4 high | Shaking along X | The tall storey moves most | No |
+| 12 | `narrow-tower` | A narrow tower | 1 × 1 bay; 4 | Wind along X and Y, sway limit | A narrow tower bends as a whole: braces in every storey, strong columns at its foot | No |
+| 13 | `first-wall` | The first wall | 2 × 1 bays; 2 | Shaking along X | A wall is far stiffer than the frame | Yes: a wall |
+| 14 | `walls-to-the-ground` | Walls down to the ground | 3 × 1 bays; 2 | Shaking along X | A wall works when it reaches the ground | Yes: a wall in the ground storey |
+| 15 | `walls-and-frame` | Walls and frame together | 3 × 1 bays; 3, a tank on the open middle | Shaking along X | Walls take the push, the frame the weight | No |
+| 16 | `wind-from-two-sides` | Wind from two sides | 1 × 1 bay; 3 | Wind along X and Y, sway limit | Each direction needs its own walls | No |
+| 17 | `corner-shop` | Corner shop | 2 × 1 bays; 2, open front | Shaking along X and Y | Walls off the middle: a real building would twist (a warning only) | No |
+| 18 | `row-houses` | Row houses | 4 × 1 bays, each 2 × 4; 2, the whole front open below | Shaking along X and Y | Walls at both ends for Y, at the two ends of the back for X | No |
+| 19 | `four-storeys` | Four storeys | 2 × 1 bays; 4, a gate kept open | Shaking along X and Y, tight budget | Strength at the bottom and in what reaches the ground, each way | No |
 
-Bays are 3 cells on a side in most levels; the first level's room is 3 by 6, the tutorial's 6 by 3, and
-the two rooms, the windy tower and the corner shop have bays of 4.
+Bays are 3 cells on a side in most levels; the first level's room and the long rooms and the shed are 3
+by 6, the row houses 2 by 4, the tutorial's 6 by 3, the big room 5 by 5 beside one of 3 by 5, and the
+two rooms, the windy tower and the corner shop have bays of 4. A bay at least twice as deep as it is
+wide is spanned one way; the thin slab reaches 4 cells and the thick one 6.
 
 **How the levels are checked.** A smaller search than the elevation levels' one plays them: from the
 plain light frame, every build one move away (one part made heavier, one wall or one brace either way in
@@ -574,7 +585,10 @@ must fail (for example, in the long room, heavy beams on the short sides; in the
 under the tank only; in the tall first storey, heavy ground columns without braces, and braces upstairs
 only; in walls down to the ground, walls above the shop fronts only; in walls and frame, walls without
 a frame strong enough for the tank, and that frame without walls; in the windy tower, walls along one
-direction only; in the corner shop, walls at the sides only) and to one fair answer that must stand
+direction only; in the corner shop, walls at the sides only; in the long rooms, heavy beams across the
+front and the back; in the big room, thick slabs everywhere; in the long shed, braces along its long
+faces and strong frames in the middle only; in the narrow tower, braces on light columns; in the row
+houses, walls at the ends only, or at the back only) and to one fair answer that must stand
 with every part below 90% of its strength and the sway below 90% of the limit, and earn three stars.
 The tutorial is walked as a screen would walk it: each step's parts can be built in turn, the first
 test falls at the beams the next step makes heavier, and the second test stands. A cheap answer two or

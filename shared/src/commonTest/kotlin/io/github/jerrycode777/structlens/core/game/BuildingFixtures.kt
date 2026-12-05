@@ -46,12 +46,15 @@ internal object BuildingFixtures {
         }
     }
 
-    /** Every column, every beam and a slab on every loaded bay, of the types given. */
+    /**
+     * Every column, every beam and a slab on every loaded bay, of the types given. Without a [slab]
+     * type, each bay gets the lightest slab the level offers that reaches across it.
+     */
     fun frame(
         level: BuildingLevel,
         column: PartType = PartType.LIGHT_COLUMN,
         beam: PartType = PartType.LIGHT_BEAM,
-        slab: SlabType = SlabType.THIN_SLAB,
+        slab: SlabType? = null,
     ): BuildingBuild {
         val grid = level.grid
         val parts = mutableListOf<BuildingPart>()
@@ -73,9 +76,18 @@ internal object BuildingFixtures {
             }
         }
         val loaded = level.loads.flatMap { load -> (load.bays ?: grid.allBays()).map { it to load.level } }.distinct()
-        for ((bay, k) in loaded) parts += BuildingPart.Slab(slabId(bay, k), bay, k, slab)
+        for ((bay, k) in loaded) parts += BuildingPart.Slab(slabId(bay, k), bay, k, slab ?: lightestSlab(level, bay))
         val given = level.given.map { it.id }.toSet()
         return BuildingBuild(parts.filter { it.id !in given })
+    }
+
+    /** The lightest slab [level] offers that reaches across [bay], or the thin one when none does. */
+    fun lightestSlab(
+        level: BuildingLevel,
+        bay: PlanBay,
+    ): SlabType {
+        val span = level.grid.sidesOf(bay).let { (x, y) -> minOf(x, y) }
+        return level.slabs.filter { it.maxSpan >= span }.minByOrNull { it.weightPerCell } ?: SlabType.THIN_SLAB
     }
 
     /** [build] with the part [id] swapped for [part], or [part] added when there is no such part. */

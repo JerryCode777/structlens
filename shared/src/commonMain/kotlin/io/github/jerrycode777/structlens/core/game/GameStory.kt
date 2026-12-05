@@ -19,12 +19,12 @@ enum class Chapter(
     /** The levels of the chapter, by number. */
     val levels: IntRange,
 ) {
-    FIRST_JOBS(1..5),
-    TALLER_BUILDINGS(6..8),
-    WALLS(9..11),
+    FIRST_JOBS(1..8),
+    TALLER_BUILDINGS(9..12),
+    WALLS(13..15),
 
     /** Pushed along X and along Y, one after the other. */
-    WHOLE_BUILDINGS(12..14),
+    WHOLE_BUILDINGS(16..19),
 }
 
 /** What a client asks for that makes a level what it is. Each is checked against the level (see [holdsFor]). */
@@ -386,6 +386,55 @@ object GameStory {
                 ),
             ),
             Commission(
+                "long-rooms",
+                Chapter.FIRST_JOBS,
+                setOf(ClientDemand.WEIGHT_ONLY),
+                CommissionWords(
+                    client = "The Mamani sisters" to "Las hermanas Mamani",
+                    clientNote =
+                        "A potter, a weaver and a printer. Each one is sure her trade is the heaviest." to
+                            "Una ceramista, una tejedora y una impresora. Cada una jura que su oficio es el más pesado.",
+                    request =
+                        "Three workshops in a row, {name}, one each. Narrow and deep, like the old ones." to
+                            "Tres talleres en fila, {name}, uno para cada una. Angostos y profundos, como los de antes.",
+                    demand =
+                        "The ground is calm here. Kilns, looms and presses are not light." to
+                            "Aquí el suelo está tranquilo. Hornos, telares y prensas no son livianos.",
+                    afterWin =
+                        "Not one crack, and three gifts coming your way, {name}." to
+                            "Ni una grieta, y tres regalos van en camino, {name}.",
+                    afterCollapse =
+                        "It gave way on the line between two of us. Of course it did." to
+                            "Cedió en el eje entre dos de nosotras. Cómo no.",
+                ),
+            ),
+            Commission(
+                "big-room",
+                Chapter.FIRST_JOBS,
+                setOf(ClientDemand.WEIGHT_ONLY),
+                CommissionWords(
+                    client = "Profesor Ugarte" to "El profesor Ugarte",
+                    clientNote =
+                        "Runs the chess club. Thinks twelve moves ahead, and about the roof too." to
+                            "Dirige el club de ajedrez. Piensa doce jugadas adelante, y también en el techo.",
+                    request =
+                        (
+                            "A small office and one big room for the tournament, " +
+                                "{name}. No column in the middle of my boards."
+                        ) to
+                            "Una oficina pequeña y un salón grande para el torneo, {name}. Ninguna columna en medio de mis tableros.",
+                    demand =
+                        "Only the weight here: sixty players, sixty boards, and the roof over them." to
+                            "Aquí solo el peso: sesenta jugadores, sesenta tableros y el techo encima.",
+                    afterWin =
+                        "Sixty games, one room, not a piece out of place. Checkmate, {name}." to
+                            "Sesenta partidas, un salón, ni una pieza fuera de lugar. Jaque mate, {name}.",
+                    afterCollapse =
+                        "The roof made the first move. A bad one." to
+                            "El techo hizo la primera jugada. Una mala.",
+                ),
+            ),
+            Commission(
                 "first-shake",
                 Chapter.FIRST_JOBS,
                 setOf(ClientDemand.WINDY),
@@ -427,6 +476,29 @@ object GameStory {
                     afterCollapse =
                         "It held, but every clock is now telling a different time." to
                             "Aguantó, pero ahora cada reloj marca una hora distinta.",
+                ),
+            ),
+            Commission(
+                "long-shed",
+                Chapter.FIRST_JOBS,
+                setOf(ClientDemand.WINDY),
+                CommissionWords(
+                    client = "Doña Eulalia" to "Doña Eulalia",
+                    clientNote =
+                        "Grows potatoes of every colour. Has names for most of them." to
+                            "Cultiva papas de todos los colores. A casi todas les tiene nombre.",
+                    request =
+                        "A long shed for the harvest, {name}, its long side facing down the valley." to
+                            "Un galpón largo para la cosecha, {name}, con el lado largo mirando al valle.",
+                    demand =
+                        "Every afternoon the wind comes up the valley and hits the long side." to
+                            "Cada tarde el viento sube por el valle y golpea el lado largo.",
+                    afterWin =
+                        "The wind huffed all afternoon. My potatoes never noticed. Thank you, {name}." to
+                            "El viento resopló toda la tarde. Mis papas ni se enteraron. Gracias, {name}.",
+                    afterCollapse =
+                        "Mashed potatoes. Not what I ordered." to
+                            "Puré de papas. No es lo que pedí.",
                 ),
             ),
             Commission(
@@ -496,6 +568,29 @@ object GameStory {
                     afterCollapse =
                         "The bus is fine. Everything on top of it, less so." to
                             "El bus está bien. Todo lo que tenía encima, no tanto.",
+                ),
+            ),
+            Commission(
+                "narrow-tower",
+                Chapter.TALLER_BUILDINGS,
+                setOf(ClientDemand.WINDY, ClientDemand.LITTLE_SWAY),
+                CommissionWords(
+                    client = "Señorita Celeste" to "La señorita Celeste",
+                    clientNote =
+                        "Watches the stars every clear night. Sleeps through the mornings." to
+                            "Mira las estrellas cada noche despejada. Duerme todas las mañanas.",
+                    request =
+                        "A thin tower for my telescope, {name}: four storeys, one small room each." to
+                            "Una torre delgada para mi telescopio, {name}: cuatro pisos, un cuartito en cada uno.",
+                    demand =
+                        "Up there the wind blows from every side, and the telescope must not wobble." to
+                            "Allá arriba el viento sopla por todos lados, y el telescopio no debe temblar.",
+                    afterWin =
+                        "The stars stood still all night, and so did the tower. Well done, {name}." to
+                            "Las estrellas no se movieron en toda la noche, y la torre tampoco. Bien hecho, {name}.",
+                    afterCollapse =
+                        "I wanted to get closer to the stars, not to the ground." to
+                            "Quería acercarme a las estrellas, no al suelo.",
                 ),
             ),
             Commission(
@@ -614,6 +709,29 @@ object GameStory {
                     afterCollapse =
                         "Everything is on the floor now, which is not how we sell it." to
                             "Ahora todo está en el suelo, y no es así como lo vendemos.",
+                ),
+            ),
+            Commission(
+                "row-houses",
+                Chapter.WHOLE_BUILDINGS,
+                setOf(ClientDemand.SHAKING, ClientDemand.KEEP_OPEN),
+                CommissionWords(
+                    client = "The Torres cousins" to "Los primos Torres",
+                    clientNote =
+                        "Four cousins, four shops, one family table every Sunday." to
+                            "Cuatro primos, cuatro tiendas, una sola mesa familiar cada domingo.",
+                    request =
+                        "Four shops in a row with our flats above, {name}. Shop fronts all along the street." to
+                            "Cuatro tiendas en fila con nuestras viviendas encima, {name}. Vitrinas a lo largo de la calle.",
+                    demand =
+                        "Every front stays open for the shops, and here the ground shakes both ways." to
+                            "Cada frente queda abierto para las tiendas, y aquí el suelo tiembla en los dos sentidos.",
+                    afterWin =
+                        "It shook, the shops stayed open, the flats stayed up. Sunday lunch is on us, {name}." to
+                            "Tembló, las tiendas siguieron abiertas y las viviendas en pie. El almuerzo del domingo lo invitamos, {name}.",
+                    afterCollapse =
+                        "Four shops, one pile. The family will talk about this for years." to
+                            "Cuatro tiendas, un montón. La familia hablará de esto por años.",
                 ),
             ),
             Commission(
