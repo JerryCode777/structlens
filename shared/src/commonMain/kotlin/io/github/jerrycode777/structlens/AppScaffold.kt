@@ -152,30 +152,34 @@ private fun ThemedScaffold(
             }
 
             current == Screen.Start -> {
-                DrawStartScreen(
-                    drawing = state.startDrawing,
-                    onDrawingChange = state::drawOnStart,
-                    // The board of the assessment is where the drawing is read, asked about and confirmed.
-                    onRead = { state.continueFromStartDrawing(PathStepId.FLOOR_PLAN) },
-                    modelLabel = PathStepId.MODEL.label(),
-                    onOpenModel = { state.continueFromStartDrawing(PathStepId.MODEL) },
-                    // Without an AI set up, an example shows what reading a drawing is.
-                    onSeeExampleRead =
-                        { navigator.openStep(READING_EXAMPLE_ID, PathStepId.FLOOR_PLAN) }
-                            .takeUnless { state.services.planInterpreter(agentConfiguration.hasKey).hasAssistant },
-                    language = language,
-                    onLanguageChange = state.settings::selectLanguage,
-                    photoStart = shown.photoStart,
-                    onOpenAssessments = { navigator.open(Screen.Assessments) },
-                    onOpenSettings = { navigator.open(Screen.Settings) },
-                    // The game stands on the title, not on this board: "back" from its map leads to the title.
-                    onPlay = { navigator.jumpTo(Screen.Game) },
-                    // To the list with the row of examples in view, not into one of them.
-                    onOpenExamples = {
-                        state.showExamplesOnList = true
-                        navigator.open(Screen.Assessments)
-                    },
-                )
+                // The guide to professional mode, the first time and whenever it is asked for again.
+                ProfessionalStart(state) { onOpenGuide ->
+                    DrawStartScreen(
+                        drawing = state.startDrawing,
+                        onDrawingChange = state::drawOnStart,
+                        // The board of the assessment is where the drawing is read, asked about and confirmed.
+                        onRead = { state.continueFromStartDrawing(PathStepId.FLOOR_PLAN) },
+                        modelLabel = PathStepId.MODEL.label(),
+                        onOpenModel = { state.continueFromStartDrawing(PathStepId.MODEL) },
+                        // Without an AI set up, an example shows what reading a drawing is.
+                        onSeeExampleRead =
+                            { navigator.openStep(READING_EXAMPLE_ID, PathStepId.FLOOR_PLAN) }
+                                .takeUnless { state.services.planInterpreter(agentConfiguration.hasKey).hasAssistant },
+                        language = language,
+                        onLanguageChange = state.settings::selectLanguage,
+                        photoStart = shown.photoStart,
+                        onOpenAssessments = { navigator.open(Screen.Assessments) },
+                        onOpenSettings = { navigator.open(Screen.Settings) },
+                        // The game stands on the title, not on this board: "back" from its map leads to the title.
+                        onPlay = { navigator.jumpTo(Screen.Game) },
+                        onOpenGuide = onOpenGuide,
+                        // To the list with the row of examples in view, not into one of them.
+                        onOpenExamples = {
+                            state.showExamplesOnList = true
+                            navigator.open(Screen.Assessments)
+                        },
+                    )
+                }
             }
 
             // A level of the game takes the whole screen: its site needs it, and it has its own way back.

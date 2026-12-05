@@ -121,6 +121,30 @@ class TutorialTest {
         }
 
     @Test
+    fun theGuideToProfessionalModeIsSeenOnceAndOutlivesAResetOfTheGame() =
+        runTest {
+            // A file from before the guide: it has not been seen.
+            val old = """{"levels":{"first-beam":{"stars":2,"bestCost":100}},"tutorialDone":true}"""
+            val folder = Path(SystemTemporaryDirectory, "structlens-pro-guide-${Random.nextLong().toString(16)}")
+            val file = Path(folder, GameProgressStore.FILE_NAME)
+            SystemFileSystem.createDirectories(folder)
+            SystemFileSystem.sink(file).buffered().use { it.writeString(old) }
+            val store = GameProgressStore(file)
+            store.load()
+            assertFalse(store.progress.value.professionalGuideDone)
+            store.markProfessionalGuideDone()
+            val again = GameProgressStore(file)
+            again.load()
+            assertTrue(again.progress.value.professionalGuideDone)
+            assertTrue(again.progress.value.tutorialDone, "the tutorial's mark is kept")
+            assertEquals(2, again.progress.value.starsOf("first-beam"), "the levels are kept")
+            // Starting the game over does not bring the guide back.
+            again.reset()
+            assertFalse(again.progress.value.tutorialDone)
+            assertTrue(again.progress.value.professionalGuideDone)
+        }
+
+    @Test
     fun aFreeSiteComesInThreeSizesTakesAnyShakingAndGivesNoStars() {
         for (size in FreeSiteSize.entries) {
             val site = GameLevels.freeSite(size)

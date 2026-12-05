@@ -68,6 +68,11 @@ class InspectionWorkspaceUiTest {
     private fun ComposeUiTest.enterProfessionalMode() {
         waitUntil("the title of the game", TIMEOUT_MILLIS) { count(hasTestTag("game-mode-pro")) > 0 }
         onNodeWithTag("game-mode-pro").performScrollTo().performClick()
+        // The first visit opens on the guide to professional mode; these tests skip it. The folder is
+        // shared by the tests of this class, so only the first one to get here sees it.
+        runCatching { waitUntil("the guide", GUIDE_MILLIS) { count(hasTestTag("pro-guide-skip")) > 0 } }
+        if (count(hasTestTag("pro-guide-skip")) > 0) onNodeWithTag("pro-guide-skip").performClick()
+        waitForIdle()
     }
 
     private fun ComposeUiTest.openInspection(
@@ -232,6 +237,7 @@ class InspectionWorkspaceUiTest {
 
     private companion object {
         const val TIMEOUT_MILLIS = 10_000L
+        const val GUIDE_MILLIS = 2_000L
 
         /** A tablet held sideways: room for the 220 dp rail and the 1040 dp the workspace needs. */
         const val WIDTH = 1400

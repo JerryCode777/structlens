@@ -80,6 +80,8 @@ import io.github.jerrycode777.structlens.designsystem.SecondaryButton
 import io.github.jerrycode777.structlens.designsystem.Spacing
 import io.github.jerrycode777.structlens.designsystem.StructLensShapes
 import io.github.jerrycode777.structlens.designsystem.StructLensTheme
+import io.github.jerrycode777.structlens.features.welcome.GuideSpot
+import io.github.jerrycode777.structlens.features.welcome.guideSpot
 import io.github.jerrycode777.structlens.resources.Res
 import io.github.jerrycode777.structlens.resources.board_clear
 import io.github.jerrycode777.structlens.resources.board_clear_confirm
@@ -656,7 +658,7 @@ fun PlanWhiteboard(
                     MIN_TOOL,
                     MAX_TOOL,
                 )
-            Toolbar(tool, enabled, toolWidth, Modifier) {
+            Toolbar(tool, enabled, toolWidth, Modifier.guideSpot(GuideSpot.TOOLS)) {
                 tool = it
                 selected = null
                 measureAsked = null

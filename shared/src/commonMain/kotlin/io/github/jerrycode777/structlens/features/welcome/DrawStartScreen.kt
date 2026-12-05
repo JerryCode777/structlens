@@ -57,6 +57,7 @@ import io.github.jerrycode777.structlens.resources.draw_start_subtitle
 import io.github.jerrycode777.structlens.resources.draw_start_title
 import io.github.jerrycode777.structlens.resources.game_entry
 import io.github.jerrycode777.structlens.resources.nav_settings
+import io.github.jerrycode777.structlens.resources.pro_guide_open
 import io.github.jerrycode777.structlens.resources.welcome_demo
 import io.github.jerrycode777.structlens.resources.welcome_my_assessments
 import org.jetbrains.compose.resources.stringResource
@@ -91,6 +92,7 @@ fun DrawStartScreen(
     onOpenExamples: () -> Unit,
     onOpenSettings: () -> Unit,
     onPlay: () -> Unit,
+    onOpenGuide: () -> Unit = {},
 ) {
     val scheme = MaterialTheme.colorScheme
     BoxWithConstraints(
@@ -118,6 +120,7 @@ fun DrawStartScreen(
             onOpenExamples,
             onOpenSettings,
             onPlay,
+            onOpenGuide,
         )
     }
 }
@@ -139,6 +142,7 @@ private fun DrawStartContent(
     onOpenExamples: () -> Unit,
     onOpenSettings: () -> Unit,
     onPlay: () -> Unit,
+    onOpenGuide: () -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
     Column(Modifier.fillMaxSize()) {
@@ -154,7 +158,11 @@ private fun DrawStartContent(
                 modifier = Modifier.weight(1f),
             )
             LanguageToggle(language = language, onLanguageChange = onLanguageChange, onInk = false)
-            SettingsButton(stringResource(Res.string.nav_settings), onOpenSettings)
+            SettingsButton(
+                stringResource(Res.string.nav_settings),
+                onOpenSettings,
+                Modifier.guideSpot(GuideSpot.SETTINGS),
+            )
         }
         val edge = if (wide) Spacing.Section else Spacing.Lg
         Column(Modifier.padding(horizontal = edge).padding(bottom = Spacing.Sm)) {
@@ -198,6 +206,7 @@ private fun DrawStartContent(
                 val quiet: @Composable () -> Unit = {
                     QuietButton(stringResource(Res.string.welcome_my_assessments), onOpenAssessments)
                     QuietButton(modelLabel, onOpenModel)
+                    GuideButton(onOpenGuide)
                     if (onSeeExampleRead != null) {
                         QuietButton(stringResource(Res.string.draw_start_example_read), onSeeExampleRead)
                     }
@@ -239,12 +248,21 @@ private fun DrawStartContent(
                     // The game is a way in of its own, as plain to see as the others and not above the board.
                     PlayButton(onPlay)
                     // For someone who would rather start with a photo, or look before doing anything.
-                    PhotoStartLinks(photoStart)
-                    SecondaryButton(text = stringResource(Res.string.welcome_demo), onClick = onOpenExamples)
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(Spacing.Sm),
+                        modifier = Modifier.guideSpot(GuideSpot.PHOTO),
+                    ) { PhotoStartLinks(photoStart) }
+                    SecondaryButton(
+                        text = stringResource(Res.string.welcome_demo),
+                        onClick = onOpenExamples,
+                        modifier = Modifier.guideSpot(GuideSpot.EXAMPLES),
+                    )
                     SecondaryButton(
                         text = stringResource(Res.string.welcome_my_assessments),
                         onClick = onOpenAssessments,
+                        modifier = Modifier.guideSpot(GuideSpot.ASSESSMENTS),
                     )
+                    GuideButton(onOpenGuide)
                 }
             }
             Text(
@@ -306,7 +324,18 @@ private fun PlayButton(
     }
 }
 
+/** The guide to this mode, told the first time, to be seen again from here. */
+@Composable
+private fun GuideButton(onClick: () -> Unit) {
+    QuietButton(
+        stringResource(Res.string.pro_guide_open),
+        onClick,
+        modifier = Modifier.testTag(PRO_GUIDE_OPEN_TAG),
+    )
+}
+
 internal const val PLAY_TAG = "start-play"
+internal const val PRO_GUIDE_OPEN_TAG = "pro-guide-open"
 private val PlayMark = 22.dp
 private const val MARK_LINE = 0.12f
 private const val MARK_INSET = 0.16f

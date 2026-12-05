@@ -40,6 +40,11 @@ data class GameProgress(
      * it is never part of what is sent to an AI provider. Null until given; files from before it load as null.
      */
     val playerName: String? = null,
+    /**
+     * True once the guide to professional mode has been seen to its end or skipped. It is kept with
+     * the tutorial's own mark; files from before the guide load as false.
+     */
+    val professionalGuideDone: Boolean = false,
 ) {
     /** The stars earned in the level with [levelId]; zero while it has not been passed. */
     fun starsOf(levelId: String): Int = levels[levelId]?.stars ?: 0
@@ -173,9 +178,19 @@ class GameProgressStore(
         }
     }
 
-    /** Forgets all progress, the tutorial included. */
+    /** Records that the guide to professional mode was seen or skipped, and saves it when that is new. */
+    suspend fun markProfessionalGuideDone() {
+        writing.withLock {
+            if (!state.value.professionalGuideDone) save(state.value.copy(professionalGuideDone = true))
+        }
+    }
+
+    /**
+     * Forgets all progress, the tutorial included. The guide to professional mode is not the game's
+     * progress, so having seen it is kept.
+     */
     suspend fun reset() {
-        writing.withLock { save(GameProgress()) }
+        writing.withLock { save(GameProgress(professionalGuideDone = state.value.professionalGuideDone)) }
     }
 
     private suspend fun save(progress: GameProgress) {
