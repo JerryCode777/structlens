@@ -21,6 +21,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -173,6 +174,9 @@ internal fun GameView3D(
     Canvas(
         modifier
             .testTag(GAME_VIEW_3D_TAG)
+            // A layer of its own, clipped to the view: a building brought near never covers the tray or the
+            // notice beside it, and a frame of a drag redraws this layer alone, not the screen around it.
+            .clipToBounds()
             .semantics { contentDescription = description }
             .pointerInput(Unit) {
                 // Whether a finger is down, watched after everything else has seen the event.
@@ -418,6 +422,21 @@ internal fun pick(
 internal fun isFinishing(kind: SolidKind): Boolean =
     kind == SolidKind.FINISH || kind == SolidKind.ENCLOSURE || kind == SolidKind.FIGURE
 
+/** The middle of [solid]'s corners. */
+internal fun middleOf(solid: GameSolid): P3 {
+    val corners =
+        when (solid) {
+            is GameSolid.Panel -> solid.corners
+            is GameSolid.Block -> solid.corners.map { P3(it.x, (solid.y0 + solid.y1) / 2, it.z) }
+            is GameSolid.Bar -> listOf(solid.a, solid.b)
+        }
+    return P3(
+        corners.sumOf { it.x.toDouble() }.toFloat() / corners.size,
+        corners.sumOf { it.y.toDouble() }.toFloat() / corners.size,
+        corners.sumOf { it.z.toDouble() }.toFloat() / corners.size,
+    )
+}
+
 /**
  * True when [solid], a wall or the roof of the room the camera looks into, stands between the eye and
  * the middle of that room: it is then drawn faint, so the room is seen.
@@ -427,15 +446,18 @@ internal fun hidesTheRoom(
     viewpoint: Viewpoint,
 ): Boolean {
     val room = solid.room ?: return false
-    val corners =
-        when (solid) {
-            is GameSolid.Panel -> solid.corners
-            is GameSolid.Block -> solid.corners.map { P3(it.x, (solid.y0 + solid.y1) / 2, it.z) }
-            is GameSolid.Bar -> listOf(solid.a, solid.b)
-        }
-    val cx = corners.sumOf { it.x.toDouble() }.toFloat() / corners.size - room.x
-    val cy = corners.sumOf { it.y.toDouble() }.toFloat() / corners.size - room.y
-    val cz = corners.sumOf { it.z.toDouble() }.toFloat() / corners.size - room.z
+    return hidesTheRoom(middleOf(solid), room, viewpoint)
+}
+
+/** True when a wall whose middle is [middle] stands on the eye's side of the [room] it closes. */
+internal fun hidesTheRoom(
+    middle: P3,
+    room: P3,
+    viewpoint: Viewpoint,
+): Boolean {
+    val cx = middle.x - room.x
+    val cy = middle.y - room.y
+    val cz = middle.z - room.z
     val ex = viewpoint.eyeX - room.x
     val ey = viewpoint.eyeY - room.y
     val ez = viewpoint.eyeZ - room.z
@@ -494,6 +516,16 @@ internal class GamePainter {
     private val path = Path()
     private val batch = TriangleBatch()
 
+    // Each face's colour depends on the mesh, the test and the theme, not on where the camera is: worked
+    // out once and kept, so a frame of a drag does no colour arithmetic.
+    private var paintedMesh: GameMesh? = null
+    private var paintedUses: ((String) -> Float?)? = null
+    private var paintedColors: GameColors? = null
+    private val fills = HashMap<MeshPoly, Color>()
+
+    /** Where the middle of each wall or roof of the client's room is, by face: what the cut-away measures. */
+    private val middles = HashMap<MeshPoly, P3>()
+
     /** The corners of a polygon of the scenery as the wind has moved them, for this frame only. */
     private val blown = FloatArray(MAX_CORNERS * 3)
 
@@ -535,6 +567,13 @@ internal class GamePainter {
     ) {
         drawn = 0
         batch.clear()
+        if (paintedMesh !== mesh || paintedUses !== useOf || paintedColors != colors) {
+            fills.clear()
+            middles.clear()
+            paintedMesh = mesh
+            paintedUses = useOf
+            paintedColors = colors
+        }
         val edgeWidth = EDGE_WIDTH * scope.density
         val selectedWidth = SELECTED_WIDTH * scope.density
         // The nearest corner of the building, once a frame: what the tree and the flag are measured against.
@@ -570,7 +609,10 @@ internal class GamePainter {
                     solid != null && isScenery(solid.kind) &&
                         viewpoint.depth(poly.xyz[0], poly.xyz[1], poly.xyz[2]) < nearest
                 // The walls and roof of the client's room that face the eye are drawn faint: a cut-away, so she is seen.
-                val cutAway = solid != null && hidesTheRoom(solid, viewpoint)
+                val room = solid?.room
+                val cutAway =
+                    room != null &&
+                        hidesTheRoom(middles.getOrPut(poly) { middleOf(solid) }, room, viewpoint)
                 val alpha =
                     when {
                         cutAway -> CUT_AWAY_ALPHA
@@ -578,7 +620,7 @@ internal class GamePainter {
                         faint -> BROKEN_ALPHA
                         else -> 1f
                     }
-                val colour = fill(poly, solid, colors, part?.let(useOf))
+                val colour = fills.getOrPut(poly) { fill(poly, solid, colors, part?.let(useOf)) }
                 if (triangles) {
                     batch.polygon(buffer, count, colour.copy(alpha = colour.alpha * alpha).toArgb())
                 } else {
