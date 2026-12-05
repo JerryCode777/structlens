@@ -992,6 +992,7 @@
     <string name="game_3d_zoom_out">Move the building away</string>
     <string name="game_3d_fit">Show the whole building</string>
     <string name="game_fall_note">The fall is only for show: the test ended when the structure could no longer stand.</string>
+    <string name="game_finished_note">How the finished space could look: only for show, drawn after the test.</string>
     <string name="game_result_stands">It stands</string>
     <string name="game_result_collapses">It fell</string>
     <string name="game_result_sways">It held, but swayed too far</string>

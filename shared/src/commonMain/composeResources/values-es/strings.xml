@@ -992,6 +992,7 @@
     <string name="game_3d_zoom_out">Alejar el edificio</string>
     <string name="game_3d_fit">Ver el edificio entero</string>
     <string name="game_fall_note">La caída es solo para verla: la prueba terminó cuando la estructura ya no pudo sostenerse.</string>
+    <string name="game_finished_note">Cómo podría quedar el espacio terminado: solo para verlo, dibujado después de la prueba.</string>
     <string name="game_result_stands">Se sostiene</string>
     <string name="game_result_collapses">Se cayó</string>
     <string name="game_result_sways">Aguantó, pero se movió demasiado</string>

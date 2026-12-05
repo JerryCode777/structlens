@@ -14,11 +14,17 @@ import io.github.jerrycode777.structlens.core.game.simulateBuilding
 import io.github.jerrycode777.structlens.designsystem.StructLensTheme
 import io.github.jerrycode777.structlens.features.game.scene3d.BuildingFall
 import io.github.jerrycode777.structlens.features.game.scene3d.GameCamera
+import io.github.jerrycode777.structlens.features.game.scene3d.GameMesh
 import io.github.jerrycode777.structlens.features.game.scene3d.GameSceneFixtures
 import io.github.jerrycode777.structlens.features.game.scene3d.GameView3D
 import io.github.jerrycode777.structlens.features.game.scene3d.Wind3D
+import io.github.jerrycode777.structlens.features.game.scene3d.blendFocus
 import io.github.jerrycode777.structlens.features.game.scene3d.buildGameMesh
 import io.github.jerrycode777.structlens.features.game.scene3d.buildingScene
+import io.github.jerrycode777.structlens.features.game.scene3d.envelopeOf
+import io.github.jerrycode777.structlens.features.game.scene3d.finishedLookOf
+import io.github.jerrycode777.structlens.features.game.scene3d.finishedScene
+import io.github.jerrycode777.structlens.features.game.scene3d.finishedSpace
 import java.io.File
 import kotlin.test.Test
 
@@ -202,6 +208,89 @@ class GameView3DRenderTest {
             sheet.canvas.drawImage(image, (index % 4 * SHEET_WIDTH).toFloat(), (index / 4 * SHEET_HEIGHT).toFloat())
         }
         File(folder, "game-3d-wind.png").writeBytes(checkNotNull(sheet.makeImageSnapshot().encodeToData()).bytes)
+    }
+
+    @Test
+    fun drawEveryLevelFinishedWithItsClient() {
+        val folder = System.getenv("STRUCTLENS_RENDER_DIR")?.takeIf { it.isNotBlank() }?.let(::File) ?: return
+        folder.mkdirs()
+        val reveal = GameCamera(pitch = 0.32f)
+
+        fun shot(
+            level: io.github.jerrycode777.structlens.core.game.BuildingLevel,
+            camera: GameCamera,
+            eased: Float,
+            width: Int,
+            height: Int,
+            dusk: Boolean = false,
+        ): org.jetbrains.skia.Image {
+            val build = BuildingFixtures.frame(level)
+            val space = finishedSpace(level, build, finishedLookOf(level.id), clientLookOf(level.id))
+            val built = buildGameMesh(finishedScene(level, build, space, space.steps))
+            val mesh =
+                GameMesh(
+                    built.scene.copy(focus = blendFocus(envelopeOf(level), space.roomFocus, eased)),
+                    built.tree,
+                    built.polygons,
+                )
+            val scene =
+                ImageComposeScene(width, height, Density(1f)) {
+                    StructLensTheme(darkTheme = dusk) {
+                        GameView3D(mesh, camera, {}, null, {}, "", Modifier.fillMaxSize())
+                    }
+                }
+            return try {
+                scene.render(0)
+            } finally {
+                scene.close()
+            }
+        }
+        val first = checkNotNull(BuildingLevels.byId("first-beam"))
+        val petronila =
+            listOf(
+                shot(first, reveal, 1f, 900, 620),
+                shot(first, reveal.copy(yaw = reveal.yaw + 0.7f), 1f, 900, 620),
+                shot(first, GameCamera(), 0f, 900, 620),
+                shot(first, reveal, 1f, 900, 620, dusk = true),
+            )
+        val sheet1 =
+            org.jetbrains.skia.Surface
+                .makeRasterN32Premul(900 * 2, 620 * 2)
+        petronila.forEachIndexed { index, image ->
+            sheet1.canvas.drawImage(image, (index % 2 * 900).toFloat(), (index / 2 * 620).toFloat())
+        }
+        File(
+            folder,
+            "game-3d-finished-first-beam.png",
+        ).writeBytes(checkNotNull(sheet1.makeImageSnapshot().encodeToData()).bytes)
+        val levels = BuildingLevels.all
+        val frames = levels.map { shot(it, reveal, 0.6f, SHEET_WIDTH, SHEET_HEIGHT) }
+        val columns = 5
+        val rows = (frames.size + columns - 1) / columns
+        val sheet =
+            org.jetbrains.skia.Surface
+                .makeRasterN32Premul(SHEET_WIDTH * columns, SHEET_HEIGHT * rows)
+        frames.forEachIndexed { index, image ->
+            sheet.canvas.drawImage(
+                image,
+                (index % columns * SHEET_WIDTH).toFloat(),
+                (index / columns * SHEET_HEIGHT).toFloat(),
+            )
+        }
+        File(
+            folder,
+            "game-3d-finished-all.png",
+        ).writeBytes(checkNotNull(sheet.makeImageSnapshot().encodeToData()).bytes)
+        val counts =
+            levels.joinToString("\n") { level ->
+                val build = BuildingFixtures.frame(level)
+                val space = finishedSpace(level, build, finishedLookOf(level.id), clientLookOf(level.id))
+                val started = System.nanoTime()
+                val mesh = buildGameMesh(finishedScene(level, build, space, space.steps))
+                val millis = (System.nanoTime() - started) / 1_000_000.0
+                "${level.id}: ${mesh.polygons} polygons, mesh in ${"%.1f".format(millis)} ms"
+            }
+        File(folder, "game-3d-finished-counts.txt").writeText(counts + "\n")
     }
 
     private fun render(

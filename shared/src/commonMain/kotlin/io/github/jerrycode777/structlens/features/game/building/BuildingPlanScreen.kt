@@ -218,9 +218,18 @@ internal fun BuildingPlanScreen(
     guide: BuildingGuide? = null,
     onGuideDone: () -> Unit = {},
     onSkipGuide: () -> Unit = onBack,
-    // The building in 3D: the build, its test, the part chosen, how to choose one, its size, and the wind step that plays now.
+    // The building in 3D: the build, its test, the part chosen, how to choose one, its size, the wind step that
+    // plays now, and whether a test is being played back.
     view3d: (
-        @Composable (BuildingBuild, BuildingRun?, String?, (String?) -> Unit, Modifier, BuildingRunStep?) -> Unit
+        @Composable (
+            BuildingBuild,
+            BuildingRun?,
+            String?,
+            (String?) -> Unit,
+            Modifier,
+            BuildingRunStep?,
+            Boolean,
+        ) -> Unit
     )? = null,
 ) {
     // The colours of the site, taken before the signs set their own light theme.
@@ -644,7 +653,7 @@ internal fun BuildingPlanScreen(
                             ) {
                                 val solid: @Composable (Modifier) -> Unit = { m ->
                                     val pick: (String?) -> Unit = { id -> choose(parts.firstOrNull { it.id == id }) }
-                                    view3d?.invoke(build, run, selected, pick, m, windStep)
+                                    view3d?.invoke(build, run, selected, pick, m, windStep, playing)
                                 }
                                 if (split) {
                                     Row(Modifier.fillMaxSize()) {

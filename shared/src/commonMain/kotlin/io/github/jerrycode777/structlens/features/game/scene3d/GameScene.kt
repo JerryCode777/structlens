@@ -1,5 +1,6 @@
 package io.github.jerrycode777.structlens.features.game.scene3d
 
+import androidx.compose.ui.graphics.Color
 import io.github.jerrycode777.structlens.features.building.scene3d.BspNode
 import io.github.jerrycode777.structlens.features.building.scene3d.MeshPoly
 import io.github.jerrycode777.structlens.features.building.scene3d.P2
@@ -47,6 +48,15 @@ internal enum class SolidKind {
 
     /** The flag that shows a level has wind. */
     FLAG,
+
+    /** What finishes a building that passed: furniture, books, a garden; drawn in its own [GameSolid.tint]. */
+    FINISH,
+
+    /** The walls and the roof of a finished room, in its own tint; drawn faint where they stand between the eye and the room. */
+    ENCLOSURE,
+
+    /** The client, in the finished room: their skin, hair and clothes, each in its own tint. */
+    FIGURE,
 }
 
 /** A point in the world. */
@@ -64,6 +74,12 @@ internal sealed interface GameSolid {
     /** True for a part the level gives, drawn weathered. */
     val given: Boolean
 
+    /** The colour it is drawn in, for what finishes a building; null for the colour of its kind. */
+    val tint: Color?
+
+    /** For an [SolidKind.ENCLOSURE] of the room the camera looks into: the middle of that room. */
+    val room: P3?
+
     /** An upright box on the level rectangle [corners], from [y0] to [y1]. */
     data class Block(
         override val partId: String?,
@@ -72,6 +88,8 @@ internal sealed interface GameSolid {
         val y0: Float,
         val y1: Float,
         override val given: Boolean = false,
+        override val tint: Color? = null,
+        override val room: P3? = null,
     ) : GameSolid
 
     /**
@@ -84,6 +102,8 @@ internal sealed interface GameSolid {
         val corners: List<P3>,
         val thickness: Float,
         override val given: Boolean = false,
+        override val tint: Color? = null,
+        override val room: P3? = null,
     ) : GameSolid
 
     /** A bar of square section [width] from [a] to [b], at any slant: a brace, or a beam or column moved by a test. */
@@ -94,6 +114,8 @@ internal sealed interface GameSolid {
         val b: P3,
         val width: Float,
         override val given: Boolean = false,
+        override val tint: Color? = null,
+        override val room: P3? = null,
     ) : GameSolid
 }
 

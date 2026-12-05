@@ -1527,11 +1527,16 @@ class AppFlowUiTest {
                 runTest { store.load() }
                 store.progress.value.starsOf(rooms.id) == 3
             }
-            // The building in 3D takes the frame's place, moved by its test and saying how much larger.
+            // The building in 3D takes the frame's place: it passed, so it stands finished, the clients in their
+            // rooms, and says it is only for show; its test's exaggerated shape is no longer drawn.
             onNodeWithTag("building-tab-3d").performClick()
             onNodeWithTag("game-view-3d").assertExists()
             onNode(hasContentDescription("The building in three dimensions", substring = true)).assertExists()
-            onNodeWithTag("game-3d-exaggerated").assertExists()
+            waitUntil("the finished building", TIMEOUT_MILLIS) {
+                onAllNodesWithTag("game-3d-finished-note").fetchSemanticsNodes().isNotEmpty()
+            }
+            onNode(hasText("How the finished space could look", substring = true)).assertExists()
+            onNodeWithTag("game-3d-exaggerated").assertDoesNotExist()
             // The next level is open now, and Next level leads into it.
             val next = BuildingLevels.all.single { it.number == rooms.number + 1 }
             onNode(hasText("Next level") and hasClickAction()).performScrollTo().performClick()
