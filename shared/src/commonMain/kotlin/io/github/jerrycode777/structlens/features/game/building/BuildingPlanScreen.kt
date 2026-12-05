@@ -164,6 +164,7 @@ import io.github.jerrycode777.structlens.resources.game_phase_shake
 import io.github.jerrycode777.structlens.resources.game_phase_weight
 import io.github.jerrycode777.structlens.resources.game_phase_wind
 import io.github.jerrycode777.structlens.resources.game_price
+import io.github.jerrycode777.structlens.resources.game_refusal_coins_short
 import io.github.jerrycode777.structlens.resources.game_result_collapses
 import io.github.jerrycode777.structlens.resources.game_result_stands
 import io.github.jerrycode777.structlens.resources.game_result_sways
@@ -240,6 +241,8 @@ internal fun BuildingPlanScreen(
     var anchor by remember(level.id) { mutableStateOf<PlanNode?>(null) }
     var selected by remember(level.id) { mutableStateOf<String?>(null) }
     var refusal by remember(level.id) { mutableStateOf<EditRefusal?>(null) }
+    // For a part the coins do not reach: how many more it needs.
+    var short by remember(level.id) { mutableStateOf(0) }
     var wrongView by remember(level.id) { mutableStateOf<BuildingTool?>(null) }
     // The marks of what is missing show once the player has asked for a test, and follow the build after.
     var asked by remember(level.id) { mutableStateOf(false) }
@@ -361,6 +364,7 @@ internal fun BuildingPlanScreen(
     fun tryEdits(edits: List<BuildingEdit>) {
         val (next, why) = applyAll(level, build, edits)
         refusal = why
+        short = if (why == EditRefusal.OVER_BUDGET) coinsShort(level, build, edits) else 0
         wrongView = null
         if (next != null) commit(next)
     }
@@ -764,6 +768,10 @@ internal fun BuildingPlanScreen(
                                                 phaseWords(playedStep)
                                             }
 
+                                            refusal == EditRefusal.OVER_BUDGET && short > 0 -> {
+                                                stringResource(Res.string.game_refusal_coins_short, short)
+                                            }
+
                                             refusal != null -> {
                                                 refusal!!.sentence(kindOf(tool))
                                             }
@@ -837,16 +845,19 @@ internal fun BuildingPlanScreen(
                                             verticalAlignment = Alignment.CenterVertically,
                                             horizontalArrangement = Arrangement.spacedBy(Spacing.Sm),
                                         ) {
-                                            Text(
-                                                stringResource(Res.string.game_exaggerated, playback.exaggeration),
-                                                style = GameType.label(),
-                                                color = colors.signTextSoft,
-                                                modifier =
-                                                    Modifier.weight(1f, fill = false).signboard().padding(
-                                                        horizontal = Spacing.Sm,
-                                                        vertical = Spacing.Xs,
-                                                    ),
-                                            )
+                                            // Said only when it is so: at 1 the movement is drawn as the test found it.
+                                            if (playback.exaggeration > 1) {
+                                                Text(
+                                                    stringResource(Res.string.game_exaggerated, playback.exaggeration),
+                                                    style = GameType.label(),
+                                                    color = colors.signTextSoft,
+                                                    modifier =
+                                                        Modifier.weight(1f, fill = false).signboard().padding(
+                                                            horizontal = Spacing.Sm,
+                                                            vertical = Spacing.Xs,
+                                                        ),
+                                                )
+                                            }
                                             GameButton(
                                                 stringResource(Res.string.game_skip),
                                                 { playing = false },

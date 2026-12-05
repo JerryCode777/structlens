@@ -16,6 +16,7 @@ import io.github.jerrycode777.structlens.core.game.PlanNode
 import io.github.jerrycode777.structlens.core.game.SlabType
 import io.github.jerrycode777.structlens.core.game.applying
 import io.github.jerrycode777.structlens.core.game.checkBuildingEdit
+import io.github.jerrycode777.structlens.core.game.costIn
 import io.github.jerrycode777.structlens.core.game.editableIn
 import kotlin.math.abs
 import kotlin.math.min
@@ -294,6 +295,16 @@ internal fun applyAll(
     }
     return now to null
 }
+
+/**
+ * How many coins [edits] would take beyond [level]'s budget if they were all made on [build]; zero
+ * when they fit. A part that takes another's place counts only the difference.
+ */
+internal fun coinsShort(
+    level: BuildingLevel,
+    build: BuildingBuild,
+    edits: List<BuildingEdit>,
+): Int = (edits.fold(build) { now, edit -> now.applying(edit) }.costIn(level.grid) - level.budget).coerceAtLeast(0)
 
 /**
  * The nodes a beam of [type] started at [start] could reach on the plan of [storey]: along both
