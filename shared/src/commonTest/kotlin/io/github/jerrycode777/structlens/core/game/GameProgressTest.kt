@@ -41,6 +41,21 @@ class GameProgressTest {
     }
 
     @Test
+    fun aCampaignLevelPassedBeforeANewOneWasPutAheadOfItStaysOpen() {
+        // Passed when the soft storey came straight after the sway lesson; the long shed now stands between them.
+        val record = LevelRecord(stars = 2, bestCost = 1_400)
+        val progress = GameProgress(levels = mapOf("too-much-sway" to record, "soft-storey" to record))
+        val shed = BuildingLevels.byId("long-shed")!!
+        val softStorey = BuildingLevels.byId("soft-storey")!!
+        assertEquals(shed.number + 1, softStorey.number)
+        assertEquals(0, progress.starsOf(shed.id))
+        assertTrue(progress.isUnlocked(shed))
+        assertTrue(progress.isUnlocked(softStorey), "what was passed stays open")
+        assertTrue(progress.isUnlocked(BuildingLevels.all.first { it.number == softStorey.number + 1 }))
+        assertFalse(progress.isUnlocked(BuildingLevels.all.first { it.number == softStorey.number + 2 }))
+    }
+
+    @Test
     fun theBestStarsAndTheLowestCostAreKeptEachOnItsOwn() {
         val cheap = run(first, played.solution)
         val best = run(first, played.best)

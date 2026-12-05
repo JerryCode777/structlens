@@ -5,7 +5,7 @@
 StructLens is a building game first and a professional tool second, and the two share no data.
 
 - **The game** (`core/game`, `core/coach`, `features/game`): a story of commissions from invented
-  clients, a tutorial on a training building, fourteen levels that are whole buildings in plan with
+  clients, a tutorial on a training building, nineteen levels that are whole buildings in plan with
   storeys (each line of the plan solved as a flat frame) and a free building site. The twelve
   elevation levels of the first version stay in the code as the check of the building engine. A
   build is tested by a plane-frame solver in up to four phases (dead load, people, wind, shaking; the

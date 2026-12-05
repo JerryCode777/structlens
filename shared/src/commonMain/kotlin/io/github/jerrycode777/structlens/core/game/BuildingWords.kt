@@ -459,6 +459,67 @@ private val BUILDING_LEVEL_WORDS: Map<String, List<Pair<String, String>>> =
                 "In the plan, count the walls that run along Y." to
                     "En la planta, cuenta los muros que van en Y.",
             ),
+        "long-rooms" to
+            listOf(
+                "Long rooms" to
+                    "Ambientes largos",
+                "Hold the three workshops up." to
+                    "Sostén los tres talleres.",
+                "A slab spans its short way. In a room twice as deep as it is wide it rests only on the " +
+                    "long beams at its sides; the beams across the front carry none of it." to
+                    "Una losa trabaja en su sentido corto. En un ambiente el doble de profundo que de ancho se apoya solo en las vigas largas de sus lados; las vigas del frente no cargan nada.",
+                "Find the beams the slabs rest on, and the columns at their ends." to
+                    "Busca las vigas en las que se apoyan las losas, y las columnas en sus extremos.",
+            ),
+        "big-room" to
+            listOf(
+                "A big room" to
+                    "Un salón grande",
+                "Roof the office and the big room." to
+                    "Techa la oficina y el salón grande.",
+                "A thin slab reaches 4 cells and a thick one 6, but the thick one weighs " +
+                    "much more: the beams and columns around it carry that weight." to
+                    "Una losa delgada alcanza 4 celdas y una gruesa 6, pero la gruesa pesa mucho más: las vigas y columnas a su alrededor cargan ese peso.",
+                "Use the thick slab only where the thin one cannot reach." to
+                    "Usa la losa gruesa solo donde la delgada no alcanza.",
+            ),
+        "long-shed" to
+            listOf(
+                "A long shed" to
+                    "Un galpón largo",
+                "Hold the shed up with the wind on its long side." to
+                    "Sostén el galpón con el viento en su lado largo.",
+                "The wind along Y pushes the frames across the shed. They are too deep for a brace, so their " +
+                    "own beams and columns must resist it, at the ends as much as in the middle." to
+                    "El viento en Y empuja los pórticos transversales del galpón. Son muy profundos para una diagonal, así que sus vigas y columnas deben resistir, en los extremos tanto como al medio.",
+                "A brace along the long side does nothing against a push across it." to
+                    "Una diagonal en el lado largo no sirve contra un empuje transversal.",
+            ),
+        "narrow-tower" to
+            listOf(
+                "A narrow tower" to
+                    "Una torre angosta",
+                "Keep the tower still in the wind from both sides." to
+                    "Mantén quieta la torre con viento de ambos lados.",
+                "A tall, narrow building bends as a whole. Braces in every storey both ways stiffen " +
+                    "it, and the columns at its foot are pulled and squashed the hardest." to
+                    "Un edificio alto y angosto se flexiona entero. Las diagonales en cada piso y en ambos sentidos lo rigidizan, y las columnas de abajo son las más estiradas y aplastadas.",
+                "Look at which column breaks first, and in which storey." to
+                    "Mira qué columna se rompe primero, y en qué piso.",
+            ),
+        "row-houses" to
+            listOf(
+                "Row houses" to
+                    "Casas en hilera",
+                "Hold four shops and the flats above through shaking along X and along Y." to
+                    "Sostén cuatro tiendas y las viviendas de arriba durante un temblor en X y en Y.",
+                "The slabs span front to back, onto the lines between the houses. With every shop front " +
+                    "open, the push along X goes into walls at the back, " +
+                    "and the push along Y into walls at both ends." to
+                    "Las losas trabajan de frente a fondo, sobre los ejes entre las casas. Con todas las vitrinas abiertas, el empuje en X va a muros en el fondo, y el empuje en Y a muros en ambos extremos.",
+                "One wall in the middle of the back is not enough: put them at its two ends." to
+                    "Un muro al medio del fondo no basta: ponlos en sus dos extremos.",
+            ),
         "corner-shop" to
             listOf(
                 "Corner shop" to "Tienda de esquina",
