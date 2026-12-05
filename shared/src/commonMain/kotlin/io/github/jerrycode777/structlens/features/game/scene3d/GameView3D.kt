@@ -822,7 +822,7 @@ private const val CUT_AWAY_ALPHA = 0.14f
  * [reducedMotion], the same standing still. Decoration only, which changes no result.
  *
  * When [finished], the test passed and its playback is over: the building is shown finished, as its
- * client asked for it ([finishedLookOf]), floor by floor from the ground up, with [client] in their room
+ * client asked for it ([look], or else [finishedLookOf] its level), floor by floor from the ground up, with [client] in their room
  * and the camera easing in to see them there; with [reducedMotion], all at once. It says it is only for
  * show. Built again, or tested again, it goes back to its frame.
  *
@@ -844,6 +844,7 @@ internal fun GameBuilding3D(
     windStep: BuildingRunStep? = null,
     finished: Boolean = false,
     client: ClientLook? = null,
+    look: FinishedLook? = null,
 ) {
     // After a collapse the building comes down, for show only; with reduced motion it lies where it ends.
     val fall = remember(level, build, run) { BuildingFall.make(level, build, run) }
@@ -886,8 +887,12 @@ internal fun GameBuilding3D(
     }
     // A building that passed, finished: the steps it appears in, and how far the camera has come in.
     val space =
-        remember(level, build, finished, client) {
-            if (finished) finishedSpace(level, build, finishedLookOf(level.id), client ?: PLAIN_CLIENT) else null
+        remember(level, build, finished, client, look) {
+            if (finished) {
+                finishedSpace(level, build, look ?: finishedLookOf(level.id), client ?: PLAIN_CLIENT)
+            } else {
+                null
+            }
         }
     var shown by remember(space) { mutableStateOf(0) }
     var eased by remember(space) { mutableStateOf(0f) }

@@ -95,7 +95,8 @@ internal enum class ClientPlace {
  * the room beside the first on the same floor; [groundUse] what is on the ground when [ground] is a room. [clientIn] is
  * where its client is, [seated] whether they sit, and [roofTank] puts a water tank on the roof.
  * [flatRoof] makes the top slab the roof, with no room on it: a building of one storey on the ground,
- * whose second room there, when [besideUse] is given, is for that.
+ * whose second room there, when [besideUse] is given, is for that. Without [withClient] the client's room
+ * is still the one the camera looks into, with nobody in it.
  */
 internal data class FinishedLook(
     val use: RoomUse,
@@ -107,6 +108,7 @@ internal data class FinishedLook(
     val seated: Boolean = false,
     val roofTank: Boolean = false,
     val flatRoof: Boolean = false,
+    val withClient: Boolean = true,
 )
 
 /** The finished look of the level with [levelId]: its own, or a plain home. */
@@ -191,3 +193,34 @@ internal val FINISHED_LOOKS: Map<String, FinishedLook> =
         // Shops below, homes above.
         "row-houses" to FinishedLook(RoomUse.HOME, Palette.ROSE, groundUse = RoomUse.SHOP, seated = true),
     )
+
+/**
+ * The free site's looks, one for each use its builder may choose there: what they said they were
+ * building, finished, when it stands. The use is on the ground, where the camera looks, and homes are
+ * above it, which keeps a large building cheap to draw; nobody is in it, as the free site has no client.
+ */
+internal object FreeSiteLooks {
+    /** A home: the plain one. */
+    val HOME: FinishedLook = DEFAULT_LOOK.copy(withClient = false)
+
+    /** A shop on the ground, a home above it. */
+    val SHOP: FinishedLook = free(RoomUse.HOME, Palette.ROSE, RoomUse.SHOP)
+
+    /** A library on the ground, its books wall to wall, the librarian's home above. */
+    val LIBRARY: FinishedLook = free(RoomUse.HOME, Palette.SAGE, RoomUse.READING)
+
+    /** An office on the ground, desks and chairs, homes above it. */
+    val OFFICE: FinishedLook = free(RoomUse.HOME, Palette.SKY, RoomUse.CAFE)
+
+    /** A hall: rows of seats before a stage on the ground, open floors to dance on above. */
+    val HALL: FinishedLook = free(RoomUse.DANCE, Palette.TERRACOTTA, RoomUse.THEATRE)
+
+    /** All five. */
+    val all: List<FinishedLook> = listOf(HOME, SHOP, LIBRARY, OFFICE, HALL)
+
+    private fun free(
+        use: RoomUse,
+        palette: Palette,
+        ground: RoomUse,
+    ) = FinishedLook(use, palette, groundUse = ground, clientIn = ClientPlace.GROUND, withClient = false)
+}
