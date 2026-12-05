@@ -22,6 +22,7 @@ import io.github.jerrycode777.structlens.core.game.Axis
 import io.github.jerrycode777.structlens.core.game.BuildingBuild
 import io.github.jerrycode777.structlens.core.game.BuildingEdit
 import io.github.jerrycode777.structlens.core.game.BuildingFixtures
+import io.github.jerrycode777.structlens.core.game.BuildingLevel
 import io.github.jerrycode777.structlens.core.game.BuildingLevels
 import io.github.jerrycode777.structlens.core.game.BuildingPart
 import io.github.jerrycode777.structlens.core.game.BuildingRun
@@ -71,11 +72,12 @@ class BuildingPlanUiTest {
             @Composable (BuildingBuild, BuildingRun?, String?, (String?) -> Unit, Modifier, BuildingRunStep?) -> Unit
         )? = null,
         still: Boolean = true,
+        level: BuildingLevel = site,
     ) {
         setContentIn(language) {
             Box(Modifier.requiredSize(width.dp, 700.dp)) {
                 BuildingPlanScreen(
-                    site,
+                    level,
                     "A corner shop",
                     onBack = {},
                     lesson = "Walls at one side only make a building twist.",
@@ -167,6 +169,23 @@ class BuildingPlanUiTest {
         assertEquals(emptyList(), buildingGapsOf(site, build), "The fixture has nothing missing")
         return build
     }
+
+    @Test
+    fun aPartTheCoinsDoNotReachSaysHowManyMoreItNeeds() =
+        runComposeUiTest {
+            val column = BuildingTool.Column(PartType.LIGHT_COLUMN)
+            val first = BuildingBuild(listOf(partFor(column, PlanTarget.Node(PlanNode(0, 0)), 0)!!))
+            val second = partFor(column, PlanTarget.Node(PlanNode(1, 0)), 0)!!
+            // One coin left over after the first column: the second cannot be paid for.
+            val tight = site.copy(budget = first.costIn(grid) + 1)
+            val short = first.copy(parts = first.parts + second).costIn(grid) - tight.budget
+            assertTrue(short > 0)
+            show(first, level = tight)
+            pick("Light column")
+            tap(at(PlanNode(1, 0)))
+            planSays(1)
+            onNode(hasTestTag(BUILDING_STATUS_TAG) and hasText("$short coins more", substring = true)).assertExists()
+        }
 
     @Test
     fun aTapOnACrossingBuildsAColumnAndASecondTapChoosesItInsteadOfBuildingAgain() =
@@ -453,6 +472,23 @@ class BuildingPlanUiTest {
             mainClock.advanceTimeBy(100)
             onNode(hasTestTag(BUILDING_RESULT_TAG)).assertExists()
             onNode(hasTestTag(BUILDING_SKIP_TAG)).assertDoesNotExist()
+        }
+
+    @Test
+    fun aTestDrawnAsSolvedDoesNotSayItIsDrawnLarger() =
+        runComposeUiTest {
+            // A plain frame that sways too far: it moves enough to be drawn as solved.
+            val sway = assertNotNull(BuildingLevels.byId("too-much-sway"))
+            val build = BuildingFixtures.frame(sway)
+            val run = simulateBuilding(sway, build)
+            assertTrue(run.steps.size > 1, "Premise: the test plays")
+            assertEquals(1, BuildingPlayback(run).exaggeration, "Premise: drawn as solved")
+            show(build, still = false, level = sway)
+            mainClock.autoAdvance = false
+            onNode(hasTestTag(GAME_TEST_TAG)).performClick()
+            mainClock.advanceTimeBy(BuildingPlayback.STEP_MILLIS.toLong() / 2)
+            onNode(hasTestTag(BUILDING_SKIP_TAG)).assertExists()
+            assertEquals(0, count("larger than in the test"))
         }
 
     @Test

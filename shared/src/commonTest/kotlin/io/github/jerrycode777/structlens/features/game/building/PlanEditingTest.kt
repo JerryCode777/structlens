@@ -14,6 +14,7 @@ import io.github.jerrycode777.structlens.core.game.PlanNode
 import io.github.jerrycode777.structlens.core.game.SlabType
 import io.github.jerrycode777.structlens.core.game.StarRule
 import io.github.jerrycode777.structlens.core.game.buildingGapsOf
+import io.github.jerrycode777.structlens.core.game.costIn
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -151,5 +152,22 @@ class PlanEditingTest {
                 }
         build = assertNotNull(applyAll(level, build, edits).first)
         assertEquals(emptyList(), buildingGapsOf(level, build))
+    }
+
+    @Test
+    fun whatTheCoinsDoNotReachIsCountedAndASwapCountsOnlyTheDifference() {
+        val placed = BuildingBuild(columns())
+        val light = placed.parts.first()
+        val heavy = (light as BuildingPart.Column).copy(type = PartType.HEAVY_COLUMN)
+        val swap = listOf(BuildingEdit.Remove(light.id), BuildingEdit.Add(heavy))
+        val after = BuildingBuild(placed.parts - light + heavy).costIn(grid)
+        assertTrue(after > placed.costIn(grid), "A heavy column costs more than a light one")
+        // With coins to spare, nothing is short.
+        val heavier = level.copy(allowed = level.allowed + PartType.HEAVY_COLUMN)
+        assertEquals(0, coinsShort(heavier.copy(budget = after), placed, swap))
+        // With exactly what is built now, the swap is short by the difference only.
+        val tight = heavier.copy(budget = placed.costIn(grid))
+        assertEquals(after - tight.budget, coinsShort(tight, placed, swap))
+        assertEquals(EditRefusal.OVER_BUDGET, applyAll(tight, placed, swap).second)
     }
 }
