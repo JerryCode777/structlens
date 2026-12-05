@@ -341,12 +341,40 @@ object BuildingLevels {
     const val FREE_SITE_ID = "sandbox"
 
     /**
-     * The free site at [size]: a building without a lesson, every node a foundation, every part and
-     * slab allowed, as good as no budget, and no stars ([BuildingLevel.scored] is false). Each phase of
-     * the test can be switched: [people] come in or not; the [wind] blows (clamped to [FREE_WIND]; zero
-     * for none) along [windAlong]; the ground shakes up to [shake] (clamped to [FREE_SHAKE]; zero for
-     * none) along [shakeAlong]. The weight is always there. A change of any of them is a change of the
-     * level, so a build is simply tested again.
+     * The free building site set up as [spec] (normalized first): a building without a lesson, every
+     * node a foundation, every part and slab allowed, as good as no budget, and no stars
+     * ([BuildingLevel.scored] is false). Every floor carries what its use puts on it; the people come in
+     * when [FreeSiteSpec.people] is on; the wind and the shaking blow and shake as the spec says, zero
+     * for none. The weight is always there. A change of the spec is a change of the level, so a build is
+     * simply tested again; a part that no longer fits the grid is the screen's to drop.
+     */
+    fun freeSite(spec: FreeSiteSpec): BuildingLevel {
+        val s = spec.normalized()
+        val grid = s.grid
+        return BuildingLevel(
+            id = FREE_SITE_ID,
+            number = 0,
+            grid = grid,
+            foundations = nodes(grid.xs.size, grid.ys.size),
+            loads =
+                (1..grid.levels).map {
+                    StoreyLoad(level = it, dead = s.use.dead, people = if (s.people) s.use.people else 0.0)
+                },
+            allowed = PartType.entries.toSet(),
+            slabs = SlabType.entries.toSet(),
+            budget = FREE_SITE_BUDGET,
+            wind = s.wind,
+            windAlong = s.windAlong,
+            shake = s.shake,
+            shakeAlong = s.shakeAlong,
+            stars = StarRule(thriftyCost = 0, calmUse = 0.0),
+            scored = false,
+        )
+    }
+
+    /**
+     * The free site at [size], one of three ready set-ups of square bays three cells long and storeys
+     * three cells high, for a home: the same as [freeSite] of the matching [FreeSiteSpec].
      */
     fun freeSite(
         size: FreeSiteSize,
@@ -355,25 +383,23 @@ object BuildingLevels {
         wind: Double = 0.0,
         windAlong: List<Axis> = listOf(Axis.X),
         shakeAlong: List<Axis> = listOf(Axis.X, Axis.Y),
-    ): BuildingLevel {
-        val grid = size.grid
-        return BuildingLevel(
-            id = FREE_SITE_ID,
-            number = 0,
-            grid = grid,
-            foundations = nodes(grid.xs.size, grid.ys.size),
-            loads = (1..grid.levels).map { StoreyLoad(level = it, dead = 0.5, people = if (people) 0.5 else 0.0) },
-            allowed = PartType.entries.toSet(),
-            slabs = SlabType.entries.toSet(),
-            budget = FREE_SITE_BUDGET,
-            wind = if (wind.isFinite()) wind.coerceIn(FREE_WIND) else 0.0,
-            windAlong = windAlong.distinct().ifEmpty { listOf(Axis.X) },
-            shake = if (shake.isFinite()) shake.coerceIn(FREE_SHAKE) else FREE_DEFAULT_SHAKE,
-            shakeAlong = shakeAlong.distinct().ifEmpty { listOf(Axis.X) },
-            stars = StarRule(thriftyCost = 0, calmUse = 0.0),
-            scored = false,
+    ): BuildingLevel =
+        freeSite(
+            FreeSiteSpec(
+                baysAlongX = size.grid.xs.size - 1,
+                baysAlongY = size.grid.ys.size - 1,
+                spanAlongX = FREE_SIZE_SPAN,
+                spanAlongY = FREE_SIZE_SPAN,
+                storeys = size.grid.levels,
+                storeyHeight = FREE_SIZE_SPAN,
+                use = FreeSiteUse.HOME,
+                people = people,
+                wind = wind,
+                windAlong = windAlong,
+                shake = shake,
+                shakeAlong = shakeAlong,
+            ),
         )
-    }
 
     /** The shaking a free building may be tested with, as a share of the weight. */
     val FREE_SHAKE: ClosedFloatingPointRange<Double> = 0.0..1.0
@@ -385,6 +411,9 @@ object BuildingLevels {
     const val FREE_DEFAULT_SHAKE = 0.2
 
     private const val FREE_SITE_BUDGET = 100_000
+
+    /** The bay length and storey height of every [FreeSiteSize]. */
+    private const val FREE_SIZE_SPAN = 3
 
     /** Every node of a plan [columns] lines by [rows] lines, as foundations. */
     private fun nodes(

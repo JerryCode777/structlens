@@ -71,6 +71,18 @@ fun BuildingBuild.applying(edit: BuildingEdit): BuildingBuild =
         is BuildingEdit.Remove -> copy(parts = parts.filterNot { it.id == edit.partId })
     }
 
+/**
+ * This build with only the parts [level] accepts, taken in order as [checkBuildingPart] would take
+ * them. When a free site is set up again (see [BuildingLevels.freeSite]), a part on a line, bay or
+ * storey that is gone, or now too long for its place, is dropped, and the rest is kept as built.
+ */
+fun BuildingBuild.keptFor(level: BuildingLevel): BuildingBuild =
+    BuildingBuild(
+        parts.fold(emptyList()) { kept, part ->
+            if (checkBuildingPart(level, BuildingBuild(kept), part) == null) kept + part else kept
+        },
+    )
+
 /** What still keeps a building from being tested. */
 @Serializable
 enum class BuildingGapKind {
