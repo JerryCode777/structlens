@@ -1,6 +1,120 @@
+<div align="center">
+
 # StructLens
 
 **Structural Intelligence for Everyone.**
+
+[![Kotlin Multiplatform](https://img.shields.io/badge/Kotlin_Multiplatform-2.4.10-7F52FF?logo=kotlin&logoColor=white)](https://kotlinlang.org/docs/multiplatform.html)
+[![Compose Multiplatform](https://img.shields.io/badge/Compose_Multiplatform-1.11.1-4285F4?logo=jetpackcompose&logoColor=white)](https://www.jetbrains.com/compose-multiplatform/)
+![Android](https://img.shields.io/badge/Android-API_24+-3DDC84?logo=android&logoColor=white)
+![iOS](https://img.shields.io/badge/iOS-simulator-000000?logo=apple&logoColor=white)
+![Desktop](https://img.shields.io/badge/Desktop-JVM-E76F00?logo=openjdk&logoColor=white)
+[![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
+
+A building game where you give a made-up building its frame and shake it,<br>
+plus a professional mode where an AI reads a hand-drawn home plan and a rule engine says what an engineer should check first.
+
+**99.0%** of the production Kotlin is shared code in `commonMain` ([measured](#shared-code)).
+
+🎥 Screencast: link coming soon
+
+</div>
+
+| The title | A level being built | Wind in 3D |
+| --- | --- | --- |
+| ![The title of the game, with Play, its three modes and the player's name](docs/images/game-title.png) | ![A two-storey corner shop in plan beside the frame of one of its lines](docs/images/game-3d.png) | ![A narrow tower in the wind, seen in 3D while the test plays](docs/images/game-wind.png) |
+| One big Play; the levels, the free site and professional mode. | Parts placed in plan and in the frame of one line. | The test plays: furniture, people, then wind or a quake. |
+
+| A collapse, and "Why?" | The finished room and its client | Professional mode |
+| --- | --- | --- |
+| ![A building fallen, with its result beside it](docs/images/game-fallen.png) | ![Doña Petronila reading in her finished room of books over her garden, with the result](docs/images/game-result.png) | ![The summary of a built-in example, with its steps](docs/images/summary.png) |
+| A part breaks, the frame falls; "Why?" tells what broke first, with no AI. | Level 1 stands: Doña Petronila's reading room, finished in 3D, only for show. | A synthetic example, labelled so, walked from drawing to report. |
+
+These are headless renders of the shared UI, not device captures; see [Screens](#screens).
+
+## Quick run
+
+Every platform builds from source; nothing is published. You need JDK 17. The full steps, requirements
+and timings are under [Run it](#run-it).
+
+**Android** (Android SDK with platform 37; a device with USB debugging or a running emulator):
+
+```
+./gradlew :androidApp:installDebug
+```
+
+Then open "StructLens" from the launcher.
+
+**iOS simulator** (macOS with Xcode; JDK 17 on the path, because Xcode calls Gradle): open
+`iosApp/iosApp.xcodeproj` in Xcode, choose an iPhone simulator and press Run. The command-line build is
+under [iOS simulator](#ios-simulator).
+
+**Desktop:**
+
+```
+./gradlew :desktopApp:run
+```
+
+**Tests:** `./gradlew :shared:jvmTest` runs the shared suite on the JVM, with no display needed.
+
+## Judge's walkthrough (about 5 minutes)
+
+No AI key is needed until the last step. Button names are the app's English ones.
+
+1. **The title.** Press **Play**. Type a name and press **Start**, or press **Skip**.
+2. **The tutorial.** The training building opens, and a hand shows each step: four columns, four beams,
+   a slab, **Test it**; the two long beams break, and heavier ones make it stand. Follow it (about a
+   minute), or press Back to leave it; leaving counts as done. Back on the title, Play now says
+   **Next: level 1**.
+3. **Level 1, "A long room".** Press **Play**, read Doña Petronila's commission and press **Take the
+   job**. In the plan, pick **Light column** and tap the four corners; pick **Light beam** and drag along
+   each of the four sides (or tap one end, then the other); pick **Thin slab** and tap the bay. Press
+   **Test it**: under the weight of her books the beam on line A breaks, and the floor falls.
+4. **Why?** On the result, press **Why?**: the firm's senior says what broke, how and when, from the
+   test's own record, with a hint from the game. No AI is involved. Press **Keep building**.
+5. **Make it stand.** Pick **Remove** and tap the two long beams, on lines A and B. Pick **Heavy beam** and
+   build them again. Press **Test it**: it stands, with three stars. Tap **3D**, next to the frame's name
+   (**Frame A** or the like): the room is finished as the reading room she
+   asked for, over her garden, with her inside. Drag to turn it. The finish is only for show.
+6. **The free site: choose what to build.** Three stars open it. Go back to the title and tap **Free
+   site**. Under "What is it for?" pick a use, such as **Home**. Under "How big?" press **−** until
+   **Bays across: 1** and **Storeys: 1**. Press **Next: the test**.
+7. **The free site: choose the test.** Under "What will the test bring?", slide **Ground shaking** all the
+   way to **very strong**, and read "What this test asks of your building". Press **Start building**.
+8. **Build, test, see it finished.** Build the same light frame as in level 1 (four light columns, four
+   light beams, a thin slab) and press **Test it**: the ground shakes harder step by step, and the frame
+   falls. Press **Keep building**, rebuild with **Heavy column** and **Heavy beam**, and test again: it
+   stands, and the 3D view shows it finished as the use you chose. The free site gives no stars and
+   counts no coins.
+9. **Professional mode, without a key.** Go back to the title and tap **Professional mode**. The first
+   time, a short guide told by the firm's senior opens (**Next**, or **Skip**). On the board that says
+   "Draw your house", tap **See examples** and open **Two-storey family home (synthetic demo)**. Walk its
+   steps: **Your drawing** (with **See how this plan was read**, a recorded and labelled replay of the
+   questions), **Your model** (drag to turn it), **Findings** (a review priority, never a safety score,
+   each finding with its source) and **Report**.
+10. **Live AI, with your own key.** Open **Settings**, paste an [OpenRouter](https://openrouter.ai) key
+    under "Your AI provider key" and press **Save key**. Then draw a house on the board and tap
+    **Interpret my drawing**: the AI asks about what the drawing does not show, and only your answers
+    count. A photo is sent only when you tap **Send this photo for analysis**. Live readings were seen
+    only on earlier builds; see [What was verified, and what was not](#what-was-verified-and-what-was-not).
+
+What steps 3 and 5 say the engine does is held by `DemoScriptTest`: level 1's light frame falls at the
+beam on line A under its own weight and furniture, and heavy beams on lines A and B stand with three
+stars. Step 8 was checked against the engine when this walkthrough was written, for every use: the
+one-bay, one-storey light frame falls under very strong shaking, and the same frame in heavy parts
+stands; no test holds it. Nobody has yet played these steps by hand from start to finish.
+
+## Where it comes from
+
+In Peru, as in many places, families often build and extend their own homes, a storey at a time, without
+a structural engineer. Few of them are ever shown how a building carries its weight down to the ground,
+or what an earthquake asks of it. StructLens began as a tool to screen such a home, and grew a game in
+front of it: playing with made-up buildings is a gentler way to feel why a beam must be deep, why an
+open ground floor is weak, or why a wall must reach the ground, than learning it from a crack. The game
+uses simplified physics and says nothing about a real building, and professional mode never certifies
+one: it only lists what an engineer should check first.
+
+## What it is
 
 StructLens is a building game for anyone, and a tool for professionals, in one Kotlin Multiplatform app.
 
