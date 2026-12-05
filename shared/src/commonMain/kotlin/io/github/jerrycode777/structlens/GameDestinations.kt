@@ -20,7 +20,6 @@ import io.github.jerrycode777.structlens.core.game.GameStory
 import io.github.jerrycode777.structlens.core.game.RunOutcome
 import io.github.jerrycode777.structlens.core.game.buildingLevelText
 import io.github.jerrycode777.structlens.features.game.GameCoachSlot
-import io.github.jerrycode777.structlens.features.game.GameFreeSiteScreen
 import io.github.jerrycode777.structlens.features.game.GameMapScreen
 import io.github.jerrycode777.structlens.features.game.GameNameCard
 import io.github.jerrycode777.structlens.features.game.GamePlayer
@@ -32,6 +31,7 @@ import io.github.jerrycode777.structlens.features.game.building.BuildingTutorial
 import io.github.jerrycode777.structlens.features.game.clientLookOf
 import io.github.jerrycode777.structlens.features.game.coach.GameBuildingCoachPanel
 import io.github.jerrycode777.structlens.features.game.coach.GameCoachPanel
+import io.github.jerrycode777.structlens.features.game.free.FreeBuildingScreen
 import io.github.jerrycode777.structlens.features.game.scene3d.GameBuilding3D
 import io.github.jerrycode777.structlens.features.game.scene3d.buildingExaggeration
 import io.github.jerrycode777.structlens.features.welcome.GuidedScreen
@@ -228,7 +228,8 @@ internal fun GameLevelDestination(
             if (progress.totalStars < FREE_SITE_STARS) {
                 LaunchedEffect(screen) { state.navigator.replace(Screen.Game) }
             } else {
-                GameFreeSiteScreen(onBack = { state.navigator.back() })
+                // The whole building, set up first: what to build and what the test brings.
+                FreeBuildingScreen(onBack = { state.navigator.back() }, playerName = progress.playerName)
             }
         }
 

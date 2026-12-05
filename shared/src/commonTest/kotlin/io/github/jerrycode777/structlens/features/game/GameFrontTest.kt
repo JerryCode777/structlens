@@ -184,7 +184,7 @@ class GameFrontTest {
             showTitle(standing(next = 5, stars = 9, toFreeSite = 0), tutorial = true)
 
             assertTrue(shown("Level 5 · 9 stars"))
-            assertTrue("Build anything, shake it" in words(GAME_MODE_FREE_TAG))
+            assertTrue("Choose a building and a test, then build" in words(GAME_MODE_FREE_TAG))
             press(GAME_MODE_FREE_TAG)
             onNode(hasText("Replay the tutorial") and hasClickAction()).performScrollTo().performClick()
             assertEquals(listOf("free", "tutorial"), pressed)
