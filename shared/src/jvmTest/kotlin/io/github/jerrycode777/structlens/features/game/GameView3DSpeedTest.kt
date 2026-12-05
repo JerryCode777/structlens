@@ -39,9 +39,18 @@ class GameView3DSpeedTest {
             val shell = buildGameMesh(buildingScene(level, build))
             val space = finishedSpace(level, build, finishedLookOf(level.id), clientLookOf(level.id))
             val finished = buildGameMesh(finishedScene(level, build, space, space.steps))
-            lines += "${level.id}: shell ${shell.polygons} faces ${"%.2f".format(perFrame(shell, true))} ms " +
-                "(turning ${"%.2f".format(perFrame(shell, false))}); finished ${finished.polygons} faces " +
-                "${"%.2f".format(perFrame(finished, true))} ms (turning ${"%.2f".format(perFrame(finished, false))})"
+
+            fun times(mesh: GameMesh) =
+                "paths ${"%.2f".format(
+                    perFrame(mesh, true, false),
+                )} ms, turning ${"%.2f".format(perFrame(mesh, false, false))}; " +
+                    "triangles ${"%.2f".format(
+                        perFrame(mesh, true, true),
+                    )} ms, turning ${"%.2f".format(perFrame(mesh, false, true))}"
+            lines +=
+                "${level.id}: shell ${shell.polygons} faces: ${times(
+                    shell,
+                )} | finished ${finished.polygons} faces: ${times(finished)}"
         }
         File(folder, "game-3d-speed.txt").writeText(lines.joinToString("\n") + "\n")
     }
@@ -49,6 +58,7 @@ class GameView3DSpeedTest {
     private fun perFrame(
         mesh: GameMesh,
         outlines: Boolean,
+        triangles: Boolean,
     ): Double {
         val view = Viewpoint()
         val painter = GamePainter()
@@ -63,7 +73,17 @@ class GameView3DSpeedTest {
                 val camera = GameCamera(yaw = yaw)
                 place(view, mesh.scene, camera, WIDTH, HEIGHT)
                 drawWorld(view, mesh.scene, camera, colors)
-                painter.draw(this, mesh, view, colors, null, { null }, emptySet(), outlines = outlines)
+                painter.draw(
+                    this,
+                    mesh,
+                    view,
+                    colors,
+                    null,
+                    { null },
+                    emptySet(),
+                    outlines = outlines,
+                    triangles = triangles,
+                )
             }
             recorder.finishRecordingAsPicture().close()
             yaw += 0.03f
