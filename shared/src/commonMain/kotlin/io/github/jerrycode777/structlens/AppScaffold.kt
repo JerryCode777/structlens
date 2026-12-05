@@ -76,11 +76,34 @@ import org.jetbrains.compose.resources.stringResource
 /**
  * The window: the current destination full-bleed (welcome), beside the navigation rail (wide) or on
  * its own (narrow), with the system bar treatment and the storage-failure banner on top.
+ *
+ * Only the game's own screens turn to dusk with the system's dark setting. Professional mode and the
+ * settings are the firm's desk inside the same game: cream signboards and ink words by day, whatever
+ * the system says, so going from the title to them never feels like another app.
  */
 @Composable
 internal fun AppScaffold(
     state: AppState,
     language: AppLanguage,
+    onSystemBarAppearanceChange: (SystemBarAppearance) -> Unit,
+) {
+    val dusk = duskIn(isSystemInDarkTheme(), state.navigator.current)
+    StructLensTheme(darkTheme = dusk) {
+        ThemedScaffold(state, language, dusk, onSystemBarAppearanceChange)
+    }
+}
+
+/** Whether [screen] is drawn at dusk: on a screen of the game only, and only when the system is dark. */
+internal fun duskIn(
+    systemDark: Boolean,
+    screen: Screen?,
+): Boolean = systemDark && screen.isOfTheGame()
+
+@Composable
+private fun ThemedScaffold(
+    state: AppState,
+    language: AppLanguage,
+    dusk: Boolean,
     onSystemBarAppearanceChange: (SystemBarAppearance) -> Unit,
 ) {
     val navigator = state.navigator
@@ -120,7 +143,7 @@ internal fun AppScaffold(
                 photoStart = PhotoStart(canTakePhoto, state::startWithPhoto),
             )
 
-        SystemBarIcons(current, onSystemBarAppearanceChange)
+        SystemBarIcons(current, dusk, onSystemBarAppearanceChange)
 
         when {
             // The front door: the title of the game, with the way to the screening of a real house on it.
@@ -431,18 +454,19 @@ private fun ExampleNote(shown: Shown) {
 }
 
 /**
- * Tells the platform which icon color its bars need. Welcome and the evidence viewer are ink in
- * every theme; elsewhere the bars sit on a light or dark page according to the theme.
+ * Tells the platform which icon color its bars need. The evidence viewer is ink in every theme;
+ * elsewhere the bars sit on a light or dark page according to the screen's theme.
  */
 @Composable
 private fun SystemBarIcons(
     current: Screen,
+    dusk: Boolean,
     onSystemBarAppearanceChange: (SystemBarAppearance) -> Unit,
 ) {
-    // The game's screens follow the theme: dark icons over the day sky, light ones at dusk.
-    val fullColour = current == Screen.Start || current is Screen.Evidence
+    // The icons follow the screen's theme: dark ones over the day sky, light ones at dusk. Only the
+    // evidence viewer is ink in every theme.
     val appearance =
-        if (fullColour || isSystemInDarkTheme()) {
+        if (current is Screen.Evidence || dusk) {
             SystemBarAppearance.LIGHT_ICONS
         } else {
             SystemBarAppearance.DARK_ICONS
