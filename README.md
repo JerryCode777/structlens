@@ -20,10 +20,10 @@ plus a professional mode where an AI reads a hand-drawn home plan and a rule eng
 
 </div>
 
-| The title | A level being built | Wind in 3D |
+| The title | A level being built | The free site, finished |
 | --- | --- | --- |
-| ![The title of the game, with Play, its three modes and the player's name](docs/images/game-title.png) | ![A two-storey corner shop in plan beside the frame of one of its lines](docs/images/game-3d.png) | ![A narrow tower in the wind, seen in 3D while the test plays](docs/images/game-wind.png) |
-| One big Play; the levels, the free site and professional mode. | Parts placed in plan and in the frame of one line. | The test plays: furniture, people, then wind or a quake. |
+| ![The title of the game, with Play, its three modes and the player's name](docs/images/game-title.png) | ![A two-storey corner shop in plan beside the frame of one of its lines](docs/images/game-3d.png) | ![A two-storey library on the free site that stood, finished in 3D](docs/images/game-free-finished.png) |
+| One big Play; the levels, the free site and professional mode. | Parts placed in plan and in the frame of one line. | Choose a use, a size and a test; a library that stood, finished. |
 
 | A collapse, and "Why?" | The finished room and its client | Professional mode |
 | --- | --- | --- |
@@ -150,7 +150,7 @@ that hands the game's 3D view its triangles to the platform's canvas.
 ## Screens
 
 These are headless renders of the shared Compose UI, drawn by the JVM test harness at 1280 x 800 dp
-(one at 800 x 1280 dp, a tablet held upright), in English and in the game's day look. They are not
+(three at 800 x 1280 dp, a tablet held upright), in English and in the game's day look. They are not
 captures from a phone or a tablet: no device, emulator or simulator was used to make them, and nothing
 in them was seen moving: the frames of a test and of a fall were stepped by a test clock. The same code
 draws these screens on Android, Desktop and iOS.
@@ -180,6 +180,11 @@ campaign is whole buildings, given their structure in plan, in the frame of each
 | --- | --- | --- |
 | ![Doña Petronila reading in her finished room of books over her garden, with the result](docs/images/game-result.png) | ![The corner shop's plain frame, fallen in 3D](docs/images/game-fall.png) | ![The same building fallen, with the result beside it](docs/images/game-fallen.png) |
 | A building that stands is shown finished, for show only: on level 1, Doña Petronila reads among her books over her garden. Her reaction, the stars and what the level taught are on the result. | **The fall is decoration.** The test ends at the last state it solved; what is drawn after "it cannot stand" is a small deterministic animation and decides nothing, and the screen says so. | The client's reaction and the result. "Why?" opens the firm's senior with the game's own reading of the test, which works without any AI. |
+
+| The free site: what to build, and the test | A free building that stood |
+| --- | --- |
+| ![Step 2 of the free site's setup: a strong wind from the side and strong shaking both ways, what this test asks of the building, and a picture of the site](docs/images/game-free-setup.png) | ![A two-storey library on the free site that stood, finished in 3D, with the result beside it](docs/images/game-free-finished.png) |
+| The free site asks what to build and how it will be tested, then says what that test asks of the building. Here a library, in step 2 of 2: strong wind from the side and strong shaking both ways. | A free building that stood, finished as the library its player chose: books and armchairs downstairs, reading tables upstairs, a flat roof. The result says what worked hardest, and the note under it that a real building would twist and the game does not simulate it. No coins and no stars. |
 
 ### Professional mode: a real home
 
