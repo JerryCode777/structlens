@@ -37,6 +37,8 @@ import androidx.compose.ui.unit.dp
 import io.github.jerrycode777.structlens.core.game.BuildingBuild
 import io.github.jerrycode777.structlens.core.game.BuildingLevel
 import io.github.jerrycode777.structlens.core.game.BuildingRun
+import io.github.jerrycode777.structlens.core.game.BuildingRunStep
+import io.github.jerrycode777.structlens.core.game.RunPhase
 import io.github.jerrycode777.structlens.designsystem.Spacing
 import io.github.jerrycode777.structlens.features.building.scene3d.BspNode
 import io.github.jerrycode777.structlens.features.building.scene3d.CameraPose
@@ -124,6 +126,7 @@ internal fun GameView3D(
     modifier: Modifier = Modifier,
     useOf: (String) -> Float? = { null },
     broken: Set<String> = emptySet(),
+    wind: Wind3D? = null,
 ) {
     val colors = gameColors()
     val viewpoint = remember { Viewpoint() }
@@ -163,7 +166,10 @@ internal fun GameView3D(
         size = this.size
         place(viewpoint, mesh.scene, camera, this.size.width, this.size.height)
         drawWorld(viewpoint, mesh.scene, camera, colors)
-        painter.draw(this, mesh, viewpoint, colors, selectedPartId, useOf, broken)
+        // The wind's streaks behind the building, the building, then those in front of it.
+        if (wind != null) drawStreaks(viewpoint, mesh.scene, wind, behind = true, colors.ink)
+        painter.draw(this, mesh, viewpoint, colors, selectedPartId, useOf, broken, wind)
+        if (wind != null) drawStreaks(viewpoint, mesh.scene, wind, behind = false, colors.ink)
     }
 }
 
@@ -401,6 +407,9 @@ internal class GamePainter {
     private val buffer = FloatArray(MAX_CORNERS * 2)
     private val path = Path()
 
+    /** The corners of a polygon of the scenery as the wind has moved them, for this frame only. */
+    private val blown = FloatArray(MAX_CORNERS * 3)
+
     private val edgePath = Path()
 
     /** The edges of [poly] marked as edges of the building, as separate strokes from the projected points. */
@@ -430,6 +439,7 @@ internal class GamePainter {
         selectedPartId: String?,
         useOf: (String) -> Float?,
         broken: Set<String>,
+        wind: Wind3D? = null,
     ) {
         drawn = 0
         val edge = Stroke(width = EDGE_WIDTH * scope.density, cap = StrokeCap.Round, join = StrokeJoin.Round)
@@ -445,13 +455,14 @@ internal class GamePainter {
             visit(far)
             for (poly in node.polys) {
                 if (!facesEye(poly, viewpoint)) continue
-                val count = viewpoint.projectClipped(poly.xyz, poly.size, buffer)
+                val solid = mesh.scene.solids.getOrNull(poly.group)
+                val corners = if (wind != null && solid != null) blownBy(poly, solid, wind) else poly.xyz
+                val count = viewpoint.projectClipped(corners, poly.size, buffer)
                 if (count < 3) continue
                 path.reset()
                 path.moveTo(buffer[0], buffer[1])
                 for (index in 1 until count) path.lineTo(buffer[2 * index], buffer[2 * index + 1])
                 path.close()
-                val solid = mesh.scene.solids.getOrNull(poly.group)
                 val part = solid?.partId
                 val faint = part != null && part in broken
                 // The tree and the flag, when the camera has come round to their side, stand between it and
@@ -479,6 +490,36 @@ internal class GamePainter {
             visit(near)
         }
         visit(mesh.tree)
+    }
+
+    /**
+     * The corners of [poly] as [wind] moves them: the crown's and the flag's swayed, anything else as it
+     * stands. The order of drawing stays the one worked out for them at rest; they move too little, and
+     * stand too far from the building, for that to show.
+     */
+    private fun blownBy(
+        poly: MeshPoly,
+        solid: GameSolid,
+        wind: Wind3D,
+    ): FloatArray {
+        if (solid.kind != SolidKind.CROWN && solid.kind != SolidKind.FLAG) return poly.xyz
+        val pole = (solid as? GameSolid.Panel)?.corners?.firstOrNull()
+        for (index in 0 until poly.size) {
+            val moved =
+                swayed(
+                    solid.kind,
+                    poly.xyz[3 * index],
+                    poly.xyz[3 * index + 1],
+                    poly.xyz[3 * index + 2],
+                    wind,
+                    pole?.x ?: 0f,
+                    pole?.z ?: 0f,
+                )
+            blown[3 * index] = moved.x
+            blown[3 * index + 1] = moved.y
+            blown[3 * index + 2] = moved.z
+        }
+        return blown
     }
 }
 
@@ -592,6 +633,10 @@ private const val SCENERY_NEAR_ALPHA = 0.18f
  * faint; its final shape is drawn with its movement [exaggeration] times larger. Without a run, or
  * before the engine has steps to give, the building is drawn as built.
  *
+ * While a wind step of a test plays, [windStep] is that step, and the view shows the wind blowing along
+ * it, as strong as the step's share: streaks through the site, the crown leaning, the flag flapping; with
+ * [reducedMotion], the same standing still. Decoration only, which changes no result.
+ *
  * @param selectedPartId the part chosen in the plan, the elevation or here: drawn outlined in coral.
  * @param onSelect the part tapped here, or null for a tap on nothing.
  * @param modifier sizes the view; it has no size of its own.
@@ -607,6 +652,7 @@ internal fun GameBuilding3D(
     run: BuildingRun? = null,
     exaggeration: Float = 1f,
     reducedMotion: Boolean = false,
+    windStep: BuildingRunStep? = null,
 ) {
     // After a collapse the building comes down, for show only; with reduced motion it lies where it ends.
     val fall = remember(level, build, run) { BuildingFall.make(level, build, run) }
@@ -632,12 +678,28 @@ internal fun GameBuilding3D(
             fell++
         }
     }
+    // The wind of the step that plays: its own clock, from when the wind starts to blow.
+    val windAxis = windStep?.direction?.takeIf { windStep.phase == RunPhase.WIND }
+    var windSeconds by remember(windAxis) { mutableStateOf(0f) }
+    LaunchedEffect(windAxis, reducedMotion) {
+        if (windAxis == null || reducedMotion) return@LaunchedEffect
+        val start = withFrameNanos { it }
+        while (true) {
+            withFrameNanos { now -> windSeconds = (now - start) / NANOS_A_SECOND }
+        }
+    }
+    val wind =
+        if (windStep != null && windAxis != null) {
+            Wind3D(windAxis, windStep.wind.toFloat(), windSeconds, still = reducedMotion)
+        } else {
+            null
+        }
     val mesh =
-        remember(level, build, run, exaggeration, fell) {
+        remember(level, build, run, exaggeration, fell, windAxis) {
             if (fall != null && fell > 0) {
                 buildGameMesh(fall.scene())
             } else {
-                buildGameMesh(buildingScene(level, build, run, exaggeration))
+                buildGameMesh(buildingScene(level, build, run, exaggeration, windAxis))
             }
         }
     val uses = remember(run) { usesOf(run) }
@@ -662,6 +724,7 @@ internal fun GameBuilding3D(
             modifier = Modifier.fillMaxSize(),
             useOf = { uses[it] },
             broken = broken,
+            wind = wind,
         )
         // How much larger the movement is drawn than solved, said whenever it is: the shape is never passed off as real.
         if (run != null && exaggeration > 1f) {

@@ -41,7 +41,7 @@ fun BuildingTutorialScreen(
         guide = guide,
         onGuideDone = onDone,
         onSkipGuide = onSkip,
-        view3d = { build, run, selected, onSelect, m ->
+        view3d = { build, run, selected, onSelect, m, windStep ->
             GameBuilding3D(
                 level = guide.level,
                 build = build,
@@ -51,6 +51,8 @@ fun BuildingTutorialScreen(
                 modifier = m,
                 run = run,
                 exaggeration = (run?.let { BuildingPlayback(it).exaggeration } ?: 1).toFloat(),
+                reducedMotion = reducedMotion,
+                windStep = windStep,
             )
         },
     )

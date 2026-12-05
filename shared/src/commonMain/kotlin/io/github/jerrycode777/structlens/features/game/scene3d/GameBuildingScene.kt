@@ -29,12 +29,14 @@ import kotlin.math.sin
  * The scene of [build] in [level]: the level's own parts and the player's. With [run], every node
  * stands where the test left it, its movement drawn [exaggeration] times larger, as the 2D stage
  * says it does; without one, or with a run that has no steps yet, the building is drawn as built.
+ * [windAxis], while a wind step plays, is the way the flag blows out.
  */
 internal fun buildingScene(
     level: BuildingLevel,
     build: BuildingBuild,
     run: BuildingRun? = null,
     exaggeration: Float = 1f,
+    windAxis: Axis? = null,
 ): GameScene {
     val grid = level.grid
     val shifts: Map<GridNode, NodeShift> = run?.finalShifts.orEmpty().associateBy { it.at }
@@ -48,7 +50,7 @@ internal fun buildingScene(
         return P3((rest.x + dx).toFloat(), (rest.z + dz).toFloat(), -(rest.y + dy).toFloat())
     }
     val solids = mutableListOf<GameSolid>()
-    solids += worldOf(level)
+    solids += worldOf(level, windAxis)
     val given = level.given.map { it.id }.toSet()
     for (part in level.given + build.parts) {
         val nodes = part.nodesIn(grid).map(::at)
@@ -146,10 +148,14 @@ internal fun envelopeOf(level: BuildingLevel): List<P3> {
 
 /**
  * The site around a building of [level]: the cut ground it stands in, a footing wherever a column may
- * stand on the ground, the tree beside it and, where the level has wind, the flag. A few dozen faces;
+ * stand on the ground, the tree beside it and, where the level has wind, the flag, out along [windAxis],
+ * or along the level's first wind when none blows now. A few dozen faces;
  * the sky, the hills and the grass to the horizon are drawn flat behind them.
  */
-internal fun worldOf(level: BuildingLevel): List<GameSolid> {
+internal fun worldOf(
+    level: BuildingLevel,
+    windAxis: Axis? = null,
+): List<GameSolid> {
     val grid = level.grid
     val width = grid.xs.last().toFloat()
     val depth = grid.ys.last().toFloat()
@@ -192,7 +198,7 @@ internal fun worldOf(level: BuildingLevel): List<GameSolid> {
         val poleX = width + FLAG_AWAY
         val poleZ = -depth - MARGIN - FLAG_BACK
         world += GameSolid.Bar(null, SolidKind.TRUNK, P3(poleX, 0f, poleZ), P3(poleX, POLE_TALL, poleZ), POLE_WIDE)
-        val alongX = level.windAlong.firstOrNull() != Axis.Y
+        val alongX = (windAxis ?: level.windAlong.firstOrNull()) != Axis.Y
         val outX = if (alongX) FLAG_LONG else 0f
         val outZ = if (alongX) 0f else -FLAG_LONG
         val top = POLE_TALL - POLE_WIDE
