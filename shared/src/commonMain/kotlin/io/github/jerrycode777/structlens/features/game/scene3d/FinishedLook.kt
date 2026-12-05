@@ -197,21 +197,21 @@ internal val FINISHED_LOOKS: Map<String, FinishedLook> =
 
 /**
  * The free site's looks, one for each use its builder may choose there: what they said they were
- * building, finished, when it stands. The use is on the ground, where the camera looks, and homes are
- * above it, which keeps a large building cheap to draw; nobody is in it, as the free site has no client.
+ * building, finished, when it stands: rooms only within the storeys the player built, the top slab
+ * their roof. Nobody is in it, as the free site has no client.
  */
 internal object FreeSiteLooks {
     /** A home: the plain one. */
-    val HOME: FinishedLook = DEFAULT_LOOK.copy(withClient = false)
+    val HOME: FinishedLook = DEFAULT_LOOK.copy(flatRoof = true, withClient = false)
 
     /** A shop on the ground, a home above it. */
     val SHOP: FinishedLook = free(RoomUse.HOME, Palette.ROSE, RoomUse.SHOP)
 
-    /** A library on the ground, its books wall to wall, the librarian's home above. */
-    val LIBRARY: FinishedLook = free(RoomUse.HOME, Palette.SAGE, RoomUse.READING)
+    /** A library: books wall to wall on the ground, and tables to read at on the floors above. */
+    val LIBRARY: FinishedLook = free(RoomUse.CAFE, Palette.SAGE, RoomUse.READING)
 
-    /** An office on the ground, desks and chairs, homes above it. */
-    val OFFICE: FinishedLook = free(RoomUse.HOME, Palette.SKY, RoomUse.CAFE)
+    /** Offices: desks and chairs on every floor. */
+    val OFFICE: FinishedLook = free(RoomUse.CAFE, Palette.SKY, RoomUse.CAFE)
 
     /** A hall: rows of seats before a stage on the ground, open floors to dance on above. */
     val HALL: FinishedLook = free(RoomUse.DANCE, Palette.TERRACOTTA, RoomUse.THEATRE)
@@ -223,7 +223,14 @@ internal object FreeSiteLooks {
         use: RoomUse,
         palette: Palette,
         ground: RoomUse,
-    ) = FinishedLook(use, palette, groundUse = ground, clientIn = ClientPlace.GROUND, withClient = false)
+    ) = FinishedLook(
+        use,
+        palette,
+        groundUse = ground,
+        clientIn = ClientPlace.GROUND,
+        flatRoof = true,
+        withClient = false,
+    )
 }
 
 /** The finished look of a free building the player said is for [use]. */

@@ -236,6 +236,12 @@ class FinishedSpaceTest {
                     for (use in FreeSiteUse.entries) {
                         val space = finishedSpace(level, build, finishedLookOfUse(use), clientLookOf(level.id))
                         assertTrue(space.pieces.isNotEmpty(), "$spec $use")
+                        // Rooms only within the storeys built: nothing stands on the top slab, which is the roof.
+                        val roof = level.grid.heightOf(level.grid.levels).toFloat()
+                        assertTrue(
+                            space.top <= roof,
+                            "${bx}x${by}x$storeys $use: finished up to ${space.top}, roof at $roof",
+                        )
                         // The frame is what the player built, drawn anyway; the finish is what is added to it.
                         val frame = buildGameMesh(finishedScene(level, build, space, 0)).polygons
                         val finished = buildGameMesh(finishedScene(level, build, space, space.steps)).polygons
