@@ -27,7 +27,8 @@ step has been verified, in these words only:
 On hardware, the app installs and launches on a Galaxy Tab S6 Lite. Seen there, in the game's look and
 the dark theme: the title, a building level in plan, frame and 3D, a collapse in the frame on level 5,
 the result card with the senior's "why", the wind in 3D, level 1 finished with its client, and the free
-site opening; and in professional mode the start board with its disclaimer, the list of assessments,
+building site set up as a two-storey library, tested until it stood and finished in 3D, books downstairs
+and tables upstairs; and in professional mode the start board with its disclaimer, the list of assessments,
 and the two-storey example's summary with its 3D model, findings and report. No live AI call was run on
 it: not a reading of a drawing, not a photo, not the coach. Every step below still has to be rehearsed on the device you record
 on.

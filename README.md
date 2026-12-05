@@ -20,10 +20,10 @@ plus a professional mode where an AI reads a hand-drawn home plan and a rule eng
 
 </div>
 
-| The title | A level being built | Wind in 3D |
+| The title | A level being built | The free site, finished |
 | --- | --- | --- |
-| ![The title of the game, with Play, its three modes and the player's name](docs/images/game-title.png) | ![A two-storey corner shop in plan beside the frame of one of its lines](docs/images/game-3d.png) | ![A narrow tower in the wind, seen in 3D while the test plays](docs/images/game-wind.png) |
-| One big Play; the levels, the free site and professional mode. | Parts placed in plan and in the frame of one line. | The test plays: furniture, people, then wind or a quake. |
+| ![The title of the game, with Play, its three modes and the player's name](docs/images/game-title.png) | ![A two-storey corner shop in plan beside the frame of one of its lines](docs/images/game-3d.png) | ![A two-storey library on the free site that stood, finished in 3D](docs/images/game-free-finished.png) |
+| One big Play; the levels, the free site and professional mode. | Parts placed in plan and in the frame of one line. | Choose a use, a size and a test; a library that stood, finished. |
 
 | A collapse, and "Why?" | The finished room and its client | Professional mode |
 | --- | --- | --- |
@@ -98,11 +98,11 @@ No AI key is needed until the last step. Button names are the app's English ones
     count. A photo is sent only when you tap **Send this photo for analysis**. Live readings were seen
     only on earlier builds; see [What was verified, and what was not](#what-was-verified-and-what-was-not).
 
-What steps 3 and 5 say the engine does is held by `DemoScriptTest`: level 1's light frame falls at the
-beam on line A under its own weight and furniture, and heavy beams on lines A and B stand with three
-stars. Step 8 was checked against the engine when this walkthrough was written, for every use: the
-one-bay, one-storey light frame falls under very strong shaking, and the same frame in heavy parts
-stands; no test holds it. Nobody has yet played these steps by hand from start to finish.
+What steps 3, 5 and 8 say the engine does is held by tests. In `DemoScriptTest`, level 1's light frame
+falls at the beam on line A under its own weight and furniture, and heavy beams on lines A and B stand
+with three stars. In `FreeSiteTest`, for every use, the one-bay, one-storey light frame falls in the
+shaking anywhere in the slider's "very strong" third, and the same frame in heavy parts stands. Nobody
+has yet played these steps by hand from start to finish.
 
 ## Where it comes from
 
@@ -150,7 +150,7 @@ that hands the game's 3D view its triangles to the platform's canvas.
 ## Screens
 
 These are headless renders of the shared Compose UI, drawn by the JVM test harness at 1280 x 800 dp
-(one at 800 x 1280 dp, a tablet held upright), in English and in the game's day look. They are not
+(three at 800 x 1280 dp, a tablet held upright), in English and in the game's day look. They are not
 captures from a phone or a tablet: no device, emulator or simulator was used to make them, and nothing
 in them was seen moving: the frames of a test and of a fall were stepped by a test clock. The same code
 draws these screens on Android, Desktop and iOS.
@@ -180,6 +180,11 @@ campaign is whole buildings, given their structure in plan, in the frame of each
 | --- | --- | --- |
 | ![Doña Petronila reading in her finished room of books over her garden, with the result](docs/images/game-result.png) | ![The corner shop's plain frame, fallen in 3D](docs/images/game-fall.png) | ![The same building fallen, with the result beside it](docs/images/game-fallen.png) |
 | A building that stands is shown finished, for show only: on level 1, Doña Petronila reads among her books over her garden. Her reaction, the stars and what the level taught are on the result. | **The fall is decoration.** The test ends at the last state it solved; what is drawn after "it cannot stand" is a small deterministic animation and decides nothing, and the screen says so. | The client's reaction and the result. "Why?" opens the firm's senior with the game's own reading of the test, which works without any AI. |
+
+| The free site: what to build, and the test | A free building that stood |
+| --- | --- |
+| ![Step 2 of the free site's setup: a strong wind from the side and strong shaking both ways, what this test asks of the building, and a picture of the site](docs/images/game-free-setup.png) | ![A two-storey library on the free site that stood, finished in 3D, with the result beside it](docs/images/game-free-finished.png) |
+| The free site asks what to build and how it will be tested, then says what that test asks of the building. Here a library, in step 2 of 2: strong wind from the side and strong shaking both ways. | A free building that stood, finished as the library its player chose: books and armchairs downstairs, reading tables upstairs, a flat roof. The result says what worked hardest, and the note under it that a real building would twist and the game does not simulate it. No coins and no stars. |
 
 ### Professional mode: a real home
 
@@ -225,11 +230,21 @@ for the thin slab. Then the wind, stiffness, and a long shed whose frames across
 brace; an open ground floor, a heavy tank on the roof, a tall first storey, a narrow tower in the wind;
 walls, that they reach the ground, and how they work with a frame; and last, buildings pushed along X
 and along Y: a tower in the wind from two sides, a corner shop whose glass front cannot take a wall, row
-houses with shop fronts all along the street, and four storeys on a tight budget. A free building site, in
-three sizes, lets the player build anything and switch the people, the wind and the shaking, and their
-directions, on and off; it gives no stars. **In this build** the free site the title opens is still the
-one seen from the front; the free building site is in the shared code and tested, and its screen is not
-in this build.
+houses with shop fronts all along the street, and four storeys on a tight budget.
+
+**The free building site.** Three stars open it. It has no lesson and gives no stars, and it asks what
+to build before anything is built. Step 1 is the building: what it is for (a home, an office, a shop, a
+library or a hall, which sets the weight of the furniture and of the people on every floor, in game
+values) and how big it is (bays across and deep, the length of each bay, the storeys and their height).
+Step 2 is the test: the weight always, people or not, and the wind and the ground shaking, each with
+how hard and which way, beside a card that says in words what that test will ask of the building and a
+small picture of the site. Then the building is given its structure in plan, frame and 3D as in a level,
+under the sign "Free site · no coins, no stars"; "Change building or test" goes back to the setup, and
+says so before taking away parts that no longer fit. A building that stands is finished in 3D as its
+use, only for show and with nobody in it, under a flat roof that is its top slab, with nothing above:
+a home; a shop below a home; a library with books wall to wall on the ground floor and tables to read at
+upstairs; offices with desks; a hall with seats before a stage and open floors above. In a building with
+more rooms than any level has, only the room the camera looks into is furnished.
 
 The campaign was first twelve levels seen only from the front. They were moved to whole buildings
 under the same ids, so stars a player had earned carry over, with one exception: "The short column"
@@ -329,8 +344,9 @@ and in a frame, the test and its playback, the result, the 3D view, the tutorial
 phone-sized layout, Spanish). On a Galaxy Tab S6 Lite, on this build, these were seen: the title, a
 building level in plan, frame and 3D, a collapse in the frame on level 5, "A big room" (a column on line
 B broke first), the result card there with the senior's "why" and the game's hint, the wind in 3D, the
-free site opening, the finished space of level 1 with its client, and the 3D view
-turned at about 60 frames a second, measured with a system trace on that finished level. The whole
+finished space of level 1 with its client, and the 3D view turned at about 60 frames a second, measured
+with a system trace on that finished level. On a later build (commit `9cbc7c4`), on the free building
+site, a two-storey library under a light wind from the side and a light quake both ways was tested three times: the light frame fell under its own weight, heavy columns with light beams fell in the wind at a beam of the first floor, and heavy columns with heavy beams stood, column B-1 at 92% of its strength; in 3D it was finished as two storeys under a flat roof, books downstairs and tables upstairs. The whole
 campaign has not been played through by anyone, and no live coaching call has been made.
 
 ## Professional mode
@@ -742,7 +758,7 @@ run on a Mac; the tests, the formatting check and the desktop and Android builds
 | Import and export of an assessment file | Yes: the file format, limits and fresh ids | | The platform file dialogs |
 | English and Spanish | Yes: every screen test names its language; engine text is compared across languages | | A review of the Spanish by a second reader |
 | The building game: solver, levels, test, progress | Yes: the solver against closed-form cases; every elevation level (kept in the code, off the map) lost by the plain frame and won by stored builds, by search; old progress files loading, with stars kept under the same ids; the timeline of a test; the wall between the game and the screening, on the source files | | By a person: no level was play-tested |
-| Whole buildings: frames per line, slabs, floors shared out, twist warning, the nineteen levels, the tutorial and the free site | Yes: a frame of a building against the same frame as an elevation level; slab shares, a column under two frames, a floor moving as one piece, by hand-worked numbers; each level's half-answers lost, a fair answer won with three stars, and the one-move search; the tutorial walked step by step; the twist warning on a lopsided building and not on a balanced one | Seen on the Galaxy Tab S6 Lite: the title, a building level in plan, frame and 3D, a collapse in the frame (level 5, "A big room"), the result card with the senior's "why" and the game's hint, the wind in 3D, the free site (the elevation one) opening, the finished space of level 1 with its client, and the 3D view turned at about 60 frames a second (measured with a system trace) on that finished level | By a person: no level was play-tested to the end of the campaign. Not seen on a device: the tutorial screen, the fall in 3D, the other levels' finished spaces. The free building site's screen is not in this build |
+| Whole buildings: frames per line, slabs, floors shared out, twist warning, the nineteen levels, the tutorial and the free site | Yes: a frame of a building against the same frame as an elevation level; slab shares, a column under two frames, a floor moving as one piece, by hand-worked numbers; each level's half-answers lost, a fair answer won with three stars, and the one-move search; the tutorial walked step by step; the twist warning on a lopsided building and not on a balanced one | Seen on the Galaxy Tab S6 Lite: the title, a building level in plan, frame and 3D, a collapse in the frame (level 5, "A big room"), the result card with the senior's "why" and the game's hint, the wind in 3D, the finished space of level 1 with its client, and the 3D view turned at about 60 frames a second (measured with a system trace) on that finished level. At commit `9cbc7c4`, on the free building site, a two-storey library under a light wind from the side and a light quake both ways was tested three times: the light frame fell under its own weight, heavy columns with light beams fell in the wind at a beam of the first floor, and heavy columns with heavy beams stood, column B-1 at 92% of its strength; in 3D it was finished as two storeys under a flat roof, books downstairs and tables upstairs | By a person: no level was play-tested to the end of the campaign. Not seen on a device: the tutorial screen, the fall in 3D, the other levels' finished spaces, the free site's other uses |
 | The game's screens and the fall | Yes, headless: building by dragging, refusals, the test, the result and its stars, a phone-sized layout, Spanish; the fall as numbers | A collapse in the frame, on the tablet, as above | On a desktop or a phone |
 | The game's coach | Yes, with a scripted agent: every hint and proposed change held against the test's record and the level's rules | | With a live model |
 | Voice | Compiles on every platform | | Everywhere |
@@ -762,7 +778,8 @@ run on a Mac; the tests, the formatting check and the desktop and Android builds
 **On hardware:** the current build installs and launches on a Galaxy Tab S6 Lite. Seen there, in the
 game's look and the dark theme: the title, a building level in plan, frame and 3D, a collapse in the
 frame on level 5, the result card, the wind in 3D, a finished space with its client, the 3D view turned
-at about 60 frames a second, and the free site opening; and in professional mode the drawing board with
+at about 60 frames a second, and the free building site set up as a two-storey library, tested until it
+stood and finished in 3D (at commit `9cbc7c4`); and in professional mode the drawing board with
 its disclaimer, the list of assessments, and the synthetic two-storey example's summary with its 3D
 model, findings and report. Never run on a physical device: reading a drawing with a live model, a
 photo analysis, a call to the coach, the camera, and drawing with a finger or a stylus.

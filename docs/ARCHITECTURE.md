@@ -38,7 +38,9 @@ result:
 - **The finish.** After a test that stands, the building is finished floor by floor as the space its
   client asked for, from a small look for each level (`FinishedLook`): rooms dressed for their use, a
   garden or a door on the ground, a roof, and the client in their room (`FinishedSpace`). A test holds
-  every level's finished building to a budget of faces a tablet can turn.
+  every level's finished building to a budget of faces a tablet can turn. A free building is finished
+  by the use its player chose, with nobody in it and its top slab the roof; in one with more rooms than
+  any level has, only the room the camera looks into is furnished.
 - **Speed.** A frame's faces and outlines go to the canvas as one list of triangles in one call
   (`TriangleBatch`, `drawTriangles`), drawn in a layer of its own clipped to the view, with each face's
   colour worked out once and kept between frames. A drag turns the building without recomposing the
@@ -297,7 +299,8 @@ Core, with no user interface:
 - `core/game` — the building game, apart from everything above: a plane-frame solver by the direct
   stiffness method (`FrameSolver.kt`), the game's parts, levels and edit rules, the test of a build as
   a timeline of solved states and breaks in four phases (`simulate`), the tutorial as data
-  (`Tutorial.kt`), free sites (`FreeSiteSize`), the story of the firm and its clients (`GameStory.kt`),
+  (`Tutorial.kt`), the free building site as the player sets it up, with what its test will ask
+  (`FreeSite.kt`), the story of the firm and its clients (`GameStory.kt`),
   the game's words in two languages, and the player's progress and name in a file of its own. The
   whole buildings are here too: the model on a grid in plan with storeys (`GameBuilding.kt`), its edit
   rules and gaps (`BuildingRules.kt`), its test as one frame for each line (`BuildingSimulation.kt`),
@@ -332,8 +335,9 @@ Shared user interface:
 - `features/transfer` — the file dialogs for import and export, and the staged export file.
 - `features/shell` — navigation rail, system back and system bar appearance.
 - `features/game` — the game: the title, the map and its chapters, the elevation levels' stage and fall,
-  the free site, and the coach's card (`coach`); the whole buildings' screens, the plan and frame
-  editors, their playback and fall and the tutorial on the training building (`building`); and the 3D
+  the first free site, seen from the front and no longer opened from the title, and the coach's card
+  (`coach`); the free building site's setup in two steps and its building screen (`free`); the whole
+  buildings' screens, the plan and frame editors, their playback and fall and the tutorial on the training building (`building`); and the 3D
   view with its site, wind, fall and finished spaces (`scene3d`).
 
 At the root of the package:
@@ -496,6 +500,6 @@ uses `assessment`, `demo` and `domain`; `assessment` uses `knowledge` and `domai
 | 4. Integration | Merge the parallel work, wire inspection with photos and the agent | Done |
 | 5. Draw-first flow | The drawing board as the start, stamps and measure lines, the model's questions about the drawing, the confirmed plan, declared lengths in the report, the six-step path, a drawn plan for nine examples | Done |
 | 6. 3D model view | The model step draws the confirmed plan in 3D: walls with openings, columns, stairs, storeys, a declared roof, the building's colours and painting by the owner, in shared Kotlin with no 3D engine | Done |
-| 7. The game | A building game as the front door: a plane-frame solver, levels first in elevation and then nineteen whole buildings in plan, frame and 3D, a story of a firm and its clients, a tutorial, a free site, an optional coach, the 3D view with its wind, fall and finished spaces, and professional mode in the game's look | Done, apart from the free building site's screen |
+| 7. The game | A building game as the front door: a plane-frame solver, levels first in elevation and then nineteen whole buildings in plan, frame and 3D, a story of a firm and its clients, a tutorial, a free site, an optional coach, the 3D view with its wind, fall and finished spaces, and professional mode in the game's look | Done |
 | 8. Verification | Acceptance cases, code review, convention review: done on the earlier flow. Still open: the camera and drawing on a device (the game and professional mode's screens were seen on a tablet), a play-through of the campaign by a person, a live model reading a drawing on this build (the owner saw two readings on the desktop app before beams and sizes existed), a run of the iOS UI tests, which were rewritten for the new start and only compiled, a live call to the game's coach, a repeat of the fresh-clone pass | In progress |
 | 9. Delivery | README, essay, screencast, public repository, submission | Pending |
