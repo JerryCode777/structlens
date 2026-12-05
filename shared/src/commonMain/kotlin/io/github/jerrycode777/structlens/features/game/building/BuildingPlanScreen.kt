@@ -108,6 +108,7 @@ import io.github.jerrycode777.structlens.features.game.Mentor
 import io.github.jerrycode777.structlens.features.game.NEAR_HILL
 import io.github.jerrycode777.structlens.features.game.NEAR_WAVE
 import io.github.jerrycode777.structlens.features.game.NoteCard
+import io.github.jerrycode777.structlens.features.game.PhaseStrip
 import io.github.jerrycode777.structlens.features.game.PriceTag
 import io.github.jerrycode777.structlens.features.game.ProvideTutorialTargets
 import io.github.jerrycode777.structlens.features.game.RoundShape
@@ -796,7 +797,28 @@ internal fun BuildingPlanScreen(
                                                 stringResource(Res.string.game_building_plan_hint)
                                             }
                                         }
-                                    if (guideLine == null || (told && !playing)) {
+                                    if (playing && playback != null && playedStep != null) {
+                                        // While it plays: the loads as pictures, the one under way lit, and in words
+                                        // unless the tutorial's line is already saying what to watch.
+                                        Column(
+                                            verticalArrangement = Arrangement.spacedBy(Spacing.Xxs),
+                                            modifier =
+                                                Modifier
+                                                    .widthIn(max = STATUS_WIDTH)
+                                                    .signboard()
+                                                    .padding(horizontal = Spacing.Sm, vertical = Spacing.Xs),
+                                        ) {
+                                            PhaseStrip(playback.marks, playback.markAt(step), words)
+                                            if (guideLine == null) {
+                                                Text(
+                                                    words,
+                                                    style = GameType.body(),
+                                                    color = colors.signText,
+                                                    modifier = Modifier.testTag(BUILDING_STATUS_TAG),
+                                                )
+                                            }
+                                        }
+                                    } else if (guideLine == null || told) {
                                         Text(
                                             words,
                                             style = GameType.body(),
