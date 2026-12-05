@@ -199,10 +199,13 @@ internal fun finishedSpace(
         val x1 = grid.xs[clientRoom.bay.i + 1].toFloat()
         val z0 = -grid.ys[clientRoom.bay.j].toFloat()
         val z1 = -grid.ys[clientRoom.bay.j + 1].toFloat()
-        focus =
-            listOf(clientRoom.floor - FOCUS_BELOW, clientRoom.ceiling + FOCUS_ABOVE).flatMap { y ->
-                listOf(P3(x0, y, z0), P3(x1, y, z0), P3(x1, y, z1), P3(x0, y, z1))
-            }
+        // The camera comes in to see the client; with nobody there it keeps the whole building in frame.
+        if (look.withClient) {
+            focus =
+                listOf(clientRoom.floor - FOCUS_BELOW, clientRoom.ceiling + FOCUS_ABOVE).flatMap { y ->
+                    listOf(P3(x0, y, z0), P3(x1, y, z0), P3(x1, y, z1), P3(x0, y, z1))
+                }
+        }
     }
     val highest = all.maxOfOrNull { it.ceiling + if (it.roofed) ROOF_THICK else 0f } ?: 0f
     return FinishedSpace(pieces, middle, focus, highest)
