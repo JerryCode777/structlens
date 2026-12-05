@@ -267,4 +267,28 @@ class FreeSiteTest {
             },
         )
     }
+
+    /**
+     * The README's walkthrough: one bay, one storey, the ground shaking "very strong" (the top third of the
+     * slider). For every use, the light frame falls in the shaking, and the same frame in heavy parts stands.
+     */
+    @Test
+    fun aOneBayOneStoreyLightFrameFallsInVeryStrongShakingAndStandsInHeavyParts() {
+        val top = BuildingLevels.FREE_SHAKE.endInclusive
+        for (use in FreeSiteUse.entries) {
+            for (shake in listOf(top * 2 / 3, top * 5 / 6, top)) {
+                val site =
+                    BuildingLevels.freeSite(
+                        FreeSiteSpec(baysAlongX = 1, baysAlongY = 1, storeys = 1, use = use, shake = shake),
+                    )
+                val light = BuildingFixtures.frame(site)
+                assertEquals(9, light.parts.size, "four columns, four beams and a slab")
+                val fell = simulateBuilding(site, light)
+                assertEquals(RunOutcome.COLLAPSES, fell.outcome, "$use at $shake")
+                assertEquals(RunPhase.QUAKE, fell.firstBreak?.phase, "$use at $shake")
+                val heavy = BuildingFixtures.frame(site, PartType.HEAVY_COLUMN, PartType.HEAVY_BEAM)
+                assertEquals(RunOutcome.STANDS, simulateBuilding(site, heavy).outcome, "$use at $shake")
+            }
+        }
+    }
 }
