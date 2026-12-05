@@ -41,7 +41,7 @@ fun BuildingTutorialScreen(
         guide = guide,
         onGuideDone = onDone,
         onSkipGuide = onSkip,
-        view3d = { build, run, selected, onSelect, m, windStep ->
+        view3d = { build, run, selected, onSelect, m, windStep, _ ->
             GameBuilding3D(
                 level = guide.level,
                 build = build,

@@ -16,6 +16,7 @@ import io.github.jerrycode777.structlens.core.game.Chapter
 import io.github.jerrycode777.structlens.core.game.GameLevel
 import io.github.jerrycode777.structlens.core.game.GameLevels
 import io.github.jerrycode777.structlens.core.game.GameStory
+import io.github.jerrycode777.structlens.core.game.RunOutcome
 import io.github.jerrycode777.structlens.core.game.buildingLevelText
 import io.github.jerrycode777.structlens.features.game.GameCoachSlot
 import io.github.jerrycode777.structlens.features.game.GameFreeSiteScreen
@@ -27,6 +28,7 @@ import io.github.jerrycode777.structlens.features.game.GameTitleScreen
 import io.github.jerrycode777.structlens.features.game.MapBuilding
 import io.github.jerrycode777.structlens.features.game.building.BuildingPlanScreen
 import io.github.jerrycode777.structlens.features.game.building.BuildingTutorialScreen
+import io.github.jerrycode777.structlens.features.game.clientLookOf
 import io.github.jerrycode777.structlens.features.game.coach.GameBuildingCoachPanel
 import io.github.jerrycode777.structlens.features.game.coach.GameCoachPanel
 import io.github.jerrycode777.structlens.features.game.scene3d.GameBuilding3D
@@ -301,7 +303,7 @@ internal fun GameBuildingDestination(
                     ?.let { { state.navigator.replace(Screen.GameBuilding(it.id)) } }
             },
         // The building in 3D, moved by its test as much larger as the frame levels draw it, and saying so.
-        view3d = { build, run, selected, onSelect, modifier, windStep ->
+        view3d = { build, run, selected, onSelect, modifier, windStep, playing ->
             GameBuilding3D(
                 level = level,
                 build = build,
@@ -312,6 +314,9 @@ internal fun GameBuildingDestination(
                 run = run,
                 exaggeration = buildingExaggeration(run).toFloat(),
                 windStep = windStep,
+                // Once a test that passed has played, the building is shown finished, with its client in it.
+                finished = run?.outcome == RunOutcome.STANDS && !playing,
+                client = clientLookOf(level.id),
             )
         },
         coach = { build, run, onHighlight ->

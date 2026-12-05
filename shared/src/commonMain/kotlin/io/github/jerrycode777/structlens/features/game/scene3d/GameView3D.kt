@@ -44,6 +44,7 @@ import io.github.jerrycode777.structlens.features.building.scene3d.BspNode
 import io.github.jerrycode777.structlens.features.building.scene3d.CameraPose
 import io.github.jerrycode777.structlens.features.building.scene3d.MeshPoly
 import io.github.jerrycode777.structlens.features.building.scene3d.Viewpoint
+import io.github.jerrycode777.structlens.features.game.ClientLook
 import io.github.jerrycode777.structlens.features.game.FALL_STEP_SECONDS
 import io.github.jerrycode777.structlens.features.game.GameColors
 import io.github.jerrycode777.structlens.features.game.GameIcon
@@ -59,6 +60,7 @@ import io.github.jerrycode777.structlens.resources.game_3d_zoom_in
 import io.github.jerrycode777.structlens.resources.game_3d_zoom_out
 import io.github.jerrycode777.structlens.resources.game_exaggerated
 import io.github.jerrycode777.structlens.resources.game_fall_note
+import io.github.jerrycode777.structlens.resources.game_finished_note
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.PI
 import kotlin.math.max
@@ -337,10 +339,11 @@ internal fun pick(
         if (hit != null) return
         for (poly in node.polys) {
             if (!facesEye(poly, viewpoint)) continue
-            // Glass is seen through, and tapped through, to the part behind it.
+            // Glass is seen through, and tapped through, to the part behind it; so is what finishes a building.
             if (mesh.scene.solids
                     .getOrNull(poly.group)
-                    ?.kind == SolidKind.GLASS
+                    ?.kind
+                    ?.let { it == SolidKind.GLASS || isFinishing(it) } == true
             ) {
                 continue
             }
@@ -357,6 +360,36 @@ internal fun pick(
     return mesh.scene.solids
         .getOrNull(group)
         ?.partId
+}
+
+/** True for what finishes a building that passed: its rooms, their walls and roof, and the client. */
+internal fun isFinishing(kind: SolidKind): Boolean =
+    kind == SolidKind.FINISH || kind == SolidKind.ENCLOSURE || kind == SolidKind.FIGURE
+
+/**
+ * True when [solid], a wall or the roof of the room the camera looks into, stands between the eye and
+ * the middle of that room: it is then drawn faint, so the room is seen.
+ */
+internal fun hidesTheRoom(
+    solid: GameSolid,
+    viewpoint: Viewpoint,
+): Boolean {
+    val room = solid.room ?: return false
+    val corners =
+        when (solid) {
+            is GameSolid.Panel -> solid.corners
+            is GameSolid.Block -> solid.corners.map { P3(it.x, (solid.y0 + solid.y1) / 2, it.z) }
+            is GameSolid.Bar -> listOf(solid.a, solid.b)
+        }
+    val cx = corners.sumOf { it.x.toDouble() }.toFloat() / corners.size - room.x
+    val cy = corners.sumOf { it.y.toDouble() }.toFloat() / corners.size - room.y
+    val cz = corners.sumOf { it.z.toDouble() }.toFloat() / corners.size - room.z
+    val ex = viewpoint.eyeX - room.x
+    val ey = viewpoint.eyeY - room.y
+    val ez = viewpoint.eyeZ - room.z
+    // On the eye's side of the room, along the way out from its middle.
+    val length = sqrt(cx * cx + cy * cy + cz * cz).coerceAtLeast(MIN_TAN)
+    return (cx * ex + cy * ey + cz * ez) / length > length
 }
 
 /** True for what stands around the site only to dress it: the tree and the flag. */
@@ -468,8 +501,11 @@ internal class GamePainter {
                 // The tree and the flag, when the camera has come round to their side, stand between it and
                 // the building: there they are only a faint shape, so they do not fill the picture's edge.
                 val inTheWay = solid != null && isScenery(solid.kind) && nearerThanBuilding(poly, mesh.scene, viewpoint)
+                // The walls and roof of the client's room that face the eye are drawn faint: a cut-away, so she is seen.
+                val cutAway = solid != null && hidesTheRoom(solid, viewpoint)
                 val alpha =
                     when {
+                        cutAway -> CUT_AWAY_ALPHA
                         inTheWay -> SCENERY_NEAR_ALPHA
                         faint -> BROKEN_ALPHA
                         else -> 1f
@@ -558,6 +594,8 @@ private fun fill(
 
             SolidKind.FLAG -> colors.action
 
+            SolidKind.FINISH, SolidKind.ENCLOSURE, SolidKind.FIGURE -> solid?.tint ?: colors.slab
+
             // The sky seen through it: light, and let through.
             SolidKind.GLASS -> return lerp(colors.skyBottom, Color.White, GLASS_SHINE).copy(alpha = GLASS_ALPHA)
         }
@@ -623,6 +661,7 @@ private const val SELECTED_WIDTH = 3.5f
 private const val EDGE_ALPHA = 0.85f
 private const val BROKEN_ALPHA = 0.3f
 private const val SCENERY_NEAR_ALPHA = 0.18f
+private const val CUT_AWAY_ALPHA = 0.14f
 
 /**
  * The building of a level of the game in three dimensions, as the player has built it: what the plan
@@ -636,6 +675,11 @@ private const val SCENERY_NEAR_ALPHA = 0.18f
  * While a wind step of a test plays, [windStep] is that step, and the view shows the wind blowing along
  * it, as strong as the step's share: streaks through the site, the crown leaning, the flag flapping; with
  * [reducedMotion], the same standing still. Decoration only, which changes no result.
+ *
+ * When [finished], the test passed and its playback is over: the building is shown finished, as its
+ * client asked for it ([finishedLookOf]), floor by floor from the ground up, with [client] in their room
+ * and the camera easing in to see them there; with [reducedMotion], all at once. It says it is only for
+ * show. Built again, or tested again, it goes back to its frame.
  *
  * @param selectedPartId the part chosen in the plan, the elevation or here: drawn outlined in coral.
  * @param onSelect the part tapped here, or null for a tap on nothing.
@@ -653,6 +697,8 @@ internal fun GameBuilding3D(
     exaggeration: Float = 1f,
     reducedMotion: Boolean = false,
     windStep: BuildingRunStep? = null,
+    finished: Boolean = false,
+    client: ClientLook? = null,
 ) {
     // After a collapse the building comes down, for show only; with reduced motion it lies where it ends.
     val fall = remember(level, build, run) { BuildingFall.make(level, build, run) }
@@ -694,15 +740,59 @@ internal fun GameBuilding3D(
         } else {
             null
         }
-    val mesh =
-        remember(level, build, run, exaggeration, fell, windAxis) {
-            if (fall != null && fell > 0) {
-                buildGameMesh(fall.scene())
-            } else {
-                buildGameMesh(buildingScene(level, build, run, exaggeration, windAxis))
+    // A building that passed, finished: the steps it appears in, and how far the camera has come in.
+    val space =
+        remember(level, build, finished, client) {
+            if (finished) finishedSpace(level, build, finishedLookOf(level.id), client ?: PLAIN_CLIENT) else null
+        }
+    var shown by remember(space) { mutableStateOf(0) }
+    var eased by remember(space) { mutableStateOf(0f) }
+    var camera by remember(level.id) { mutableStateOf(GameCamera()) }
+    LaunchedEffect(space, reducedMotion) {
+        if (space == null) return@LaunchedEffect
+        val from = camera
+        val to = from.copy(pitch = REVEAL_PITCH, zoom = 1f)
+        if (reducedMotion) {
+            shown = space.steps
+            eased = 1f
+            camera = to
+            return@LaunchedEffect
+        }
+        val start = withFrameNanos { it }
+        while (shown < space.steps || eased < 1f) {
+            withFrameNanos { now ->
+                val seconds = (now - start) / NANOS_A_SECOND
+                shown = (seconds / REVEAL_STEP_SECONDS).toInt().coerceAtMost(space.steps)
+                eased = smooth((seconds - REVEAL_EASE_AFTER) / REVEAL_EASE_SECONDS)
+                camera =
+                    from.copy(
+                        pitch = lerpFloat(from.pitch, to.pitch, eased),
+                        zoom = lerpFloat(from.zoom, to.zoom, eased),
+                    )
             }
         }
-    val uses = remember(run) { usesOf(run) }
+    }
+    val built =
+        remember(level, build, run, exaggeration, fell, windAxis, space, shown) {
+            when {
+                space != null -> buildGameMesh(finishedScene(level, build, space, shown))
+                fall != null && fell > 0 -> buildGameMesh(fall.scene())
+                else -> buildGameMesh(buildingScene(level, build, run, exaggeration, windAxis))
+            }
+        }
+    // The camera eases from the whole building to the client's room.
+    val mesh =
+        if (space != null && space.roomFocus.isNotEmpty() && eased > 0f) {
+            val scene = built.scene
+            GameMesh(
+                scene.copy(focus = blendFocus(envelopeOf(level), space.roomFocus, eased)),
+                built.tree,
+                built.polygons,
+            )
+        } else {
+            built
+        }
+    val uses = remember(run, space) { if (space != null) emptyMap() else usesOf(run) }
     val broken =
         remember(run) {
             run
@@ -711,7 +801,6 @@ internal fun GameBuilding3D(
                 .map { it.partId }
                 .toSet()
         }
-    var camera by remember(level.id) { mutableStateOf(GameCamera()) }
     val colors = gameColors()
     Box(modifier) {
         GameView3D(
@@ -727,7 +816,7 @@ internal fun GameBuilding3D(
             wind = wind,
         )
         // How much larger the movement is drawn than solved, said whenever it is: the shape is never passed off as real.
-        if (run != null && exaggeration > 1f) {
+        if (run != null && exaggeration > 1f && space == null) {
             Text(
                 text = stringResource(Res.string.game_exaggerated, exaggeration.roundToInt()),
                 style = GameType.label(),
@@ -753,6 +842,22 @@ internal fun GameBuilding3D(
                         .padding(Spacing.Sm)
                         .padding(end = FALL_NOTE_ROOM)
                         .testTag(GAME_3D_FALL_NOTE_TAG)
+                        .signboard()
+                        .padding(horizontal = Spacing.Sm, vertical = Spacing.Xxs),
+            )
+        }
+        // The finished space is decoration, and says so.
+        if (space != null) {
+            Text(
+                text = stringResource(Res.string.game_finished_note),
+                style = GameType.label(),
+                color = colors.signText,
+                modifier =
+                    Modifier
+                        .align(Alignment.TopStart)
+                        .padding(Spacing.Sm)
+                        .padding(end = FALL_NOTE_ROOM)
+                        .testTag(GAME_3D_FINISHED_NOTE_TAG)
                         .signboard()
                         .padding(horizontal = Spacing.Sm, vertical = Spacing.Xxs),
             )
@@ -793,6 +898,62 @@ internal fun buildingExaggeration(run: BuildingRun?): Int = run?.let { BuildingP
 
 internal const val GAME_3D_EXAGGERATED_TAG = "game-3d-exaggerated"
 internal const val GAME_3D_FALL_NOTE_TAG = "game-3d-fall-note"
+internal const val GAME_3D_FINISHED_NOTE_TAG = "game-3d-finished-note"
+
+/**
+ * The scene of a building that passed, finished: its frame as built, standing still, without the
+ * blocks that stood for its weight, and the first [shown] steps of [space].
+ */
+internal fun finishedScene(
+    level: BuildingLevel,
+    build: BuildingBuild,
+    space: FinishedSpace,
+    shown: Int,
+): GameScene {
+    val frame = buildingScene(level, build)
+    val solids =
+        frame.solids.filter { it.kind != SolidKind.FURNITURE } +
+            space.pieces.filter { it.order < shown }.map { it.solid }
+    return GameScene(solids, frame.focus)
+}
+
+/** What the camera frames [t] of the way from [from] to [to], point by point. */
+internal fun blendFocus(
+    from: List<P3>,
+    to: List<P3>,
+    t: Float,
+): List<P3> =
+    if (from.size != to.size) {
+        to
+    } else {
+        from.zip(to) { a, b -> P3(lerpFloat(a.x, b.x, t), lerpFloat(a.y, b.y, t), lerpFloat(a.z, b.z, t)) }
+    }
+
+private fun lerpFloat(
+    a: Float,
+    b: Float,
+    t: Float,
+) = a + (b - a) * t
+
+/** From 0 to 1, slow at both ends. */
+private fun smooth(t: Float): Float {
+    val x = t.coerceIn(0f, 1f)
+    return x * x * (3 - 2 * x)
+}
+
+/** A client with no face of their own, for a level without a story. */
+private val PLAIN_CLIENT =
+    ClientLook(
+        skin = Color(0xFFC68A5E),
+        hair = Color(0xFF3A2A22),
+        shirt = Color(0xFF3E6FA8),
+        hairStyle = 0,
+        hat = 0,
+    )
+private const val REVEAL_PITCH = 0.32f
+private const val REVEAL_STEP_SECONDS = 0.3f
+private const val REVEAL_EASE_AFTER = 0.4f
+private const val REVEAL_EASE_SECONDS = 1.4f
 private const val NANOS_A_SECOND = 1_000_000_000f
 
 /** Room kept clear on the right of the fall's note for the zoom buttons. */
