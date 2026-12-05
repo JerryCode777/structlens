@@ -54,13 +54,13 @@ campaign is whole buildings, given their structure in plan, in the frame of each
 
 | A building in plan and in the frame of one line | The same building in 3D |
 | --- | --- |
-| ![A two-storey corner shop in plan beside the frame of one of its lines](docs/images/game-editor.png) | ![The same corner shop in plan beside its 3D view](docs/images/game-3d.png) |
+| ![A two-storey corner shop in plan beside the frame of one of its lines](docs/images/game-3d.png) | ![The same corner shop in plan beside its 3D view](docs/images/game-editor.png) |
 | A part is placed in the plan: a column on a crossing, a beam along a line, a slab on a bay, a wall in a frame. The frame shows one line of the building, storey by storey. The budget is at the top right. | The 3D view takes the frame's place, turned with a finger, with the walls and the loads on each floor. |
 
 | The test | Wind in 3D |
 | --- | --- |
 | ![A test under way, with its loads as a strip of pictures](docs/images/game-test.png) | ![A narrow tower in the wind, seen in 3D while the test plays](docs/images/game-wind.png) |
-| The engine loads the building in phases, shown as a strip of pictures: its furniture, then people, then wind, then the ground shaking, with the one under way in words. Movement is drawn larger than solved, and the screen says by how much. | The wind grows step by step, from one side; the 3D view moves with it, and the strip and its words say which step is playing. |
+| The engine loads the building in phases, shown as a strip of pictures: its furniture, then people, then the wind or the ground shaking, as the level has them, with the one under way in words. Here the ground shakes. Movement is drawn larger than solved, and the screen says by how much. | The wind grows step by step, from one side; the 3D view moves with it, and the strip and its words say which step is playing. |
 
 | A finished space and its client | A building coming down | What is left |
 | --- | --- | --- |
