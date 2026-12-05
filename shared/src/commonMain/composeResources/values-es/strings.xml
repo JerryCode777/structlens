@@ -1062,4 +1062,21 @@
     <string name="game_building_floor_1">1.er piso</string>
     <string name="game_building_floor_2">2.º piso</string>
     <string name="game_building_floor_3">3.er piso</string>
+    <string name="pro_guide_open">Ver la guía</string>
+    <string name="pro_guide_step">Paso %1$d de %2$d</string>
+    <string name="pro_guide_next">Siguiente</string>
+    <string name="pro_guide_back">Atrás</string>
+    <string name="pro_guide_done">Entendido</string>
+    <string name="pro_guide_what_title">Este es el modo profesional</string>
+    <string name="pro_guide_what_body">Aquí miras tu casa real, no un nivel del juego: no hay estrellas ni prueba. StructLens te ayuda a preparar una revisión con un profesional. Nunca certifica que una casa sea segura.</string>
+    <string name="pro_guide_draw_title">Dibuja el contorno y los muros</string>
+    <string name="pro_guide_draw_body">Usa las herramientas de arriba del tablero: un rectángulo para cada ambiente, una línea recta para cada muro y sellos para puertas, ventanas y escaleras. Basta con un dibujo a mano.</string>
+    <string name="pro_guide_read_title">La IA lee tu dibujo</string>
+    <string name="pro_guide_read_body">Pregunta por lo que no puede ver, y tú respondes solo lo que sabes. Necesita tu propia clave de proveedor, que se pone en Ajustes. Sin clave, abre los ejemplos para ver cómo funciona.</string>
+    <string name="pro_guide_photos_title">Fotos y detalles</string>
+    <string name="pro_guide_photos_body">Agrega fotos de lo que te preocupa y algunos datos de la casa. Lo que no sepas queda marcado como desconocido.</string>
+    <string name="pro_guide_findings_title">Hallazgos</string>
+    <string name="pro_guide_findings_body">Los hallazgos salen de las reglas propias de la app, no de la IA. Cada uno dice de dónde viene: lo que dijiste, lo que se vio en una foto o una regla. Los ejemplos muestran algunos.</string>
+    <string name="pro_guide_report_title">El informe</string>
+    <string name="pro_guide_report_body">El informe ordena lo que conviene revisar con un ingeniero estructural. Es un punto de partida para esa visita, nunca un certificado de seguridad. Tus casas se guardan en Mis evaluaciones.</string>
 </resources>

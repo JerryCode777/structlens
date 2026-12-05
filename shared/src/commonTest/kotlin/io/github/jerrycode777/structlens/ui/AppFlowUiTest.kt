@@ -155,6 +155,17 @@ class AppFlowUiTest {
         awaitText(GAME_TITLE)
         onNodeWithTag("game-mode-pro").performScrollTo().performClick()
         awaitText(WELCOME_TITLE)
+        skipTheGuide()
+    }
+
+    /**
+     * The first visit to professional mode opens on its guide; a test about something else skips it.
+     * Once it has been seen it does not open again, so a second visit finds no guide to skip.
+     */
+    private fun ComposeUiTest.skipTheGuide() {
+        runCatching { waitUntil("the guide", GUIDE_MILLIS) { count(hasTestTag("pro-guide-skip")) > 0 } }
+        if (count(hasTestTag("pro-guide-skip")) > 0) onNodeWithTag("pro-guide-skip").performClick()
+        waitForIdle()
     }
 
     /**
@@ -1285,6 +1296,62 @@ class AppFlowUiTest {
         }
 
     @Test
+    fun theFirstVisitToProfessionalModeOpensOnTheSeniorsGuideWhichCanBeSeenAgain() =
+        runComposeUiTest {
+            // On a phone, where the settings have their own way back to the board.
+            launchApp(width = NARROW_WIDTH, intoTheScreening = false)
+            awaitText(GAME_TITLE)
+            onNodeWithTag("game-mode-pro").performScrollTo().performClick()
+            awaitText(WELCOME_TITLE)
+
+            // The guide is told by the firm's senior, a card at a time, and says first what this mode is.
+            awaitText("This is professional mode")
+            awaitText("Step 1 of 6")
+            awaitText("The firm's senior")
+            awaitText("It never certifies that a home is safe.")
+            // The line that says what StructLens is not stays in sight under it.
+            awaitText("Preliminary screening and guidance. Not a safety certificate.")
+            onNodeWithTag("pro-guide-skip").assertExists()
+            onNodeWithTag("pro-guide-ring").assertDoesNotExist()
+
+            // Each step after it points at the real control it is about, and Skip is always there.
+            val titles =
+                listOf(
+                    "Draw the outline and the walls",
+                    "The AI reads your drawing",
+                    "Photos and details",
+                    "Findings",
+                    "The report",
+                )
+            for ((i, title) in titles.withIndex()) {
+                onNodeWithTag("pro-guide-next").performClick()
+                awaitText("Step ${i + 2} of 6")
+                awaitText(title)
+                onNodeWithTag("pro-guide-ring").assertExists()
+                // Reading a drawing needs the owner's own key; without one, the examples show it.
+                if (i == 1) awaitText("It needs your own provider key, added in Settings.")
+                onNodeWithTag("pro-guide-skip").assertExists()
+            }
+            awaitText("never a certificate of safety")
+            click("Got it")
+            awaitNoText("Step 6 of 6")
+
+            // Seen once, it does not open by itself again.
+            onNode(hasContentDescription("Settings")).performClick()
+            waitUntil("the settings", TIMEOUT_MILLIS) { count(hasContentDescription("Back")) > 0 }
+            assertEquals(0, count(hasText(WELCOME_TITLE)))
+            onNode(hasContentDescription("Back")).performClick()
+            awaitText(WELCOME_TITLE)
+            assertEquals(0, count(hasTestTag("pro-guide")))
+
+            // It is there to see again from the board, and Skip closes it.
+            onNodeWithTag("pro-guide-open").performClick()
+            awaitText("Step 1 of 6")
+            onNodeWithTag("pro-guide-skip").performClick()
+            awaitNoText("Step 1 of 6")
+        }
+
+    @Test
     fun theAppOpensOnTheTitleOfTheGameWithItsModesAndPlayGoesStraightIntoALevel() =
         runComposeUiTest {
             launchApp(intoTheScreening = false)
@@ -1328,6 +1395,7 @@ class AppFlowUiTest {
             awaitText("No stars and no test here.")
             onNodeWithTag("game-mode-pro").performClick()
             awaitText(WELCOME_TITLE)
+            skipTheGuide()
             click("My assessments")
             awaitText("Draw a new house")
             // On a wide window its rail offers the way back to the game, which starts at its title.
@@ -2789,6 +2857,9 @@ class AppFlowUiTest {
     private companion object {
         const val TIMEOUT_MILLIS = 10_000L
         const val STORAGE_BANNER = "That could not be saved on this device."
+
+        /** How long a visit to professional mode waits for its guide before taking it as seen. */
+        const val GUIDE_MILLIS = 2_000L
 
         /** Above the 840 dp threshold of the wide layout and inside the default test surface. */
         val WIDE_WIDTH = 1000.dp

@@ -1062,4 +1062,21 @@
     <string name="game_building_floor_1">1st</string>
     <string name="game_building_floor_2">2nd</string>
     <string name="game_building_floor_3">3rd</string>
+    <string name="pro_guide_open">See the guide</string>
+    <string name="pro_guide_step">Step %1$d of %2$d</string>
+    <string name="pro_guide_next">Next</string>
+    <string name="pro_guide_back">Back</string>
+    <string name="pro_guide_done">Got it</string>
+    <string name="pro_guide_what_title">This is professional mode</string>
+    <string name="pro_guide_what_body">Here you look at your real home, not a level of the game: no stars and no test. StructLens helps you prepare a review with a professional. It never certifies that a home is safe.</string>
+    <string name="pro_guide_draw_title">Draw the outline and the walls</string>
+    <string name="pro_guide_draw_body">Use the tools along the top of the board: a rectangle for each room, a straight line for each wall, and stamps for doors, windows and stairs. A rough drawing is enough.</string>
+    <string name="pro_guide_read_title">The AI reads your drawing</string>
+    <string name="pro_guide_read_body">It asks about what it cannot see, and you answer only what you know. It needs your own provider key, added in Settings. Without one, open the examples to see how it works.</string>
+    <string name="pro_guide_photos_title">Photos and details</string>
+    <string name="pro_guide_photos_body">Add photos of what worries you and a few details about the home. Whatever you do not know stays marked as unknown.</string>
+    <string name="pro_guide_findings_title">Findings</string>
+    <string name="pro_guide_findings_body">The findings come from the app\'s own rules, not from the AI. Each one says where it comes from: what you said, what was seen in a photo, or a rule. The examples show some.</string>
+    <string name="pro_guide_report_title">The report</string>
+    <string name="pro_guide_report_body">The report puts in order what to check with a structural engineer. It is a start for that visit, never a certificate of safety. Your homes are kept in My assessments.</string>
 </resources>

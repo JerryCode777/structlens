@@ -8,6 +8,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import io.github.jerrycode777.structlens.core.coach.GameCoach
@@ -33,6 +34,7 @@ import io.github.jerrycode777.structlens.features.game.coach.GameBuildingCoachPa
 import io.github.jerrycode777.structlens.features.game.coach.GameCoachPanel
 import io.github.jerrycode777.structlens.features.game.scene3d.GameBuilding3D
 import io.github.jerrycode777.structlens.features.game.scene3d.buildingExaggeration
+import io.github.jerrycode777.structlens.features.welcome.GuidedScreen
 import io.github.jerrycode777.structlens.resources.Res
 import io.github.jerrycode777.structlens.resources.game_3d_description
 import kotlinx.coroutines.launch
@@ -54,6 +56,30 @@ private fun LoadGameProgress(state: AppState) {
             state.gameProgressLoaded = true
         }
     }
+}
+
+/**
+ * Professional mode's start board, with its guide over it: shown by itself the first time, until it
+ * is seen to its end or skipped, and again whenever [board] asks for it. Whether it was seen is kept
+ * with the game's own progress, as its tutorial is.
+ */
+@Composable
+internal fun ProfessionalStart(
+    state: AppState,
+    board: @Composable (onOpenGuide: () -> Unit) -> Unit,
+) {
+    LoadGameProgress(state)
+    val progress by state.services.gameProgress.progress
+        .collectAsState()
+    var replay by rememberSaveable { mutableStateOf(false) }
+    val firstVisit = state.gameProgressLoaded && !progress.professionalGuideDone
+    GuidedScreen(
+        showGuide = replay || firstVisit,
+        onCloseGuide = {
+            replay = false
+            state.scope.launch { state.services.gameProgress.markProfessionalGuideDone() }
+        },
+    ) { board { replay = true } }
 }
 
 /**
