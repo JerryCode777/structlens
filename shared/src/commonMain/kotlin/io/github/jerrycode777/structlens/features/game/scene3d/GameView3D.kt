@@ -1,6 +1,8 @@
 package io.github.jerrycode777.structlens.features.game.scene3d
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -11,6 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -28,6 +31,7 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
@@ -130,22 +134,62 @@ internal fun GameView3D(
     broken: Set<String> = emptySet(),
     wind: Wind3D? = null,
 ) {
+    val current by androidx.compose.runtime.rememberUpdatedState(camera)
+    val blowing by androidx.compose.runtime.rememberUpdatedState(wind)
+    GameView3D(mesh, { current }, onCamera, selectedPartId, onSelect, description, modifier, useOf, broken, { blowing })
+}
+
+/**
+ * As the [GameView3D] above, with the camera and the wind read only while drawing: turning the
+ * building or a gust redraws the picture and recomposes nothing, which is what keeps a drag smooth on
+ * a tablet. While a finger is down the faces are drawn without their outlines, which halves the work of
+ * a frame; they come back when it lifts.
+ */
+@Composable
+internal fun GameView3D(
+    mesh: GameMesh,
+    cameraOf: () -> GameCamera,
+    onCamera: (GameCamera) -> Unit,
+    selectedPartId: String?,
+    onSelect: (String?) -> Unit,
+    description: String,
+    modifier: Modifier = Modifier,
+    useOf: (String) -> Float? = { null },
+    broken: Set<String> = emptySet(),
+    windOf: () -> Wind3D? = { null },
+) {
     val colors = gameColors()
     val viewpoint = remember { Viewpoint() }
     val painter = remember { GamePainter() }
-    var size by remember { mutableStateOf(androidx.compose.ui.geometry.Size.Zero) }
-    val current by androidx.compose.runtime.rememberUpdatedState(camera)
+    // The picture's size, kept for the gestures; not state, as nothing is composed from it.
+    val size = remember { floatArrayOf(0f, 0f) }
+    val moving = remember { mutableStateOf(false) }
+    // The gestures outlive a new mesh: they read the one now shown.
+    val shown by androidx.compose.runtime.rememberUpdatedState(mesh)
+    val turn by androidx.compose.runtime.rememberUpdatedState(onCamera)
+    val choose by androidx.compose.runtime.rememberUpdatedState(onSelect)
+    val cameraNow by androidx.compose.runtime.rememberUpdatedState(cameraOf)
     Canvas(
         modifier
             .testTag(GAME_VIEW_3D_TAG)
             .semantics { contentDescription = description }
-            .pointerInput(mesh) {
-                detectTransformGestures { _, pan, zoom, _ ->
-                    var next = current.turned(pan.x, pan.y, size.height)
-                    if (zoom != 1f) next = next.zoomed(zoom)
-                    onCamera(next)
+            .pointerInput(Unit) {
+                // Whether a finger is down, watched after everything else has seen the event.
+                awaitEachGesture {
+                    awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Final)
+                    moving.value = true
+                    do {
+                        val event = awaitPointerEvent(PointerEventPass.Final)
+                    } while (event.changes.any { it.pressed })
+                    moving.value = false
                 }
-            }.pointerInput(mesh) {
+            }.pointerInput(Unit) {
+                detectTransformGestures { _, pan, zoom, _ ->
+                    var next = cameraNow().turned(pan.x, pan.y, size[1])
+                    if (zoom != 1f) next = next.zoomed(zoom)
+                    turn(next)
+                }
+            }.pointerInput(Unit) {
                 // The wheel brings the building nearer or takes it away, a step for each notch.
                 awaitPointerEventScope {
                     while (true) {
@@ -153,24 +197,27 @@ internal fun GameView3D(
                         if (event.type != PointerEventType.Scroll) continue
                         val notches = event.changes.sumOf { it.scrollDelta.y.toDouble() }.toFloat()
                         if (notches != 0f) {
-                            onCamera(current.zoomed(if (notches < 0) WHEEL_STEP else 1f / WHEEL_STEP))
+                            turn(cameraNow().zoomed(if (notches < 0) WHEEL_STEP else 1f / WHEEL_STEP))
                             event.changes.forEach { it.consume() }
                         }
                     }
                 }
-            }.pointerInput(mesh) {
+            }.pointerInput(Unit) {
                 detectTapGestures { at ->
-                    place(viewpoint, mesh.scene, current, size.width, size.height)
-                    onSelect(pick(mesh, viewpoint, at.x, at.y))
+                    place(viewpoint, shown.scene, cameraNow(), size[0], size[1])
+                    choose(pick(shown, viewpoint, at.x, at.y))
                 }
             },
     ) {
-        size = this.size
+        size[0] = this.size.width
+        size[1] = this.size.height
+        val camera = cameraOf()
+        val wind = windOf()
         place(viewpoint, mesh.scene, camera, this.size.width, this.size.height)
         drawWorld(viewpoint, mesh.scene, camera, colors)
         // The wind's streaks behind the building, the building, then those in front of it.
         if (wind != null) drawStreaks(viewpoint, mesh.scene, wind, behind = true, colors.ink)
-        painter.draw(this, mesh, viewpoint, colors, selectedPartId, useOf, broken, wind)
+        painter.draw(this, mesh, viewpoint, colors, selectedPartId, useOf, broken, wind, outlines = !moving.value)
         if (wind != null) drawStreaks(viewpoint, mesh.scene, wind, behind = false, colors.ink)
     }
 }
@@ -473,8 +520,11 @@ internal class GamePainter {
         useOf: (String) -> Float?,
         broken: Set<String>,
         wind: Wind3D? = null,
+        outlines: Boolean = true,
     ) {
         drawn = 0
+        // The nearest corner of the building, once a frame: what the tree and the flag are measured against.
+        val nearest = mesh.scene.framed.minOfOrNull { viewpoint.depth(it.x, it.y, it.z) } ?: 0f
         val edge = Stroke(width = EDGE_WIDTH * scope.density, cap = StrokeCap.Round, join = StrokeJoin.Round)
         val selectedEdge =
             Stroke(width = SELECTED_WIDTH * scope.density, cap = StrokeCap.Round, join = StrokeJoin.Round)
@@ -500,7 +550,9 @@ internal class GamePainter {
                 val faint = part != null && part in broken
                 // The tree and the flag, when the camera has come round to their side, stand between it and
                 // the building: there they are only a faint shape, so they do not fill the picture's edge.
-                val inTheWay = solid != null && isScenery(solid.kind) && nearerThanBuilding(poly, mesh.scene, viewpoint)
+                val inTheWay =
+                    solid != null && isScenery(solid.kind) &&
+                        viewpoint.depth(poly.xyz[0], poly.xyz[1], poly.xyz[2]) < nearest
                 // The walls and roof of the client's room that face the eye are drawn faint: a cut-away, so she is seen.
                 val cutAway = solid != null && hidesTheRoom(solid, viewpoint)
                 val alpha =
@@ -512,6 +564,9 @@ internal class GamePainter {
                     }
                 scope.drawPath(path, fill(poly, solid, colors, part?.let(useOf)), alpha = alpha)
                 val selected = part != null && part == selectedPartId
+                drawn++
+                // While the building is turned, only the chosen part keeps its outline.
+                if (!outlines && !selected) continue
                 // Only the edges of the building get a line: not the seams the tree cut into a face. A face
                 // cut by the eye's near plane has lost its edge order and is outlined whole.
                 val lines = if (count == poly.size) edgesOf(poly, count) else path
@@ -521,7 +576,6 @@ internal class GamePainter {
                     alpha = if (selected) 1f else alpha * EDGE_ALPHA,
                     style = if (selected) selectedEdge else edge,
                 )
-                drawn++
             }
             visit(near)
         }
@@ -734,12 +788,11 @@ internal fun GameBuilding3D(
             withFrameNanos { now -> windSeconds = (now - start) / NANOS_A_SECOND }
         }
     }
-    val wind =
-        if (windStep != null && windAxis != null) {
-            Wind3D(windAxis, windStep.wind.toFloat(), windSeconds, still = reducedMotion)
-        } else {
-            null
-        }
+    // Read only while drawing, so a gust redraws the picture and recomposes nothing.
+    val windShare = windStep?.wind?.toFloat() ?: 0f
+    val windOf: () -> Wind3D? = {
+        windAxis?.let { Wind3D(it, windShare, windSeconds, still = reducedMotion) }
+    }
     // A building that passed, finished: the steps it appears in, and how far the camera has come in.
     val space =
         remember(level, build, finished, client) {
@@ -747,7 +800,9 @@ internal fun GameBuilding3D(
         }
     var shown by remember(space) { mutableStateOf(0) }
     var eased by remember(space) { mutableStateOf(0f) }
-    var camera by remember(level.id) { mutableStateOf(GameCamera()) }
+    // The camera is read while drawing and in the gestures, not while composing: turning recomposes nothing.
+    val cameraState = remember(level.id) { mutableStateOf(GameCamera()) }
+    var camera by cameraState
     LaunchedEffect(space, reducedMotion) {
         if (space == null) return@LaunchedEffect
         val from = camera
@@ -780,17 +835,19 @@ internal fun GameBuilding3D(
                 else -> buildGameMesh(buildingScene(level, build, run, exaggeration, windAxis))
             }
         }
-    // The camera eases from the whole building to the client's room.
+    // The camera eases from the whole building to the client's room: the same mesh, framed anew, made once
+    // for each step of the ease and not again while it is turned.
     val mesh =
-        if (space != null && space.roomFocus.isNotEmpty() && eased > 0f) {
-            val scene = built.scene
-            GameMesh(
-                scene.copy(focus = blendFocus(envelopeOf(level), space.roomFocus, eased)),
-                built.tree,
-                built.polygons,
-            )
-        } else {
-            built
+        remember(built, space, eased) {
+            if (space != null && space.roomFocus.isNotEmpty() && eased > 0f) {
+                GameMesh(
+                    built.scene.copy(focus = blendFocus(envelopeOf(level), space.roomFocus, eased)),
+                    built.tree,
+                    built.polygons,
+                )
+            } else {
+                built
+            }
         }
     val uses = remember(run, space) { if (space != null) emptyMap() else usesOf(run) }
     val broken =
@@ -802,18 +859,22 @@ internal fun GameBuilding3D(
                 .toSet()
         }
     val colors = gameColors()
+    // The buttons recompose only when one of them turns on or off, not for every step of a drag.
+    val canZoomIn by remember(cameraState) { derivedStateOf { cameraState.value.zoom < GameCamera.MAX_ZOOM } }
+    val canZoomOut by remember(cameraState) { derivedStateOf { cameraState.value.zoom > GameCamera.MIN_ZOOM } }
+    val moved by remember(cameraState) { derivedStateOf { cameraState.value != GameCamera() } }
     Box(modifier) {
         GameView3D(
             mesh = mesh,
-            camera = camera,
-            onCamera = { camera = it },
+            cameraOf = { cameraState.value },
+            onCamera = { cameraState.value = it },
             selectedPartId = selectedPartId,
             onSelect = onSelect,
             description = description,
             modifier = Modifier.fillMaxSize(),
             useOf = { uses[it] },
             broken = broken,
-            wind = wind,
+            windOf = windOf,
         )
         // How much larger the movement is drawn than solved, said whenever it is: the shape is never passed off as real.
         if (run != null && exaggeration > 1f && space == null) {
@@ -871,19 +932,19 @@ internal fun GameBuilding3D(
                 stringResource(Res.string.game_3d_zoom_in),
                 GameIcon.ZOOM_IN,
                 { camera = camera.zoomed(ZOOM_STEP) },
-                enabled = camera.zoom < GameCamera.MAX_ZOOM,
+                enabled = canZoomIn,
             )
             GameIconButton(
                 stringResource(Res.string.game_3d_zoom_out),
                 GameIcon.ZOOM_OUT,
                 { camera = camera.zoomed(1f / ZOOM_STEP) },
-                enabled = camera.zoom > GameCamera.MIN_ZOOM,
+                enabled = canZoomOut,
             )
             GameIconButton(
                 stringResource(Res.string.game_3d_fit),
                 GameIcon.FIT,
                 { camera = GameCamera() },
-                enabled = camera != GameCamera(),
+                enabled = moved,
             )
         }
     }
