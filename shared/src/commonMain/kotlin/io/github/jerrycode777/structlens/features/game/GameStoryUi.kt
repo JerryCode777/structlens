@@ -58,7 +58,7 @@ internal fun ClientPortrait(
     modifier: Modifier = Modifier,
 ) {
     val colors = gameColors()
-    val look = remember(seed)
+    val look = clientLookOf(seed)
     Canvas(modifier.clearAndSetSemantics { }) { drawClient(look, mood, colors) }
 }
 
@@ -67,11 +67,17 @@ internal class ClientLook(
     val skin: Color,
     val hair: Color,
     val shirt: Color,
+    /** 0 short, 1 in a bun, 2 long, 3 none. */
     val hairStyle: Int,
+    /** 0 none, 1 a cap in the shirt's colour, 2 a brimmed hat in the hair's colour. */
     val hat: Int,
 )
 
-private fun remember(seed: String): ClientLook {
+/**
+ * What the client of [seed] (a level's id) looks like: the same seed always gives the same look,
+ * so every view that draws them, flat or in 3D, draws the same person.
+ */
+internal fun clientLookOf(seed: String): ClientLook {
     // A small, fixed mix of the seed: no randomness, the same seed gives the same face.
     var mix = SEED
     for (c in seed) mix = mix * MULTIPLIER + c.code
