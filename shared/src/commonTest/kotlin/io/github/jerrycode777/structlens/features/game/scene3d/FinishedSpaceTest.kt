@@ -90,6 +90,41 @@ class FinishedSpaceTest {
     }
 
     @Test
+    fun roomsSideBySideShareNoWallButEachHasItsFrontAndBack() {
+        // Two rooms along X: the front and the back of each are walled, the line between them is not.
+        val level = BuildingLevels.byId("two-rooms")!!
+        val space = finished(level.id)
+        val grid = level.grid
+        val panels =
+            space.pieces.map { it.solid }.filterIsInstance<GameSolid.Panel>().filter {
+                it.kind ==
+                    SolidKind.ENCLOSURE
+            }
+
+        fun on(
+            x0: Float,
+            x1: Float,
+            z: Float,
+        ) = panels.any { p ->
+            p.corners.all { kotlin.math.abs(it.z - z) < 0.05f } &&
+                p.corners.all { it.x > x0 - EDGE && it.x < x1 + EDGE }
+        }
+        for (i in 0 until grid.xs.size - 1) {
+            val x0 = grid.xs[i].toFloat()
+            val x1 = grid.xs[i + 1].toFloat()
+            assertTrue(on(x0, x1, 0f), "front of bay $i")
+            assertTrue(on(x0, x1, -grid.ys.last().toFloat()), "back of bay $i")
+        }
+        val middle = grid.xs[1].toFloat()
+        assertTrue(
+            panels.none { p ->
+                p.corners.all { kotlin.math.abs(it.x - middle) < 0.05f }
+            },
+            "no wall between the rooms",
+        )
+    }
+
+    @Test
     fun aBayKeptOpenStaysOpen() {
         for (level in BuildingLevels.all.filter { it.keepOpen.isNotEmpty() }) {
             val space = finished(level.id)
@@ -203,5 +238,8 @@ class FinishedSpaceTest {
     private companion object {
         /** The most polygons a finished building may take, frame and site included: a mid-range tablet draws it. */
         const val FINISHED_BUDGET = 1_600
+
+        /** How far a top room's wall runs past its bay, to close the corner. */
+        const val EDGE = 0.1f
     }
 }

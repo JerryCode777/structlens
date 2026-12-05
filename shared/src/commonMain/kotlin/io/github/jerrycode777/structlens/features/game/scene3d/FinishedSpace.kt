@@ -82,7 +82,7 @@ internal fun finishedSpace(
     // The rooms on the floors: one on every carrying slab, but none on the roof that holds the tank.
     val rooms = mutableListOf<Room>()
     for (slab in carried.sortedWith(compareBy({ it.level }, { it.bay.j }, { it.bay.i }))) {
-        if (look.roofTank && slab.level == top) continue
+        if ((look.roofTank || look.flatRoof) && slab.level == top) continue
         val floor = height(slab.level) + SLAB_TOP
         val roofed = slab.level == top
         val ceiling = if (roofed) floor + ROOM_TALL else height(slab.level + 1) - BEAM_DROP
@@ -94,7 +94,11 @@ internal fun finishedSpace(
     val under = carried.filter { it.level == 1 }.map { it.bay }.distinct()
     val groundRooms =
         if (look.ground == GroundFloor.ROOM && top >= 1) {
-            under.map { Room(it, 0, look.groundUse, 0f, height(1) - BEAM_DROP, roofed = false) }
+            under.mapIndexed { index, bay ->
+                // On a building of one storey, the room beside the first is for its own use.
+                val use = if (index > 0 && look.flatRoof && look.besideUse != null) look.besideUse else look.groundUse
+                Room(bay, 0, use, 0f, height(1) - BEAM_DROP, roofed = false)
+            }
         } else {
             emptyList()
         }
@@ -131,7 +135,8 @@ internal fun finishedSpace(
             )
         for (side in sides) {
             val storey = room.level
-            val across = all.any { it.level == room.level && it != room && side.line.bounds(it.bay) }
+            val beyond = side.line.beyond(room.bay)
+            val across = all.any { it.level == room.level && it.bay == beyond }
             if (across) continue
             if (level.keepOpen.any { it.line == side.line && it.bay == side.bay && it.storey == storey }) continue
             if (walls.any { it.line == side.line && it.bay == side.bay && it.storey == storey }) continue
@@ -140,7 +145,7 @@ internal fun finishedSpace(
             val door =
                 when {
                     !room.onGround || !side.front || side.line.index != 0 -> null
-                    room.use == RoomUse.GARAGE -> Opening.GARAGE
+                    room.use == RoomUse.GARAGE || room.use == RoomUse.STORE -> Opening.GARAGE
                     room.use in SHOPFRONTS -> Opening.SHOPFRONT
                     room.bay.i == (grid.xs.size - 2) / 2 -> Opening.DOOR
                     else -> null
@@ -192,9 +197,13 @@ private data class Side(
     val front: Boolean,
 )
 
-/** True when this line is one of the four sides of [bay]. */
-private fun FrameLine.bounds(bay: PlanBay): Boolean =
-    if (axis == Axis.X) index == bay.j || index == bay.j + 1 else index == bay.i || index == bay.i + 1
+/** The bay on the other side of this line from [bay], one of whose four sides it is. */
+private fun FrameLine.beyond(bay: PlanBay): PlanBay =
+    if (axis == Axis.X) {
+        PlanBay(bay.i, if (index == bay.j) bay.j - 1 else bay.j + 1)
+    } else {
+        PlanBay(if (index == bay.i) bay.i - 1 else bay.i + 1, bay.j)
+    }
 
 private fun sideEnds(
     side: Side,
@@ -271,9 +280,18 @@ private fun wall(
         null -> {
             if (end - start < WINDOW_LEAST) {
                 listOf(panel(start, end, floor, ceiling))
+            } else if (cut == null) {
+                // Away from the client's room: plaster to the sill and glass above it, which reads as a window
+                // from afar in a third of the faces.
+                val sill = floor + min(SILL, tall * 0.35f)
+                listOf(
+                    panel(start, end, floor, sill),
+                    panel(start, end, sill, ceiling, SolidKind.GLASS, null, GLASS_THICK),
+                )
             } else {
                 val sill = floor + min(SILL, tall * 0.35f)
                 val lintel = ceiling - min(LINTEL, tall * 0.15f)
+                // In the client's room, where the camera comes close: a window with its piers, lintel and ledge.
                 listOf(
                     panel(start, end, floor, sill),
                     panel(start, end, lintel, ceiling),
@@ -724,6 +742,19 @@ private fun furnish(
             out += block(r.x0 + 0.3f, r.x1 - 0.3f, r.back + 0.1f, r.back + 0.5f, f, f + 0.45f, WOOD)
         }
 
+        RoomUse.STORE -> {
+            // Sacks stacked in rows, two high, along the back and down one side.
+            for (row in 0 until 2) {
+                for (n in 0 until 3) {
+                    val s = r.at(0.2f + n * 0.3f, 0.15f + row * 0.3f)
+                    out += block(s.x - 0.35f, s.x + 0.35f, s.z - 0.25f, s.z + 0.25f, f, f + 0.45f, SACK)
+                    if ((n + row) % 2 == 0) {
+                        out += block(s.x - 0.3f, s.x + 0.3f, s.z - 0.22f, s.z + 0.22f, f + 0.45f, f + 0.85f, SACK_DARK)
+                    }
+                }
+            }
+        }
+
         RoomUse.HOME -> {
             val sofa = r.at(0.5f, 0.2f)
             val wide = min(r.wide * 0.6f, 2.0f)
@@ -1037,6 +1068,8 @@ private val SOIL = Color(0xFF7A5538)
 private val TANK = Color(0xFF6F8FA8)
 private val TANK_LID = Color(0xFF4F6A80)
 private val TROUSERS = Color(0xFF3A4058)
+private val SACK = Color(0xFFC9A56E)
+private val SACK_DARK = Color(0xFFAE8A55)
 private val EYES = Color(0xFF26262E)
 private val BOOKS =
     listOf(

@@ -49,6 +49,9 @@ internal enum class RoomUse {
 
     /** A sofa, a table and a plant: a home. */
     HOME,
+
+    /** Stacks of sacks behind a wide door: a store. */
+    STORE,
 }
 
 /** What stands under the first floor. */
@@ -91,6 +94,8 @@ internal enum class ClientPlace {
  * How one level looks finished. [use] is what the rooms on its floors are for; [besideUse], when given,
  * the room beside the first on the same floor; [groundUse] what is on the ground when [ground] is a room. [clientIn] is
  * where its client is, [seated] whether they sit, and [roofTank] puts a water tank on the roof.
+ * [flatRoof] makes the top slab the roof, with no room on it: a building of one storey on the ground,
+ * whose second room there, when [besideUse] is given, is for that.
  */
 internal data class FinishedLook(
     val use: RoomUse,
@@ -101,6 +106,7 @@ internal data class FinishedLook(
     val clientIn: ClientPlace = ClientPlace.FIRST_FLOOR,
     val seated: Boolean = false,
     val roofTank: Boolean = false,
+    val flatRoof: Boolean = false,
 )
 
 /** The finished look of the level with [levelId]: its own, or a plain home. */
