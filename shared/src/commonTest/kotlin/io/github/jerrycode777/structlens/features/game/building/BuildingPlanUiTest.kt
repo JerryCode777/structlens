@@ -196,6 +196,29 @@ class BuildingPlanUiTest {
         }
 
     @Test
+    fun onlyWhatIsMissingBlinksSoAnIdleStageIsNotRedrawnEveryFrame() =
+        runComposeUiTest {
+            val blinks = mutableMapOf<Pair<Boolean, Boolean>, Boolean>()
+            setContentIn(AppLanguage.ENGLISH) {
+                for (still in listOf(false, true)) {
+                    for (missing in listOf(false, true)) {
+                        blinks[still to missing] = rememberBlink(still, missing) != null
+                    }
+                }
+            }
+            waitForIdle()
+            assertEquals(
+                mapOf(
+                    (false to false) to false,
+                    (false to true) to true,
+                    (true to false) to false,
+                    (true to true) to false,
+                ),
+                blinks.toMap(),
+            )
+        }
+
+    @Test
     fun aTapOnACrossingBuildsAColumnAndASecondTapChoosesItInsteadOfBuildingAgain() =
         runComposeUiTest {
             show()

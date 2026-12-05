@@ -1,10 +1,5 @@
 package io.github.jerrycode777.structlens.features.game.building
 
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.runtime.Composable
@@ -120,14 +115,8 @@ internal fun ElevationStage(
     // The view follows the line: lines of different lengths fit the same pane.
     val view = remember(grid, line, canvas) { elevationView(grid, line, canvas.width, canvas.height) }
     val currentView by rememberUpdatedState(view)
-    val blink =
-        if (still) {
-            1f
-        } else {
-            rememberInfiniteTransition()
-                .animateFloat(BLINK_LOW, 1f, infiniteRepeatable(tween(BLINK_MILLIS), RepeatMode.Reverse))
-                .value
-        }
+    // Only while something is missing, and read where it is drawn: an idle stage is drawn once and stays still.
+    val blinking = rememberBlink(still, gaps.isNotEmpty())
     val hanging = gaps.mapNotNull { it.partId }.toSet()
     val given = level.given.map { it.id }.toSet()
     val shown = remember(parts, line, grid) { parts.partsOn(line, grid) }
@@ -152,6 +141,8 @@ internal fun ElevationStage(
     ) {
         // Drawn from its own size, which is known here even on the first frame.
         if (size.minDimension <= 0f) return@Canvas
+        val blink = blinking?.value ?: 1f
+
         @Suppress("NAME_SHADOWING")
         val view = elevationView(grid, line, size.width, size.height)
         val cell = view.scale
@@ -512,5 +503,3 @@ private const val HATCH_ALPHA = 0.35f
 private const val CUT = 0.24f
 private const val FLOOR_LINE = 0.18f
 private const val DASH = 0.2f
-private const val BLINK_LOW = 0.3f
-private const val BLINK_MILLIS = 600

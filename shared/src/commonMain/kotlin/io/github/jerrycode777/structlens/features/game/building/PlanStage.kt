@@ -11,6 +11,7 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -130,14 +131,8 @@ internal fun PlanStage(
     var pressedAt by remember { mutableStateOf<Offset?>(null) }
     var dragTo by remember { mutableStateOf<Offset?>(null) }
     // What still hangs blinks, slowly, unless the player asked for less motion.
-    val blink =
-        if (still) {
-            1f
-        } else {
-            rememberInfiniteTransition()
-                .animateFloat(BLINK_LOW, 1f, infiniteRepeatable(tween(BLINK_MILLIS), RepeatMode.Reverse))
-                .value
-        }
+    // Only while something is missing, and read where it is drawn: an idle stage is drawn once and stays still.
+    val blinking = rememberBlink(still, gaps.isNotEmpty())
     val hanging = gaps.mapNotNull { it.partId }.toSet()
     Canvas(
         modifier
@@ -185,6 +180,7 @@ internal fun PlanStage(
             },
     ) {
         val cell = view.scale
+        val blink = blinking?.value ?: 1f
 
         fun at(
             x: Int,
@@ -646,8 +642,6 @@ private const val DRAG_ALPHA = 0.5f
 private const val GHOST = 0.18f
 private const val OPEN_WIDE = 2.4f
 private const val OPEN_EDGE = 0.4f
-private const val BLINK_LOW = 0.3f
-private const val BLINK_MILLIS = 600
 
 /**
  * Where a sideways load comes from, at the edge of the plan: three arrows pushing in for the wind,
@@ -721,3 +715,25 @@ private const val LOAD_LONG = 0.55f
 private const val ARROW_LOAD = 0.06f
 private const val TWIST_DEGREES = 5f
 private const val TWIST_ALPHA = 0.75f
+
+/**
+ * The slow blink of what is still missing, from faint to full: null, so nothing runs and nothing is
+ * redrawn, when the player asked for less motion or nothing is [missing]. Read it where it is drawn.
+ */
+@Composable
+internal fun rememberBlink(
+    still: Boolean,
+    missing: Boolean,
+): State<Float>? =
+    if (still || !missing) {
+        null
+    } else {
+        rememberInfiniteTransition().animateFloat(
+            BLINK_LOW,
+            1f,
+            infiniteRepeatable(tween(BLINK_MILLIS), RepeatMode.Reverse),
+        )
+    }
+
+private const val BLINK_LOW = 0.3f
+private const val BLINK_MILLIS = 600
