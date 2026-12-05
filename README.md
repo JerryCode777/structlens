@@ -212,8 +212,9 @@ builds and by the search above, not by a person: whether they are fun, fair or t
 tried. The screens are driven by headless tests (the title, the map and its chapters, building in plan
 and in a frame, the test and its playback, the result, the 3D view, the tutorial, the coach's card, a
 phone-sized layout, Spanish). On a Galaxy Tab S6 Lite, on this build, these were seen: the title, a
-building level in plan, frame and 3D, a collapse in the frame, the result card with the senior's "why"
-and the game's hint, the wind in 3D, the finished space of level 1 with its client, and the 3D view
+building level in plan, frame and 3D, a collapse in the frame on level 5, "A big room" (a column on line
+B broke first), the result card there with the senior's "why" and the game's hint, the wind in 3D, the
+free site opening, the finished space of level 1 with its client, and the 3D view
 turned at about 60 frames a second, measured with a system trace on that finished level. The whole
 campaign has not been played through by anyone, and no live coaching call has been made.
 
@@ -434,9 +435,10 @@ These are limits of the current design, not bugs waiting for a fix.
 - **The rules are a prototype.** They have not been validated by independent structural engineers or
   against real buildings.
 - **Little was verified on a physical device.** The app installs and launches on one Android tablet, a
-  Galaxy Tab S6 Lite, and parts of the game were seen there (see "What was played, and what was never
-  played"). Nothing of professional mode is verified on hardware: not the camera, not drawing with a
-  stylus, not a live analysis. The rest was exercised by tests, on an Android emulator, an iOS
+  Galaxy Tab S6 Lite. Parts of the game were seen there (see "What was played, and what was never
+  played"), and of professional mode the board, the list and a synthetic example's summary, 3D model,
+  findings and report. Not verified on hardware: the camera, drawing with a finger or a stylus, a live
+  analysis. The rest was exercised by tests, on an Android emulator, an iOS
   simulator and a Mac. Windows and Linux desktops were not tried beyond the tests passing on Linux in CI.
 - **A plan needs a model.** Only an AI model turns a drawing into a plan, so without a provider key the
   drawing is kept and nothing more happens to it. That reading is tested with a scripted agent. With a
@@ -609,11 +611,11 @@ run on a Mac; the tests, the formatting check and the desktop and Android builds
 
 | Area | Verified by automated tests | Verified by hand | Never run |
 | --- | --- | --- | --- |
-| Rule engine, report, contradictions, inspection plan | Yes, in English and Spanish, including that both languages give the same findings | | Against real buildings or by an independent engineer |
-| Drawing board, stamps, measure lines | Yes: headless UI tests draw strokes, place stamps and type lengths | The app installs and launches on a Galaxy Tab S6 Lite; nothing was recorded about using the board there | Drawing with a finger or a stylus was not recorded as verified on any device |
+| Rule engine, report, contradictions, inspection plan | Yes, in English and Spanish, including that both languages give the same findings | The findings (six, with their sources) and report of the synthetic two-storey example were seen on the Galaxy Tab S6 Lite | Against real buildings or by an independent engineer |
+| Drawing board, stamps, measure lines | Yes: headless UI tests draw strokes, place stamps and type lengths | The board, with its disclaimer, was seen on a Galaxy Tab S6 Lite; nothing was recorded about drawing on it there | Drawing with a finger or a stylus was not recorded as verified on any device |
 | Questions about the drawing, the proposal, its review and confirmation | Yes, with a scripted agent in place of the provider | Seen by the owner on the desktop app, on builds before beams and sizes existed, in Spanish: a live model asked a round of questions once, and on a later reading a proposal reached the review (4 corners, 5 walls, no openings, 6 columns), which the owner judged incomplete. Not recorded: answers given to the end, a plan confirmed | With a live model on Android or iOS; on this build anywhere |
 | Example replay ("See how this plan was read") | Yes | | On a device |
-| Model step (3D model) | Yes: the plan read into walls, openings, columns, stairs, storeys and roof; the painting order from many viewpoints; its gestures, views and painting, headless | Headless renders of the built-in examples were looked at, at tablet size in the light theme; not every view of every example | On a device |
+| Model step (3D model) | Yes: the plan read into walls, openings, columns, stairs, storeys and roof; the painting order from many viewpoints; its gestures, views and painting, headless | Headless renders of the built-in examples were looked at, at tablet size in the light theme; not every view of every example. On the Galaxy Tab S6 Lite the synthetic two-storey example's 3D model was seen on its summary | Turning and zooming it with fingers on a device |
 | Photos: import, metadata stripping, viewer | Yes, on the JVM | Once, on the iOS simulator on an earlier build: a sample photo with camera, date and GPS blocks was imported and the stored copy held only image data and its colour profile | The camera, on any device |
 | Photo analysis and interview with a model | Yes, with a mock network and a scripted agent | A few live runs on an earlier build: the opt-in JVM test, and one photo from the Android emulator. See [docs/AI_AGENT.md](docs/AI_AGENT.md#recorded-live-run) | Real building photos; iOS; Desktop app; any physical device |
 | Colours of the building from a photo | Yes, with a scripted agent | | With a live model |
@@ -625,7 +627,7 @@ run on a Mac; the tests, the formatting check and the desktop and Android builds
 | Import and export of an assessment file | Yes: the file format, limits and fresh ids | | The platform file dialogs |
 | English and Spanish | Yes: every screen test names its language; engine text is compared across languages | | A review of the Spanish by a second reader |
 | The building game: solver, levels, test, progress | Yes: the solver against closed-form cases; every elevation level (kept in the code, off the map) lost by the plain frame and won by stored builds, by search; old progress files loading, with stars kept under the same ids; the timeline of a test; the wall between the game and the screening, on the source files | | By a person: no level was play-tested |
-| Whole buildings: frames per line, slabs, floors shared out, twist warning, the nineteen levels, the tutorial and the free site | Yes: a frame of a building against the same frame as an elevation level; slab shares, a column under two frames, a floor moving as one piece, by hand-worked numbers; each level's half-answers lost, a fair answer won with three stars, and the one-move search; the tutorial walked step by step; the twist warning on a lopsided building and not on a balanced one | Seen on the Galaxy Tab S6 Lite: the title, a building level in plan, frame and 3D, a collapse in the frame, the result card with the senior's "why" and the game's hint, the wind in 3D, the finished space of level 1 with its client, and the 3D view turned at about 60 frames a second (measured with a system trace) on that finished level | By a person: no level was play-tested to the end of the campaign. Not seen on a device: the tutorial screen, the fall in 3D, the other levels' finished spaces. The free building site's screen is not in this build |
+| Whole buildings: frames per line, slabs, floors shared out, twist warning, the nineteen levels, the tutorial and the free site | Yes: a frame of a building against the same frame as an elevation level; slab shares, a column under two frames, a floor moving as one piece, by hand-worked numbers; each level's half-answers lost, a fair answer won with three stars, and the one-move search; the tutorial walked step by step; the twist warning on a lopsided building and not on a balanced one | Seen on the Galaxy Tab S6 Lite: the title, a building level in plan, frame and 3D, a collapse in the frame (level 5, "A big room"), the result card with the senior's "why" and the game's hint, the wind in 3D, the free site (the elevation one) opening, the finished space of level 1 with its client, and the 3D view turned at about 60 frames a second (measured with a system trace) on that finished level | By a person: no level was play-tested to the end of the campaign. Not seen on a device: the tutorial screen, the fall in 3D, the other levels' finished spaces. The free building site's screen is not in this build |
 | The game's screens and the fall | Yes, headless: building by dragging, refusals, the test, the result and its stars, a phone-sized layout, Spanish; the fall as numbers | A collapse in the frame, on the tablet, as above | On a desktop or a phone |
 | The game's coach | Yes, with a scripted agent: every hint and proposed change held against the test's record and the level's rules | | With a live model |
 | Voice | Compiles on every platform | | Everywhere |
@@ -642,10 +644,13 @@ run on a Mac; the tests, the formatting check and the desktop and Android builds
 | iOS device | Not verified. No signing team is configured in the Xcode project. |
 | Windows and Linux | Not verified, apart from the tests passing in CI on Linux. |
 
-**On hardware:** the current build installs and launches on a Galaxy Tab S6 Lite, and parts of the game
-were seen there: the title, a building level in plan, frame and 3D, a collapse in the frame, the result
-card, the wind in 3D, a finished space with its client, and the 3D view turned at about 60 frames a
-second. Nothing else is verified on a physical device: no screen of professional mode, no live AI call.
+**On hardware:** the current build installs and launches on a Galaxy Tab S6 Lite. Seen there, in the
+game's look and the dark theme: the title, a building level in plan, frame and 3D, a collapse in the
+frame on level 5, the result card, the wind in 3D, a finished space with its client, the 3D view turned
+at about 60 frames a second, and the free site opening; and in professional mode the drawing board with
+its disclaimer, the list of assessments, and the synthetic two-storey example's summary with its 3D
+model, findings and report. Never run on a physical device: reading a drawing with a live model, a
+photo analysis, a call to the coach, the camera, and drawing with a finger or a stylus.
 
 ### Try the examples without an AI key
 
