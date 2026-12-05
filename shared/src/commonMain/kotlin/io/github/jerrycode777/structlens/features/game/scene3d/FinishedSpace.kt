@@ -56,6 +56,9 @@ private data class Room(
     val onGround: Boolean get() = level == 0
 }
 
+/** The most rooms a finished building has with every room furnished: as many as the largest level of the campaign. */
+internal const val FURNISHED_ROOMS = 12
+
 /**
  * The finished space of [build] in [level], as [look] says, with its client looking as [client] does.
  * The rooms stand on the slabs that carry the floor's weight; with no such slab there is nothing to
@@ -155,17 +158,21 @@ internal fun finishedSpace(
         if (room.roofed) {
             pieces += Finish(top + 1, roof(room, grid.xs, grid.ys, look.palette, cut))
         }
-        val furnished =
-            furnish(
-                room,
-                grid.xs,
-                grid.ys,
-                look,
-                seatedHere = look.seated && room == clientRoom,
-                near =
-                    room == clientRoom,
-            )
-        furnished.forEach { pieces += Finish(order, it) }
+        // In a building of more rooms than any level of the campaign has, only the room the camera looks into
+        // is furnished: the others are plaster and glass, which keeps a large building quick to turn.
+        if (all.size <= FURNISHED_ROOMS || room == clientRoom) {
+            val furnished =
+                furnish(
+                    room,
+                    grid.xs,
+                    grid.ys,
+                    look,
+                    seatedHere = look.seated && room == clientRoom,
+                    near =
+                        room == clientRoom,
+                )
+            furnished.forEach { pieces += Finish(order, it) }
+        }
     }
     if (look.roofTank) {
         carried.firstOrNull { it.level == top }?.let { slab ->
