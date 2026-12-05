@@ -44,10 +44,11 @@ internal fun rememberCanTakePhoto(): Boolean = rememberPhotoPicker(onPhoto = {})
 internal fun PhotoStartButtons(
     start: PhotoStart,
     modifier: Modifier = Modifier,
-    primaryContainer: Color = MaterialTheme.colorScheme.primary,
-    primaryContent: Color = MaterialTheme.colorScheme.onPrimary,
+    primaryContainer: Color = StructLensTheme.palette.action,
+    primaryContent: Color = StructLensTheme.palette.onAction,
     secondaryContent: Color = MaterialTheme.colorScheme.onSurface,
-    secondaryBorder: Color = StructLensTheme.palette.controlBorder,
+    secondaryBorder: Color = StructLensTheme.palette.edge,
+    secondaryContainer: Color = MaterialTheme.colorScheme.surface,
 ) {
     Row(horizontalArrangement = Arrangement.spacedBy(Spacing.Sm), modifier = modifier.fillMaxWidth()) {
         if (start.canTakePhoto) {
@@ -63,6 +64,7 @@ internal fun PhotoStartButtons(
                 onClick = { start.onStart(CaptureMode.LIBRARY) },
                 contentColor = secondaryContent,
                 borderColor = secondaryBorder,
+                containerColor = secondaryContainer,
                 modifier = Modifier.weight(1f),
             )
         } else {
@@ -85,7 +87,8 @@ internal fun PhotoStartButtons(
 internal fun PhotoStartLinks(
     start: PhotoStart,
     contentColor: Color = MaterialTheme.colorScheme.onSurface,
-    borderColor: Color = StructLensTheme.palette.controlBorder,
+    borderColor: Color = StructLensTheme.palette.edge,
+    containerColor: Color = MaterialTheme.colorScheme.surface,
 ) {
     if (start.canTakePhoto) {
         SecondaryButton(
@@ -93,6 +96,7 @@ internal fun PhotoStartLinks(
             onClick = { start.onStart(CaptureMode.CAMERA) },
             contentColor = contentColor,
             borderColor = borderColor,
+            containerColor = containerColor,
         )
     }
     SecondaryButton(
@@ -100,5 +104,6 @@ internal fun PhotoStartLinks(
         onClick = { start.onStart(CaptureMode.LIBRARY) },
         contentColor = contentColor,
         borderColor = borderColor,
+        containerColor = containerColor,
     )
 }

@@ -259,8 +259,8 @@ fun StepBar(
     onOpenSettings: (() -> Unit)? = null,
     showNext: Boolean = false,
 ) {
-    val scheme = MaterialTheme.colorScheme
-    Column(modifier.fillMaxWidth().background(scheme.surface)) {
+    // No fill of its own: the bar stands on the sky the page is drawn under.
+    Column(modifier.fillMaxWidth()) {
         // Where the screen below ends in a bar of its own, the way on is offered here instead.
         val next = current.following().takeIf { showNext }
         val currentDone = path.first { it.id == current }.state == StepState.DONE
@@ -282,7 +282,7 @@ fun StepBar(
                 )
             }
         }
-        Box(Modifier.fillMaxWidth().height(Dimens.Hairline).background(scheme.outlineVariant))
+        Box(Modifier.fillMaxWidth().height(Dimens.Edge).background(StructLensTheme.palette.edge))
     }
 }
 
@@ -549,7 +549,7 @@ fun NextStepFooter(
     val scheme = MaterialTheme.colorScheme
     val next = current.following()
     Column(modifier.fillMaxWidth().background(scheme.surface)) {
-        Box(Modifier.fillMaxWidth().height(Dimens.Hairline).background(scheme.outlineVariant))
+        Box(Modifier.fillMaxWidth().height(Dimens.Edge).background(StructLensTheme.palette.edge))
         Box(
             contentAlignment = Alignment.Center,
             modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.Xl, vertical = Spacing.Sm),

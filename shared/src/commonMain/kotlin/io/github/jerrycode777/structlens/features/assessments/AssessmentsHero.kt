@@ -107,10 +107,13 @@ internal fun AssessmentsHero(
                         PrimaryButton(
                             text = stringResource(Res.string.draw_start_new),
                             onClick = onDraw,
-                            containerColor = StructLensColors.OnInk,
-                            contentColor = StructLensColors.Ink,
                         )
-                        PhotoStartLinks(photoStart, StructLensColors.OnInk, StructLensColors.InkBorder)
+                        PhotoStartLinks(
+                            photoStart,
+                            StructLensColors.OnInk,
+                            StructLensColors.InkBorder,
+                            StructLensColors.InkRaised,
+                        )
                         // For someone who would rather look first than start with a photo.
                         if (onSeeExample != null) {
                             SecondaryButton(
@@ -118,6 +121,7 @@ internal fun AssessmentsHero(
                                 onClick = onSeeExample,
                                 contentColor = StructLensColors.OnInk,
                                 borderColor = StructLensColors.InkBorder,
+                                containerColor = StructLensColors.InkRaised,
                             )
                         }
                         SecondaryButton(
@@ -125,6 +129,7 @@ internal fun AssessmentsHero(
                             onClick = onNew,
                             contentColor = StructLensColors.OnInk,
                             borderColor = StructLensColors.InkBorder,
+                            containerColor = StructLensColors.InkRaised,
                         )
                         SecondaryButton(
                             text = stringResource(Res.string.transfer_import),
@@ -132,6 +137,7 @@ internal fun AssessmentsHero(
                             enabled = !isTransferring,
                             contentColor = StructLensColors.OnInk,
                             borderColor = StructLensColors.InkBorder,
+                            containerColor = StructLensColors.InkRaised,
                         )
                     }
                     TransferStatus(importNotice, isTransferring, onOpenImported = onOpenImported)

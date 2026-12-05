@@ -13,7 +13,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.dp
 
-/** Corner radii of the design: 14 on cards and main buttons, 12 on controls, pills for chips. */
+/** Corner radii of the design, the game's: 14 on cards and buttons, 12 on controls, pills for chips and round buttons. */
 object StructLensShapes {
     val Card: Shape = RoundedCornerShape(14.dp)
     val Control: Shape = RoundedCornerShape(12.dp)
@@ -41,6 +41,16 @@ object Dimens {
     val SecondaryButtonHeight = 48.dp
     val SegmentedHeight = 48.dp
     val Hairline = 1.dp
+
+    /** The ink outline of cards and buttons, as on the game's signboards; a selected card's is thicker. */
+    val Edge = 2.dp
+    val SelectedEdge = 3.dp
+
+    /** The outline of a field or a row of choices: lighter than a card's, so a form does not shout. */
+    val ControlEdge = 1.5.dp
+
+    /** The hard shadow under a card. */
+    val CardDepth = 4.dp
 }
 
 private val LocalDarkTheme = staticCompositionLocalOf { false }

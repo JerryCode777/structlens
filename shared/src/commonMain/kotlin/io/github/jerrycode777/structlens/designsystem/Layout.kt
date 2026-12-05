@@ -16,6 +16,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
@@ -28,6 +30,27 @@ import io.github.jerrycode777.structlens.core.domain.InspectionPriority
 
 /** Windows at least this wide get the navigation rail and multi-pane layouts, on any platform. */
 val WideLayoutMinWidth = 840.dp
+
+/**
+ * The page of the screening as the game's world: [page] under a band of [sky] at the top that fades
+ * into it over [band], as the sky over the game's site. Headers stand on the sky; content on the page.
+ */
+fun Modifier.skyBackdrop(
+    page: Color,
+    sky: Color,
+    band: Dp = SkyBand,
+): Modifier =
+    drawBehind {
+        drawRect(page)
+        val height = minOf(band.toPx(), size.height)
+        drawRect(
+            brush = Brush.verticalGradient(listOf(sky, page), startY = 0f, endY = height),
+            size = Size(size.width, height),
+        )
+    }
+
+/** How far down the sky of [skyBackdrop] reaches before it is all page. */
+val SkyBand = 220.dp
 
 /** Drafting-paper grid behind the ink surfaces. */
 fun Modifier.gridBackground(

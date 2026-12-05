@@ -41,6 +41,7 @@ import io.github.jerrycode777.structlens.designsystem.StructLensColors
 import io.github.jerrycode777.structlens.designsystem.StructLensShapes
 import io.github.jerrycode777.structlens.designsystem.StructLensTheme
 import io.github.jerrycode777.structlens.designsystem.WideLayoutMinWidth
+import io.github.jerrycode777.structlens.designsystem.skyBackdrop
 import io.github.jerrycode777.structlens.features.inspection.CaptureMode
 import io.github.jerrycode777.structlens.features.inspection.PhotoStart
 import io.github.jerrycode777.structlens.features.inspection.rememberCanTakePhoto
@@ -100,7 +101,9 @@ internal fun AppScaffold(
 
     val canTakePhoto = rememberCanTakePhoto()
 
-    BoxWithConstraints(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+    BoxWithConstraints(
+        Modifier.fillMaxSize().skyBackdrop(MaterialTheme.colorScheme.background, StructLensTheme.palette.sky),
+    ) {
         val wide = maxWidth >= WideLayoutMinWidth
         val current = navigator.current
         val assessment = current.assessmentId?.let { id -> assessments.firstOrNull { it.id == id } }
