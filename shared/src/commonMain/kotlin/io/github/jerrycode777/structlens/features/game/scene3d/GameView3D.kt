@@ -31,6 +31,7 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
@@ -339,6 +340,9 @@ internal fun DrawScope.drawWorld(
     }
 }
 
+/** The path the hills are drawn in, made once and redrawn every frame. */
+private val hillPath = Path()
+
 /** A row of soft hills standing on [horizon], [tall] at most, slid sideways by [slide]. */
 private fun DrawScope.hills(
     horizon: Float,
@@ -347,7 +351,8 @@ private fun DrawScope.hills(
     colour: Color,
     wave: Float,
 ) {
-    val path = Path()
+    val path = hillPath
+    path.reset()
     path.moveTo(0f, horizon)
     val step = max(size.width / HILL_STEPS, 4f)
     var x = 0f
@@ -480,12 +485,14 @@ private fun contains(
 }
 
 /**
- * Draws a [GameMesh] from the back to the front, one filled path for each polygon that faces the eye,
- * with its edges in the game's ink. One instance keeps its buffers from frame to frame.
+ * Draws a [GameMesh] from the back to the front, every polygon that faces the eye filled, with its edges
+ * in the game's ink. Where the platform can, the whole frame is one list of triangles drawn in one call
+ * ([TriangleBatch]); elsewhere each polygon is a path. One instance keeps its buffers from frame to frame.
  */
 internal class GamePainter {
     private val buffer = FloatArray(MAX_CORNERS * 2)
     private val path = Path()
+    private val batch = TriangleBatch()
 
     /** The corners of a polygon of the scenery as the wind has moved them, for this frame only. */
     private val blown = FloatArray(MAX_CORNERS * 3)
@@ -511,6 +518,9 @@ internal class GamePainter {
     var drawn = 0
         private set
 
+    /** How many triangle corners the last frame handed over in its one call: for tests. */
+    val corners: Int get() = batch.count
+
     fun draw(
         scope: DrawScope,
         mesh: GameMesh,
@@ -521,8 +531,12 @@ internal class GamePainter {
         broken: Set<String>,
         wind: Wind3D? = null,
         outlines: Boolean = true,
+        triangles: Boolean = canDrawTriangles,
     ) {
         drawn = 0
+        batch.clear()
+        val edgeWidth = EDGE_WIDTH * scope.density
+        val selectedWidth = SELECTED_WIDTH * scope.density
         // The nearest corner of the building, once a frame: what the tree and the flag are measured against.
         val nearest = mesh.scene.framed.minOfOrNull { viewpoint.depth(it.x, it.y, it.z) } ?: 0f
         val edge = Stroke(width = EDGE_WIDTH * scope.density, cap = StrokeCap.Round, join = StrokeJoin.Round)
@@ -542,10 +556,12 @@ internal class GamePainter {
                 val corners = if (wind != null && solid != null) blownBy(poly, solid, wind) else poly.xyz
                 val count = viewpoint.projectClipped(corners, poly.size, buffer)
                 if (count < 3) continue
-                path.reset()
-                path.moveTo(buffer[0], buffer[1])
-                for (index in 1 until count) path.lineTo(buffer[2 * index], buffer[2 * index + 1])
-                path.close()
+                if (!triangles) {
+                    path.reset()
+                    path.moveTo(buffer[0], buffer[1])
+                    for (index in 1 until count) path.lineTo(buffer[2 * index], buffer[2 * index + 1])
+                    path.close()
+                }
                 val part = solid?.partId
                 val faint = part != null && part in broken
                 // The tree and the flag, when the camera has come round to their side, stand between it and
@@ -562,13 +578,45 @@ internal class GamePainter {
                         faint -> BROKEN_ALPHA
                         else -> 1f
                     }
-                scope.drawPath(path, fill(poly, solid, colors, part?.let(useOf)), alpha = alpha)
+                val colour = fill(poly, solid, colors, part?.let(useOf))
+                if (triangles) {
+                    batch.polygon(buffer, count, colour.copy(alpha = colour.alpha * alpha).toArgb())
+                } else {
+                    scope.drawPath(path, colour, alpha = alpha)
+                }
                 val selected = part != null && part == selectedPartId
                 drawn++
                 // While the building is turned, only the chosen part keeps its outline.
                 if (!outlines && !selected) continue
                 // Only the edges of the building get a line: not the seams the tree cut into a face. A face
                 // cut by the eye's near plane has lost its edge order and is outlined whole.
+                if (triangles) {
+                    val ink =
+                        if (selected) {
+                            colors.action
+                        } else {
+                            colors.ink.copy(
+                                alpha =
+                                    colors.ink.alpha * alpha * EDGE_ALPHA,
+                            )
+                        }
+                    val argb = ink.toArgb()
+                    val width = if (selected) selectedWidth else edgeWidth
+                    val whole = count != poly.size
+                    for (index in 0 until count) {
+                        if (!whole && poly.edges and (1 shl index) == 0) continue
+                        val next = (index + 1) % count
+                        batch.line(
+                            buffer[2 * index],
+                            buffer[2 * index + 1],
+                            buffer[2 * next],
+                            buffer[2 * next + 1],
+                            width,
+                            argb,
+                        )
+                    }
+                    continue
+                }
                 val lines = if (count == poly.size) edgesOf(poly, count) else path
                 scope.drawPath(
                     lines,
@@ -580,6 +628,7 @@ internal class GamePainter {
             visit(near)
         }
         visit(mesh.tree)
+        if (triangles) scope.drawTriangles(batch)
     }
 
     /**
