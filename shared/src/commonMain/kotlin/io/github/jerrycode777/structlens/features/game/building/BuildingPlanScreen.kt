@@ -35,6 +35,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
@@ -130,6 +131,8 @@ import io.github.jerrycode777.structlens.features.settings.LocalAppLanguage
 import io.github.jerrycode777.structlens.resources.Res
 import io.github.jerrycode777.structlens.resources.board_redo
 import io.github.jerrycode777.structlens.resources.board_undo
+import io.github.jerrycode777.structlens.resources.free_change
+import io.github.jerrycode777.structlens.resources.free_site_sign
 import io.github.jerrycode777.structlens.resources.game_back
 import io.github.jerrycode777.structlens.resources.game_budget
 import io.github.jerrycode777.structlens.resources.game_building_along_x
@@ -214,6 +217,10 @@ internal fun BuildingPlanScreen(
     initialBuild: BuildingBuild = BuildingBuild(),
     reducedMotion: Boolean = false,
     playerName: String? = null,
+    // Hears the build after every change, for a screen that keeps it while the player is elsewhere.
+    onBuildChange: (BuildingBuild) -> Unit = {},
+    // On the free site: the way back to choosing the building and its test, shown in the header.
+    onChangeSetup: (() -> Unit)? = null,
     // The tutorial, when this building is it: its hand and its line, and where the player goes when it is done or left.
     guide: BuildingGuide? = null,
     onGuideDone: () -> Unit = {},
@@ -244,6 +251,8 @@ internal fun BuildingPlanScreen(
     var lit by remember(level.id) { mutableStateOf(emptySet<String>()) }
     val grid = level.grid
     var build by remember(level.id) { mutableStateOf(initialBuild) }
+    val currentOnBuildChange by rememberUpdatedState(onBuildChange)
+    LaunchedEffect(build) { currentOnBuildChange(build) }
     var undone by remember(level.id) { mutableStateOf(listOf<BuildingBuild>()) }
     var redone by remember(level.id) { mutableStateOf(listOf<BuildingBuild>()) }
     var storey by remember(level.id) { mutableStateOf(0) }
@@ -615,6 +624,7 @@ internal fun BuildingPlanScreen(
                         level.budget,
                         narrow,
                         onBack,
+                        onChangeSetup,
                         undone.isNotEmpty(),
                         redone.isNotEmpty(),
                         {
@@ -985,6 +995,7 @@ private fun Header(
     budget: Int,
     narrow: Boolean,
     onBack: () -> Unit,
+    onChangeSetup: (() -> Unit)?,
     canUndo: Boolean,
     canRedo: Boolean,
     onUndo: () -> Unit,
@@ -1031,33 +1042,60 @@ private fun Header(
             }
         }
         Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(Spacing.Xs)) {
-            // The coins spent count up and down to their new number, over a bar of the budget.
-            Column(
-                horizontalAlignment = Alignment.End,
-                verticalArrangement = Arrangement.spacedBy(Spacing.Xxs),
-                modifier =
-                    Modifier
-                        .testTag(BUILDING_BUDGET_TAG)
-                        .semantics(mergeDescendants = true) { contentDescription = spentWords }
-                        .signboard()
-                        .padding(horizontal = Spacing.Sm, vertical = Spacing.Xs),
-            ) {
-                val shown by animateIntAsState(cost, tween(COIN_TICK_MILLIS))
-                PriceTag(
-                    "$shown / $budget",
-                    color = if (over) colors.refused else colors.signText,
-                    style = GameType.number(),
-                    coin = 16.dp,
+            // A free site counts no coins: it says what it is, and offers to change the building or its test.
+            if (!level.scored) {
+                Text(
+                    stringResource(Res.string.free_site_sign),
+                    style = GameType.label(),
+                    color = colors.signText,
+                    modifier =
+                        Modifier
+                            .testTag(BUILDING_FREE_TAG)
+                            .signboard()
+                            .padding(horizontal = Spacing.Sm, vertical = Spacing.Xs),
                 )
-                val spent = (cost.toFloat() / budget.coerceAtLeast(1)).coerceIn(0f, 1f)
-                Box(
-                    Modifier
-                        .width(if (narrow) BUDGET_BAR_NARROW else BUDGET_BAR)
-                        .height(6.dp)
-                        .clip(RoundShape)
-                        .background(colors.signTextSoft.copy(alpha = BAR_BACK)),
+                onChangeSetup?.let {
+                    GameButton(
+                        stringResource(Res.string.free_change),
+                        it,
+                        Modifier.testTag(BUILDING_CHANGE_SETUP_TAG),
+                    )
+                }
+            }
+            // The coins spent count up and down to their new number, over a bar of the budget.
+            if (level.scored) {
+                Column(
+                    horizontalAlignment = Alignment.End,
+                    verticalArrangement = Arrangement.spacedBy(Spacing.Xxs),
+                    modifier =
+                        Modifier
+                            .testTag(BUILDING_BUDGET_TAG)
+                            .semantics(mergeDescendants = true) { contentDescription = spentWords }
+                            .signboard()
+                            .padding(horizontal = Spacing.Sm, vertical = Spacing.Xs),
                 ) {
-                    Box(Modifier.fillMaxWidth(spent).height(6.dp).background(if (over) colors.refused else colors.coin))
+                    val shown by animateIntAsState(cost, tween(COIN_TICK_MILLIS))
+                    PriceTag(
+                        "$shown / $budget",
+                        color = if (over) colors.refused else colors.signText,
+                        style = GameType.number(),
+                        coin = 16.dp,
+                    )
+                    val spent = (cost.toFloat() / budget.coerceAtLeast(1)).coerceIn(0f, 1f)
+                    Box(
+                        Modifier
+                            .width(if (narrow) BUDGET_BAR_NARROW else BUDGET_BAR)
+                            .height(6.dp)
+                            .clip(RoundShape)
+                            .background(colors.signTextSoft.copy(alpha = BAR_BACK)),
+                    ) {
+                        Box(
+                            Modifier
+                                .fillMaxWidth(spent)
+                                .height(6.dp)
+                                .background(if (over) colors.refused else colors.coin),
+                        )
+                    }
                 }
             }
             Row(
@@ -1072,6 +1110,8 @@ private fun Header(
 }
 
 internal const val BUILDING_BUDGET_TAG = "building-budget"
+internal const val BUILDING_FREE_TAG = "building-free"
+internal const val BUILDING_CHANGE_SETUP_TAG = "building-change-setup"
 internal const val BUILDING_HISTORY_TAG = "building-history"
 private const val COIN_TICK_MILLIS = 500
 private const val SCRIM = 0.35f
@@ -1249,7 +1289,8 @@ private fun ResultCard(
             modifier = Modifier.fillMaxWidth(),
         ) {
             if (won && scored) Stars(run.stars, size = 36.dp, pop = pop)
-            PriceTag("${run.cost} / $budget", color = colors.signTextSoft)
+            // A free site counts no coins.
+            if (scored) PriceTag("${run.cost} / $budget", color = colors.signTextSoft)
         }
         if (won && lesson != null) LearnedRibbon(lesson)
         if (won && onNext != null) {
@@ -1384,10 +1425,11 @@ private fun BuildingToolRow(
             val unit = each.unitPrice()
             ToolButton(
                 name = name,
-                price = unit.toString(),
+                // A free site counts no coins, so its parts show no price.
+                price = unit.toString().takeIf { level.scored },
                 description =
-                    stringResource(Res.string.game_tool_build, name) + ". " +
-                        stringResource(Res.string.game_price, unit),
+                    stringResource(Res.string.game_tool_build, name) +
+                        if (level.scored) ". " + stringResource(Res.string.game_price, unit) else "",
                 selected = tool == each,
                 width = width,
                 roomy = !narrow,

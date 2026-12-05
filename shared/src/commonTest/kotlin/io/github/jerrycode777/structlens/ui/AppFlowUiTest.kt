@@ -1416,11 +1416,18 @@ class AppFlowUiTest {
             assertEquals(0, count(hasText("First: the training site")))
             onNode(hasText("Replay the tutorial") and hasClickAction()).assertExists()
             onNodeWithTag("game-mode-free").performScrollTo().performClick()
-            waitUntil("the free site to open", TIMEOUT_MILLIS) { count(hasTestTag("game-stage")) > 0 }
-            // It is the free site's own screen, where the size of the site and its test are set: on a phone
-            // they fold behind a button, which opens them.
-            click("Test settings")
-            onNodeWithTag("game-free-settings").assertExists()
+            // The free site first asks what to build, then what the test brings, and then the whole building is
+            // built on that site, with a way back to change either.
+            waitUntil("the free site to open", TIMEOUT_MILLIS) { count(hasTestTag("free-setup")) > 0 }
+            awaitText("What do you want to build?")
+            onNodeWithTag("free-next").performClick()
+            awaitText("What will the test bring?")
+            awaitText("What this test asks of your building")
+            onNodeWithTag("free-start").performClick()
+            waitUntil("the free building", TIMEOUT_MILLIS) { count(hasTestTag("building-free")) > 0 }
+            awaitText("Free site · no coins, no stars")
+            onNodeWithTag("building-change-setup").performClick()
+            awaitText("What do you want to build?")
             onNode(hasContentDescription("Back")).performClick()
             awaitText("Build it, test it")
 
