@@ -35,67 +35,68 @@ that hands the game's 3D view its triangles to the platform's canvas.
 
 ## Screens
 
-These are headless renders of the shared Compose UI, drawn by the JVM test harness at 1280 x 800 dp in
-English and the dark theme. They are not captures from a phone or a tablet: no device, emulator or
-simulator was used to make them. The same code draws these screens on Android, Desktop and iOS.
+These are headless renders of the shared Compose UI, drawn by the JVM test harness at 1280 x 800 dp
+(one at 800 x 1280 dp, a tablet held upright), in English and in the game's day look. They are not
+captures from a phone or a tablet: no device, emulator or simulator was used to make them, and nothing
+in them was seen moving: the frames of a test and of a fall were stepped by a test clock. The same code
+draws these screens on Android, Desktop and iOS.
 
-**These pictures of professional mode are from before it took on the game's look**, and from when the
-app still opened on the board. The app now opens on the game's title; the board is where professional
-mode starts, and its screens are drawn in the game's palette with signboard cards and game buttons.
-What they show is otherwise the same.
+### The game: build it, test it
 
-| Start | The board |
+The app opens on the game. **It is a game with simplified physics and says nothing about a real
+building**; every screen of it says so, it reads no assessment and no assessment reads it. The
+campaign is whole buildings, given their structure in plan, in the frame of each line and in 3D.
+
+| The title | The building sites |
 | --- | --- |
-| ![The start: a board that says "Draw your house"](docs/images/start.png) | ![The board with a drawn floor plan and stamps](docs/images/board.png) |
-| Professional mode starts on a board. The faint plan is an example it draws by itself; it is never part of a drawing. | A floor plan drawn with the box and line tools, with a door, a window and stairs stamped on it. |
+| ![The title of the game, with Play, its three modes and the player's name](docs/images/game-title.png) | ![The map of the campaign's building sites with their stars](docs/images/game-map.png) |
+| One big Play, and the three modes: the levels, the free site, and professional mode for a real home. The player's name and rank are the game's own. | A site opens once the one before it is passed. The stars here were written by the render harness, not earned by playing. |
 
-| A question about the drawing (example data) |
-| --- |
-| ![A question asked about the drawing, with a scripted assistant](docs/images/ai-question.png) |
-| **Example data.** The question comes from a scripted assistant built into the test harness, not from a live model: it shows where a model's question appears and how it is answered. |
-
-| The model | The model, taken apart |
+| A building in plan and in the frame of one line | The same building in 3D |
 | --- | --- |
-| ![The 3D model of a built-in example](docs/images/model.png) | ![The same model with its storeys lifted apart](docs/images/model-exploded.png) |
-| The 3D model of a built-in example, which is synthetic and labelled so. Its upper storey repeats the drawn one because the example's owner is said to have declared it; the legend says so. | The same model with its storeys lifted apart. |
+| ![A two-storey corner shop in plan beside the frame of one of its lines](docs/images/game-editor.png) | ![The same corner shop in plan beside its 3D view](docs/images/game-3d.png) |
+| A part is placed in the plan: a column on a crossing, a beam along a line, a slab on a bay, a wall in a frame. The frame shows one line of the building, storey by storey. The budget is at the top right. | The 3D view takes the frame's place, turned with a finger, with the walls and the loads on each floor. |
+
+| The test | Wind in 3D |
+| --- | --- |
+| ![A test under way, with its loads as a strip of pictures](docs/images/game-test.png) | ![A narrow tower in the wind, seen in 3D while the test plays](docs/images/game-wind.png) |
+| The engine loads the building in phases, shown as a strip of pictures: its furniture, then people, then wind, then the ground shaking, with the one under way in words. Movement is drawn larger than solved, and the screen says by how much. | The wind grows step by step, from one side; the 3D view moves with it, and the strip and its words say which step is playing. |
+
+| A finished space and its client | A building coming down | What is left |
+| --- | --- | --- |
+| ![Doña Petronila reading in her finished room of books over her garden, with the result](docs/images/game-result.png) | ![The corner shop's plain frame, fallen in 3D](docs/images/game-fall.png) | ![The same building fallen, with the result beside it](docs/images/game-fallen.png) |
+| A building that stands is shown finished, for show only: on level 1, Doña Petronila reads among her books over her garden. Her reaction, the stars and what the level taught are on the result. | **The fall is decoration.** The test ends at the last state it solved; what is drawn after "it cannot stand" is a small deterministic animation and decides nothing, and the screen says so. | The client's reaction and the result. "Why?" opens the firm's senior with the game's own reading of the test, which works without any AI. |
+
+### Professional mode: a real home
+
+Professional mode is the firm's desk inside the same game: the game's cream signboards and buttons, but
+no stars, no test and no verdict. It is a preliminary screening that never certifies safety.
+
+| The guide, the first time | The start |
+| --- | --- |
+| ![The firm's senior telling the first card of the guide to professional mode](docs/images/pro-guide.png) | ![The start: a board that says "Draw your house"](docs/images/start.png) |
+| The first visit opens on a short guide told by the firm's senior, a card per step, each pointing at the control it is about. Skip is always there, and "See the guide" shows it again. | Professional mode starts on a board. The faint plan is an example it draws by itself; it is never part of a drawing. |
+
+| The board | A question about the drawing (example data) |
+| --- | --- |
+| ![The board with a drawn floor plan and stamps](docs/images/board.png) | ![A question asked about the drawing, with a scripted assistant](docs/images/ai-question.png) |
+| A floor plan drawn with the box and line tools, with a door, a window and stairs stamped on it. | **Example data.** The question comes from a scripted assistant built into the test harness, not from a live model: it shows where a model's question appears and how it is answered. |
+
+| The summary | The model |
+| --- | --- |
+| ![The summary of a built-in example, with its steps](docs/images/summary.png) | ![The 3D model of a built-in example](docs/images/model.png) |
+| A built-in example, synthetic and labelled so, walked through its steps: the drawing, the model, the photos, the details, the findings and the report. | Its 3D model. Its upper storey repeats the drawn one because the example's owner is said to have declared it; the legend says so. |
 
 | Findings | Report |
 | --- | --- |
 | ![Findings of a built-in example](docs/images/findings.png) | ![Report of a built-in example](docs/images/report.png) |
-| A review priority, never a safety score, for the same synthetic example, beside its model as a picture. | Counts per priority and the ordered next steps, labelled as demo data. |
+| A review priority, never a safety score, for the same synthetic example, beside its model as a picture. Each finding says where it comes from. | Counts per priority and the ordered next steps, labelled as demo data. |
 
-Not in these pictures, which were rendered before it existed: the "Place and details" step also asks
-what holds the house up (columns and beams, the walls themselves, both, or "Not sure") and the typical
-sizes of its columns, beams and walls. A size is what the owner declares; a text that is not a size is
-not recorded. The model draws beams, and its legend says which thicknesses are the declared ones and
-which are schematic. Neither the form nor the model judges a size.
-
-### The game: build it, test it
-
-StructLens also holds a game, beside the screening and apart from it: the player gives a made-up
-building a structure on a grid, presses "Test it", and watches it stand or fall. **It is a game with
-simplified physics and says nothing about a real building**; every screen of it says so, it reads no
-assessment and no assessment reads it. These too are headless renders (1280 x 800 dp, English), not
-captures of a device, and nothing in them was seen moving: the frames of a test and of a fall were
-stepped by a test clock. **They show the elevation version of the game**, a building seen only from the
-front, from before the campaign moved to whole buildings edited in plan, in the frame of each line and in
-3D (see "The game" below). A whole building has the same steps: a map, a test played as a strip of
-load pictures, a result with stars, and a fall.
-
-| The levels | A level being built |
-| --- | --- |
-| ![The levels of the game with their stars](docs/images/game-map.png) | ![A level with a frame and walls built on its site](docs/images/game-editor.png) |
-| Each level is a site with what it asks to be carried. A level opens with one star in the one before it. The stars here were written by the render harness, not earned by playing. A level opens on its client, a made-up person drawn from a few shapes. | Parts are dragged from point to point. The budget is at the top right; "Test it" stays off, saying why, until every floor has a beam under it. |
-
-| The test | The result |
-| --- | --- |
-| ![A test under way, with the movement drawn larger than solved](docs/images/game-test.png) | ![The result of a test that stood, with its stars](docs/images/game-result.png) |
-| The engine loads the building in phases, shown as a strip of pictures: its furniture, then people, then wind from one side, then the ground shaking. Movement is drawn larger than solved, more only as the hardest part nears its strength, and the screen says by how much. | The client's reaction, stars and what the level showed. "Why?" opens the firm's senior with the game's own reading of the test, which works without any AI. |
-
-| A structure coming down | What is left |
-| --- | --- |
-| ![A structure whose open ground floor gave way, falling](docs/images/game-fall.png) | ![The same structure fallen, with the result beside it](docs/images/game-fallen.png) |
-| **The fall is decoration.** The test ends at the last state it solved; what is drawn after "it cannot stand" is a small deterministic animation and decides nothing. | The result says so in words: "The fall is only for show". |
+Not in these pictures: the "Place and details" step also asks what holds the house up (columns and
+beams, the walls themselves, both, or "Not sure") and the typical sizes of its columns, beams and walls.
+A size is what the owner declares; a text that is not a size is not recorded. The model draws beams, and
+its legend says which thicknesses are the declared ones and which are schematic. Neither the form nor
+the model judges a size.
 
 ## The game
 
