@@ -1013,6 +1013,9 @@
     <string name="game_next">Next level</string>
     <string name="game_lesson_title">What you learned</string>
     <string name="game_lesson_got_it">Got it</string>
+    <string name="game_lesson_hide">Hide</string>
+    <string name="game_lesson_hide_label">Hide what you learned and see the building</string>
+    <string name="game_lesson_show_label">Show what you learned again</string>
     <string name="game_hint_title">A hint from the game</string>
     <string name="game_hint_offer">Want a hint?</string>
     <string name="game_hint_more">Another hint</string>
