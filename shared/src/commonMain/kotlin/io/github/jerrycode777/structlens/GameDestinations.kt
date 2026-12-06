@@ -17,6 +17,7 @@ import io.github.jerrycode777.structlens.core.game.Chapter
 import io.github.jerrycode777.structlens.core.game.FREE_SITE_XP
 import io.github.jerrycode777.structlens.core.game.GameLevel
 import io.github.jerrycode777.structlens.core.game.GameLevels
+import io.github.jerrycode777.structlens.core.game.GameProgress
 import io.github.jerrycode777.structlens.core.game.GameStory
 import io.github.jerrycode777.structlens.core.game.RunOutcome
 import io.github.jerrycode777.structlens.core.game.buildingLevelText
@@ -24,6 +25,7 @@ import io.github.jerrycode777.structlens.core.game.levelLessonShort
 import io.github.jerrycode777.structlens.core.game.opensFreeSite
 import io.github.jerrycode777.structlens.core.game.requiredXp
 import io.github.jerrycode777.structlens.features.building.systemPrefersReducedMotion
+import io.github.jerrycode777.structlens.features.game.GameKeyCard
 import io.github.jerrycode777.structlens.features.game.GameMapScreen
 import io.github.jerrycode777.structlens.features.game.GameNameCard
 import io.github.jerrycode777.structlens.features.game.GamePlayer
@@ -41,6 +43,10 @@ import io.github.jerrycode777.structlens.features.game.free.FreeBuildingScreen
 import io.github.jerrycode777.structlens.features.game.gameColors
 import io.github.jerrycode777.structlens.features.game.scene3d.GameBuilding3D
 import io.github.jerrycode777.structlens.features.game.scene3d.buildingExaggeration
+import io.github.jerrycode777.structlens.features.path.PathStepId
+import io.github.jerrycode777.structlens.features.settings.KeySaving
+import io.github.jerrycode777.structlens.features.settings.hasStoredKey
+import io.github.jerrycode777.structlens.features.settings.saveTypedKey
 import io.github.jerrycode777.structlens.features.welcome.GuidedScreen
 import io.github.jerrycode777.structlens.resources.Res
 import io.github.jerrycode777.structlens.resources.game_3d_description
@@ -194,6 +200,47 @@ internal fun GameMapDestination(shown: Shown) {
     LoadGameProgress(state)
     val progress by state.services.gameProgress.progress
         .collectAsState()
+    // The card that asks for the AI key at the door of the real home, while none is saved.
+    var askingKey by rememberSaveable { mutableStateOf(false) }
+    val enterHome = { state.navigator.jumpTo(Screen.Start) }
+    Box(Modifier.fillMaxSize()) {
+        GameTownWithItsPlaces(shown, progress, enterHome, onAskKey = { askingKey = true })
+        if (askingKey) {
+            GameKeyCard(
+                // Saved as Settings saves it; agreements to share answers were given under the earlier settings.
+                save = { draft ->
+                    state.services.agentSettings.saveTypedKey(draft).also {
+                        if (it == KeySaving.SAVED) state.inspectionMemories.withdrawAgreements()
+                    }
+                },
+                onEntered = {
+                    askingKey = false
+                    enterHome()
+                },
+                onCancel = { askingKey = false },
+                // The labelled, synthetic example of a drawing read, for whoever has no key; back leads to the town.
+                onSeeExample = {
+                    askingKey = false
+                    state.navigator.openExampleFromTheTown(READING_EXAMPLE_ID, PathStepId.FLOOR_PLAN)
+                },
+            )
+        }
+    }
+}
+
+/**
+ * The town itself, with its levels and its places. The player's real home opens at once with [enterHome]
+ * when an AI model can read what is drawn and photographed there; while no key is saved, [onAskKey] asks
+ * for one first.
+ */
+@Composable
+private fun GameTownWithItsPlaces(
+    shown: Shown,
+    progress: GameProgress,
+    enterHome: () -> Unit,
+    onAskKey: () -> Unit,
+) {
+    val state = shown.state
     val language = shown.language.content
     GameMapScreen(
         buildings =
@@ -227,7 +274,24 @@ internal fun GameMapDestination(shown: Shown) {
         onArrived = { state.gameTownOpens = null },
         // The town's own places: the player's real home opens the professional mode, the only way into it
         // from the game; the free site opens once enough experience is earned.
-        onOwnHome = { state.navigator.jumpTo(Screen.Start) },
+        // Without a key, the AI Vision inside could read nothing: the key is asked for at the door. It is read
+        // from storage there, so a key saved a moment ago counts.
+        onOwnHome = {
+            if (!state.askKeyAtTheHome) {
+                enterHome()
+            } else {
+                state.scope.launch {
+                    if (state.services.hasAssistant(
+                            state.services.agentSettings.hasStoredKey(),
+                        )
+                    ) {
+                        enterHome()
+                    } else {
+                        onAskKey()
+                    }
+                }
+            }
+        },
         onFreeSite = { state.navigator.open(Screen.GameLevel(GameLevels.SANDBOX_ID)) },
         experience = progress.experience,
         freeSiteXpNeeded = FREE_SITE_XP,

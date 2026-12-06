@@ -27,6 +27,9 @@ import io.github.jerrycode777.structlens.features.shell.SystemBarAppearance
  * [agentOverride] replaces the configured AI provider with another agent. It exists for tests, which
  * pass a scripted agent to drive screens that need a turn in progress; launchers leave it null.
  *
+ * [askKeyAtTheHome] is whether entering the player's real home from the town asks for the AI key
+ * while none is saved. Launchers leave it on; tests of the screening without a key turn it off.
+ *
  * [soundPlayer] replaces the platform's player of the game's sounds; tests pass one that records the
  * cues instead of playing them. Launchers leave it null.
  *
@@ -40,8 +43,9 @@ fun App(
     onSystemBarAppearanceChange: (SystemBarAppearance) -> Unit = {},
     agentOverride: VisionAgent? = null,
     soundPlayer: SoundPlayer? = null,
+    askKeyAtTheHome: Boolean = true,
 ) {
-    val state = rememberAppState(dataDirectory, settings, agentOverride)
+    val state = rememberAppState(dataDirectory, settings, agentOverride, askKeyAtTheHome)
     val language by settings.language.collectAsState()
     val player = soundPlayer ?: rememberSoundPlayer()
     val sounds = remember(player) { SwitchableGameSounds(player) }

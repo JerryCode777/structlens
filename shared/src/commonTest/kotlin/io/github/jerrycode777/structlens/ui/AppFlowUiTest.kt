@@ -99,6 +99,8 @@ import io.github.jerrycode777.structlens.core.game.buildingLevelText
 import io.github.jerrycode777.structlens.core.sound.SoundCue
 import io.github.jerrycode777.structlens.core.sound.SoundPlayer
 import io.github.jerrycode777.structlens.core.storage.FileAssessmentRepository
+import io.github.jerrycode777.structlens.features.game.GAME_KEY_CARD_TAG
+import io.github.jerrycode777.structlens.features.game.GAME_KEY_FIELD_TAG
 import io.github.jerrycode777.structlens.features.game.GAME_MAP_TAG
 import io.github.jerrycode777.structlens.features.game.building.BuildingGuide
 import io.github.jerrycode777.structlens.features.game.building.PlanViewKey
@@ -144,6 +146,7 @@ class AppFlowUiTest {
         skipTheStory: Boolean = true,
         sounds: SoundPlayer? = null,
         settings: AppSettings = AppSettings(AppLanguage.ENGLISH),
+        askKeyAtTheHome: Boolean = false,
     ) {
         // A flow of the screening starts as a returning player's would: the tutorial behind them, so Play
         // leads into the town. Progress a test wrote itself is kept.
@@ -155,6 +158,8 @@ class AppFlowUiTest {
                     settings = settings,
                     agentOverride = agent,
                     soundPlayer = sounds,
+                    // The screening is tested without a key; the card that asks for one has tests of its own.
+                    askKeyAtTheHome = askKeyAtTheHome,
                 )
             }
         }
@@ -195,8 +200,23 @@ class AppFlowUiTest {
 
     /** In the town, the player's real home: the engineer walks there, and professional mode begins. */
     private fun ComposeUiTest.enterTheRealHome() {
-        onNodeWithTag("game-map-place-own-home").performScrollTo().performClick()
+        walkToTheRealHome()
         awaitText(WELCOME_TITLE)
+    }
+
+    /** In the town, a tap on the player's real home: the engineer walks there and goes to its door. */
+    private fun ComposeUiTest.walkToTheRealHome() {
+        onNodeWithTag("game-map-place-own-home").performScrollTo().performClick()
+        waitForIdle()
+    }
+
+    /** As a returning player, into the town, with the door of the real home asking for the key. */
+    private fun ComposeUiTest.toTheDoorWithoutAKey() {
+        passed(0)
+        launchApp(intoTheScreening = false, askKeyAtTheHome = true)
+        playIntoTheTown()
+        walkToTheRealHome()
+        awaitText("Your AI key")
     }
 
     /** A new player's first Play: the name skipped, the tutorial left at once, which lands in the town. */
@@ -2651,6 +2671,84 @@ class AppFlowUiTest {
 
             awaitText("The setting could not be saved on this device.")
             awaitText("No key saved · demo case only")
+        }
+
+    @Test
+    fun withoutAKeyTheRealHomeAsksForItAndCancelLeavesThePlayerInTheTown() =
+        runComposeUiTest {
+            toTheDoorWithoutAKey()
+            awaitText("AI Vision reads the plan you draw and your photos")
+            onNodeWithTag(GAME_KEY_FIELD_TAG).assertExists()
+            assertEquals(0, count(hasText(WELCOME_TITLE)), "The board waits behind the key")
+            onNode(hasText("Save and enter") and hasClickAction()).assertIsNotEnabled()
+
+            click("Cancel")
+            waitUntil("the card to close", TIMEOUT_MILLIS) { count(hasTestTag(GAME_KEY_CARD_TAG)) == 0 }
+            assertTrue(count(hasTestTag(GAME_MAP_TAG)) > 0, "Still in the town")
+            assertEquals(0, count(hasText(WELCOME_TITLE)))
+        }
+
+    @Test
+    fun aKeySavedAtTheDoorOpensTheDrawingBoardAndTheDoorThenOpensAtOnce() =
+        runComposeUiTest {
+            toTheDoorWithoutAKey()
+            onNodeWithTag(GAME_KEY_FIELD_TAG).performTextInput("sk-test-not-a-real-key")
+            click("Save and enter")
+            awaitText(WELCOME_TITLE)
+            skipTheGuide()
+            assertEquals(0, count(hasTestTag(GAME_KEY_CARD_TAG)))
+
+            // Saved as Settings saves it: Settings says a key is there, and never shows it.
+            click("My assessments")
+            click("Settings")
+            awaitText("Key saved")
+            assertEquals(0, count(hasText("sk-test-not-a-real-key", substring = true)))
+            onNode(hasContentDescription("Back")).performClick()
+
+            // With a key the door opens at once, with no card.
+            onNodeWithTag(BACK_TO_TOWN_TAG).performClick()
+            waitUntil("the town", TIMEOUT_MILLIS) { count(hasTestTag(GAME_MAP_TAG)) > 0 }
+            walkToTheRealHome()
+            awaitText(WELCOME_TITLE)
+            assertEquals(0, count(hasTestTag(GAME_KEY_CARD_TAG)))
+        }
+
+    @Test
+    fun aKeyThatCannotBeStoredIsReportedOnTheCardAtTheDoor() =
+        runComposeUiTest {
+            // A plain file where the secrets folder should be, so the key cannot be written.
+            val parent = checkNotNull(dataDirectory.parent)
+            SystemFileSystem.createDirectories(parent)
+            SystemFileSystem.sink(Path(parent, "secrets")).buffered().use { it.writeString("not a folder") }
+            toTheDoorWithoutAKey()
+            onNodeWithTag(GAME_KEY_FIELD_TAG).performTextInput("sk-test-not-a-real-key")
+            click("Save and enter")
+
+            awaitText("The setting could not be saved on this device.")
+            assertTrue(count(hasTestTag(GAME_KEY_CARD_TAG)) > 0, "The card stays")
+            assertEquals(0, count(hasText(WELCOME_TITLE)))
+        }
+
+    @Test
+    fun withoutAKeyTheCardAtTheDoorOpensTheLabelledExample() =
+        runComposeUiTest {
+            toTheDoorWithoutAKey()
+            click("See a labelled example without a key")
+            // The drawing of the synthetic example, labelled as such, and the town a tap away.
+            awaitText("The demo case is read-only: its photos and answers are synthetic.")
+            assertEquals(0, count(hasTestTag(GAME_KEY_CARD_TAG)))
+            onNodeWithTag(BACK_TO_TOWN_TAG).performClick()
+            waitUntil("the town", TIMEOUT_MILLIS) { count(hasTestTag(GAME_MAP_TAG)) > 0 }
+        }
+
+    @Test
+    fun aRealHomeWithAnAgentOpensAtOnce() =
+        runComposeUiTest {
+            passed(0)
+            launchApp(agent = SlowAgent(), intoTheScreening = false, askKeyAtTheHome = true)
+            playIntoTheTown()
+            enterTheRealHome()
+            assertEquals(0, count(hasTestTag(GAME_KEY_CARD_TAG)))
         }
 
     private val stagedExport = Path(checkNotNull(dataDirectory.parent), "export-staging.tmp")

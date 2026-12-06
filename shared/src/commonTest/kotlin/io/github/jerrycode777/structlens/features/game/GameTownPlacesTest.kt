@@ -51,7 +51,10 @@ class GameTownPlacesTest {
     fun theOwnHomeSaysItIsTheRealHomeWithNoStarsAndNoTest() =
         runComposeUiTest {
             showPlaces(AppLanguage.ENGLISH, locked = false)
-            assertTrue(descriptionOf(GAME_TOWN_OWN_HOME_TAG).single().contains("drawing board"))
+            val home = descriptionOf(GAME_TOWN_OWN_HOME_TAG)
+            // The tag of the technology used inside, read first, and then the picture.
+            assertEquals("AI Vision", home.first(), "$home")
+            assertTrue(home.last().contains("drawing board"), "$home")
             onNodeWithText("Your real home").assertExists()
             onNodeWithText(
                 "Draw it, an AI reads it, and you see what an engineer should check. No stars, no test.",
@@ -72,7 +75,9 @@ class GameTownPlacesTest {
             onNodeWithText(
                 "Dibújala, una IA la lee y ves qué debería revisar un ingeniero. Sin estrellas ni prueba.",
             ).assertExists()
-            assertTrue(descriptionOf(GAME_TOWN_OWN_HOME_TAG).single().contains("tablero de dibujo"))
+            val home = descriptionOf(GAME_TOWN_OWN_HOME_TAG)
+            assertEquals("Visión IA", home.first(), "$home")
+            assertTrue(home.last().contains("tablero de dibujo"), "$home")
         }
 
     @Test

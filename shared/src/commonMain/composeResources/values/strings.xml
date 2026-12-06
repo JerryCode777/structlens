@@ -922,6 +922,11 @@
     <string name="game_town_own_home">Your real home</string>
     <string name="game_town_own_home_line">Draw it, an AI reads it, and you see what an engineer should check. No stars, no test.</string>
     <string name="game_town_own_home_picture">A small family house with a light on and a drawing board by the door</string>
+    <string name="game_town_ai_vision">AI Vision</string>
+    <string name="game_key_title">Your AI key</string>
+    <string name="game_key_line">AI Vision reads the plan you draw and your photos, with your own OpenRouter key. The key is kept only on this device and never shown again; you can remove it in Settings.</string>
+    <string name="game_key_enter">Save and enter</string>
+    <string name="game_key_example">See a labelled example without a key</string>
     <string name="game_title_tutorial">Replay the tutorial</string>
     <string name="game_title_story">Watch the intro</string>
     <string name="game_story_line_town">In a town on the hills, families build their homes one storey at a time.</string>

@@ -103,15 +103,19 @@ No AI key is needed until the last step. Button names are the app's English ones
    counts no coins.
 9. **Professional mode, without a key.** In the town, walk the engineer back along the main road with
    the arrows to the crossroads at its start, then down the side street (the arrow that points into it)
-   to **Your real home**, and press **Enter** (or tap the house). The first
-   time, a short guide told by the firm's senior opens (**Next**, or **Skip**). On the board that says
-   "Draw your house", tap **See examples** and open **Two-storey family home (synthetic demo)**. Walk its
-   steps: **Your drawing** (with **See how this plan was read**, a recorded and labelled replay of the
+   to **Your real home**, the house with the **AI Vision** tag, and press **Enter** (or tap the house).
+   With no key saved, a card, "Your AI key", asks for one first: inside, a vision model reads the plan you
+   draw and your photos with your own key. Without a key, tap **See a labelled example without a key**:
+   the drawing of **Two-storey home over a shop (synthetic demo)** opens, labelled as synthetic. Tap
+   **Summary** to see all of its steps: **Your drawing** (with **See how this plan was read**, a recorded and labelled replay of the
    questions), **Your model** (drag to turn it), **Findings** (a review priority, never a safety score,
    each finding with its source) and **Report**.
-10. **Live AI, with your own key.** Open **Settings** (the round button at the top right of the title),
-    paste an [OpenRouter](https://openrouter.ai) key under "Your AI provider key" and press **Save key**.
-    Then, in professional mode, draw a house on the board and tap
+10. **Live AI, with your own key.** At the door of **Your real home**, paste an
+    [OpenRouter](https://openrouter.ai) key into the "Your AI key" card and press **Save and enter** (or
+    save it in **Settings**, the round button at the top right of the title, with **Save key**). The key is
+    kept only on this device; with it saved, the home opens at once. The first time, a short guide told by
+    the firm's senior opens (**Next**, or **Skip**). Then draw a house on the board that says "Draw your
+    house" and tap
     **Have the AI read my drawing**: the AI asks about what the drawing does not show, and only your answers
     count. A photo is sent only when you tap **Send this photo for analysis**. Live readings were seen
     only on earlier builds; see [What was verified, and what was not](#what-was-verified-and-what-was-not).
@@ -295,7 +299,9 @@ from the player's home to level 1, and after **Next level** from the plot just f
 At the start of the main road is a crossroads, with a signpost: the main road goes on to the levels,
 and a side street, down from it in a wide window and to the right in a tall one, leads to the player's
 own neighbourhood behind a hedge. There stand two places that are not levels: the player's real home,
-which opens professional mode, and the free site, locked until three stars are earned. The arrows show
+which opens professional mode and carries an **AI Vision** tag, since a vision model reads the plan and the
+photos there with the player's own key (while none is saved, a card at its door asks for one, or opens a
+labelled example instead), and the free site, locked until three stars are earned. The arrows show
 only the ways open from where the engineer stands, and a walk between the two roads always goes through
 the crossroads. With reduced motion the
 engineer does not walk, and the level opens at once.

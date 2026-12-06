@@ -61,7 +61,7 @@ class InspectionActionsUiTest {
         tutorialBehind(dataDirectory)
         setContentIn(language) {
             Box(Modifier.requiredSize(width, HEIGHT)) {
-                App(dataDirectory = dataDirectory.toString(), settings = AppSettings(language))
+                App(dataDirectory = dataDirectory.toString(), settings = AppSettings(language), askKeyAtTheHome = false)
             }
         }
         enterProfessionalMode()

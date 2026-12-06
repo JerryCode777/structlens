@@ -112,6 +112,12 @@ internal class AppServices(
         )
 
     /**
+     * Whether an AI model can be asked: a key is saved, or a test put its own agent in. Entering the
+     * player's real home from the town asks for the key while this is false.
+     */
+    fun hasAssistant(hasKey: Boolean): Boolean = agentOverride != null || hasKey
+
+    /**
      * The coach of the building game for the current configuration, or null without a key: the game
      * then reads a test by itself, with no AI. It shares nothing with an assessment.
      */

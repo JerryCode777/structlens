@@ -1,9 +1,15 @@
 package io.github.jerrycode777.structlens.features.game
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -27,10 +33,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import io.github.jerrycode777.structlens.designsystem.Spacing
 import io.github.jerrycode777.structlens.resources.Res
 import io.github.jerrycode777.structlens.resources.game_mode_free
 import io.github.jerrycode777.structlens.resources.game_mode_free_line
+import io.github.jerrycode777.structlens.resources.game_town_ai_vision
 import io.github.jerrycode777.structlens.resources.game_town_free_site_picture
 import io.github.jerrycode777.structlens.resources.game_town_own_home
 import io.github.jerrycode777.structlens.resources.game_town_own_home_line
@@ -124,18 +132,60 @@ internal fun FreeSitePlaceCaption(
 /**
  * The player's own home: a small, warm family house in its garden, a light on in the window, a path to
  * the door, a drawing board with a pencil by it, and a sign of a house under a magnifying glass, the
- * mark of the professional mode. One node, nothing inside it for a screen reader.
+ * mark of the professional mode. In its corner, a tag names the technology used inside: AI Vision, a
+ * model that looks at the plan the player draws and at their photos. One node, its description naming
+ * the tag too, and nothing inside it for a screen reader.
  */
 @Composable
 internal fun OwnHomePlacePicture(modifier: Modifier = Modifier) {
     val colors = gameColors()
+    val badge = stringResource(Res.string.game_town_ai_vision)
     val words = stringResource(Res.string.game_town_own_home_picture)
-    Canvas(
+    Box(
         modifier.clearAndSetSemantics {
             testTag = GAME_TOWN_OWN_HOME_TAG
-            this[SemanticsProperties.ContentDescription] = listOf(words)
+            this[SemanticsProperties.ContentDescription] = listOf(badge, words)
         },
-    ) { drawOwnHome(colors) }
+    ) {
+        Canvas(Modifier.matchParentSize()) { drawOwnHome(colors) }
+        AiVisionBadge(badge, Modifier.align(Alignment.TopStart).padding(Spacing.Xs))
+    }
+}
+
+/** A small tag in the game's look: an eye, and the name of the technology, on the colour of the action button. */
+@Composable
+private fun AiVisionBadge(
+    text: String,
+    modifier: Modifier = Modifier,
+) {
+    val colors = gameColors()
+    val shape = RoundedCornerShape(BADGE_CORNER)
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Spacing.Xxs),
+        modifier =
+            modifier
+                .background(colors.action, shape)
+                .border(BADGE_EDGE, colors.ink, shape)
+                .padding(horizontal = Spacing.Xs, vertical = BADGE_PADDING),
+    ) {
+        Canvas(Modifier.size(BADGE_EYE)) { drawEye(colors.actionText) }
+        Text(text = text, style = GameType.label(), color = colors.actionText, maxLines = 1)
+    }
+}
+
+/** An eye: its lids as two arcs meeting at the corners, and the pupil in the middle. */
+private fun DrawScope.drawEye(color: Color) {
+    val w = size.width
+    val h = size.height
+    val line = (size.minDimension * 0.12f).coerceAtLeast(1f)
+    val lids = Path()
+    lids.moveTo(0f, h / 2)
+    lids.quadraticTo(w / 2, -h * 0.15f, w, h / 2)
+    lids.quadraticTo(w / 2, h * 1.15f, 0f, h / 2)
+    lids.close()
+    drawPath(lids, color, style = Stroke(line))
+    drawCircle(color, size.minDimension * 0.2f, Offset(w / 2, h / 2))
 }
 
 /** The words under the own home: that it is the player's real home, and what is done with it there. */
@@ -494,6 +544,10 @@ private fun DrawScope.drawOwnHome(colors: GameColors) {
 }
 
 private const val LINE = 0.018f
+private val BADGE_CORNER = 6.dp
+private val BADGE_EDGE = 1.5.dp
+private val BADGE_PADDING = 2.dp
+private val BADGE_EYE = 14.dp
 private const val PLACE_GROUND = 0.86f
 private const val PLACE_FADED = 0.45f
 private const val HOME_LAWN = 0.8f
