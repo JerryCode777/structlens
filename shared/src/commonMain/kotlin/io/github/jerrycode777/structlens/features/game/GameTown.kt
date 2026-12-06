@@ -6,6 +6,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
@@ -484,8 +485,7 @@ internal fun DrawScope.drawTown(
     val horizon = if (lying) width * STREET_SKY else 0f
     if (lying) {
         drawRect(
-            androidx.compose.ui.graphics.Brush
-                .verticalGradient(listOf(colors.skyTop, colors.skyBottom), endY = horizon),
+            Brush.verticalGradient(listOf(colors.skyTop, colors.skyBottom), endY = horizon),
         )
     }
     if (lying) {
@@ -502,9 +502,26 @@ internal fun DrawScope.drawTown(
         drawPath(hills, colors.hillNear.copy(alpha = 0.55f))
         drawRect(colors.grass, Offset(0f, horizon), Size(size.width, width * 0.012f))
     }
+    for ((from, to, k) in spans) rect(from, horizon, to, width, neighbourhood(k, colors))
+    // Where one neighbourhood gives way to the next, the ground blends from one to the other.
+    for ((before, after) in spans.zipWithNext()) {
+        val edge = before.second
+        val reach = step * HOOD_FADE
+        val a = neighbourhood(before.third, colors)
+        val b = neighbourhood(after.third, colors)
+        // Along the screen the road may run either way: the colours go from the earlier to the later.
+        val (p0, p1) = if (lying) (edge - reach) to (edge + reach) else (edge + reach) to (edge - reach)
+        val brush =
+            if (lying) {
+                Brush.horizontalGradient(listOf(a, b), startX = p0, endX = p1)
+            } else {
+                Brush.verticalGradient(listOf(a, b), startY = p0, endY = p1)
+            }
+        val topLeft = at(minOf(p0, p1), horizon)
+        val far = at(maxOf(p0, p1), width)
+        drawRect(brush, topLeft, Size(far.x - topLeft.x, far.y - topLeft.y))
+    }
     for ((from, to, k) in spans) {
-        val tint = neighbourhood(k, colors)
-        rect(from, horizon, to, width, tint)
         // The neighbourhood's houses: in a row on the skyline of a street, or along the edges of a climb.
         val houses = ((kotlin.math.abs(to - from)) / (step * HOUSE_EVERY)).toInt().coerceAtLeast(1)
         for (h in 0 until houses) {
@@ -591,6 +608,7 @@ private const val ROAD_HALF = 0.1f
 private const val KERB = 0.035f
 private const val DRIVE_HALF = 0.07f
 private const val HOOD_BLEND = 0.18f
+private const val HOOD_FADE = 0.35f
 private val ASPHALT = Color(0xFF6E737C)
 private val KERB_STONE = Color(0xFFD9D3C5)
 private val ROAD_DASH = Color(0xFFF2EFE6)
