@@ -139,7 +139,7 @@ internal fun FreeBuildingScreen(
                             description = described,
                             modifier = m,
                             run = run,
-                            exaggeration = buildingExaggeration(run).toFloat(),
+                            exaggeration = remember(run) { buildingExaggeration(run).toFloat() },
                             reducedMotion = reducedMotion,
                             windStep = windStep,
                             finished = run?.outcome == RunOutcome.STANDS && !playing,

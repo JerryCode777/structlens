@@ -379,7 +379,7 @@ internal fun GameBuildingDestination(
                 description = described,
                 modifier = modifier,
                 run = run,
-                exaggeration = buildingExaggeration(run).toFloat(),
+                exaggeration = remember(run) { buildingExaggeration(run).toFloat() },
                 windStep = windStep,
                 // Once a test that passed has played, the building is shown finished, with its client in it.
                 finished = run?.outcome == RunOutcome.STANDS && !playing,

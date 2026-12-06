@@ -32,6 +32,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -300,12 +301,17 @@ internal fun BuildingPlanScreen(
         remember(run) {
             run?.takeIf { it.outcome != RunOutcome.NOT_READY && it.steps.isNotEmpty() }?.let { BuildingPlayback(it) }
         }
-    val step =
-        when {
-            playback == null -> 0
-            playing -> clock.value.toInt().coerceAtMost(playback.steps.lastIndex)
-            else -> playback.steps.lastIndex
+    // The step shown, derived from the clock: the screen is composed again when it changes, every step of the
+    // test, not every frame the clock moves. Only the frame, which moves between steps, reads the clock itself.
+    val step by remember(playback, clock) {
+        derivedStateOf {
+            when {
+                playback == null -> 0
+                playing -> clock.value.toInt().coerceAtMost(playback.steps.lastIndex)
+                else -> playback.steps.lastIndex
+            }
         }
+    }
     // While a sideways load plays, the frame shown is one along it, where the movement is seen.
     val way = if (playing) playback?.directionAt(step) else null
     // The wind step that plays now, for the 3D view to show the wind blowing; null at any other time.
