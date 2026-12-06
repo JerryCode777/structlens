@@ -3,6 +3,7 @@ package io.github.jerrycode777.structlens.features.game
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.onNodeWithTag
@@ -36,11 +37,7 @@ class GameTownTest {
             showTown(passed = 3, opened)
             val reached = BuildingLevels.all[3].id
             onNodeWithTag(GAME_LEVEL_CARD_TAG + reached).performScrollTo()
-            val plot = onNodeWithTag(GAME_LEVEL_CARD_TAG + reached).fetchSemanticsNode().boundsInRoot
-            val engineer = onNodeWithTag(GAME_MAP_ENGINEER_TAG).fetchSemanticsNode().boundsInRoot
-            // Beside it, on the left, feet on its ground.
-            assertTrue(engineer.right > plot.left - 4 && engineer.left < plot.left, "$engineer $plot")
-            assertTrue(engineer.bottom > plot.top && engineer.bottom < plot.bottom, "$engineer $plot")
+            assertNear(reached)
             onNodeWithTag(GAME_LEVEL_CARD_TAG + reached).performClick()
             onNodeWithTag(GAME_LEVEL_CARD_TAG + BuildingLevels.all[1].id).performScrollTo().performClick()
             // A locked lot opens nothing.
@@ -48,13 +45,120 @@ class GameTownTest {
             assertEquals(listOf(reached, BuildingLevels.all[1].id), opened)
         }
 
+    @Test
+    fun aWalkGoesAtAnEvenPacePastEveryPointBetween() {
+        val points = listOf(Offset(0f, 0f), Offset(10f, 0f), Offset(10f, 30f))
+        assertEquals(Offset(0f, 0f), walkPoint(points, 0f))
+        assertEquals(Offset(10f, 0f), walkPoint(points, 0.25f))
+        assertEquals(Offset(10f, 15f), walkPoint(points, 0.625f))
+        assertEquals(Offset(10f, 30f), walkPoint(points, 1f))
+        assertEquals(Offset(5f, 5f), walkPoint(listOf(Offset(5f, 5f)), 0.5f))
+    }
+
+    @Test
+    fun tappingAPlotWalksTheEngineerThereAndOnlyThenOpensIt() =
+        runComposeUiTest {
+            val opened = mutableListOf<String>()
+            val left = mutableListOf<TownWalker>()
+            val (first, second, third) = BuildingLevels.all
+            // The clock moves only as the test says, from the first frame.
+            mainClock.autoAdvance = false
+            showTown(passed = 2, opened, animated = true, walker = TownWalker(third.id, third.id), onWalker = {
+                left +=
+                    it
+            })
+            mainClock.advanceTimeBy(FRAME)
+            assertNear(third.id)
+            onNodeWithTag(GAME_LEVEL_CARD_TAG + first.id).performClick()
+            mainClock.advanceTimeBy(FRAME * 10)
+            assertEquals(emptyList(), opened, "still walking")
+            // A tap on the way does nothing more.
+            onNodeWithTag(GAME_LEVEL_CARD_TAG + second.id).performClick()
+            mainClock.advanceTimeBy(WALK)
+            assertEquals(listOf(first.id), opened)
+            assertEquals(TownWalker(first.id, third.id), left.last())
+            assertNear(first.id)
+        }
+
+    @Test
+    fun afterALevelIsPassedTheEngineerWalksOnToThePlotItOpened() =
+        runComposeUiTest {
+            val left = mutableListOf<TownWalker>()
+            val (_, second, third) = BuildingLevels.all
+            // Left at the second, when it was the one reached; now the third is open.
+            mainClock.autoAdvance = false
+            showTown(
+                passed = 2,
+                mutableListOf(),
+                animated = true,
+                walker =
+                    TownWalker(
+                        second.id,
+                        second.id,
+                    ),
+                onWalker = {
+                    left +=
+                        it
+                },
+            )
+            mainClock.advanceTimeBy(FRAME)
+            assertNear(second.id)
+            mainClock.advanceTimeBy(WALK)
+            assertNear(third.id)
+            assertEquals(TownWalker(third.id, third.id), left.last())
+        }
+
+    @Test
+    fun withNothingPassedSinceTheEngineerStaysWhereTheyWereLeft() =
+        runComposeUiTest {
+            val (first, _, third) = BuildingLevels.all
+            // The clock moves only as the test says, from the first frame.
+            mainClock.autoAdvance = false
+            showTown(passed = 2, mutableListOf(), animated = true, walker = TownWalker(first.id, third.id))
+            mainClock.advanceTimeBy(WALK)
+            assertNear(first.id)
+        }
+
+    @Test
+    fun withLessMotionTheEngineerDoesNotWalkAndThePlotOpensAtOnce() =
+        runComposeUiTest {
+            val opened = mutableListOf<String>()
+            val (first, second, third) = BuildingLevels.all
+            mainClock.autoAdvance = false
+            showTown(
+                passed = 2,
+                opened,
+                animated = true,
+                walker = TownWalker(second.id, second.id),
+                reducedMotion = true,
+            )
+            mainClock.advanceTimeBy(FRAME)
+            assertNear(third.id)
+            onNodeWithTag(GAME_LEVEL_CARD_TAG + first.id).performClick()
+            mainClock.advanceTimeBy(FRAME)
+            assertEquals(listOf(first.id), opened)
+        }
+
+    /** The engineer stands by the plot of [id]: beside it on the left, feet on its ground. */
+    private fun ComposeUiTest.assertNear(id: String) {
+        val plot = onNodeWithTag(GAME_LEVEL_CARD_TAG + id).fetchSemanticsNode().boundsInRoot
+        val engineer = onNodeWithTag(GAME_MAP_ENGINEER_TAG).fetchSemanticsNode().boundsInRoot
+        assertTrue(engineer.right > plot.left - 4 && engineer.left < plot.left, "$id: $engineer $plot")
+        assertTrue(engineer.bottom > plot.top && engineer.bottom < plot.bottom, "$id: $engineer $plot")
+    }
+
     private fun ComposeUiTest.showTown(
         passed: Int,
         opened: MutableList<String>,
+        animated: Boolean = false,
+        walker: TownWalker? = null,
+        onWalker: (TownWalker) -> Unit = {},
+        reducedMotion: Boolean = false,
     ) {
+        // Lying down, the first plots stand side by side in view: the animated tests tap them without scrolling.
         setContentIn(AppLanguage.ENGLISH) {
             StructLensTheme {
-                Box(Modifier.requiredSize(800.dp, 1000.dp)) {
+                Box(Modifier.requiredSize(1280.dp, 800.dp)) {
                     GameMapScreen(
                         levels = emptyList(),
                         titleOf = { null },
@@ -80,10 +184,18 @@ class GameTownTest {
                                     opened += level.id
                                 }
                             },
-                        animated = false,
+                        animated = animated,
+                        walker = walker,
+                        onWalker = onWalker,
+                        reducedMotion = reducedMotion,
                     )
                 }
             }
         }
+    }
+
+    private companion object {
+        const val FRAME = 16L
+        const val WALK = 3_000L
     }
 }

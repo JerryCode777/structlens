@@ -1,5 +1,8 @@
 package io.github.jerrycode777.structlens.features.game
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.withInfiniteAnimationFrameNanos
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -29,6 +32,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -97,6 +101,10 @@ internal const val GAME_MAP_ENGINEER_TAG = "game-map-engineer"
  * @param onSkipAhead called when the title is held: opens the whole buildings for testing. Nothing shows it.
  * @param onBack the way back to the title of the game; null hides it.
  * @param animated false to draw the map still, for tests and still pictures.
+ * @param walker where the engineer was left the last time the map was shown, or null to stand them at
+ *   the plot reached. When a level was passed since, they walk on from there to the plot reached now.
+ * @param onWalker where the engineer is left now: kept by the caller and given back as [walker].
+ * @param reducedMotion true to move the engineer at once, with no walk.
  */
 @Composable
 fun GameMapScreen(
@@ -113,6 +121,9 @@ fun GameMapScreen(
     buildingChapterOf: (BuildingLevel) -> StoryCard? = { null },
     onSkipAhead: (() -> Unit)? = null,
     animated: Boolean = true,
+    walker: TownWalker? = null,
+    onWalker: (TownWalker) -> Unit = {},
+    reducedMotion: Boolean = false,
 ) {
     val colors = gameColors()
     // What stands along the path, in order: a chapter's card, then the plots of its levels, and after
@@ -129,6 +140,52 @@ fun GameMapScreen(
             }
     // The plot the player has reached: the last one that is open.
     val reached = (levels.filter(isOpen).map { it.id } + buildings.filter { it.open }.map { it.level.id }).lastOrNull()
+    val reachedAt = slots.indexOfFirst { it.id == reached }
+    val moves = animated && !reducedMotion
+    // Where the engineer stands: where they were left, when they can walk on from there.
+    var standing by remember {
+        val left = walker?.let { w -> slots.indexOfFirst { it.id == w.at } } ?: -1
+        mutableStateOf(if (left >= 0 && (moves || walker?.reached == reached)) left else reachedAt)
+    }
+    var walk by remember { mutableStateOf<TownWalk?>(null) }
+    val going = remember { Animatable(0f) }
+    val currentOnWalker by rememberUpdatedState(onWalker)
+
+    /** Walks the engineer to the plot at [index], then does [then]; at once when nothing moves. */
+    fun walkTo(
+        index: Int,
+        then: () -> Unit,
+    ) {
+        if (walk != null) return
+        if (!moves || index == standing || standing < 0) {
+            standing = index
+            onWalker(TownWalker(slots[index].id, reached))
+            then()
+        } else {
+            walk = TownWalk(standing, index, then)
+        }
+    }
+    // Back on the map after a level was passed: the engineer walks on to the plot reached now.
+    LaunchedEffect(Unit) {
+        val passedOn = walker != null && walker.reached != reached
+        if (passedOn && moves && reachedAt >= 0 && standing >= 0 && standing != reachedAt) {
+            walk = TownWalk(standing, reachedAt, null)
+        } else {
+            if (reachedAt >= 0 && (walker == null || passedOn)) standing = reachedAt
+            if (standing >= 0) currentOnWalker(TownWalker(slots[standing].id, reached))
+        }
+    }
+    LaunchedEffect(walk) {
+        val w = walk ?: return@LaunchedEffect
+        going.snapTo(0f)
+        val millis = (abs(w.to - w.from) * WALK_MILLIS_A_STOP).coerceIn(SHORTEST_WALK, LONGEST_WALK)
+        going.animateTo(1f, tween(millis, easing = LinearEasing))
+        standing = w.to
+        going.snapTo(0f)
+        walk = null
+        currentOnWalker(TownWalker(slots[w.to].id, reached))
+        w.then?.invoke()
+    }
     Column(modifier.fillMaxSize().background(colors.ground).testTag(GAME_MAP_TAG)) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -256,7 +313,7 @@ fun GameMapScreen(
                                     stars = starsOf(level),
                                     open = isOpen(level),
                                     reached = isReached,
-                                    onOpen = { onOpen(level) },
+                                    onOpen = { walkTo(index) { onOpen(level) } },
                                     picture = { m ->
                                         TownPlotPicture(
                                             plotStateOf(isOpen(level), starsOf(level)),
@@ -280,7 +337,7 @@ fun GameMapScreen(
                                     stars = building.stars,
                                     open = building.open,
                                     reached = isReached,
-                                    onOpen = building.onOpen,
+                                    onOpen = { walkTo(index, building.onOpen) },
                                     picture = { m ->
                                         val level = building.level
                                         TownPlotPicture(
@@ -301,19 +358,39 @@ fun GameMapScreen(
                             }
                         }
                     }
-                    // The engineer the player is, standing by the plot they have reached.
-                    val standing = slots.indexOfFirst { it.id == reached }
-                    if (standing >= 0) {
-                        val (forward, side) = centres[standing]
-                        val x = (if (lying) forward else side) - PLOT_WIDTH / 2 - ENGINEER_WIDTH * 0.7f
+                    // The engineer the player is, by the plot they stand at, or on the way between two.
+                    val walking = walk
+                    if (standing >= 0 || walking != null) {
+                        val stops =
+                            when {
+                                walking == null -> listOf(standing)
+                                walking.to >= walking.from -> (walking.from..walking.to).toList()
+                                else -> (walking.from downTo walking.to).toList()
+                            }
+                        val t = going.value
+                        val points = stops.map { centres[it].let { (a, b) -> Offset(a.value, b.value) } }
+                        val here = walkPoint(points, t)
+                        val x = (if (lying) here.x.dp else here.y.dp) - PLOT_WIDTH / 2 - ENGINEER_WIDTH * 0.7f
                         val y =
-                            (if (lying) side else forward) - PLOT_HEIGHT / 2 + FLAG_HEIGHT + SITE_HEIGHT -
+                            (if (lying) here.y.dp else here.x.dp) - PLOT_HEIGHT / 2 + FLAG_HEIGHT + SITE_HEIGHT -
                                 ENGINEER_HEIGHT
+                        // A step every so far along the way: the legs swing, the body bobs.
+                        val gone = points.zipWithNext { a, b -> (b - a).getDistance() }.sum() * t
+                        val stride = if (walking == null) 0f else sin(gone / STEP_LENGTH * PI.toFloat())
+                        val bob = if (walking == null) 0f else -abs(stride) * BOB
+                        // Facing the way they go across the screen.
+                        val ahead = walkPoint(points, (t + LOOK_AHEAD).coerceAtMost(1f))
+                        val across = if (lying) ahead.x - here.x else ahead.y - here.y
+                        val faceLeft = walking != null && across < 0f
                         Engineer(
                             Modifier
                                 .offset(x, y)
                                 .size(ENGINEER_WIDTH, ENGINEER_HEIGHT)
-                                .testTag(GAME_MAP_ENGINEER_TAG),
+                                .graphicsLayer {
+                                    translationY = bob * density.density
+                                    scaleX = if (faceLeft) -1f else 1f
+                                }.testTag(GAME_MAP_ENGINEER_TAG),
+                            stride = stride,
                         )
                     }
                 }
@@ -322,6 +399,13 @@ fun GameMapScreen(
         GameNoticeLine()
     }
 }
+
+/** A walk of the engineer from the slot at [from] to the slot at [to], and what to do on arriving. */
+private class TownWalk(
+    val from: Int,
+    val to: Int,
+    val then: (() -> Unit)?,
+)
 
 /** What stands at one place along the path of the map. */
 private sealed interface MapSlot {
@@ -700,5 +784,11 @@ private val STAR_SIZE = 18.dp
 private val TRACK_WIDTH = 22.dp
 private val TRACK_EDGE = 3.dp
 private val FENCE_POST = 5.dp
-private val ENGINEER_WIDTH = 40.dp
-private val ENGINEER_HEIGHT = 72.dp
+private val ENGINEER_WIDTH = 48.dp
+private val ENGINEER_HEIGHT = 88.dp
+private const val STEP_LENGTH = 26f
+private const val BOB = 3f
+private const val LOOK_AHEAD = 0.02f
+private const val WALK_MILLIS_A_STOP = 420
+private const val SHORTEST_WALK = 600
+private const val LONGEST_WALK = 2400
