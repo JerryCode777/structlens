@@ -2,6 +2,7 @@ package io.github.jerrycode777.structlens.features.game
 
 import androidx.compose.animation.core.withInfiniteAnimationFrameNanos
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -13,6 +14,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
@@ -44,6 +46,8 @@ import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -52,6 +56,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
@@ -95,6 +100,7 @@ import kotlin.math.sin
 internal const val STORY_TAG = "game-story"
 internal const val STORY_SKIP_TAG = "game-story-skip"
 internal const val STORY_TAP_TAG = "game-story-tap"
+internal const val STORY_PICTURE_TAG = "game-story-picture"
 internal const val STORY_LINE_TAG = "game-story-line"
 internal const val STORY_BEGIN_TAG = "game-story-begin"
 
@@ -150,21 +156,22 @@ internal fun GameStoryIntro(
     }
     val next = stringResource(Res.string.game_story_next)
     val measurer = rememberTextMeasurer()
-    BoxWithConstraints(modifier.fillMaxSize().testTag(STORY_TAG)) {
-        // On a wide screen the line is a big caption, to be read from across a room.
-        val wide = maxWidth >= WIDE_CAPTION
-        Canvas(Modifier.fillMaxSize().clearAndSetSemantics { }) {
+    // How tall the line's sign and the notice under it stand: the picture is drawn above them.
+    var under by remember { mutableIntStateOf(0) }
+    val density = LocalDensity.current
+    BoxWithConstraints(modifier.fillMaxSize().background(colors.groundDeep).testTag(STORY_TAG)) {
+        // On a wide screen with room to spare, the line is a big caption, to be read from across a room.
+        val wide = maxWidth >= WIDE_CAPTION && maxHeight >= ROOMY_CAPTION
+        // The picture ends a little under the top of the sign, so its people always stand in view.
+        val picture = (maxHeight - with(density) { under.toDp() } + SIGN_OVERLAP).coerceIn(maxHeight / 2, maxHeight)
+        val area = Modifier.fillMaxWidth().height(picture).clearAndSetSemantics { testTag = STORY_PICTURE_TAG }
+        Canvas(area) {
             drawStoryScene(scene, seconds, colors, measurer)
         }
         // The picture before fades away over the new one, which is already moving under it.
         val leaving = before
         if (leaving != null && !reducedMotion && seconds < CROSSFADE) {
-            Canvas(
-                Modifier
-                    .fillMaxSize()
-                    .clearAndSetSemantics { }
-                    .graphicsLayer { alpha = 1f - (seconds / CROSSFADE).coerceIn(0f, 1f) },
-            ) {
+            Canvas(area.graphicsLayer { alpha = 1f - (seconds / CROSSFADE).coerceIn(0f, 1f) }) {
                 drawStoryScene(leaving, beforeSeconds + seconds, colors, measurer)
             }
         }
@@ -183,19 +190,29 @@ internal fun GameStoryIntro(
         )
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
             Row(Modifier.fillMaxWidth().padding(Spacing.Sm), horizontalArrangement = Arrangement.End) {
-                GameButton(stringResource(Res.string.game_tutorial_skip), onSkip, Modifier.testTag(STORY_SKIP_TAG))
+                GameButton(
+                    stringResource(Res.string.game_tutorial_skip),
+                    onSkip,
+                    Modifier.testTag(STORY_SKIP_TAG),
+                    minWidth = if (wide) SKIP_WIDE else 0.dp,
+                )
             }
             Spacer(Modifier.weight(1f))
-            StoryLine(
-                scene = scene,
-                at = at,
-                count = scenes.size,
-                shown = if (reducedMotion) 1f else ((seconds - LINE_DELAY) / LINE_FADE).coerceIn(0f, 1f),
-                wide = wide,
-                onBegin = onDone.takeIf { last },
-                modifier = Modifier.align(Alignment.CenterHorizontally),
-            )
-            GameNoticeLine()
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                // It only grows, so the ground does not jump between pictures with lines of different lengths.
+                modifier = Modifier.fillMaxWidth().onSizeChanged { under = maxOf(under, it.height) },
+            ) {
+                StoryLine(
+                    scene = scene,
+                    at = at,
+                    count = scenes.size,
+                    shown = if (reducedMotion) 1f else ((seconds - LINE_DELAY) / LINE_FADE).coerceIn(0f, 1f),
+                    wide = wide,
+                    onBegin = onDone.takeIf { last },
+                )
+                GameNoticeLine()
+            }
         }
     }
 }
@@ -296,7 +313,7 @@ private fun DrawScope.drawStoryScene(
 private fun DrawScope.horizon(): Float = if (size.height > size.width * TALL) HORIZON_TALL else HORIZON
 
 private const val HORIZON = 0.6f
-private const val HORIZON_TALL = 0.64f
+private const val HORIZON_TALL = 0.7f
 private const val TALL = 1.2f
 
 /**
@@ -660,7 +677,8 @@ private fun petronila(): Figure {
 
 /**
  * A person standing on [feet], [tall] high. [walk] swings the legs and arms (a phase in turns; still
- * at whole numbers). [arm] raises the right arm, from 0 (down) to 1 (held out).
+ * at whole numbers). [arm] raises the right arm, from 0 (down) to 1 (held out). [facing] turns the
+ * face towards someone: -1 to the left, 1 to the right, 0 straight out of the picture.
  */
 private fun DrawScope.drawFigure(
     feet: Offset,
@@ -670,6 +688,7 @@ private fun DrawScope.drawFigure(
     walk: Float = 0f,
     arm: Float = 0f,
     bob: Float = 0f,
+    facing: Float = 0f,
 ) {
     val line = tall * 0.03f
     val swing = sin(walk * 2 * PI.toFloat()) * tall * 0.09f
@@ -687,14 +706,15 @@ private fun DrawScope.drawFigure(
     val corner = CornerRadius(tall * 0.08f)
     drawRoundRect(look.shirt, bodyTop - Offset(body.width / 2, 0f), body, corner)
     drawRoundRect(colors.ink, bodyTop - Offset(body.width / 2, 0f), body, corner, style = Stroke(line))
-    // Arms: the left swings as the person walks; the right can be held out.
-    val shoulderL = bodyTop + Offset(-body.width / 2, tall * 0.05f)
-    val shoulderR = bodyTop + Offset(body.width / 2, tall * 0.05f)
-    val handL = shoulderL + Offset(-tall * 0.04f - swing * 0.6f, tall * 0.27f)
+    // Arms: one swings as the person walks; the other can be held out, on the side they look to.
+    val side = if (facing < 0f) -1f else 1f
+    val shoulderL = bodyTop + Offset(-side * body.width / 2, tall * 0.05f)
+    val shoulderR = bodyTop + Offset(side * body.width / 2, tall * 0.05f)
+    val handL = shoulderL + Offset(-side * (tall * 0.04f + swing * 0.6f), tall * 0.27f)
     val handR =
         shoulderR +
             Offset(
-                tall * (0.04f + 0.2f * arm) + swing * 0.6f * (1 - arm),
+                side * (tall * (0.04f + 0.2f * arm) + swing * 0.6f * (1 - arm)),
                 tall * (0.27f - 0.25f * arm),
             )
     for ((from, to) in listOf(shoulderL to handL, shoulderR to handR)) {
@@ -714,14 +734,16 @@ private fun DrawScope.drawFigure(
     if (look.hair != null && !look.hardHat) {
         drawArc(look.hair, 180f, 180f, true, head - Offset(r, r), Size(r * 2, r * 1.1f))
     }
-    drawCircle(colors.ink, r * 0.11f, head + Offset(-r * 0.36f, r * 0.08f))
-    drawCircle(colors.ink, r * 0.11f, head + Offset(r * 0.36f, r * 0.08f))
+    // The eyes and the mouth move to the side the person looks at.
+    val gaze = Offset(r * 0.3f * facing, 0f)
+    drawCircle(colors.ink, r * 0.11f, head + gaze + Offset(-r * 0.36f * (1 - abs(facing) * 0.3f), r * 0.08f))
+    drawCircle(colors.ink, r * 0.11f, head + gaze + Offset(r * 0.36f * (1 - abs(facing) * 0.3f), r * 0.08f))
     drawArc(
         colors.ink,
         20f,
         140f,
         false,
-        head + Offset(-r * 0.3f, r * 0.2f),
+        head + gaze + Offset(-r * 0.3f, r * 0.2f),
         Size(r * 0.6f, r * 0.4f),
         style = Stroke(line * 0.9f, cap = StrokeCap.Round),
     )
@@ -777,13 +799,13 @@ private fun DrawScope.drawTown(
     val feet = Offset(x, ground + u * 0.35f)
     val tall = u * 2.6f
     val neighbour = Figure(Color(0xFF7A4E33), colors.load, Color(0xFF4F4A42), Color(0xFF2B2F3A))
-    drawFigure(feet, tall, neighbour, colors, if (walking) t * 1.4f else 0f, arm = 0.6f)
+    drawFigure(feet, tall, neighbour, colors, if (walking) t * 1.4f else 0f, arm = 0.6f, facing = 1f)
     // A dog trots along behind, and sits once they stop.
     drawDog(Offset(x - u * 1.6f, ground + u * 0.35f), u * 0.9f, if (walking) t * 1.4f else 0f, colors)
     // A child flies a kite over the roofs.
     val child = Offset(sx(0.7f), ground + u * 0.35f)
     val kid = Figure(Color(0xFFD9A57C), colors.action, Color(0xFF3C4A63), Color(0xFF6B4A2E))
-    drawFigure(child, u * 1.7f, kid, colors, arm = 1f, bob = -abs(sin(t * 2.2f)) * u * 0.12f)
+    drawFigure(child, u * 1.7f, kid, colors, arm = 1f, bob = -abs(sin(t * 2.2f)) * u * 0.12f, facing = -0.6f)
     drawKite(child + Offset(u * 0.5f, -u * 1.25f), Offset(sx(0.6f), ground * 0.42f), u, t, colors)
     val hand = feet + Offset(tall * 0.2f, -tall * 0.62f)
     drawLine(
@@ -852,7 +874,7 @@ private fun DrawScope.drawShake(
     }
     // A person in the street holds still and looks; nobody is hurt.
     val passer = Figure(Color(0xFFF2D0B1), colors.steel, Color(0xFF5B4B6B), Color(0xFF6B4A2E))
-    drawFigure(Offset(sx(0.77f), ground + u * 0.35f), u * 2.6f, passer, colors)
+    drawFigure(Offset(sx(0.77f), ground + u * 0.35f), u * 2.6f, passer, colors, facing = -1f)
 }
 
 // 3. The firm: the player walks up and the senior hands over a hard hat.
@@ -885,14 +907,28 @@ private fun DrawScope.drawFirm(
     // The senior waits at the door.
     val seniorAt = Offset(left + width * 0.2f, ground + u * 0.35f)
     val handing = ((t - 2.4f) / 1.1f).coerceIn(0f, 1f)
-    drawFigure(seniorAt, tall, seniorFigure(colors), colors, arm = if (t > 2f) 1f - handing * 0.3f else 0f)
+    drawFigure(
+        seniorAt,
+        tall,
+        seniorFigure(colors),
+        colors,
+        arm =
+            if (t >
+                2f
+            ) {
+                1f - handing * 0.3f
+            } else {
+                0f
+            },
+        facing = -1f,
+    )
     // The player walks in from the left and stops in front of the senior.
     val stop = seniorAt.x - u * 2.6f
     val x = (sx(0.0f) + t * u * 2.4f).coerceAtMost(stop)
     val walking = x < stop
     val playerAt = Offset(x, ground + u * 0.35f)
     val wearing = handing >= 1f
-    drawFigure(playerAt, tall, playerFigure(colors, wearing), colors, if (walking) t * 1.5f else 0f)
+    drawFigure(playerAt, tall, playerFigure(colors, wearing), colors, if (walking) t * 1.5f else 0f, facing = 1f)
     if (!wearing && t > 2f) {
         // The hat goes from the senior's hand to the player's head, in a small arc.
         val from = seniorAt + Offset(-tall * 0.3f, -tall * 0.7f)
@@ -967,9 +1003,9 @@ private fun DrawScope.drawClientScene(
     // Doña Petronila, a pile of books in her arms, which wobbles now and then.
     val her = Offset(sx(0.38f), ground + u * 0.35f)
     val tall = u * 3f
-    drawFigure(her, tall, petronila(), colors, arm = 0.6f)
+    drawFigure(her, tall, petronila(), colors, arm = 0.6f, facing = -0.7f)
     // Held at her side, clear of her face.
-    val pile = her + Offset(tall * 0.32f, -tall * 0.42f)
+    val pile = her + Offset(-tall * 0.32f, -tall * 0.42f)
     val wobble = sin(t * 2.4f) * 2.5f
     rotate(wobble, pile) {
         val books = listOf(colors.steel, colors.action, colors.coin, colors.grass, colors.brick)
@@ -981,7 +1017,7 @@ private fun DrawScope.drawClientScene(
         }
     }
     // The player, in the new hat, has come to see her.
-    drawFigure(Offset(sx(0.26f), ground + u * 0.35f), tall, playerFigure(colors, true), colors)
+    drawFigure(Offset(sx(0.26f), ground + u * 0.35f), tall, playerFigure(colors, true), colors, facing = 1f)
 }
 
 // 5. Let's build: a first frame goes up, column by column, then its beam and its floor.
@@ -1043,10 +1079,25 @@ private fun DrawScope.drawFirstFrame(
     }
     // The player and the senior, beside it: the senior points at it, the player gets to work.
     val tall = u * 2.9f
-    drawFigure(Offset(left - u * 2.2f, ground + u * 0.35f), tall, seniorFigure(colors), colors, arm = 1f)
+    drawFigure(Offset(left - u * 2.2f, ground + u * 0.35f), tall, seniorFigure(colors), colors, arm = 1f, facing = 1f)
     val hop = if (slab >= 1f) -abs(sin((t - 3.4f) * 5f)) * u * 0.35f else 0f
     val player = Offset(left + bay * 2 + u * 2f, ground + u * 0.35f)
-    drawFigure(player, tall, playerFigure(colors, true), colors, bob = hop, arm = if (slab >= 1f) 1f else 0f)
+    drawFigure(
+        player,
+        tall,
+        playerFigure(colors, true),
+        colors,
+        bob = hop,
+        arm =
+            if (slab >=
+                1f
+            ) {
+                1f
+            } else {
+                0f
+            },
+        facing = -1f,
+    )
 }
 
 private const val NANOS = 1_000_000_000f
@@ -1056,6 +1107,9 @@ private const val BIRDS = 4
 private const val STILL = 5f
 private const val CROSSFADE = 0.7f
 private val WIDE_CAPTION = 600.dp
+private val ROOMY_CAPTION = 560.dp
+private val SIGN_OVERLAP = 28.dp
+private val SKIP_WIDE = 128.dp
 private val CAPTION_WIDE = 40.sp
 private val CAPTION_WIDE_LINE = 48.sp
 private val CAPTION_NARROW = 24.sp
