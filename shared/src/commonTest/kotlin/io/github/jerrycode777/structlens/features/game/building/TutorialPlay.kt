@@ -9,6 +9,7 @@ import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipe
 import io.github.jerrycode777.structlens.core.game.BuildingPart
 import io.github.jerrycode777.structlens.core.game.PartType
 import io.github.jerrycode777.structlens.core.game.SlabType
@@ -16,14 +17,18 @@ import io.github.jerrycode777.structlens.features.game.GAME_TEST_TAG
 import io.github.jerrycode777.structlens.features.game.cell
 
 /**
- * Plays the tutorial of [guide] by taps, from its first step to its last: before each step [eachStep] checks
- * what it says, and its Finish step is left to [finish], which taps on as the caller needs.
+ * Plays the tutorial of [guide] as a player would, from its first step to its last: taps, and a drag from
+ * column to column for a beam on the plan. Before each step [eachStep] checks what it says, and its Finish
+ * step is left to [finish], which taps on as the caller needs. It begins at the first step [skipUntil]
+ * (for a tutorial already played that far) and stops before the first step after it that is [stopAt].
  */
 @OptIn(ExperimentalTestApi::class)
 internal fun ComposeUiTest.playTheTutorial(
     guide: BuildingGuide,
     eachStep: (BuildingGuideStep) -> Unit = {},
-    finish: () -> Unit,
+    stopAt: (BuildingGuideStep) -> Boolean = { false },
+    skipUntil: (BuildingGuideStep) -> Boolean = { true },
+    finish: () -> Unit = {},
 ) {
     val grid = guide.level.grid
 
@@ -47,7 +52,21 @@ internal fun ComposeUiTest.playTheTutorial(
         ELEVATION_STAGE_TAG,
         onNode(hasTestTag(ELEVATION_STAGE_TAG)).fetchSemanticsNode().config[ElevationViewKey].cell(x, y),
     )
-    for (step in guide.steps) {
+
+    fun planDrag(
+        from: Offset,
+        to: Offset,
+    ) {
+        val view = onNode(hasTestTag(PLAN_STAGE_TAG)).fetchSemanticsNode().config[PlanViewKey]
+        onNode(hasTestTag(PLAN_STAGE_TAG)).performTouchInput {
+            swipe(view.cell(from.x, from.y), view.cell(to.x, to.y), durationMillis = 300)
+        }
+        waitForIdle()
+    }
+    val from = guide.steps.indexOfFirst(skipUntil)
+    for ((index, step) in guide.steps.withIndex()) {
+        if (index < from) continue
+        if (index > from && stopAt(step)) return
         eachStep(step)
         when (step) {
             is BuildingGuideStep.Pick -> {
@@ -63,6 +82,9 @@ internal fun ComposeUiTest.playTheTutorial(
                 if (part is BuildingPart.Beam && step.inFrame) {
                     val along = grid.along(part.line)
                     frame((along[part.bay] + along[part.bay + 1]) / 2f, grid.heightOf(part.level).toFloat())
+                } else if (part is BuildingPart.Beam) {
+                    val (from, to) = grid.beamEnds(part)
+                    planDrag(from, to)
                 } else {
                     val at = grid.pointOf(part)
                     plan(at.x, at.y)

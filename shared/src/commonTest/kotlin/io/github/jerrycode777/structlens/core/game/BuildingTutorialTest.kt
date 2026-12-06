@@ -68,6 +68,25 @@ class BuildingTutorialTest {
     }
 
     @Test
+    fun theBeamsAreTaughtBothWaysTheFrontAndBackInThePlanTheSidesInTheirFrames() {
+        val inPlan = BuildingTutorial.steps.single { it.id == "plan-beams" }
+        val inFrames = BuildingTutorial.steps.single { it.id == "frame-beams" }
+        assertEquals(BuildingView.PLAN, inPlan.view)
+        assertEquals(BuildingView.ELEVATION, inFrames.view)
+        val lines = { step: BuildingTutorialStep -> step.parts.map { (it as BuildingPart.Beam).line.axis } }
+        assertEquals(listOf(Axis.X, Axis.X), lines(inPlan))
+        assertEquals(listOf(Axis.Y, Axis.Y), lines(inFrames))
+        // One right after the other, so the second is "another way" to do the same thing.
+        assertEquals(BuildingTutorial.steps.indexOf(inPlan) + 1, BuildingTutorial.steps.indexOf(inFrames))
+        assertTrue(BuildingTutorial.text(inFrames, Language.ENGLISH).ask.startsWith("Another way"))
+        assertTrue(BuildingTutorial.text(inFrames, Language.SPANISH).ask.startsWith("Otra forma"))
+        // A step is done by its parts, wherever they were built: the side beams from the plan count too.
+        assertTrue(
+            inFrames.isDoneBy(BuildingBuild(inFrames.parts.map { (it as BuildingPart.Beam).copy(id = "dragged") })),
+        )
+    }
+
+    @Test
     fun aStepMatchesWhatAScreenBuiltWhateverIdItGaveIt() {
         val columns = BuildingTutorial.steps.first()
         val wanted = columns.parts.first() as BuildingPart.Column
