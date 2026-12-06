@@ -138,7 +138,9 @@ class BuildingHintsUiTest {
             val solution = StudioSolutions.of(level.id)!!
             onNode(
                 hasTestTag(BUILDING_BUDGET_TAG) and
-                    hasContentDescription("${solution.costIn(level.grid)}", substring = true),
+                    hasContentDescription(
+                        "Coins left: ${level.budget - solution.costIn(level.grid)} of ${level.budget}",
+                    ),
             ).assertExists()
             onNode(hasTestTag(STUDIO_GHOST_TAG)).assertExists()
             test()
