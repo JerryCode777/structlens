@@ -27,6 +27,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.runDesktopComposeUiTest
+import androidx.compose.ui.test.swipe
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import io.github.jerrycode777.structlens.App
@@ -56,6 +57,7 @@ import io.github.jerrycode777.structlens.features.game.StoryScene
 import io.github.jerrycode777.structlens.features.game.building.BUILDING_TAB_3D_TAG
 import io.github.jerrycode777.structlens.features.game.building.BuildingPlanScreen
 import io.github.jerrycode777.structlens.features.game.building.BuildingPlayback
+import io.github.jerrycode777.structlens.features.game.building.HINT_OFFER_TAG
 import io.github.jerrycode777.structlens.features.game.clientLookOf
 import io.github.jerrycode777.structlens.features.game.free.FreeBuildingScreen
 import io.github.jerrycode777.structlens.features.game.scene3d.FinishedLook
@@ -75,9 +77,9 @@ import kotlin.test.Test
 
 /**
  * Writes the pictures of the README (docs/images), under the same names, in English, by day: the game's
- * title, its town, a building in plan, frame and 3D, a test, a fall, a pass with its lesson and its
- * finished room, the free site, a picture of the opening story, and professional mode on a built-in
- * example. It runs only when STRUCTLENS_RENDER_DIR names a folder; otherwise every test does nothing.
+ * title, its town, a building in plan, frame and 3D, a test, a fall and the senior's hints, a pass with
+ * its lesson and its finished room, the free site, a picture of the opening story, and professional mode
+ * on a built-in example. It runs only when STRUCTLENS_RENDER_DIR names a folder; otherwise every test does nothing.
  *
  * The pictures come out as full-colour PNG files; they are reduced to 256 colours before they are
  * committed. Every AI answer in them is the scripted, synthetic one of the test harness.
@@ -252,6 +254,28 @@ class ReadmePicturesRenderTest {
                 mainClock.advanceTimeBy(steps * BuildingPlayback.STEP_MILLIS.toLong() + after)
                 snap(name)
             }
+        }
+    }
+
+    /**
+     * Level 1's plain frame fallen, and two of the senior's hints asked for: the idea, and where it broke,
+     * with that part lit and its line marked on the plan.
+     */
+    @Test
+    fun hints() {
+        if (folder == null) return
+        val level = BuildingLevels.byId("first-beam")!!
+        val build = BuildingFixtures.frame(level)
+        val steps = simulateBuilding(level, build).steps.size
+        building(level, build) {
+            takeJob()
+            press()
+            mainClock.advanceTimeBy(steps * BuildingPlayback.STEP_MILLIS.toLong() + 9_800L)
+            repeat(2) {
+                onNode(hasTestTag(HINT_OFFER_TAG)).performScrollTo().performClick()
+                mainClock.advanceTimeBy(1500)
+            }
+            snap("game-hints")
         }
     }
 
@@ -434,6 +458,16 @@ class ReadmePicturesRenderTest {
         app(Progress.MID, LOW, WIDE) {
             onNode(hasTestTag("game-title-play")).performClick()
             settle(3000)
+            // Nine stars open every level to the tenth, where the engineer starts. Walked back to level 4,
+            // and the road dragged a little up, the plots passed are in sight below them.
+            repeat(6) {
+                onNode(hasTestTag("game-map-walk-back")).performClick()
+                settle(1500)
+            }
+            onNode(hasTestTag("game-map")).performTouchInput {
+                swipe(Offset(width / 2f, height * 0.75f), Offset(width / 2f, height * 0.3f), durationMillis = 600)
+            }
+            settle(1500)
             snap("game-map")
         }
     }
