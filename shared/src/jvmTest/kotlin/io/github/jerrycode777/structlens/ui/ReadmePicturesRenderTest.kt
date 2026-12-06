@@ -370,7 +370,7 @@ class ReadmePicturesRenderTest {
 
     // ---- The app: its title, its town and professional mode ----
 
-    /** Where the player stands when the app is opened. */
+    /** Where the player stands when the app is opened: only the tutorial behind them, or a few levels on. */
     private enum class Progress { FRESH, MID }
 
     private fun app(
@@ -380,13 +380,14 @@ class ReadmePicturesRenderTest {
         script: ComposeUiTest.() -> Unit,
     ) = runDesktopComposeUiTest(width, height) {
         val root = Path(SystemTemporaryDirectory, "sl-readme-${Random.nextLong().toString(16)}")
-        if (progress == Progress.MID) {
-            runBlocking {
-                // Three levels passed, three stars each; the tutorial and the story seen.
-                val store = GameProgressStore(Path(root, GameProgressStore.FILE_NAME))
+        runBlocking {
+            // The tutorial and the story seen, so Play leads into the town; in the middle, three levels passed
+            // with three stars each.
+            val store = GameProgressStore(Path(root, GameProgressStore.FILE_NAME))
+            store.markTutorialDone()
+            store.markStorySeen()
+            if (progress == Progress.MID) {
                 store.setPlayerName("Ana")
-                store.markTutorialDone()
-                store.markStorySeen()
                 for (level in BuildingLevels.all.take(3)) store.record(simulateBuilding(level, passingBuild(level)!!))
             }
         }
@@ -408,7 +409,7 @@ class ReadmePicturesRenderTest {
                 soundPlayer = SilentSoundPlayer,
             )
         }
-        waitUntil("the title", 15_000L) { onAllNodes(hasTestTag("game-mode-pro")).fetchSemanticsNodes().isNotEmpty() }
+        waitUntil("the title", 15_000L) { onAllNodes(hasTestTag("game-title-play")).fetchSemanticsNodes().isNotEmpty() }
         settle(1500)
         if (onAllNodes(hasTestTag("game-story-skip")).fetchSemanticsNodes().isNotEmpty()) {
             onNode(hasTestTag("game-story-skip")).performClick()
@@ -431,7 +432,7 @@ class ReadmePicturesRenderTest {
     fun town() {
         if (folder == null) return
         app(Progress.MID, LOW, WIDE) {
-            onNode(hasTestTag("game-mode-levels")).performScrollTo().performClick()
+            onNode(hasTestTag("game-title-play")).performClick()
             settle(3000)
             snap("game-map")
         }
@@ -442,7 +443,7 @@ class ReadmePicturesRenderTest {
     fun townStart() {
         if (folder == null) return
         app(Progress.FRESH, LOW, WIDE) {
-            onNode(hasTestTag("game-mode-levels")).performScrollTo().performClick()
+            onNode(hasTestTag("game-title-play")).performClick()
             settle(3000)
             snap("game-town-start")
         }
@@ -473,10 +474,15 @@ class ReadmePicturesRenderTest {
         waitForIdle()
     }
 
-    /** Into professional mode; its guide, on the first visit, is pictured and then skipped. */
+    /**
+     * Into professional mode, as the player goes: Play into the town, and in at their real home. Its guide,
+     * on the first visit, is pictured and then skipped.
+     */
     private fun ComposeUiTest.enterPro() {
-        onNode(hasTestTag("game-mode-pro")).performScrollTo().performClick()
-        settle()
+        onNode(hasTestTag("game-title-play")).performClick()
+        settle(1000)
+        onNode(hasTestTag("game-map-place-own-home")).performScrollTo().performClick()
+        settle(2000)
         if (onAllNodes(hasTestTag("pro-guide-skip")).fetchSemanticsNodes().isNotEmpty()) {
             snap("pro-guide")
             onNode(hasTestTag("pro-guide-skip")).performClick()

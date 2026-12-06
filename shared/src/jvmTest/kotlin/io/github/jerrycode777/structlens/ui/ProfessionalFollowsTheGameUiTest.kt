@@ -17,7 +17,6 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import io.github.jerrycode777.structlens.App
@@ -34,8 +33,8 @@ import kotlin.test.assertTrue
 
 /**
  * Professional mode is the firm's desk inside the game: it keeps the game's day look when the
- * system is dark, so going there from the title is not a jump into another app. Only the game's own
- * screens turn to dusk.
+ * system is dark, so going there from the town, at the player's real home, is not a jump into another
+ * app. Only the game's own screens turn to dusk.
  */
 @OptIn(ExperimentalTestApi::class, InternalComposeUiApi::class)
 class ProfessionalFollowsTheGameUiTest {
@@ -43,6 +42,7 @@ class ProfessionalFollowsTheGameUiTest {
 
     private fun ComposeUiTest.showApp(dark: Boolean) {
         val dir = Path(SystemTemporaryDirectory, "sl-pro-theme-${Random.nextLong().toString(16)}", "assessments")
+        tutorialBehind(dir)
         setContentIn(AppLanguage.ENGLISH) {
             CompositionLocalProvider(LocalSystemTheme provides if (dark) SystemTheme.Dark else SystemTheme.Light) {
                 Box(Modifier.requiredSize(1000.dp, 760.dp).testTag(ROOT)) {
@@ -50,7 +50,7 @@ class ProfessionalFollowsTheGameUiTest {
                 }
             }
         }
-        waitUntil("the title", 15_000L) { onAllNodes(hasTestTag(PRO)).fetchSemanticsNodes().isNotEmpty() }
+        waitUntil("the title", 15_000L) { onAllNodes(hasTestTag(PLAY)).fetchSemanticsNodes().isNotEmpty() }
         waitForIdle()
         // A new player's first launch opens on the opening story, over the title; these tests skip it.
         val skip = onAllNodes(hasTestTag("game-story-skip")).fetchSemanticsNodes()
@@ -64,10 +64,8 @@ class ProfessionalFollowsTheGameUiTest {
         return top.luminance() > DAY_LUMINANCE
     }
 
-    private fun ComposeUiTest.enterProfessionalMode() {
-        onNode(hasTestTag(PRO)).performScrollTo().performClick()
-        waitForIdle()
-    }
+    /** Play, into the town, and in at the player's real home. */
+    private fun ComposeUiTest.enterProfessionalMode() = walkIntoTheRealHome(15_000L)
 
     @Test
     fun withTheSystemDarkProfessionalModeStaysOnTheGamesDaySky() =
@@ -103,7 +101,7 @@ class ProfessionalFollowsTheGameUiTest {
 
     private companion object {
         const val ROOT = "window"
-        const val PRO = "game-mode-pro"
+        const val PLAY = "game-title-play"
         const val DAY_LUMINANCE = 0.4f
     }
 }

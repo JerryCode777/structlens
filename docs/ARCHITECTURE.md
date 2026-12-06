@@ -21,8 +21,9 @@ The app opens on the game's title. A new player first sees the opening story (`G
 a name and plays the tutorial. The levels are plots along the road of a town (`GameMapScreen`,
 `GameTown`): after the tutorial and after each level passed the engineer walks to the next plot, and its
 level opens on arrival. A level that stands shows its lesson (`LessonCard`) before the result.
-Professional mode is reached from the title, or from the player's own home in the town
-(`GameTownPlaces`), and starts on its drawing board. Professional mode is drawn
+The title has one big Play and no other way in: Play leads into the town, where everything is.
+Professional mode is reached from the player's own home in the town (`GameTownPlaces`), and starts on
+its drawing board. Professional mode is drawn
 in the game's look (its palette, signboard cards and game buttons) and keeps its own words, rules and
 data.
 

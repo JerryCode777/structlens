@@ -75,7 +75,9 @@ No AI key is needed until the last step. Button names are the app's English ones
    a slab, **Test it**; the two long beams break, and heavier ones make it stand. Follow it to the end
    (about a minute): the town opens, the engineer walks from your home along the road to the first plot,
    and level 1 opens when they arrive. (Back leaves the tutorial early and counts as done: the town,
-   then the title, where Play says **Next: level 1**.)
+   then the title, where Play says **Next: level 1**. From then on **Play** leads into the town, and you
+   walk the engineer to a place with the arrows, or the arrow keys, and go in with **Enter**, or tap the
+   place.)
 3. **Level 1, "A long room".** Read Doña Petronila's commission and press **Take the
    job**. In the plan, pick **Light column** and tap the four corners; pick **Light beam** and drag along
    each of the four sides (or tap one end, then the other); pick **Thin slab** and tap the bay. Press
@@ -88,7 +90,7 @@ No AI key is needed until the last step. Button names are the app's English ones
    frame's name (**Frame 1** or the like): the room is finished as the reading room she asked for, over
    her garden, with her inside. Drag to turn it. The finish is only for show.
 6. **The free site: choose what to build.** Three stars open it. Press Back to reach the town and tap
-   the free site beside your home at the start of the road (or tap **Free site** on the title). Under
+   the free site beside your home at the start of the road (from the title, press **Play** first). Under
    "What is it for?" pick a use, such as **Home**. Under "How big?" press **−** until **Bays across: 1**
    and **Storeys: 1**. Press **Next: the test**.
 7. **The free site: choose the test.** Under "What will the test bring?", slide **Ground shaking** all the
@@ -98,8 +100,9 @@ No AI key is needed until the last step. Button names are the app's English ones
    falls. Press **Keep building**, rebuild with **Heavy column** and **Heavy beam**, and test again: it
    stands, and the 3D view shows it finished as the use you chose. The free site gives no stars and
    counts no coins.
-9. **Professional mode, without a key.** Go back to the title and tap **Professional mode** (or tap your
-   real home at the start of the town's road). The first
+9. **Professional mode, without a key.** In the town, walk the engineer back along the road with the
+   arrows to **Your real home**, the house at the start of the road, and press **Enter** (or tap the
+   house). The first
    time, a short guide told by the firm's senior opens (**Next**, or **Skip**). On the board that says
    "Draw your house", tap **See examples** and open **Two-storey family home (synthetic demo)**. Walk its
    steps: **Your drawing** (with **See how this plan was read**, a recorded and labelled replay of the
@@ -154,9 +157,10 @@ decides a finding, and nothing in it is a verdict on the building.
 The app opens on the title screen of the game. The first time, a short story plays by itself, the
 player gives a name and plays the tutorial (the first day at the firm). From then on the levels are
 plots along the road of a small town: after the tutorial and after each level passed, the engineer
-walks to the next plot and its level opens. Play leads to the first level not passed yet. The free site
-opens once three stars are earned, from the title or from its place in the town; professional mode is
-reached from the title or from the player's own home at the start of the road. What has and has not
+walks to the next plot and its level opens. The title has one big Play, and Play leads into the town,
+where everything is: the player walks the engineer along the road with the arrows or the keyboard and
+goes in with Enter, or taps a place. The free site opens once three stars are earned, from its place in
+the town; professional mode is reached from the player's own home at the start of the road. What has and has not
 been verified is listed under "What was verified, and what was not".
 
 One codebase runs on Android, Desktop (JVM) and iOS. The solver, the levels, the story, the rule engine,

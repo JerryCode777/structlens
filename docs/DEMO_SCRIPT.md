@@ -13,8 +13,10 @@ provider key. Of Part B, only reading a drawing has been seen with a live model,
 desktop app, on builds before beams and sizes existed; nothing in it has been run live on this build or
 on a tablet or phone, so it must be rehearsed and can be dropped.
 
-The app opens on the title screen of the game, where a new player first sees the opening story by itself;
-professional mode is reached from the title, and from the player's own home in the town.
+The app opens on the title screen of the game, where a new player first sees the opening story by itself.
+The title has one big Play, which leads into the town; the levels, the free site and professional mode are
+all places there. Professional mode is reached from the player's own home, **Your real home**, at the start
+of the town's road.
 
 Each step lists the screen, the action and one line of narration. The **Status** column says how far that
 step has been verified, in these words only:
@@ -88,7 +90,9 @@ Then reset nothing: C2 is replayed on a level that is already passed.
 | C5 | Level 9 again | In the frames of lines 1 and 2, put a diagonal in every ground-floor bay that is not shop front (three of them), and test: it stands, with three stars. | "Diagonals where the building allows them, down in the open storey, and it holds." | The level tests hold that this build stands with every part below 90% of its strength and three stars. One diagonal alone can also stand, at 99% of a column's strength or more (held by `DemoScriptTest`), which is why this step uses three. Built by hand: **never run**. |
 | C6 | Level 17, "Corner shop" (open every level for testing by holding the map's title) | Build the stored answer: the plain frame, line B made heavy (its four columns and two beams), walls on both bays of line 2 and on lines A and C, both storeys; nothing on the glass front of line 1. Press **Test it**: it stands, with three stars, and under the buttons the warning that on storeys 1 and 2, for a push along X, the stiff parts stand about 40% of the plan off the middle of the weight. | "The front is glass, so the walls stand at the back and at the sides. It stands, and the game tells me honestly what it cannot show: a real building like this would twist as well as sway. This game does not simulate twisting, and says so." | The level tests hold that this build stands with three stars and gets the warning for storey 1 along X; the shares (42% and 41%) are held by `DemoScriptTest`. Opening a level ahead by holding the title is tested headless and shown nowhere on screen. **Never run** on a device. |
 
-Then go on to professional mode, from the title screen, which is where Part A begins.
+Then go on to professional mode, which is where Part A begins: in the town, walk the engineer back along
+the road with the arrows to **Your real home**, the house at its start, and press **Enter** (or tap the
+house).
 
 ## Part A: professional mode, the example, without a key
 

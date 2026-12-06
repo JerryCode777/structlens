@@ -87,9 +87,9 @@ internal fun ProfessionalStart(
 }
 
 /**
- * The title of the game, which is where the app opens, as a game opens: Play goes on where the player
- * left off, and the modes lead to the levels, to the free site, and to the professional mode, which is
- * the screening of a real house with everything behind its drawing start as it was.
+ * The title of the game, which is where the app opens, as a game opens. A new player's Play leads to
+ * their name and the tutorial; after that, Play leads into the town, where the player walks the engineer
+ * to a level's plot, to the free site, or to their real home, where the professional mode begins.
  */
 @Composable
 internal fun GameTitleDestination(shown: Shown) {
@@ -99,9 +99,7 @@ internal fun GameTitleDestination(shown: Shown) {
         .collectAsState()
     // The campaign: every level is a whole building, in plan, frame and 3D.
     val levels = BuildingLevels.all
-    // Play leads to the first open level not passed yet, the whole buildings after the levels drawn as
-    // one frame; once every open one is passed, to the last.
-    // Play leads to the first open level not passed yet; once every open one is passed, to the last open.
+    // The line under Play names the first open level not passed yet; once every open one is passed, the last open.
     val next =
         levels.firstOrNull { progress.isUnlocked(it) && progress.starsOf(it.id) == 0 }
             ?: levels.last { progress.isUnlocked(it) }
@@ -127,19 +125,13 @@ internal fun GameTitleDestination(shown: Shown) {
                 GameStanding(
                     nextLevel = next.number,
                     stars = progress.totalStars,
-                    levels = levels.size,
-                    starsToFreeSite = (FREE_SITE_STARS - progress.totalStars).coerceAtLeast(0),
                     training = needsTutorial,
                 ),
-            // The first time, the tutorial on the training site; after it, the level the player is at. Either
-            // way with the map under it: back from a level shows where it stands among the others.
+            // The first time, the tutorial on the training site, with the town under it. After it, the town:
+            // the player walks the engineer to where they want to go.
             onPlay = {
-                when {
-                    // A new player is asked their name first, unless they already gave one.
-                    needsTutorial -> firstDay()
-
-                    else -> state.navigator.jumpTo(Screen.Game, Screen.GameBuilding(next.id))
-                }
+                // A new player is asked their name first, unless they already gave one.
+                if (needsTutorial) firstDay() else state.navigator.jumpTo(Screen.Game)
             },
             player =
                 GamePlayer(
@@ -149,10 +141,6 @@ internal fun GameTitleDestination(shown: Shown) {
             onChangeName = { naming = Naming.CHANGE },
             onReplayTutorial = tutorial.takeUnless { needsTutorial },
             onWatchStory = { replayStory = true },
-            onLevels = { state.navigator.jumpTo(Screen.Game) },
-            onFreeSite = { state.navigator.jumpTo(Screen.GameLevel(GameLevels.SANDBOX_ID)) },
-            // The professional mode is the screening as it is: its drawing start, and nothing of the game.
-            onProfessional = { state.navigator.jumpTo(Screen.Start) },
             language = shown.language,
             onLanguageChange = state.settings::selectLanguage,
             onOpenSettings = { state.navigator.open(Screen.Settings) },
@@ -239,8 +227,8 @@ internal fun GameMapDestination(shown: Shown) {
         reducedMotion = systemPrefersReducedMotion(),
         opensOnArrival = state.gameTownOpens,
         onArrived = { state.gameTownOpens = null },
-        // The town's own places: the player's real home opens the professional mode, as the title's card
-        // does; the free site opens once enough stars are earned.
+        // The town's own places: the player's real home opens the professional mode, the only way into it
+        // from the game; the free site opens once enough stars are earned.
         onOwnHome = { state.navigator.jumpTo(Screen.Start) },
         onFreeSite = { state.navigator.open(Screen.GameLevel(GameLevels.SANDBOX_ID)) },
         freeSiteStarsMissing = (FREE_SITE_STARS - progress.totalStars).coerceAtLeast(0),

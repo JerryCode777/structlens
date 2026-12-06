@@ -10,6 +10,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasClickAction
@@ -28,7 +29,6 @@ import androidx.compose.ui.unit.dp
 import io.github.jerrycode777.structlens.core.domain.Language
 import io.github.jerrycode777.structlens.core.game.BuildingLevels
 import io.github.jerrycode777.structlens.core.game.Chapter
-import io.github.jerrycode777.structlens.core.game.GameLevels
 import io.github.jerrycode777.structlens.core.game.GameStory
 import io.github.jerrycode777.structlens.core.game.StoryCard
 import io.github.jerrycode777.structlens.core.game.buildingLevelText
@@ -49,8 +49,7 @@ class GameFrontTest {
     private fun standing(
         next: Int = 1,
         stars: Int = 0,
-        toFreeSite: Int = 3,
-    ) = GameStanding(nextLevel = next, stars = stars, levels = GameLevels.all.size, starsToFreeSite = toFreeSite)
+    ) = GameStanding(nextLevel = next, stars = stars)
 
     private fun ComposeUiTest.showTitle(
         standing: GameStanding,
@@ -66,9 +65,6 @@ class GameFrontTest {
                     GameTitleScreen(
                         standing = standing,
                         onPlay = { pressed += "play" },
-                        onLevels = { pressed += "levels" },
-                        onFreeSite = { pressed += "free" },
-                        onProfessional = { pressed += "pro" },
                         language = shownIn,
                         onLanguageChange = { pressed += "language-${it.name}" },
                         onOpenSettings = { pressed += "settings" },
@@ -122,12 +118,17 @@ class GameFrontTest {
             .orEmpty()
             .joinToString(" ")
 
+    private fun hasTestTagStartingWith(prefix: String) =
+        SemanticsMatcher("test tag starts with $prefix") {
+            it.config.getOrNull(SemanticsProperties.TestTag)?.startsWith(prefix) == true
+        }
+
     private fun ComposeUiTest.press(tag: String) {
         onNodeWithTag(tag).performScrollTo().performClick()
     }
 
     @Test
-    fun theTitleHasOneBigPlayThreeModesAndSaysItIsAGame() =
+    fun theTitleHasOneBigPlayNoModeSignsAndSaysItIsAGame() =
         runComposeUiTest {
             showTitle(standing())
 
@@ -136,61 +137,28 @@ class GameFrontTest {
             assertTrue(shown("A game with simplified physics. It says nothing about a real building."))
             onNodeWithTag(GAME_TITLE_PLAY_TAG).assertIsDisplayed().assertHasClickAction()
             press(GAME_TITLE_PLAY_TAG)
-            press(GAME_MODE_LEVELS_TAG)
-            press(GAME_MODE_PRO_TAG)
-            assertEquals(listOf("play", "levels", "pro"), pressed)
-            assertTrue("${GameLevels.all.size} sites, one after another" in words(GAME_MODE_LEVELS_TAG))
-
-            // The professional mode says honestly what it is: a tool with an AI and a checklist, no test, no stars.
-            val pro = words(GAME_MODE_PRO_TAG)
-            assertTrue("Professional mode" in pro && "Prepare a review of your real home" in pro, pro)
-            assertTrue("an AI reads the plan" in pro && "what an engineer should look at" in pro, pro)
-            assertTrue("No stars and no test here." in pro, pro)
+            assertEquals(listOf("play"), pressed)
+            // The levels, the free site and the real home are places in the town, not signs on the title.
+            assertEquals(0, onAllNodes(hasTestTagStartingWith("game-mode-")).fetchSemanticsNodes().size)
+            assertFalse(shown("Professional mode"))
+            assertFalse(shown("Free site"))
 
             // The language and the settings are reachable from the start.
             onNode(hasText("ES") and hasClickAction()).performClick()
             onNode(hasContentDescription("Settings")).performClick()
-            assertEquals(listOf("language-SPANISH", "settings"), pressed.drop(3))
+            assertEquals(listOf("language-SPANISH", "settings"), pressed.drop(1))
             // No tutorial to replay until there is one.
             assertFalse(shown("Replay the tutorial"))
         }
 
     @Test
-    fun oneStarMoreIsSaidInTheSingular() =
+    fun aTutorialCanBeReplayedWhereThereIsOne() =
         runComposeUiTest {
-            showTitle(standing(toFreeSite = 1))
-            assertTrue("Opens with 1 more star" in words(GAME_MODE_FREE_TAG), words(GAME_MODE_FREE_TAG))
-            assertFalse("1 more stars" in words(GAME_MODE_FREE_TAG))
-        }
-
-    @Test
-    fun oneStarMoreIsSaidInTheSingularInSpanishToo() =
-        runComposeUiTest {
-            showTitle(standing(toFreeSite = 1), shownIn = AppLanguage.SPANISH)
-            assertTrue("Se abre con 1 estrella más" in words(GAME_MODE_FREE_TAG), words(GAME_MODE_FREE_TAG))
-        }
-
-    @Test
-    fun theFreeSiteWaitsForAFewStarsAndThenOpens() =
-        runComposeUiTest {
-            showTitle(standing(toFreeSite = 2))
-
-            assertTrue("Opens with 2 more stars" in words(GAME_MODE_FREE_TAG), words(GAME_MODE_FREE_TAG))
-            assertEquals(0, onAllNodes(hasTestTag(GAME_MODE_FREE_TAG) and hasClickAction()).fetchSemanticsNodes().size)
-            press(GAME_MODE_FREE_TAG)
-            assertTrue(pressed.isEmpty(), "A locked mode does nothing")
-        }
-
-    @Test
-    fun anOpenFreeSiteIsEnteredAndATutorialCanBeReplayedWhereThereIsOne() =
-        runComposeUiTest {
-            showTitle(standing(next = 5, stars = 9, toFreeSite = 0), tutorial = true)
+            showTitle(standing(next = 5, stars = 9), tutorial = true)
 
             assertTrue(shown("Level 5 · 9 stars"))
-            assertTrue("Choose a building and a test, then build" in words(GAME_MODE_FREE_TAG))
-            press(GAME_MODE_FREE_TAG)
             onNode(hasText("Replay the tutorial") and hasClickAction()).performScrollTo().performClick()
-            assertEquals(listOf("free", "tutorial"), pressed)
+            assertEquals(listOf("tutorial"), pressed)
         }
 
     @Test
@@ -201,11 +169,9 @@ class GameFrontTest {
             assertTrue(shown("Constrúyelo"))
             assertTrue(shown("Nivel 2 · 1 estrella"))
             assertFalse(shown("1 estrellas"))
-            assertTrue("Modo profesional" in words(GAME_MODE_PRO_TAG))
-            assertTrue("Aquí no hay estrellas ni prueba." in words(GAME_MODE_PRO_TAG))
+            assertFalse(shown("Modo profesional"))
             assertTrue(shown("Un juego con física simplificada. No dice nada sobre un edificio real."))
             onNodeWithTag(GAME_TITLE_PLAY_TAG).assertIsDisplayed()
-            onNodeWithTag(GAME_MODE_PRO_TAG).assertIsDisplayed()
         }
 
     @Test
@@ -263,16 +229,20 @@ class GameFrontTest {
         }
 
     @Test
-    fun onAPhoneHeldUprightEveryModeIsInViewWithoutScrolling() =
+    fun onAPhoneHeldUprightTheTitleFitsOneScreen() =
         runComposeUiTest {
-            showTitle(standing(), width = 400, height = 800, player = GamePlayer("Ana", "Junior engineer"))
+            showTitle(
+                standing(),
+                width = 400,
+                height = 800,
+                player = GamePlayer("Ana", "Junior engineer"),
+                tutorial = true,
+            )
 
-            // Everything the player meets first is on the one screen, the professional mode with what it says.
+            // Everything the player meets first is on the one screen: who they are, the name, Play and the replays.
+            onNodeWithTag(GAME_PLAYER_TAG).assertIsDisplayed()
             onNodeWithTag(GAME_TITLE_PLAY_TAG).assertIsDisplayed()
-            onNodeWithTag(GAME_MODE_LEVELS_TAG).assertIsDisplayed()
-            onNodeWithTag(GAME_MODE_FREE_TAG).assertIsDisplayed()
-            onNodeWithTag(GAME_MODE_PRO_TAG).assertIsDisplayed()
-            assertTrue("No stars and no test here." in words(GAME_MODE_PRO_TAG))
+            onNode(hasText("Replay the tutorial")).assertIsDisplayed()
         }
 
     @Test

@@ -912,17 +912,12 @@
     <string name="game_map_level">Nivel %1$d</string>
     <string name="game_map_walk_back">Caminar hacia atrás</string>
     <string name="game_map_walk_forward">Caminar hacia adelante</string>
-    <string name="game_mode_levels">Niveles</string>
-    <string name="game_mode_levels_line">%1$d obras, una tras otra</string>
     <string name="game_mode_free">Obra libre</string>
     <string name="game_mode_free_line">Elige un edificio y una prueba, y construye</string>
     <plurals name="game_mode_free_locked">
         <item quantity="one">Se abre con %1$d estrella más</item>
         <item quantity="other">Se abre con %1$d estrellas más</item>
     </plurals>
-    <string name="game_mode_pro">Modo profesional</string>
-    <string name="game_mode_pro_line">Prepara la revisión de tu casa real</string>
-    <string name="game_mode_pro_note">Dibuja tu propia casa: una IA lee el plano y una lista dice qué debería revisar un ingeniero. Aquí no hay estrellas ni prueba.</string>
     <string name="game_town_free_site_picture">Un terreno de obra abierto con una grúa pequeña, una pila de vigas y un letrero</string>
     <string name="game_town_padlock">Cerrado</string>
     <string name="game_town_own_home">Tu casa real</string>
