@@ -63,46 +63,6 @@ class BuildingRunTest {
 
     private val oneWayBuild = oneWay()
 
-    /** The frame of X0 of [oneWayBuild] as an elevation level, carrying the half of the slab that X0 carries. */
-    private fun elevationOf(
-        building: BuildingLevel,
-        wind: Double = 0.0,
-    ): Pair<GameLevel, GameBuild> {
-        val half = 2.0 / 2
-        val level =
-            GameLevel(
-                id = "same-frame",
-                number = 1,
-                width = 4,
-                height = 3,
-                foundations = listOf(GridPoint(0, 0), GridPoint(4, 0)),
-                floors =
-                    listOf(
-                        FloorLoad(
-                            3,
-                            0,
-                            4,
-                            (SlabType.THIN_SLAB.weightPerCell + building.loads[0].dead) * half,
-                            building.loads[0].people * half,
-                        ),
-                    ),
-                allowed = PartType.entries.toSet(),
-                budget = 10_000,
-                wind = wind,
-                shake = building.shake,
-                stars = StarRule(10_000, 0.9),
-            )
-        val build =
-            GameBuild(
-                listOf(
-                    GamePart("c000", GridPoint(0, 0), GridPoint(0, 3), PartType.HEAVY_COLUMN),
-                    GamePart("c100", GridPoint(4, 0), GridPoint(4, 3), PartType.HEAVY_COLUMN),
-                    GamePart("bX0-0-1", GridPoint(0, 3), GridPoint(4, 3), PartType.HEAVY_BEAM),
-                ),
-            )
-        return level to build
-    }
-
     private fun assertNear(
         expected: Double,
         actual: Double,
@@ -138,53 +98,6 @@ class BuildingRunTest {
                     oblong.bayLength(it.line, 0)
             }
         assertNear(240.0, total, "the beams carry the whole slab")
-    }
-
-    @Test
-    fun aFrameOfTheBuildingIsSolvedExactlyAsTheSameFrameInAnElevationLevel() {
-        val building = levelOn(oneWayGrid, dead = 4.0, people = 3.0, wind = 2.0, windAlong = listOf(Axis.X))
-        val run = simulateBuilding(building, oneWayBuild)
-        // The wind on the building meets a face 2 cells wide and is shared by two equal frames: 1 cell each.
-        val (level, build) = elevationOf(building, wind = 2.0)
-        val flat = simulate(level, build)
-        assertEquals(flat.outcome, run.outcome)
-        assertEquals(flat.steps.map { it.phase to it.phaseStep }, run.steps.map { it.phase to it.phaseStep })
-        for ((step, same) in run.steps.zip(flat.steps)) {
-            for ((id, use) in same.use) assertNear(use, step.use.getValue(id), "use of $id at step ${step.index}")
-            val top = step.shifts.single { it.at == GridNode(0, 0, 1) }
-            val flatTop = same.shifts.single { it.at == GridPoint(0, 3) }
-            assertNear(flatTop.dx, top.dx, "sway at step ${step.index}")
-            assertNear(flatTop.dy, top.dz, "drop at step ${step.index}")
-        }
-        assertTrue(run.steps.any { it.phase == RunPhase.WIND && it.direction == Axis.X })
-    }
-
-    @Test
-    fun theShakingOfABuildingPushesEachFloorAsTheElevationLevelDoesInAll() {
-        val building = levelOn(oneWayGrid, dead = 4.0, people = 3.0, shake = 0.3, shakeAlong = listOf(Axis.X))
-        val run = simulateBuilding(building, oneWayBuild)
-        val (level, build) = elevationOf(building)
-        val flat = simulate(level, build)
-        assertEquals(flat.steps.size, run.steps.size)
-        // The same push in all, but the building puts it where the floor meets its first column and
-        // the elevation level where the weight is, so the beam is squeezed differently: close, not equal.
-        for ((step, same) in run.steps.zip(flat.steps)) {
-            for (id in listOf("c000", "c100")) {
-                assertNear(
-                    same.use.getValue(id),
-                    step.use.getValue(id),
-                    "use of $id at step ${step.index}",
-                    slack = 0.01,
-                )
-            }
-            val sway = step.shifts.single { it.at == GridNode(0, 0, 1) }.dx
-            assertNear(
-                same.shifts.single { it.at == GridPoint(0, 3) }.dx,
-                sway,
-                "sway at step ${step.index}",
-                slack = 0.01,
-            )
-        }
     }
 
     @Test

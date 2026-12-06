@@ -524,9 +524,7 @@ internal fun DrawScope.drawPerson(
             drawRect(look.hair, head + Offset(-r * 0.7f, -r * 1.3f), Size(r * 1.4f, r * 0.72f))
         }
 
-        else -> {
-            Unit
-        }
+        else -> {}
     }
     drawCircle(ink, r * 0.12f, head + Offset(-r * 0.36f, 0f))
     drawCircle(ink, r * 0.12f, head + Offset(r * 0.36f, 0f))

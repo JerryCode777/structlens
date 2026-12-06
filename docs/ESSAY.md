@@ -19,6 +19,6 @@ The app is Kotlin Multiplatform with Compose Multiplatform, on Android, iOS and 
 production Kotlin is shared code in `commonMain`: the solver, the levels, the rule engine and every
 screen. Ktor talks to an OpenRouter vision model, and kotlinx.serialization stores assessments and reads
 every tool call. For the judges, a Cloudflare Worker gives demo access to the AI without a key,
-behind a spending limit. 1796 tests run on the JVM.
+behind a spending limit. 1748 tests run on the JVM.
 
 I learned that sharing code is a design choice made every day, not a setting.

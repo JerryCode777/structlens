@@ -1,6 +1,6 @@
 package io.github.jerrycode777.structlens.core.game
 
-import io.github.jerrycode777.structlens.core.coach.gameCoachBrief
+import io.github.jerrycode777.structlens.core.coach.buildingCoachBrief
 import io.github.jerrycode777.structlens.core.domain.Language
 import kotlinx.coroutines.test.runTest
 import kotlinx.io.files.Path
@@ -63,9 +63,6 @@ class GameStoryTest {
         assertFalse(ClientDemand.STEPPED_GROUND.holdsFor(firstBeam))
         assertTrue(ClientDemand.TALL_FIRST_STOREY.holdsFor(BuildingLevels.byId("tall-first-storey")!!))
         assertFalse(ClientDemand.TALL_FIRST_STOREY.holdsFor(BuildingLevels.byId("two-storeys")!!))
-        // The elevation levels keep their own checks.
-        assertFalse(ClientDemand.STEPPED_GROUND.holdsFor(GameLevels.byId("first-beam")!!))
-        assertTrue(ClientDemand.STEPPED_GROUND.holdsFor(GameLevels.byId("short-column")!!))
     }
 
     @Test
@@ -148,15 +145,14 @@ class GameStoryTest {
         assertEquals(Rank.JUNIOR, Rank.of(0))
         assertEquals(Rank.ENGINEER, Rank.of(10))
         assertEquals(Rank.SENIOR, Rank.of(22))
-        assertEquals(Rank.PARTNER, Rank.of(GameLevels.all.size * GameProgress.MAX_STARS))
+        assertEquals(Rank.PARTNER, Rank.of(BuildingLevels.all.size * GameProgress.MAX_STARS))
         assertTrue(Rank.entries.zipWithNext().all { (a, b) -> a.stars < b.stars })
-        assertTrue(Rank.PARTNER.stars <= GameLevels.all.size * GameProgress.MAX_STARS, "the last rank can be reached")
-        // Every stored three-star build, played through, makes the player a partner.
-        var progress = GameProgress()
-        for (level in GameLevels.all) {
-            progress =
-                progress.after(simulate(level, GameSolutions.byLevel.getValue(level.id).best))
-        }
+        assertTrue(
+            Rank.PARTNER.stars <= BuildingLevels.all.size * GameProgress.MAX_STARS,
+            "the last rank can be reached",
+        )
+        // Three stars in every level of the campaign make the player a partner.
+        val progress = GameProgress(levels = BuildingLevels.all.associate { it.id to LevelRecord(3, 100) })
         assertEquals(Rank.PARTNER, GameStory.rankOf(progress))
     }
 
@@ -183,9 +179,9 @@ class GameStoryTest {
             assertEquals("Zyxwv Qmarker", again.progress.value.playerName)
 
             // What the coach sends to an AI provider is the level, the build and the test: never the name.
-            for (level in GameLevels.all) {
-                val build = GameSolutions.byLevel.getValue(level.id).naive
-                val brief = gameCoachBrief(level, build, simulate(level, build)).toString()
+            for (level in BuildingLevels.all) {
+                val build = BuildingFixtures.frame(level)
+                val brief = buildingCoachBrief(level, build, simulateBuilding(level, build)).toString()
                 assertFalse("Zyxwv" in brief || "Qmarker" in brief, level.id)
             }
             again.setPlayerName(null)

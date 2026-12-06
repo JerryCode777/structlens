@@ -733,9 +733,7 @@ fun GameMapScreen(
                                     )
                                 }
 
-                                is MapSlot.Chapter, MapSlot.Crossroads -> {
-                                    Unit
-                                }
+                                is MapSlot.Chapter, MapSlot.Crossroads -> {}
                             }
                         }
                         // The engineer the player is, by the plot they stand at, or on the way between two along the
@@ -1492,7 +1490,6 @@ private val LANE_EDGE = 12.dp
 private val MOST_LANE = 120.dp
 private val PLOT_CORNER = 14.dp
 private val FLAG_CORNER = 8.dp
-private val SIGN_CORNER = 8.dp
 private val SIGN_WIDTH = 156.dp
 private val POST_WIDTH = 8.dp
 private val STAR_SIZE = 18.dp

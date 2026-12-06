@@ -11,18 +11,6 @@ import kotlin.math.abs
  * read from the level and the test's own data; none says more about structures than the game does.
  */
 
-/** The hints in the order they are given. */
-enum class HintStep {
-    /** The level's lesson, which says what matters without saying where. */
-    IDEA,
-
-    /** Where the last failed test first broke, and what kind of change helps there. */
-    PLACE,
-
-    /** A 3-star solution from the studio, drawn faint on the plan and the frames (see [StudioSolutions]). */
-    STUDIO,
-}
-
 /** The most stars a level gives on a visit where the player was shown the studio's solution. */
 const val STUDIO_HINT_STARS = 1
 

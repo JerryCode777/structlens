@@ -158,9 +158,7 @@ internal class BuildingFall private constructor(
                             )
                     }
 
-                    FallBodyKind.SLAB, FallBodyKind.LOAD -> {
-                        Unit
-                    }
+                    FallBodyKind.SLAB, FallBodyKind.LOAD -> {}
                 }
             }
         }

@@ -4,7 +4,7 @@ import kotlin.math.abs
 import kotlin.math.max
 
 /*
- * How a whole building is tested, with the frame solver of the elevation levels. Three things are
+ * How a whole building is tested, with the flat frame solver of FrameSolver.kt. Three things are
  * simplified, and they are the whole of what this file adds to that solver:
  *
  * 1. Each line of the grid is a flat frame, solved on its own. A column stands on two lines, so it is
@@ -20,6 +20,22 @@ import kotlin.math.max
  *    middle of its weight would twist as well; the game does not simulate that, and says so with a
  *    [TwistNote] instead.
  *
+ * Braces and walls are made of pinned bars, which carry a force along themselves and nothing else. A
+ * brace is one bar from end to end. A wall is two bars, the two diagonals of its rectangle: the
+ * "equivalent strut" picture of a wall panel in a frame, taken at its simplest, a panel that resists
+ * being pushed out of square and does nothing else. It carries no weight of its own, has no openings,
+ * and does not bend. What is simplified, and what a closer model would do instead:
+ *
+ * - A bar works the same pulled or pushed. A real wall panel only pushes along its diagonal, and a
+ *   slender brace mostly pulls; here both diagonals of a wall always work, and a brace carries push
+ *   until it buckles.
+ * - A brace buckles by Euler's formula over its whole length, with the bending stiffness in its row
+ *   of [PartType]. A wall's bars do not buckle. Either breaks when the force along it passes its
+ *   axial strength, and a wall goes as a whole when one of its two bars does.
+ * - How stiff and how strong they are next to a column or a beam is a game value, chosen so that
+ *   the levels show their lessons (see `BuildingLevelsTest`): a wall is several times stiffer than
+ *   the frame around it, a brace about as stiff as a storey of columns.
+ *
  * Every number is a game value, as everywhere in this package.
  */
 
@@ -28,7 +44,8 @@ import kotlin.math.max
  * coming in, then the wind along each direction of [BuildingLevel.windAlong] in turn, each dropping
  * before the next, and then the ground shaking along each direction of [BuildingLevel.shakeAlong] in
  * turn. Never two sideways loads at once. After each solve the part used furthest beyond its strength
- * breaks and the building is solved again without it, as in [simulate].
+ * breaks and the building is solved again without it, until nothing is beyond its strength or nothing
+ * can stand.
  */
 fun simulateBuilding(
     level: BuildingLevel,
@@ -201,7 +218,7 @@ private class BuildingSimulation(
 
     /**
      * For each floor, the height of the building's side it gathers wind from: half the storey below it
-     * and half the one above, as in the elevation levels.
+     * and half the one above.
      */
     private fun gatheredHeights(floors: List<Int>): List<Double> =
         floors.mapIndexed { index, k ->
@@ -257,7 +274,7 @@ private class BuildingSimulation(
                     owners += part
                 }
 
-                // A wall is its two diagonals, as in WallsAndBraces.kt.
+                // A wall is its two diagonals (see the top of this file).
                 is BuildingPart.Wall -> {
                     for ((a, b) in listOf(ends[0] to ends[2], ends[1] to ends[3])) {
                         members += FrameMember(joint(a), joint(b), part.type.axialStiffness, 0.0, pinned = true)

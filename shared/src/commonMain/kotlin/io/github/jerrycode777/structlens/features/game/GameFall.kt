@@ -714,3 +714,7 @@ private const val LCG_A = 1_103_515_245
 private const val LCG_C = 12_345
 private const val LCG_SHIFT = 8
 private const val LCG_MASK = 0xFFFF
+
+/** The corners a part is drawn between: its two ends, or the four corners of a wall. */
+internal fun GamePart.shownCorners(): List<GridPoint> =
+    if (type.kind == PartKind.WALL) listOf(a, GridPoint(b.x, a.y), b, GridPoint(a.x, b.y)) else listOf(a, b)

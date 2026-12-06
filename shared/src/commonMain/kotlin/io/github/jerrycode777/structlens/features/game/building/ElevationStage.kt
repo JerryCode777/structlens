@@ -308,9 +308,7 @@ internal fun ElevationStage(
                     drawBar(PartType.BRACE, a, b, bold, stateOf(part), colors, dashed = part.id in broken)
                 }
 
-                else -> {
-                    Unit
-                }
+                else -> {}
             }
         }
         // Slabs on this line, cut through: a thick strip over the bay, hatched where it is cut.

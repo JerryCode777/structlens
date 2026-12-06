@@ -541,7 +541,7 @@ fun FreehandPlan(
             itemVerticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.fillMaxWidth().padding(Spacing.Sm).testTag(FREE_ACTIONS_TAG),
         ) {
-            val needsStreet = box != null && drawing?.frontMarker == null && confirmed == null
+            val needsStreet = box != null && drawing.frontMarker == null && confirmed == null
             statusText(confirmed, stale, busy, notice, needsStreet, asking)?.let { (text, isError) ->
                 Text(
                     text = text,
@@ -1256,9 +1256,7 @@ private fun SelectedElement(
                 )
             }
 
-            is PlanElement.Corner -> {
-                Unit
-            }
+            is PlanElement.Corner -> {}
         }
     }
 }

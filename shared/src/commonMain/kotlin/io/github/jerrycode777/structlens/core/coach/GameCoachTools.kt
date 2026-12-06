@@ -6,15 +6,6 @@ import io.github.jerrycode777.structlens.core.agent.ToolDefinition
 import io.github.jerrycode777.structlens.core.agent.ToolOutcome
 import io.github.jerrycode777.structlens.core.agent.ToolRejection
 import io.github.jerrycode777.structlens.core.agent.reject
-import io.github.jerrycode777.structlens.core.game.BuildEdit
-import io.github.jerrycode777.structlens.core.game.GameBuild
-import io.github.jerrycode777.structlens.core.game.GameLevel
-import io.github.jerrycode777.structlens.core.game.GamePart
-import io.github.jerrycode777.structlens.core.game.GameRun
-import io.github.jerrycode777.structlens.core.game.GridPoint
-import io.github.jerrycode777.structlens.core.game.PartType
-import io.github.jerrycode777.structlens.core.game.applying
-import io.github.jerrycode777.structlens.core.game.checkEdit
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
@@ -36,7 +27,6 @@ import kotlinx.serialization.json.put
  */
 object GameCoachTools {
     const val GIVE_GAME_HINTS = "give_game_hints"
-    const val PROPOSE_GAME_CHANGE = "propose_game_change"
 
     val DEFINITIONS: List<ToolDefinition> =
         listOf(
@@ -103,167 +93,9 @@ object GameCoachTools {
         )
 
     /**
-     * The tool for putting one change to the build before the player. It is offered only where the
-     * screen can show such a change; see [proposeChange].
-     */
-    val CHANGE_DEFINITION: ToolDefinition =
-        ToolDefinition(
-            name = PROPOSE_GAME_CHANGE,
-            description =
-                "Optional, at most once, in the same reply as $GIVE_GAME_HINTS: put one change to the " +
-                    "structure before the player. ADD one part, REMOVE one of the player's parts, or SWAP one " +
-                    "for another. It must follow the level: a type it allows, on the grid, within the budget, " +
-                    "not in an area kept open. The player decides whether to make it and the game then tests " +
-                    "it; you do not know whether it will hold, so never say that it will.",
-            parameters =
-                obj(
-                    required = listOf("action", "text"),
-                    "action" to
-                        buildJsonObject {
-                            put("type", "string")
-                            put("enum", buildJsonArray { ChangeAction.entries.forEach { add(JsonPrimitive(it.name)) } })
-                        },
-                    "remove" to text("For REMOVE and SWAP: the id of the player's part to take away."),
-                    "add" to
-                        obj(
-                            required = listOf("type", "from", "to"),
-                            "type" to
-                                buildJsonObject {
-                                    put("type", "string")
-                                    put(
-                                        "enum",
-                                        buildJsonArray { PartType.entries.forEach { add(JsonPrimitive(it.name)) } },
-                                    )
-                                    put("description", "For ADD and SWAP: one of the level's part_types_allowed.")
-                                },
-                            "from" to pointSchema(),
-                            "to" to pointSchema(),
-                        ),
-                    "text" to text("One short sentence saying why this is worth trying, no numbers, no promise."),
-                ),
-        )
-
-    /** Every tool of a coaching turn in which a change may be proposed. */
-    val DEFINITIONS_WITH_CHANGE: List<ToolDefinition> = DEFINITIONS + CHANGE_DEFINITION
-
-    private enum class ChangeAction { ADD, REMOVE, SWAP }
-
-    /**
-     * Checks a proposed change against the level's own rules for an edit ([checkEdit]), each edit in
-     * turn on the build as it would then be. An accepted call comes back as ordinary edits. Nothing
-     * is applied and nothing is tested here: whether the structure holds with the change is not
-     * known to anyone until the player makes it and the engine tests it.
-     */
-    fun proposeChange(
-        call: ToolCall,
-        level: GameLevel,
-        build: GameBuild,
-    ): Pair<ToolOutcome, GameChange?> =
-        try {
-            if (call.name != PROPOSE_GAME_CHANGE) {
-                reject(ToolRejection.NOT_ALLOWED_IN_THIS_TURN, "Only $PROPOSE_GAME_CHANGE is checked here.")
-            }
-            val change = changeFrom(call.arguments, level, build)
-            ToolOutcome.Accepted(call.id, call.name) to change
-        } catch (rejection: Rejection) {
-            ToolOutcome.Rejected(call.id, call.name, rejection.reason, rejection.detail) to null
-        }
-
-    private fun changeFrom(
-        arguments: JsonObject,
-        level: GameLevel,
-        build: GameBuild,
-    ): GameChange {
-        arguments.keys.firstOrNull { it !in setOf("action", "remove", "add", "text") }?.let {
-            reject(ToolRejection.UNKNOWN_ARGUMENT, "Unknown argument. The tool takes action, remove, add and text.")
-        }
-        val where = PROPOSE_GAME_CHANGE
-        for (name in listOf("action", "text")) {
-            if (name !in arguments) reject(ToolRejection.MISSING_ARGUMENT, "Missing argument '$name'.")
-        }
-        val named = arguments.string("action", where).trim().uppercase()
-        val action =
-            ChangeAction.entries.firstOrNull { it.name == named }
-                ?: reject(
-                    ToolRejection.INVALID_VALUE,
-                    "'action' must be one of ${ChangeAction.entries.joinToString { it.name }}.",
-                )
-        val sentence = arguments.sentence(where)
-        val edits = mutableListOf<BuildEdit>()
-        if (action != ChangeAction.ADD) {
-            if (arguments["remove"] == null) {
-                reject(ToolRejection.MISSING_ARGUMENT, "'remove' is needed for ${action.name}.")
-            }
-            edits += BuildEdit.Remove(arguments.string("remove", where))
-        } else if (arguments["remove"] != null && arguments["remove"] !is JsonNull) {
-            reject(ToolRejection.INVALID_VALUE, "'remove' does not go with ADD. Use SWAP to replace a part.")
-        }
-        if (action != ChangeAction.REMOVE) {
-            val add =
-                (arguments["add"] ?: reject(ToolRejection.MISSING_ARGUMENT, "'add' is needed for ${action.name}."))
-                    .fields("add", setOf("type", "from", "to"))
-            val typeName = add.string("type", "add").trim().uppercase()
-            val type =
-                PartType.entries.firstOrNull { it.name == typeName }
-                    ?: reject(ToolRejection.INVALID_VALUE, "'add.type' must be one of the level's part types.")
-            // The id is the app's: a new one that no part of the level or the build has.
-            val taken = (level.given + build.parts).map { it.id }.toSet()
-            val id = generateSequence(1) { it + 1 }.map { "$NEW_PART_ID$it" }.first { it !in taken }
-            edits += BuildEdit.Add(GamePart(id, add.gridPoint("from"), add.gridPoint("to"), type))
-        } else if (arguments["add"] != null && arguments["add"] !is JsonNull) {
-            reject(ToolRejection.INVALID_VALUE, "'add' does not go with REMOVE. Use SWAP to replace a part.")
-        }
-        // Each edit is checked on the build as it would be after the ones before it, by the level's own rules.
-        var after = build
-        for (edit in edits) {
-            checkEdit(level, after, edit)?.let { refusal ->
-                reject(
-                    ToolRejection.INVALID_VALUE,
-                    "The level does not allow that change: ${refusal.name}. Propose one that follows the level, " +
-                        "or none.",
-                )
-            }
-            after = after.applying(edit)
-        }
-        // Taking a part away and putting the same one back is no change.
-        val removed = build.parts.firstOrNull { part -> edits.any { it is BuildEdit.Remove && it.partId == part.id } }
-        val added = (edits.lastOrNull() as? BuildEdit.Add)?.part
-        if (removed != null && added != null && removed.type == added.type &&
-            setOf(removed.a, removed.b) == setOf(added.a, added.b)
-        ) {
-            reject(ToolRejection.INVALID_VALUE, "That swap puts back the same part. Propose a real change, or none.")
-        }
-        return GameChange(edits, sentence)
-    }
-
-    private fun JsonObject.gridPoint(name: String): GridPoint {
-        val fields = getValue(name).fields("add.$name", setOf("x", "y"))
-
-        fun whole(axis: String) =
-            (fields.getValue(axis) as? JsonPrimitive)?.takeIf { !it.isString }?.intOrNull
-                ?: reject(ToolRejection.INVALID_VALUE, "'add.$name.$axis' must be a whole number of cells.")
-        return GridPoint(whole("x"), whole("y"))
-    }
-
-    private fun pointSchema(): JsonObject =
-        obj(
-            required = listOf("x", "y"),
-            "x" to buildJsonObject { put("type", "integer") },
-            "y" to buildJsonObject { put("type", "integer") },
-        )
-
-    /**
-     * Checks [call] against the test it is about. An accepted call comes back with what it says;
+     * Checks [call] against [test], the test it is about. An accepted call comes back with what it says;
      * a refused one with the reason, worded for the model so that it can correct itself.
      */
-    fun execute(
-        call: ToolCall,
-        level: GameLevel,
-        build: GameBuild,
-        run: GameRun,
-    ): Pair<ToolOutcome, GameCoaching?> = execute(call, coachTestOf(level, build, run))
-
-    /** The same check, against a test of either kind (see [CoachTest]). */
     fun execute(
         call: ToolCall,
         test: CoachTest,
@@ -508,9 +340,6 @@ object GameCoachTools {
         )
 
     private val CONTROL_OR_SPACE = Regex("[\\s\\p{Cntrl}]+")
-
-    /** The id given to a part the coach proposes to add, with the first number that is free. */
-    const val NEW_PART_ID = "coach-"
 
     /** Wording that says a part gave way, in English and Spanish. Working hard is not among it. */
     private val SAYS_BROKE =

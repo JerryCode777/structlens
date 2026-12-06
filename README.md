@@ -409,8 +409,8 @@ The campaign was first twelve levels seen only from the front. They were moved t
 under the same ids, so stars a player had earned carry over, with one exception: "The short column"
 had a foundation higher on one side, and the building model puts every foundation on level ground. A
 stepped site would be a new kind of foundation and would need its own check, so that level was
-dropped rather than faked. Its old record still loads. The elevation levels, their solver and their
-tests stay in the code: the building engine is checked against them.
+dropped rather than faked. Its old record still loads. The elevation levels and their solver were
+then removed from the code.
 
 **Whole buildings.** Every level is a whole building on a grid in plan with storeys: columns where two
 lines cross, beams, walls and braces on a line, slabs over a bay. The plan, each elevation and the 3D
@@ -458,9 +458,10 @@ is a game value in game units, with no number from a building code, and every ga
 sentence "A game with simplified physics. It says nothing about a real building." Passing a level is
 not a check of any real design.
 
-**The solver, and how it is tested.** A level is a plane frame solved by the direct stiffness method:
-three unknowns at each joint, one linear solve for each load. Columns and beams bend; a brace is a
-pinned bar and a wall is two crossed pinned struts, both described in one file (`WallsAndBraces.kt`).
+**The solver, and how it is tested.** Each line of a building is a plane frame solved by the direct
+stiffness method: three unknowns at each joint, one linear solve for each load. Columns and beams bend;
+a brace is a pinned bar and a wall is two crossed pinned struts, both described at the top of
+`BuildingSimulation.kt`.
 A test goes through up to four phases: the dead load (the floors with their furniture and finishes),
 the people coming in, the wind from one side growing step by step, and the ground shaking harder step
 by step, one way and then the other. The furniture and the people stay to the end; the wind drops
@@ -474,21 +475,15 @@ pushed sideways, a braced truss, and frames that cannot stand, which are refused
 first order and quasi-static, and the collapse is a chain of brittle breaks: the table of what that
 leaves out is in [docs/METHODOLOGY_AND_SAFETY.md](docs/METHODOLOGY_AND_SAFETY.md#the-building-game).
 
-**Levels checked by search.** Nobody play-tested the levels, so the tests play them. For the twelve
-elevation levels, which stay in the code: the plain light
-frame a first player builds, every build one move away from it, and the heaviest parts everywhere. For
-every level the plain frame must fall, and still fall with 15% less wind and shaking; where the lesson is about
-arrangement, buying heavier parts must not win; a stored answer must pass with a margin; and a stored
-build must take three stars. In every stored answer the walls reach the ground. The nineteen levels
-of the campaign are held to a smaller search: from the plain light frame, every single move (one part
+**Levels checked by search.** Nobody play-tested the levels, so the tests play them. The nineteen levels
+of the campaign are held to a search: from the plain light frame, every single move (one part
 heavier, one wall or one brace in any bay of any line and storey) must lose, except in the four levels
 whose lesson is one move, where only that move may win: a heavier part on the middle line of "Two
 rooms", a brace in the open ground storey of "The open ground storey", a wall in "The first wall", and a
 wall in the ground storey of "Walls down to the ground". The heaviest frame must not win any level;
 tempting half-answers must fail; and a stored answer must stand with every part below 90% of its
 strength and take three stars. The tutorial is walked step by step as a screen would walk it, and
-each of its tests ends as the step says. A frame of a building and the same frame built as an elevation level give the same result to
-nine decimal places under the weight, the people and the wind, and within 1% under the shaking.
+each of its tests ends as the step says.
 
 **The coach.** After a test the game says in fixed sentences what broke first, how and when. With a
 provider key the player may also ask an AI coach, which can only point at parts of this structure and
@@ -599,7 +594,7 @@ conservative safety guidance instead.
 In the app:
 
 - The drawing board as the start, the list of assessments, and the six-step path above with its summary,
-  in a phone layout and a wide layout with a navigation rail.
+  in a phone layout and a wide layout.
 - A deterministic rule engine with 30 rules. Each finding has a review priority, competing hypotheses,
   limitations, what is still missing, and a trace of where it came from.
 - Four of those rules work from what the owner knows and a photo does not show, asked in an optional
@@ -807,7 +802,7 @@ Later builds are much faster.
 ./gradlew :shared:jvmTest
 ```
 
-Runs the shared test suite on the JVM: 1796 tests at commit `b234fd1e`, 411 of them in the game's packages
+Runs the shared test suite on the JVM: 1748 tests at commit `59bb03e7`, 363 of them in the game's packages
 (its engine, its coach and its screens). The
 `ui` test package holds 177 of
 them: 163 user-interface tests that drive the real app or one of its components without a window, so
@@ -897,8 +892,8 @@ assessment named "Untitled building" in the simulator app.
 Three kinds of evidence are kept apart here: what the automated tests check on every change, what was
 done by hand once on an earlier build and not repeated, and what has never been run.
 
-**Checked on every change, last at commit `b234fd1e`:** `spotlessCheck`, the whole test suite on the JVM
-(1796 tests, none failing), the desktop compilation, the Android debug build and the iOS simulator
+**Checked on every change, last at commit `59bb03e7`:** `spotlessCheck`, the whole test suite on the JVM
+(1748 tests, none failing), the desktop compilation, the Android debug build and the iOS simulator
 compilation of the shared code; at that commit the iOS app and its UI tests were also built with
 `xcodebuild build-for-testing`. These
 run on a Mac; the tests, the formatting check and the desktop and Android builds also run in CI on
@@ -921,10 +916,10 @@ run on a Mac; the tests, the formatting check and the desktop and Android builds
 | Report screen and exported page | Yes: content and escaping of the page as text | | The page opened in a browser or printed; the save dialog |
 | Import and export of an assessment file | Yes: the file format, limits and fresh ids | | The platform file dialogs |
 | English and Spanish | Yes: every screen test names its language; engine text is compared across languages | | A review of the Spanish by a second reader |
-| The building game: solver, levels, test, progress | Yes: the solver against closed-form cases; every elevation level (kept in the code, off the map) lost by the plain frame and won by stored builds, by search; old progress files loading, with stars kept under the same ids; the timeline of a test; the wall between the game and the screening, on the source files | | By a person: no level was play-tested |
-| Whole buildings: frames per line, slabs, floors shared out, twist warning, the nineteen levels, the tutorial and the free site | Yes: a frame of a building against the same frame as an elevation level; slab shares, a column under two frames, a floor moving as one piece, by hand-worked numbers; each level's half-answers lost, a fair answer won with three stars, and the one-move search; the tutorial walked step by step; the twist warning on a lopsided building and not on a balanced one | Seen on the Galaxy Tab S6 Lite: the title, a building level in plan, frame and 3D, a collapse in the frame (level 5, "A big room"), the result card with the senior's "why" and the game's hint, the wind in 3D, the finished space of level 1 with its client, and the 3D view turned at about 60 frames a second (measured with a system trace) on that finished level. At commit `9cbc7c4`, on the free building site, a two-storey library under a light wind from the side and a light quake both ways was tested three times: the light frame fell under its own weight, heavy columns with light beams fell in the wind at a beam of storey 1, and heavy columns with heavy beams stood, column B-1 at 92% of its strength; in 3D it was finished as two storeys under a flat roof, books downstairs and tables upstairs | By a person: no level was play-tested to the end of the campaign. Not seen on a device: the tutorial screen, the fall in 3D, the other levels' finished spaces, the free site's other uses |
+| The building game: solver, levels, test, progress | Yes: the solver against closed-form cases; old progress files loading, with stars kept under the same ids; the timeline of a test; the wall between the game and the screening, on the source files | | By a person: no level was play-tested |
+| Whole buildings: frames per line, slabs, floors shared out, twist warning, the nineteen levels, the tutorial and the free site | Yes: slab shares, a column under two frames, a floor moving as one piece, by hand-worked numbers; each level's half-answers lost, a fair answer won with three stars, and the one-move search; the tutorial walked step by step; the twist warning on a lopsided building and not on a balanced one | Seen on the Galaxy Tab S6 Lite: the title, a building level in plan, frame and 3D, a collapse in the frame (level 5, "A big room"), the result card with the senior's "why" and the game's hint, the wind in 3D, the finished space of level 1 with its client, and the 3D view turned at about 60 frames a second (measured with a system trace) on that finished level. At commit `9cbc7c4`, on the free building site, a two-storey library under a light wind from the side and a light quake both ways was tested three times: the light frame fell under its own weight, heavy columns with light beams fell in the wind at a beam of storey 1, and heavy columns with heavy beams stood, column B-1 at 92% of its strength; in 3D it was finished as two storeys under a flat roof, books downstairs and tables upstairs | By a person: no level was play-tested to the end of the campaign. Not seen on a device: the tutorial screen, the fall in 3D, the other levels' finished spaces, the free site's other uses |
 | The game's screens and the fall | Yes, headless: the opening story, the town (a plot's states, the walk to a tapped plot and the level opening on arrival, at once with reduced motion, the home and the free site), building by dragging, refusals, the test, the lesson card, the result and its stars, a phone-sized layout, Spanish; the fall as numbers | A collapse in the frame, on the tablet, as above. The opening story, the town and the lesson card were not on the build seen on the tablet | On a desktop or a phone |
-| The game's coach | Yes, with a scripted agent: every hint and proposed change held against the test's record and the level's rules | | With a live model |
+| The game's coach | Yes, with a scripted agent: every hint held against the test's record | | With a live model |
 | Voice | Compiles on every platform | | Everywhere |
 | The game's sounds and vibration | Yes: every cue is short, stays under its ceiling, starts and ends at silence and sounds the same every time. The players compile on every platform; the JVM test suite runs with sounds off | On the Mac the clips were opened; nobody has listened to them | Heard on Android or iOS; the vibration felt on a device |
 
@@ -1003,38 +998,38 @@ cat iosApp/iosApp/*.swift | wc -l          # the iOS launcher
 cat iosApp/iosAppUITests/*.swift | wc -l   # the iOS UI tests
 ```
 
-Result at commit `b234fd1e` (lines include blank lines and comments):
+Result at commit `59bb03e7` (lines include blank lines and comments):
 
 | Source set | Kotlin lines | Files | What it contains |
 | --- | ---: | ---: | --- |
-| `shared/src/commonMain` | 82,542 | 310 | Domain, rule engine, agent, provider client, storage, evidence, the 3D model, the game and its solver, all UI |
+| `shared/src/commonMain` | 79,694 | 302 | Domain, rule engine, agent, provider client, storage, evidence, the 3D model, the game and its solver, all UI |
 | `shared/src/androidMain` | 415 | 7 | Camera launcher, locale switch, key storage in the Android Keystore, voice, the game's 3D triangles with a check of them on the GPU, the game's sound player |
 | `shared/src/jvmMain` | 211 | 7 | Camera launcher (none on desktop), locale switch, key storage in a user-only file, voice (unavailable), the game's 3D triangles, the game's sound player |
 | `shared/src/iosMain` | 225 | 8 | Camera launcher, locale switch, in-memory key storage, read-aloud, `MainViewController`, the game's 3D triangles, the game's sound player |
 | `androidApp` | 33 | 1 | `MainActivity` |
 | `desktopApp` | 92 | 2 | `main()`, the window and its icon |
-| **Production Kotlin** | **83,518** | **335** | |
-| `shared/src/commonTest` | 45,940 | 189 | Shared tests, including the UI tests |
+| **Production Kotlin** | **80,670** | **327** | |
+| `shared/src/commonTest` | 44,384 | 182 | Shared tests, including the UI tests |
 | `shared/src/jvmTest` | 4,386 | 27 | JVM-only tests |
 
-`commonMain` holds 82,542 of the 83,518 production Kotlin lines: **98.8%**. The iOS launcher adds 30 lines
-of Swift, and its UI tests 162 more. Of the 50,326 lines of Kotlin tests, 45,940 (91.3%) are in `commonTest`
+`commonMain` holds 79,694 of the 80,670 production Kotlin lines: **98.8%**. The iOS launcher adds 30 lines
+of Swift, and its UI tests 162 more. Of the 48,770 lines of Kotlin tests, 44,384 (91.0%) are in `commonTest`
 and run against the same shared code.
 
 The code was also scanned for the Kotlin coding conventions (public declarations without KDoc, constant
 naming, wildcard imports, non-null assertions, over-long lines, leftover TODOs, files over 450 lines): at
-the last full scan, across 176 Kotlin files, it reported nothing. The code has grown to 551 files since
-then and the scan has not been repeated in full; by line count alone, 50 production files are now over
-450 lines (`AnnotatedPhoto.kt`, `AppScaffold.kt`, `AssessmentDestinations.kt`, `BuildingModel3d.kt`,
-`BuildingPlanScreen.kt`, `BuildingSimulation.kt`, `BuildingWords.kt`, `Components.kt`, `DemoHomes.kt`,
-`DrawingsScreen.kt`, `ElevationStage.kt`, `FindingsScreen.kt`, `FinishedSpace.kt`, `FreeBuildingSetup.kt`, `FreehandPlan.kt`,
-`GameBuilding.kt`, `GameCoachTools.kt`, `GameFall.kt`, `GameHud.kt`, `GameKit.kt`, `GameMapScreen.kt`,
-`GamePaint.kt`, `GamePlayback.kt`, `GameRun.kt`, `GameStory.kt`, `GameStoryIntro.kt`,
-`GameTitleScreen.kt`, `GameTown.kt`, `GameTownPlaces.kt`, `GameView3D.kt`, `GameWords.kt`,
-`InspectionAssistant.kt`, `InspectionScreen.kt`, `InspectionToolbox.kt`, `LocationPicker.kt`,
-`MeshBuilder.kt`, `ModelOverlay.kt`, `ModelRenderer.kt`, `OpenRouterAgent.kt`, `PathUi.kt`,
-`PeruDepartmentMap.kt`, `PlanInterview.kt`, `PlanQuestionStep.kt`, `PlanSketchRule.kt`, `PlanStage.kt`,
-`PlanWhiteboard.kt`, `ProfileScreen.kt`, `ProposalEditing.kt`, `ReportScreen.kt` and `ToolSchemas.kt`).
+the last full scan, across 176 Kotlin files, it reported nothing. The code has grown to 536 files since
+then and the scan has not been repeated in full; by line count alone, 46 production files are now over
+450 lines (`AnnotatedPhoto.kt`, `AppScaffold.kt`, `AssessmentDestinations.kt`, `BuildingHints.kt`,
+`BuildingModel3d.kt`, `BuildingPlanScreen.kt`, `BuildingSimulation.kt`, `BuildingWords.kt`,
+`Components.kt`, `DemoHomes.kt`, `DrawingsScreen.kt`, `ElevationStage.kt`, `FindingsScreen.kt`,
+`FinishedSpace.kt`, `FreeBuildingSetup.kt`, `FreehandPlan.kt`, `GameBuilding.kt`, `GameFall.kt`,
+`GameHud.kt`, `GameKit.kt`, `GameMapScreen.kt`, `GameStory.kt`, `GameStoryIntro.kt`,
+`GameTitleScreen.kt`, `GameTown.kt`, `GameTownPlaces.kt`, `GameView3D.kt`, `InspectionAssistant.kt`,
+`InspectionScreen.kt`, `InspectionToolbox.kt`, `LocationPicker.kt`, `MeshBuilder.kt`, `ModelOverlay.kt`,
+`ModelRenderer.kt`, `OpenRouterAgent.kt`, `PathUi.kt`, `PeruDepartmentMap.kt`, `PlanInterview.kt`,
+`PlanQuestionStep.kt`, `PlanSketchRule.kt`, `PlanStage.kt`, `PlanWhiteboard.kt`, `ProfileScreen.kt`,
+`ProposalEditing.kt`, `ReportScreen.kt` and `ToolSchemas.kt`).
 Formatting is enforced by ktlint through Spotless.
 
 ## Project layout

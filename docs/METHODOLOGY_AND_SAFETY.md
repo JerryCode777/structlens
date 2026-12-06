@@ -434,8 +434,7 @@ screen of the game, and it is meant literally:
   never says a building is safe.
 
 **What is real in it is the method.** Every level is tested as plane frames, one for each line of its
-plan (see "Whole buildings" below); the elevation levels of the first version, kept in the code as the
-check of that engine, were one frame seen from the front. The test solves a frame with the direct stiffness method of a first course in structural analysis: three unknowns at each
+plan (see "Whole buildings" below). The test solves a frame with the direct stiffness method of a first course in structural analysis: three unknowns at each
 joint, a stiffness matrix put together from the members, one linear solve for each load. Columns and
 beams are joined rigidly and bend; a brace is a pinned bar; a wall is two crossed pinned struts in its
 bay, a simple stand-in for a panel and nothing finer. The solver is tested against cases whose answers
@@ -454,26 +453,13 @@ that cannot stand, which are refused instead of solved.
 | The shaking is a sideways push that grows step by step, one way and then the other, as a share of the weight present (furniture and people) | A building's own way of swinging, and everything that depends on time |
 | A part breaks when the force along it and its bending together, the force across it, or Euler buckling over its length between joints passes its strength; the hardest-worked part is removed and the frame is solved again | How real members and their joints fail, redistribute and fall |
 | A structure whose joints would move more than a cell is taken to be falling, and nothing more is calculated | The fall itself. What the screen shows falling is an animation, not a calculation |
-| In the elevation levels, one flat frame seen from the front; in the whole-building levels, one flat frame for each line of the plan (see below) | A model of the whole building in three dimensions, in which a building whose walls are not balanced in plan twists. The game does not simulate twisting: the whole-building levels only warn of it |
+| One flat frame for each line of the plan (see below) | A model of the whole building in three dimensions, in which a building whose walls are not balanced in plan twists. The game does not simulate twisting: the whole-building levels only warn of it |
 
 How braces and walls work is the part of this most likely to be argued with, so it is kept in one
-place: the file `WallsAndBraces.kt` and the two rows `BRACE` and `WALL` of `PartType`. A brace is one
+place: the top of `BuildingSimulation.kt` and the two rows `BRACE` and `WALL` of `PartType`. A brace is one
 pinned bar and a wall is the two diagonals of its bay; each works the same pulled or pushed, a brace
 buckles by Euler's formula and a wall's bars do not, and how stiff they are next to the frame is a game
 value.
-
-**How the elevation levels were checked.** These are the twelve levels of the first version, seen from
-the front, kept in the code and off the map. Nobody play-tests the levels, so the tests play them. For every level
-they build the plain frame a first player builds (a light column on every foundation, a light beam
-under every floor), every build one move away from it (one brace, one wall, one part made heavier) and
-the frame made of the heaviest parts everywhere, and they hold each level to this: the plain frame is
-lost, and still lost with 15% less wind and shaking; where the lesson is about arrangement, neither the heaviest
-frame nor a single heavier part wins it; a stored first answer passes, still passes with 3% more
-shaking; a stored build takes three stars, at a higher price than a first answer from the fourth level
-on (the first three give three stars for the one move they teach); and in every stored answer each wall
-stands on foundations or on a wall below it. This
-says the levels behave as designed inside the game's model. It does not say they are fun, or that a
-person finds them fair; that has not been tried.
 
 ### Whole buildings: plan, elevation and 3D
 
@@ -507,7 +493,7 @@ simplifications, all in one file (`BuildingSimulation.kt`) and all stated here:
 The wind and the shaking come along X and along Y, one direction at a time: the furniture, then the
 people, then the wind along each direction in turn, each dropping before the next, then the ground
 shaking along each direction in turn. Never two sideways loads at once. The wind at a floor is the
-height it gathers (as in the elevation levels) times the width of the face it meets; a building one line
+height it gathers (half the storey below it and half the one above) times the width of the face it meets; a building one line
 deep counts as one cell deep, so that it still meets some wind. That is a game rule.
 
 **The twist warning.** A building whose stiff parts stand off the middle of its weight would twist as
@@ -519,19 +505,16 @@ note, said in words as "a real building would twist as well as sway. This game d
 twisting, so the test does not count it." The note is computed once, on the intact building, and never
 changes how a test ends or its stars.
 
-**How the whole-building engine is checked.** A frame of a building and the same frame built as an
-elevation level give the same use of every part, the same sway and the same drop at every step, to
-nine decimal places, under the weight, the people and the wind. Under the shaking they agree to within
-1%: the building pushes a floor at its first joint, the elevation level where the weight is, so the beam
-is squeezed differently. Other tests check, by hand-worked numbers, how a slab is shared out, that a
+**How the whole-building engine is checked.** The frame solver is held to the textbook cases above.
+Other tests check, by hand-worked numbers, how a slab is shared out, that a
 corner column under two frames shortens under the weight of both, that a push along X leaves every
 frame along Y still, that a floor moves the same on every frame, that a stiffer frame takes more, and
 that a lopsided building gets the warning and a balanced one does not.
 
 **The campaign.** Nineteen levels, in four chapters. The first five are one bay deep, so a first
 player meets the plan, the frames and the 3D view with almost nothing in them, and the push comes from
-one direction at a time until the last chapter, but for the narrow tower. Eleven keep the id and the client of the elevation level
-that taught the same idea, so stars earned there carry over: a long room whose slab rests on its long
+one direction at a time until the last chapter, but for the narrow tower. Eleven keep the id of the elevation level
+of the first version that taught the same idea, so stars earned there carry over: a long room whose slab rests on its long
 sides, floors on floors, the wind, stiffness, an open ground storey under stiff walls, a heavy tank on the
 roof, a tall first storey, the first wall, walls down to the ground, and walls with a frame. The tank is
 a heavy load on the slab of one bay of the top floor: a weight on a slab, carried by its beams and shaken
@@ -574,7 +557,7 @@ by 6, the row houses 2 by 4, the tutorial's 6 by 3, the big room 5 by 5 beside o
 two rooms, the windy tower and the corner shop have bays of 4. A bay at least twice as deep as it is
 wide is spanned one way; the thin slab reaches 4 cells and the thick one 6.
 
-**How the levels are checked.** A smaller search than the elevation levels' one plays them: from the
+**How the levels are checked.** A search plays them: from the
 plain light frame, every build one move away (one part made heavier, one wall or one brace either way in
 any bay of any line and storey) must lose, except in the four levels whose lesson is one move, where
 only that move may win: a heavier part on the middle line of "Two rooms", a brace in the ground storey
@@ -604,10 +587,10 @@ about whether a home is safe, and another test looks for such words in it.
 
 The verdict of a test is data: which part broke first, how, at which step, and how it ended. The plain
 sentences that tell it, in English and Spanish, are built from that data alone; an AI coach, where one
-is set up, may explain a test and suggest a change, but its suggestion is an ordinary change checked by
-the same rules as the player's, and it invents neither levels nor results. What it says is held against
+is set up, may explain a test and say in words what to try; it proposes no change to the building, and
+it invents neither levels nor results. What it says is held against
 the test's record: it may name only parts of this structure, call broken only what broke, and state no
-number and nothing about a real building. It applies no change and tests nothing; the player makes the
+number and nothing about a real building. It applies no change and tests nothing; the player makes a
 change, or not, and the next test decides. The checks make a hint be about this test; they do not make
 it good advice. No live coaching call has been made. See "The coach of the building game" in
 [AI_AGENT.md](AI_AGENT.md).

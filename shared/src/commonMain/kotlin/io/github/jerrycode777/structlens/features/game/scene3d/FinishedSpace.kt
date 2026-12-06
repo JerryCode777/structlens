@@ -955,9 +955,7 @@ internal fun figure(
             out += figureBlock(x - 0.16f, x + 0.16f, bz - 0.17f, bz - 0.06f, chin - 0.12f, crown - 0.04f, look.hair)
         }
 
-        else -> {
-            Unit
-        }
+        else -> {}
     }
     when (look.hat) {
         HAT_CAP -> {
@@ -970,9 +968,7 @@ internal fun figure(
             out += octagon(SolidKind.FIGURE, x, bz, crown + 0.03f, crown + 0.16f, 0.15f, look.hair)
         }
 
-        else -> {
-            Unit
-        }
+        else -> {}
     }
     return out
 }

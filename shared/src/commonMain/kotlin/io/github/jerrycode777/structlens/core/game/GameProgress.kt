@@ -62,27 +62,6 @@ data class GameProgress(
      */
     val totalStars: Int get() = BuildingLevels.all.sumOf { starsOf(it.id) }
 
-    /** True when [level] can be played: the first level always, any other once the one before it has been passed. */
-    fun isUnlocked(level: GameLevel): Boolean {
-        val before = GameLevels.all.firstOrNull { it.number == level.number - 1 } ?: return true
-        return starsOf(before.id) > 0
-    }
-
-    /**
-     * This progress after [run]. Only a run of one of the game's levels that stands counts; the most
-     * stars and the lowest cost of a standing build are kept, each on its own.
-     */
-    fun after(run: GameRun): GameProgress {
-        if (run.outcome != RunOutcome.STANDS || run.stars < 1 || GameLevels.byId(run.levelId) == null) return this
-        val before = levels[run.levelId]
-        val record =
-            LevelRecord(
-                stars = maxOf(run.stars.coerceAtMost(MAX_STARS), before?.stars ?: 0),
-                bestCost = minOf(run.cost, before?.bestCost ?: run.cost),
-            )
-        return copy(levels = levels + (run.levelId to record))
-    }
-
     /** The experience earned so far, read from the stars (see [xpOf]); never stored on its own. */
     val experience: Int get() = xpOf(this)
 
@@ -94,7 +73,10 @@ data class GameProgress(
      */
     fun isUnlocked(level: BuildingLevel): Boolean = starsOf(level.id) > 0 || experience >= requiredXp(level)
 
-    /** This progress after [run] of a building level, kept as for [after] of an elevation level. */
+    /**
+     * This progress after [run]. Only a run of one of the campaign's levels that stands counts; the most
+     * stars and the lowest cost of a standing build are kept, each on its own.
+     */
     fun after(run: BuildingRun): GameProgress {
         if (run.outcome != RunOutcome.STANDS || run.stars < 1 || BuildingLevels.byId(run.levelId) == null) return this
         val before = levels[run.levelId]
@@ -113,7 +95,7 @@ data class GameProgress(
             levels =
                 levels
                     .filter { (id, record) ->
-                        (GameLevels.byId(id) != null || BuildingLevels.byId(id) != null) &&
+                        (id in RETIRED_LEVEL_IDS || BuildingLevels.byId(id) != null) &&
                             record.stars in 1..MAX_STARS &&
                             record.bestCost >= 0
                     },
@@ -121,6 +103,13 @@ data class GameProgress(
 
     companion object {
         const val MAX_STARS = 3
+
+        /**
+         * The ids of levels that were once played as one elevation and have no building version. Their
+         * records still load and are kept, though they earn nothing (see [totalStars]); every other
+         * elevation level kept its id in [BuildingLevels].
+         */
+        private val RETIRED_LEVEL_IDS = setOf("short-column")
     }
 }
 
@@ -154,14 +143,6 @@ class GameProgressStore(
                     GameProgress()
                 }
             }
-    }
-
-    /** Counts [run] towards the progress and saves it when it changed anything. */
-    suspend fun record(run: GameRun) {
-        writing.withLock {
-            val next = state.value.after(run)
-            if (next != state.value) save(next)
-        }
     }
 
     /** Counts [run] of a whole building towards the progress and saves it when it changed anything. */

@@ -177,9 +177,7 @@ internal fun FindingDetail(
         // The finding in the engine's own words, read aloud where the device can speak.
         ReadAloudButton("${finding.title}. ${finding.description} ${finding.recommendedVerification}")
         when (ask) {
-            AskAboutFinding.Hidden -> {
-                Unit
-            }
+            AskAboutFinding.Hidden -> {}
 
             is AskAboutFinding.Available -> {
                 SecondaryButton(

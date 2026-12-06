@@ -7,7 +7,6 @@ import io.github.jerrycode777.structlens.core.game.FrameLine
 import io.github.jerrycode777.structlens.core.game.RunOutcome
 import io.github.jerrycode777.structlens.core.game.RunPhase
 import io.github.jerrycode777.structlens.core.game.simulateBuilding
-import io.github.jerrycode777.structlens.features.game.GamePlayback
 import io.github.jerrycode777.structlens.features.game.PhaseMark
 import kotlin.math.abs
 import kotlin.math.max
@@ -27,7 +26,7 @@ class BuildingPlaybackTest {
         val playback = BuildingPlayback(run)
         val widest = run.steps.maxOf { step -> step.shifts.maxOf { max(abs(it.dx), max(abs(it.dy), abs(it.dz))) } }
         // The widest drawn movement stays under the elevation levels' limit for a structure that stood.
-        assertTrue(widest * playback.exaggeration <= GamePlayback.SHOWN_MOST + 1e-9)
+        assertTrue(widest * playback.exaggeration <= BuildingPlayback.SHOWN_MOST + 1e-9)
     }
 
     @Test

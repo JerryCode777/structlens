@@ -1,14 +1,10 @@
 package io.github.jerrycode777.structlens.features.game
 
 import androidx.compose.runtime.Composable
-import io.github.jerrycode777.structlens.core.game.BuildGapKind
 import io.github.jerrycode777.structlens.core.game.EditRefusal
 import io.github.jerrycode777.structlens.core.game.PartKind
 import io.github.jerrycode777.structlens.core.game.PartType
 import io.github.jerrycode777.structlens.resources.Res
-import io.github.jerrycode777.structlens.resources.game_gap_floor
-import io.github.jerrycode777.structlens.resources.game_gap_load
-import io.github.jerrycode777.structlens.resources.game_gap_part
 import io.github.jerrycode777.structlens.resources.game_part_brace
 import io.github.jerrycode777.structlens.resources.game_part_heavy_beam
 import io.github.jerrycode777.structlens.resources.game_part_heavy_column
@@ -93,19 +89,8 @@ internal fun EditRefusal.sentence(kind: PartKind?): String =
                 Res.string.game_refusal_given
             }
 
-            EditRefusal.NO_LENGTH, EditRefusal.ID_TAKEN, EditRefusal.NOT_FOUND -> {
+            EditRefusal.ID_TAKEN, EditRefusal.NOT_FOUND -> {
                 Res.string.game_refusal_other
             }
-        },
-    )
-
-/** What still keeps a build from being tested, said to the player. */
-@Composable
-internal fun BuildGapKind.sentence(): String =
-    stringResource(
-        when (this) {
-            BuildGapKind.FLOOR_NOT_CARRIED -> Res.string.game_gap_floor
-            BuildGapKind.LOAD_WITHOUT_A_JOINT -> Res.string.game_gap_load
-            BuildGapKind.PART_REFUSED -> Res.string.game_gap_part
         },
     )

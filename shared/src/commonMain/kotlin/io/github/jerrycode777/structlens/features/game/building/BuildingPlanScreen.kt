@@ -259,7 +259,7 @@ internal fun BuildingPlanScreen(
     // The colours of the site, taken before the signs set their own light theme.
     val colors = gameColors()
     val language = LocalAppLanguage.current.content
-    // The client's job, read before building, as on the elevation levels.
+    // The client's job, read before building.
     val story = remember(level.id, language, playerName) { GameStory.commission(level.id)?.text(language, playerName) }
     // The tutorial has no client: the first day is its own story.
     var taken by remember(level.id) { mutableStateOf(story == null || guide != null) }
@@ -1245,7 +1245,7 @@ internal fun BuildingPlanScreen(
 
 /**
  * The sign at the top: the way back, the level's number and name with its goal as pictures under it,
- * and, on its own sign, the coins spent counting to their new number over a bar of the budget; undo
+ * and, on its own sign, the coins left counting to their new number over a bar of the budget; undo
  * and redo at the right.
  */
 @Composable
@@ -1853,9 +1853,7 @@ private fun DrawScope.toolSign(
             drawRect(colors.ink, Offset(inset, inset), side, style = Stroke(SLAB_EDGE))
         }
 
-        BuildingTool.Remove -> {
-            Unit
-        }
+        BuildingTool.Remove -> {}
     }
 }
 

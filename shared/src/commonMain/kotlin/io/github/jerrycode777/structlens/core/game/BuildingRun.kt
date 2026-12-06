@@ -139,26 +139,34 @@ data class BuildingRunStep(
 )
 
 /**
- * A test of one build in one building level. As [GameRun], with the directions the loads came from
- * and any [twist] warnings, which are told and never scored.
+ * A test of one build in one building level, from the first step to its end, with the directions the
+ * loads came from and any [twist] warnings, which are told and never scored. Deterministic: the same
+ * level and build always give the same run. Everything in it is data; the words are someone else's.
  */
 @Serializable
 data class BuildingRun(
     val levelId: String,
     val outcome: RunOutcome,
+    /** Set when [outcome] is a collapse. */
     val collapse: CollapseKind? = null,
     val steps: List<BuildingRunStep> = emptyList(),
+    /** Every part that broke, in order. The first is where the trouble started. */
     val breaks: List<PartBreak> = emptyList(),
+    /** What kept the build from being tested. */
     val gaps: List<BuildingGap> = emptyList(),
     val cost: Int = 0,
+    /** The part that worked hardest in the whole test and the share of its strength it reached. */
     val hardestPartId: String? = null,
     val hardestUse: Double = 0.0,
     /** The lines whose frames the hardest part is in (see [BuildingPart.linesIn]). */
     val hardestLines: List<FrameLine> = emptyList(),
+    /** The furthest any node moved sideways in the whole test. */
     val widestSway: Double = 0.0,
+    /** 0 unless it stands on a level that is scored; then one, two or three (see [StarRule]). */
     val stars: Int = 0,
     val twist: List<TwistNote> = emptyList(),
 ) {
+    /** The first part that broke, or null when none did. */
     val firstBreak: PartBreak? get() = breaks.firstOrNull()
 
     /** Where every node ended: the shifts of the last step, or none when there was no step. */

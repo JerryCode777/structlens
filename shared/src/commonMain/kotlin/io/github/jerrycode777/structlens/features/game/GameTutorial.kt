@@ -14,19 +14,10 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
-import io.github.jerrycode777.structlens.core.game.GameBuild
-import io.github.jerrycode777.structlens.core.game.GamePart
-import io.github.jerrycode777.structlens.core.game.GridPoint
-import io.github.jerrycode777.structlens.core.game.PartType
 
 /*
- * The tutorial: the first level played with a hand that shows what to do next. It is the real level
- * screen and the real engine; nothing is a picture of the game. Each step says one short thing and
- * waits for the player to do it, and only that moves it on. The first test is made to fall on
- * purpose, so that the second, with the one change the hand shows, can stand.
- *
- * No AI takes part, and nothing of it is stored: it can be skipped, and played again from the
- * start.
+ * What the hand of the tutorial needs from the screens around the site: where the things it points
+ * at are, and the hand itself. The tutorial's steps are in building/BuildingTutorial.kt.
  */
 
 internal const val TUTORIAL_LINE_TAG = "game-tutorial-line"
@@ -34,14 +25,7 @@ internal const val TUTORIAL_SKIP_TAG = "game-tutorial-skip"
 
 /** What the hand of the tutorial points at on the screen around the site. */
 internal sealed interface TutorialTarget {
-    /** A piece on the tray. */
-    data class Tray(
-        val type: PartType,
-    ) : TutorialTarget
-
     data object Test : TutorialTarget
-
-    data object Coins : TutorialTarget
 
     data object KeepBuilding : TutorialTarget
 
@@ -65,70 +49,6 @@ internal sealed interface TutorialTarget {
 
     /** The elevation of a building, whose own view places a bay and a floor on it. */
     data object Frame : TutorialTarget
-}
-
-/** Where the hand is: dragging from one point of the grid to another, or tapping something around the site. */
-internal sealed interface TutorialPointer {
-    data class Drag(
-        val from: GridPoint,
-        val to: GridPoint,
-    ) : TutorialPointer
-
-    data class Tap(
-        val target: TutorialTarget,
-    ) : TutorialPointer
-}
-
-/** One step as the screen walks it: what it says, where the hand is, and what the player must do to move on. */
-internal sealed interface GuideStep {
-    val line: String
-    val pointer: TutorialPointer?
-
-    /** Done when the build holds a part like [part]: the same type between the same two points. */
-    data class Build(
-        override val line: String,
-        val part: GamePart,
-    ) : GuideStep {
-        override val pointer: TutorialPointer get() = TutorialPointer.Drag(part.a, part.b)
-
-        fun isIn(build: GameBuild): Boolean =
-            build.parts.any { it.type == part.type && setOf(it.a, it.b) == setOf(part.a, part.b) }
-    }
-
-    /** Done when a piece of [type] is in hand. */
-    data class Pick(
-        override val line: String,
-        val type: PartType,
-    ) : GuideStep {
-        override val pointer: TutorialPointer get() = TutorialPointer.Tap(TutorialTarget.Tray(type))
-    }
-
-    /** Done when a test starts. While the test plays, [watching] is said instead. */
-    data class Test(
-        override val line: String,
-        val watching: String,
-    ) : GuideStep {
-        override val pointer: TutorialPointer get() = TutorialPointer.Tap(TutorialTarget.Test)
-    }
-
-    /** Said over a result that fell; done when the player goes back to building. */
-    data class AfterFall(
-        override val line: String,
-    ) : GuideStep {
-        override val pointer: TutorialPointer get() = TutorialPointer.Tap(TutorialTarget.KeepBuilding)
-    }
-
-    /**
-     * Said over the last result. If it stood, [line] and the way on; if it did not, [again], and
-     * going back to building returns to the step [retry].
-     */
-    data class Finish(
-        override val line: String,
-        val again: String,
-        val retry: Int,
-    ) : GuideStep {
-        override val pointer: TutorialPointer get() = TutorialPointer.Tap(TutorialTarget.Next)
-    }
 }
 
 /** Where the things the hand points at are on the screen, by what they are. Filled as they are laid out. */

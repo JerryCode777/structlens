@@ -16,7 +16,6 @@ import io.github.jerrycode777.structlens.core.game.JointShift
 import io.github.jerrycode777.structlens.core.game.PartKind
 import io.github.jerrycode777.structlens.core.game.PartType
 import io.github.jerrycode777.structlens.core.game.RunStep
-import io.github.jerrycode777.structlens.core.game.StarRule
 import io.github.jerrycode777.structlens.core.game.onLine
 import io.github.jerrycode777.structlens.core.game.partsOn
 import io.github.jerrycode777.structlens.features.game.FallBodyKind
@@ -32,9 +31,8 @@ import io.github.jerrycode777.structlens.features.plan.freehand.CanvasView
 import kotlin.math.max
 
 /*
- * The fall of a building, drawn in the frame of one line: that frame is turned into a flat level of
- * the elevation levels, and the elevation levels' fall (GameFall.kt) brings it down from where the
- * test left it. Decoration, as there: nothing here is solved; core's result is already told.
+ * The fall of a building, drawn in the frame of one line: that frame is turned into a flat level,
+ * and the fall of a flat structure (GameFall.kt) brings it down from where the test left it. Decoration, as there: nothing here is solved; core's result is already told.
  */
 
 /**
@@ -99,7 +97,6 @@ internal class FrameAsLevel(
     val level: GameLevel =
         GameLevel(
             id = "frame-${line.id}",
-            number = 0,
             width = along.last(),
             height = grid.heightOf(grid.levels),
             foundations =
@@ -116,11 +113,7 @@ internal class FrameAsLevel(
                     )
                 },
             floors = floors,
-            allowed = PartType.entries.toSet(),
-            budget = 0,
             wind = level.wind,
-            stars = StarRule(thriftyCost = 0, calmUse = 1.0),
-            scored = false,
         )
 
     /** Step [index] of [playback] as the flat level's step: the movements of the nodes on the line, as solved. */

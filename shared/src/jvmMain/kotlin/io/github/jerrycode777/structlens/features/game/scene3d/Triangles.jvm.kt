@@ -2,7 +2,7 @@ package io.github.jerrycode777.structlens.features.game.scene3d
 
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
-import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.skiaCanvas
 import org.jetbrains.skia.BlendMode
 import org.jetbrains.skia.Paint
 import org.jetbrains.skia.VertexMode
@@ -17,7 +17,7 @@ internal actual fun DrawScope.drawTriangles(batch: TriangleBatch) {
     val positions = batch.positions.copyOf(batch.count * 2)
     val colors = batch.colors.copyOf(batch.count)
     drawIntoCanvas { canvas ->
-        canvas.nativeCanvas.drawVertices(
+        canvas.skiaCanvas.drawVertices(
             VertexMode.TRIANGLES,
             positions,
             colors,

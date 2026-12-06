@@ -7,7 +7,7 @@ StructLens is a building game first and a professional tool second, and the two 
 - **The game** (`core/game`, `core/coach`, `features/game`): a story of commissions from invented
   clients, a tutorial on a training building, nineteen levels that are whole buildings in plan with
   storeys (each line of the plan solved as a flat frame) and a free building site. The twelve
-  elevation levels of the first version stay in the code as the check of the building engine. A
+  elevation levels of the first version were moved to whole buildings and then removed. A
   build is tested by a plane-frame solver in up to four phases (dead load, people, wind, shaking; the
   wind drops before the ground shakes, so the two are never tested together); the engine itself
   decides what stands, and an optional AI coach only reads the record. Everything in it is a game value and none of it describes a
@@ -305,9 +305,8 @@ Core, with no user interface:
   platform's `SoundPlayer` only plays them. Only the game's screens are given sounds.
 - `core/demo` — the labelled synthetic cases, each built once per language.
 - `core/game` — the building game, apart from everything above: a plane-frame solver by the direct
-  stiffness method (`FrameSolver.kt`), the game's parts, levels and edit rules, the test of a build as
-  a timeline of solved states and breaks in four phases (`simulate`), the tutorial as data
-  (`Tutorial.kt`), the free building site as the player sets it up, with what its test will ask
+  stiffness method (`FrameSolver.kt`), the game's parts and their edit refusals, the tutorial as data
+  (`BuildingTutorial.kt`), the free building site as the player sets it up, with what its test will ask
   (`FreeSite.kt`), the story of the firm and its clients (`GameStory.kt`),
   the game's words in two languages, and the player's progress and name in a file of its own. The
   whole buildings are here too: the model on a grid in plan with storeys (`GameBuilding.kt`), its edit
@@ -316,8 +315,8 @@ Core, with no user interface:
   it reads nothing of an assessment. See "The building game" in [METHODOLOGY_AND_SAFETY.md](METHODOLOGY_AND_SAFETY.md).
 - `core/coach` — the game's optional AI coach. It sits outside `core/game`, which knows nothing of
   the app, and outside `core/agent`, whose assessment turns do not name the game; it borrows only the
-  transport of a tool turn. Its hints are held against the test's record. A change it may propose is
-  checked by the level's rules in the core, and no screen of the app offers one. See "The coach of the building game" in [AI_AGENT.md](AI_AGENT.md).
+  transport of a tool turn. Its hints are held against the test's record, and it proposes no change.
+  See "The coach of the building game" in [AI_AGENT.md](AI_AGENT.md).
 
 Shared user interface:
 
@@ -341,7 +340,7 @@ Shared user interface:
   drawn plan.
 - `features/settings` — language, provider key, model, privacy option, the game's sounds, delete all.
 - `features/transfer` — the file dialogs for import and export, and the staged export file.
-- `features/shell` — navigation rail, system back and system bar appearance.
+- `features/shell` — the language switch, the way back to the town, system back and system bar appearance.
 - `features/game` — the game: the title, the opening story (`GameStoryIntro.kt`), the town with its
   plots, its walking engineer, its chapter signs and its own places (`GameMapScreen.kt`, `GameTown.kt`,
   `GameTownPlaces.kt`), the lesson card (`LessonCard.kt`), the pieces every building screen shares (the
@@ -355,10 +354,10 @@ At the root of the package:
 
 - `App.kt` — the single entry point every platform calls.
 - `AppState.kt` — the state that outlives a screen: the navigator, drafts and inspection memories.
-- `AppScaffold.kt` — the wide layout with the navigation rail or the narrow one, and the banners.
+- `AppScaffold.kt` — the layout of each kind of screen (the game's, professional mode's) and the banners.
 - `Destinations.kt`, `ListDestinations.kt`, `AssessmentDestinations.kt`, `GameDestinations.kt` — one
   composable per destination.
-- `Navigation.kt` — `Screen`, the `Navigator` back stack (saveable) and the rail sections.
+- `Navigation.kt` — `Screen` and the `Navigator` back stack (saveable).
 - `AppServices.kt` — the composition root: builds the store, the photo store, the agent and the
   other long-lived objects from the one directory the platform supplies.
 
@@ -473,8 +472,7 @@ uses `assessment`, `demo` and `domain`; `assessment` uses `knowledge` and `domai
     and sums their push, a slab is a weight shared out to its beams and a floor that moves as one piece,
     and each floor's sideways push is shared among the frames along it by their stiffness, exactly for a
     floor that does not turn. A 3D frame solver with twisting floors was weighed and not built in the time
-    left: it would be new and unproven where this reuses a tested solver, and the cross-check between a
-    building's frame and the same frame as an elevation level would be lost. What the shortcut leaves
+    left: it would be new and unproven where this reuses a tested solver. What the shortcut leaves
     out, twisting, is not hidden: a storey whose stiffness stands off its weight gets a warning in words,
     which never changes a result.
 
@@ -484,7 +482,8 @@ uses `assessment`, `demo` and `domain`; `assessment` uses `knowledge` and `domai
     are almost as simple as the elevation ones were; depth and pushes along both directions come later.
     One lesson, the short column on stepped ground, was dropped rather than faked: the building model
     has every foundation on level ground. The elevation levels, the tutorial on them and their solver
-    are kept, because the building engine is checked against them, but nothing on the map uses them.
+    were later removed, with the tests that compared a building's frame against them: nothing in the
+    app reached them any more.
 24. **A level passed stays open.** A level opens once the one numbered before it has a star. When new
     levels were put into the campaign, a level a player had already passed could have found a new,
     unpassed level before it; a level with stars of its own is therefore always open.

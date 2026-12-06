@@ -64,59 +64,6 @@ enum class ClientDemand {
     ;
 
     /** True when [level] is what this demand says it is. */
-    fun holdsFor(level: GameLevel): Boolean =
-        when (this) {
-            WEIGHT_ONLY -> {
-                level.shake == 0.0 && level.wind == 0.0
-            }
-
-            WINDY -> {
-                level.wind > 0.0
-            }
-
-            SHAKING -> {
-                level.shake > 0.0
-            }
-
-            LITTLE_SWAY -> {
-                level.swayLimit != null
-            }
-
-            KEEP_OPEN -> {
-                level.keepOpen.isNotEmpty()
-            }
-
-            HEAVY_ON_TOP -> {
-                level.pointLoads.isNotEmpty()
-            }
-
-            TALL_FIRST_STOREY -> {
-                val heights =
-                    level.floors
-                        .map { it.y }
-                        .distinct()
-                        .sorted()
-                heights.size >= 2 && heights[0] > heights[1] - heights[0]
-            }
-
-            STEPPED_GROUND -> {
-                level.foundations.any { it.y > 0 }
-            }
-
-            NO_HEAVY_COLUMNS -> {
-                PartType.HEAVY_COLUMN !in level.allowed
-            }
-
-            // Heavy columns from every foundation to the top floor and heavy beams under every floor cost more than the budget.
-            TIGHT_BUDGET -> {
-                val top = level.floors.maxOfOrNull { it.y } ?: 0
-                val columns = level.foundations.sumOf { (top - it.y).coerceAtLeast(0) }
-                val beams = level.floors.sumOf { it.toX - it.fromX }
-                level.budget < columns * PartType.HEAVY_COLUMN.costPerUnit + beams * PartType.HEAVY_BEAM.costPerUnit
-            }
-        }
-
-    /** True when the building level [level] is what this demand says it is. */
     fun holdsFor(level: BuildingLevel): Boolean =
         when (this) {
             WEIGHT_ONLY -> level.shake == 0.0 && level.wind == 0.0
@@ -317,8 +264,7 @@ object GameStory {
         }
 
     /**
-     * A commission for every level of the campaign, in its order (see [BuildingLevels]). The levels
-     * that keep the id of an elevation level keep its client too.
+     * A commission for every level of the campaign, in its order (see [BuildingLevels]).
      */
     val commissions: List<Commission> =
         listOf(
