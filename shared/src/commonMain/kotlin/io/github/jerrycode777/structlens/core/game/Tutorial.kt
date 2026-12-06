@@ -125,7 +125,7 @@ object Tutorial {
                 TutorialText(
                     ask =
                         language.text(
-                            english = "Press Test and watch.",
+                            english = "Press Test it and watch.",
                             spanish = "Pulsa Probar y mira.",
                         ),
                     shows =

@@ -55,8 +55,12 @@ data class GameProgress(
     /** The stars earned in the level with [levelId]; zero while it has not been passed. */
     fun starsOf(levelId: String): Int = levels[levelId]?.stars ?: 0
 
-    /** All the stars earned. */
-    val totalStars: Int get() = levels.values.sumOf { it.stars }
+    /**
+     * The stars earned in the campaign's levels ([BuildingLevels.all]), the ones the map shows. A record of a
+     * level no longer in the campaign still loads but earns nothing here, so the title, the rank and the
+     * free site's lock agree with the map.
+     */
+    val totalStars: Int get() = BuildingLevels.all.sumOf { starsOf(it.id) }
 
     /** True when [level] can be played: the first level always, any other once the one before it has been passed. */
     fun isUnlocked(level: GameLevel): Boolean {

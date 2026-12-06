@@ -1431,7 +1431,7 @@ class AppFlowUiTest {
             // The app starts as a game starts: its name, one big Play, its modes, and that it is a game.
             awaitText("Build it, test it")
             // A new player starts with the tutorial, on the training site.
-            awaitText("First: the training site")
+            awaitText("First: your first day")
             assertEquals(0, count(hasText("Replay the tutorial")))
             awaitText("A game with simplified physics. It says nothing about a real building.")
             onNodeWithTag("game-mode-levels").assertExists()
@@ -1485,7 +1485,7 @@ class AppFlowUiTest {
             awaitText("Level 4 · ")
             assertEquals(0, count(hasText("Opens with", substring = true)))
             // A player who already earned stars is not sent to the tutorial, and can replay it.
-            assertEquals(0, count(hasText("First: the training site")))
+            assertEquals(0, count(hasText("First: your first day")))
             onNode(hasText("Replay the tutorial") and hasClickAction()).assertExists()
             onNodeWithTag("game-mode-free").performScrollTo().performClick()
             // The free site first asks what to build, then what the test brings, and then the whole building is

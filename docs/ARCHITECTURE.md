@@ -335,10 +335,10 @@ Shared user interface:
 - `features/transfer` — the file dialogs for import and export, and the staged export file.
 - `features/shell` — navigation rail, system back and system bar appearance.
 - `features/game` — the game: the title, the map and its chapters, the elevation levels' stage and fall,
-  the first free site, seen from the front and no longer opened from the title, and the coach's card
-  (`coach`); the free building site's setup in two steps and its building screen (`free`); the whole
-  buildings' screens, the plan and frame editors, their playback and fall and the tutorial on the training building (`building`); and the 3D
-  view with its site, wind, fall and finished spaces (`scene3d`).
+  and the coach's card (`coach`); the free building site's setup in two steps and its building screen
+  (`free`); the whole buildings' screens, the plan and frame editors, their playback and fall and the
+  tutorial on the training building (`building`); and the 3D view with its site, wind, fall and finished
+  spaces (`scene3d`).
 
 At the root of the package:
 

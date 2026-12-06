@@ -80,7 +80,7 @@ private val LEVEL_WORDS: Map<String, LevelWords> =
                 lesson =
                     "The longer a beam is, the more it bends. A column in the middle or a deeper beam both help." to
                         "Cuanto más larga es una viga, más se dobla. Una columna " +
-                        "al medio o una viga más robusta ayudan.",
+                        "al medio o una viga más gruesa ayudan.",
                 hint =
                     "There is a foundation under the middle of the floor." to
                         "Hay una cimentación bajo el centro del piso.",
@@ -120,11 +120,13 @@ private val LEVEL_WORDS: Map<String, LevelWords> =
                     "Strong is not the same as stiff. A frame can hold without breaking and still move too far." to
                         "Resistente no es lo mismo que rígido. Un pórtico puede " +
                         "aguantar sin romperse y aun así moverse demasiado.",
-                hint = "Brace every storey, and more than one bay." to "Arriostra todos los pisos, y más de un vano.",
+                hint =
+                    "Brace every storey, and more than one bay." to
+                        "Pon diagonales en todos los pisos, y en más de un vano.",
             ),
         "soft-storey" to
             LevelWords(
-                title = "The open ground floor" to "El primer piso abierto",
+                title = "The open ground storey" to "El primer piso abierto",
                 goal =
                     "The shop front must stay open. Keep the building standing." to
                         "El frente de la tienda debe quedar abierto. Mantén el edificio en pie.",
@@ -134,7 +136,7 @@ private val LEVEL_WORDS: Map<String, LevelWords> =
                         "Cuando los pisos de arriba son rígidos y el de abajo está " +
                         "abierto, casi todo el movimiento ocurre abajo.",
                 hint =
-                    "One bay of the ground floor is not part of the shop front." to
+                    "One bay of the ground storey is not part of the shop front." to
                         "Un vano del primer piso no es parte del frente de la tienda.",
             ),
         "heavy-top" to
@@ -147,7 +149,7 @@ private val LEVEL_WORDS: Map<String, LevelWords> =
                         "El empuje del temblor crece con el peso. Algo pesado en lo alto empuja fuerte, hasta abajo.",
                 hint =
                     "Bracing only the top storey moves the trouble one storey down." to
-                        "Arriostrar solo el piso de arriba pasa el problema al piso de abajo.",
+                        "Poner diagonales solo en el piso de arriba pasa el problema al piso de abajo.",
             ),
         "tall-first-storey" to
             LevelWords(
@@ -158,7 +160,7 @@ private val LEVEL_WORDS: Map<String, LevelWords> =
                 lesson =
                     "A longer column bends more under the same push, so the tall storey moves most. Brace it." to
                         "Una columna más larga se dobla más con el mismo empuje, y el piso alto es el que " +
-                        "más se mueve. Arriostra ese piso.",
+                        "más se mueve. Ponle diagonales a ese piso.",
                 hint =
                     "The right-hand bay of the tall storey may be closed with diagonals." to
                         "El vano derecho del piso alto sí puede cerrarse con diagonales.",
@@ -180,7 +182,7 @@ private val LEVEL_WORDS: Map<String, LevelWords> =
         "first-wall" to
             LevelWords(
                 title = "The first wall" to "El primer muro",
-                goal = "No heavy columns here. Use walls." to "Aquí no hay columnas robustas. Usa muros.",
+                goal = "No heavy columns here. Use walls." to "Aquí no hay columnas gruesas. Usa muros.",
                 lesson =
                     "A wall that fills a bay is far stiffer than the frame round it and takes most of the push." to
                         "Un muro que llena un vano es mucho más rígido que el pórtico " +
@@ -193,7 +195,7 @@ private val LEVEL_WORDS: Map<String, LevelWords> =
             LevelWords(
                 title = "Walls down to the ground" to "Muros hasta el suelo",
                 goal =
-                    "Two bays of the ground floor must stay open. Place the walls." to
+                    "Two bays of the ground storey must stay open. Place the walls." to
                         "Dos vanos del primer piso deben quedar abiertos. Ubica los muros.",
                 lesson =
                     "A wall works when it goes all the way down. One that stops above " +
@@ -447,18 +449,8 @@ fun partName(
     // A storey is the space under a floor: the first one stands on the ground.
     val storey = heights.count { it <= low } + 1
     val floor = heights.indexOf(part.a.y) + 1
-    val place =
-        if (part.type.kind == PartKind.BEAM && floor > 0) {
-            language.text(
-                english = "of the ${ordinal(floor, language)} floor",
-                spanish = "del ${ordinal(floor, language)} piso",
-            )
-        } else {
-            language.text(
-                english = "of the ${ordinal(storey, language)} storey",
-                spanish = "del ${ordinal(storey, language)} nivel",
-            )
-        }
+    // A beam belongs to the storey it roofs.
+    val place = storeyOf(if (part.type.kind == PartKind.BEAM && floor > 0) floor else storey, language)
     val kind =
         when (part.type.kind) {
             PartKind.COLUMN -> language.text(english = "the column", spanish = "la columna")
@@ -467,18 +459,6 @@ fun partName(
             PartKind.WALL -> language.text(english = "the wall", spanish = "el muro")
         }
     return "$kind $place, $side"
-}
-
-internal fun ordinal(
-    number: Int,
-    language: Language,
-): String {
-    val english = listOf("first", "second", "third", "fourth", "fifth", "sixth")
-    val spanish = listOf("primer", "segundo", "tercer", "cuarto", "quinto", "sexto")
-    return language.text(
-        english = english.getOrNull(number - 1) ?: "${number}th",
-        spanish = spanish.getOrNull(number - 1) ?: "$number.º",
-    )
 }
 
 /** [value] to two decimals, with a decimal comma in Spanish. */

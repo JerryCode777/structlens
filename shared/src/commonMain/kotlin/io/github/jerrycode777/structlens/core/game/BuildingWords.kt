@@ -21,20 +21,19 @@ fun lineLabel(line: FrameLine): String =
 fun nodeLabel(node: PlanNode): String =
     "${lineLabel(FrameLine(Axis.Y, node.i))}-${lineLabel(FrameLine(Axis.X, node.j))}"
 
-/** A part of a building by what it is and where it is: "the column at B-2 of the first storey". Lower case. */
+/**
+ * A part of a building by what it is and where it is: "the column at B-2 of storey 1". Lower case. Storeys are
+ * numbered from the ground, the first being 1 ("piso 1" in Spanish); a beam or a slab belongs to the storey it
+ * roofs.
+ */
 fun buildingPartName(
     part: BuildingPart,
     grid: BuildingGrid,
     language: Language,
 ): String {
-    fun storey(s: Int) =
-        language.text(
-            english = "of the ${ordinal(s + 1, language)} storey",
-            spanish = "del ${ordinal(s + 1, language)} nivel",
-        )
+    fun storey(s: Int) = storeyOf(s + 1, language)
 
-    fun floor(k: Int) =
-        language.text(english = "of the ${ordinal(k, language)} floor", spanish = "del ${ordinal(k, language)} piso")
+    fun floor(k: Int) = storeyOf(k, language)
 
     fun between(
         line: FrameLine,
@@ -76,6 +75,12 @@ fun buildingPartName(
         }
     }
 }
+
+/** "of storey [number]", the storey counted from the ground, the first being 1. */
+internal fun storeyOf(
+    number: Int,
+    language: Language,
+): String = language.text(english = "of storey $number", spanish = "del piso $number")
 
 /** A bay by the lines around it: "between A–B and 1–2". */
 private fun bayLabel(
@@ -137,8 +142,8 @@ fun buildingGapSentence(
                 val bay = gap.bay?.let { bayLabel(it, language) }.orEmpty()
                 val k = gap.level ?: 0
                 language.text(
-                    english = "The ${ordinal(k, language)} floor $bay has no slab.",
-                    spanish = "El ${ordinal(k, language)} piso $bay no tiene losa.",
+                    english = "Storey $k has no slab on top $bay.",
+                    spanish = "El piso $k no tiene losa de techo $bay.",
                 )
             }
         }
@@ -290,8 +295,8 @@ private val BUILDING_LEVEL_WORDS: Map<String, List<Pair<String, String>>> =
     mapOf(
         "training" to
             listOf(
-                "Training site" to
-                    "Sitio de práctica",
+                "Your first day" to
+                    "Tu primer día",
                 "Build your first building and test it." to
                     "Construye tu primer edificio y pruébalo.",
                 "A slab rests on the beams it spans between; those beams carry it to the columns." to
@@ -302,13 +307,13 @@ private val BUILDING_LEVEL_WORDS: Map<String, List<Pair<String, String>>> =
         "sandbox" to
             listOf(
                 "Free site" to
-                    "Sitio libre",
+                    "Obra libre",
                 "Build what you like and test it. There are no stars here." to
                     "Construye lo que quieras y pruébalo. Aquí no hay estrellas.",
                 "Every line of the plan is a frame, and the floors tie them together." to
                     "Cada eje de la planta es un pórtico, y las losas los unen.",
-                "Switch the wind and the shaking on and off to see what each one does." to
-                    "Activa y desactiva el viento y el temblor para ver qué hace cada uno.",
+                "Change the building or the test to see what each one asks of the structure." to
+                    "Cambia el edificio o la prueba para ver qué le pide cada uno a la estructura.",
             ),
         "first-beam" to
             listOf(
@@ -354,17 +359,17 @@ private val BUILDING_LEVEL_WORDS: Map<String, List<Pair<String, String>>> =
                 "Strong is not the same as stiff. A frame can hold without breaking and still move too far." to
                     "Resistente no es lo mismo que rígido. Un pórtico puede aguantar sin romperse y aun así moverse demasiado.",
                 "Brace every storey, and more than one bay." to
-                    "Arriostra todos los pisos, y más de un vano.",
+                    "Pon diagonales en todos los pisos, y en más de un vano.",
             ),
         "soft-storey" to
             listOf(
-                "The open ground floor" to
+                "The open ground storey" to
                     "El primer piso abierto",
                 "The shop front must stay open. Keep the building standing." to
                     "El frente de la tienda debe quedar abierto. Mantén el edificio en pie.",
                 "When the storeys above are stiff and the one below is open, almost all the movement happens below." to
                     "Cuando los pisos de arriba son rígidos y el de abajo está abierto, casi todo el movimiento ocurre abajo.",
-                "Only one bay of the ground floor is the shop front. Look at the back frame too." to
+                "Only one bay of the ground storey is the shop front. Look at the back frame too." to
                     "Solo un vano del primer piso es el frente de la tienda. Mira también el pórtico del fondo.",
             ),
         "heavy-top" to
@@ -376,7 +381,7 @@ private val BUILDING_LEVEL_WORDS: Map<String, List<Pair<String, String>>> =
                 "The push of the shaking grows with the weight. A heavy thing high up pushes hard, all the way down." to
                     "El empuje del temblor crece con el peso. Algo pesado en lo alto empuja fuerte, hasta abajo.",
                 "Bracing only the ground storey leaves the tank's storey to itself." to
-                    "Arriostrar solo el primer piso deja solo al piso del tanque.",
+                    "Poner diagonales solo en el primer piso deja solo al piso del tanque.",
             ),
         "tall-first-storey" to
             listOf(
@@ -385,7 +390,7 @@ private val BUILDING_LEVEL_WORDS: Map<String, List<Pair<String, String>>> =
                 "The first storey is taller than the one above. Keep it standing." to
                     "El primer piso es más alto que el de arriba. Mantenlo en pie.",
                 "A longer column bends more under the same push, so the tall storey moves most. Brace it." to
-                    "Una columna más larga se dobla más con el mismo empuje, y el piso alto es el que más se mueve. Arriostra ese piso.",
+                    "Una columna más larga se dobla más con el mismo empuje, y el piso alto es el que más se mueve. Ponle diagonales a ese piso.",
                 "Only the bus door must stay clear. The other bays of the tall storey may be closed with diagonals." to
                     "Solo la puerta del bus debe quedar libre. Los otros vanos del piso alto sí pueden cerrarse con diagonales.",
             ),
@@ -394,7 +399,7 @@ private val BUILDING_LEVEL_WORDS: Map<String, List<Pair<String, String>>> =
                 "The first wall" to
                     "El primer muro",
                 "No heavy columns here. Use walls." to
-                    "Aquí no hay columnas robustas. Usa muros.",
+                    "Aquí no hay columnas gruesas. Usa muros.",
                 "A wall that fills a bay is far stiffer than the frame round it and takes most of the push." to
                     "Un muro que llena un vano es mucho más rígido que el pórtico que lo rodea y recibe la mayor parte del empuje.",
                 "A wall on the upper storey alone leaves the lower one to itself." to
@@ -404,7 +409,7 @@ private val BUILDING_LEVEL_WORDS: Map<String, List<Pair<String, String>>> =
             listOf(
                 "Walls down to the ground" to
                     "Muros hasta el suelo",
-                "Two bays of the ground floor must stay open. Place the walls." to
+                "Two bays of the ground storey must stay open. Place the walls." to
                     "Dos vanos del primer piso deben quedar abiertos. Ubica los muros.",
                 "A wall works when it goes all the way down. One that stops above an open " +
                     "storey hands its push to that storey." to
@@ -530,7 +535,7 @@ private val BUILDING_LEVEL_WORDS: Map<String, List<Pair<String, String>>> =
                     "Cuando los muros solo pueden ir al fondo, la rigidez queda lejos del centro del peso y un " +
                     "edificio real se torcería. Este juego no simula la torsión; solo te avisa.",
                 "The front cannot take walls; the back and the sides can. And the middle line carries two bays." to
-                    "El frente no admite muros; el fondo y los lados sí. Y el eje del medio carga dos paños.",
+                    "El frente no admite muros; el fondo y los lados sí. Y el eje del medio carga dos vanos.",
             ),
     )
 

@@ -121,7 +121,7 @@ StructLens is a building game for anyone, and a tool for professionals, in one K
 **The game.** You are a young structural engineer starting at a small, made-up firm, Viga & Vaivén. Each
 level is a commission from a made-up client: a reading room full of books, a bakery whose front must stay
 open, a theatre with a water tank on the roof. You give the building its structure, in plan, in the frame
-of each line and in 3D, and press Test: the furniture goes in, then the people, then the wind blows and
+of each line and in 3D, and press **Test it**: the furniture goes in, then the people, then the wind blows and
 drops, then the ground shakes. A real plane-frame solver loads what you built, one frame for each line of
 the plan; it stands, or a part breaks and it falls. An AI coach can read the test with you, and every change it suggests is checked by the same
 rules as yours. The game is complete without any AI, and it is a game: its physics is simplified, its
@@ -169,7 +169,7 @@ campaign is whole buildings, given their structure in plan, in the frame of each
 | A building in plan and in the frame of one line | The same building in 3D |
 | --- | --- |
 | ![A two-storey corner shop in plan beside the frame of one of its lines](docs/images/game-3d.png) | ![The same corner shop in plan beside its 3D view](docs/images/game-editor.png) |
-| A part is placed in the plan: a column on a crossing, a beam along a line, a slab on a bay, a wall in a frame. The frame shows one line of the building, storey by storey. The budget is at the top right. | The 3D view takes the frame's place, turned with a finger, with the walls and the loads on each floor. |
+| A part is placed in the plan: a column on a crossing, a beam along a line, a slab on a bay, a wall in a frame. The frame shows one line of the building, storey by storey. The coins spent are at the top right. | The 3D view takes the frame's place, turned with a finger, with the walls and the loads on each floor. |
 
 | The test | Wind in 3D |
 | --- | --- |
@@ -227,10 +227,10 @@ teach, in order, how a building is given its structure. The first five are one b
 the frames and the 3D view start nearly empty: a long room whose slab rests on its long sides, floors
 on floors, two rooms that share a line, three long rooms whose slabs span one way, and a room too wide
 for the thin slab. Then the wind, stiffness, and a long shed whose frames across it are too deep for a
-brace; an open ground floor, a heavy tank on the roof, a tall first storey, a narrow tower in the wind;
+brace; an open ground storey, a heavy tank on the roof, a tall first storey, a narrow tower in the wind;
 walls, that they reach the ground, and how they work with a frame; and last, buildings pushed along X
 and along Y: a tower in the wind from two sides, a corner shop whose glass front cannot take a wall, row
-houses with shop fronts all along the street, and four storeys on a tight budget.
+houses with shop fronts all along the street, and four storeys on few coins.
 
 **The free building site.** Three stars open it. It has no lesson and gives no stars, and it asks what
 to build before anything is built. Step 1 is the building: what it is for (a home, an office, a shop, a
@@ -242,7 +242,7 @@ small picture of the site. Then the building is given its structure in plan, fra
 under the sign "Free site · no coins, no stars"; "Change building or test" goes back to the setup, and
 says so before taking away parts that no longer fit. A building that stands is finished in 3D as its
 use, only for show and with nobody in it, under a flat roof that is its top slab, with nothing above:
-a home; a shop below a home; a library with books wall to wall on the ground floor and tables to read at
+a home; a shop below a home; a library with books wall to wall on storey 1 and tables to read at
 upstairs; offices with desks; a hall with seats before a stage and open floors above. In a building with
 more rooms than any level has, only the room the camera looks into is furnished.
 
@@ -324,7 +324,7 @@ build must take three stars. In every stored answer the walls reach the ground. 
 of the campaign are held to a smaller search: from the plain light frame, every single move (one part
 heavier, one wall or one brace in any bay of any line and storey) must lose, except in the four levels
 whose lesson is one move, where only that move may win: a heavier part on the middle line of "Two
-rooms", a brace in the open ground storey of "The open ground floor", a wall in "The first wall", and a
+rooms", a brace in the open ground storey of "The open ground storey", a wall in "The first wall", and a
 wall in the ground storey of "Walls down to the ground". The heaviest frame must not win any level;
 tempting half-answers must fail; and a stored answer must stand with every part below 90% of its
 strength and take three stars. The tutorial is walked step by step as a screen would walk it, and
@@ -346,7 +346,7 @@ building level in plan, frame and 3D, a collapse in the frame on level 5, "A big
 B broke first), the result card there with the senior's "why" and the game's hint, the wind in 3D, the
 finished space of level 1 with its client, and the 3D view turned at about 60 frames a second, measured
 with a system trace on that finished level. On a later build (commit `9cbc7c4`), on the free building
-site, a two-storey library under a light wind from the side and a light quake both ways was tested three times: the light frame fell under its own weight, heavy columns with light beams fell in the wind at a beam of the first floor, and heavy columns with heavy beams stood, column B-1 at 92% of its strength; in 3D it was finished as two storeys under a flat roof, books downstairs and tables upstairs. The whole
+site, a two-storey library under a light wind from the side and a light quake both ways was tested three times: the light frame fell under its own weight, heavy columns with light beams fell in the wind at a beam of storey 1, and heavy columns with heavy beams stood, column B-1 at 92% of its strength; in 3D it was finished as two storeys under a flat roof, books downstairs and tables upstairs. The whole
 campaign has not been played through by anyone, and no live coaching call has been made.
 
 ## Professional mode
@@ -758,7 +758,7 @@ run on a Mac; the tests, the formatting check and the desktop and Android builds
 | Import and export of an assessment file | Yes: the file format, limits and fresh ids | | The platform file dialogs |
 | English and Spanish | Yes: every screen test names its language; engine text is compared across languages | | A review of the Spanish by a second reader |
 | The building game: solver, levels, test, progress | Yes: the solver against closed-form cases; every elevation level (kept in the code, off the map) lost by the plain frame and won by stored builds, by search; old progress files loading, with stars kept under the same ids; the timeline of a test; the wall between the game and the screening, on the source files | | By a person: no level was play-tested |
-| Whole buildings: frames per line, slabs, floors shared out, twist warning, the nineteen levels, the tutorial and the free site | Yes: a frame of a building against the same frame as an elevation level; slab shares, a column under two frames, a floor moving as one piece, by hand-worked numbers; each level's half-answers lost, a fair answer won with three stars, and the one-move search; the tutorial walked step by step; the twist warning on a lopsided building and not on a balanced one | Seen on the Galaxy Tab S6 Lite: the title, a building level in plan, frame and 3D, a collapse in the frame (level 5, "A big room"), the result card with the senior's "why" and the game's hint, the wind in 3D, the finished space of level 1 with its client, and the 3D view turned at about 60 frames a second (measured with a system trace) on that finished level. At commit `9cbc7c4`, on the free building site, a two-storey library under a light wind from the side and a light quake both ways was tested three times: the light frame fell under its own weight, heavy columns with light beams fell in the wind at a beam of the first floor, and heavy columns with heavy beams stood, column B-1 at 92% of its strength; in 3D it was finished as two storeys under a flat roof, books downstairs and tables upstairs | By a person: no level was play-tested to the end of the campaign. Not seen on a device: the tutorial screen, the fall in 3D, the other levels' finished spaces, the free site's other uses |
+| Whole buildings: frames per line, slabs, floors shared out, twist warning, the nineteen levels, the tutorial and the free site | Yes: a frame of a building against the same frame as an elevation level; slab shares, a column under two frames, a floor moving as one piece, by hand-worked numbers; each level's half-answers lost, a fair answer won with three stars, and the one-move search; the tutorial walked step by step; the twist warning on a lopsided building and not on a balanced one | Seen on the Galaxy Tab S6 Lite: the title, a building level in plan, frame and 3D, a collapse in the frame (level 5, "A big room"), the result card with the senior's "why" and the game's hint, the wind in 3D, the finished space of level 1 with its client, and the 3D view turned at about 60 frames a second (measured with a system trace) on that finished level. At commit `9cbc7c4`, on the free building site, a two-storey library under a light wind from the side and a light quake both ways was tested three times: the light frame fell under its own weight, heavy columns with light beams fell in the wind at a beam of storey 1, and heavy columns with heavy beams stood, column B-1 at 92% of its strength; in 3D it was finished as two storeys under a flat roof, books downstairs and tables upstairs | By a person: no level was play-tested to the end of the campaign. Not seen on a device: the tutorial screen, the fall in 3D, the other levels' finished spaces, the free site's other uses |
 | The game's screens and the fall | Yes, headless: building by dragging, refusals, the test, the result and its stars, a phone-sized layout, Spanish; the fall as numbers | A collapse in the frame, on the tablet, as above | On a desktop or a phone |
 | The game's coach | Yes, with a scripted agent: every hint and proposed change held against the test's record and the level's rules | | With a live model |
 | Voice | Compiles on every platform | | Everywhere |

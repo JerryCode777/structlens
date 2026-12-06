@@ -280,7 +280,7 @@ class BuildingPlanUiTest {
             onNode(hasTestTag(BUILDING_STOREY_TAG + 1)).performClick()
             waitForIdle()
             onNode(
-                hasTestTag(PLAN_STAGE_TAG) and hasContentDescription("storey 1, 0 parts", substring = true),
+                hasTestTag(PLAN_STAGE_TAG) and hasContentDescription("Storey 2, 0 parts", substring = true),
             ).assertExists()
         }
 
