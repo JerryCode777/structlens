@@ -1,0 +1,401 @@
+package io.github.jerrycode777.structlens.features.game
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import io.github.jerrycode777.structlens.features.game.scene3d.FinishedLook
+import io.github.jerrycode777.structlens.features.game.scene3d.GroundFloor
+import io.github.jerrycode777.structlens.features.game.scene3d.RoomUse
+
+/*
+ * The map as a town the player's engineer walks through: each plot an empty lot behind a fence until it
+ * opens, then a site with its client waiting by it, and once passed the building finished as its client
+ * asked, drawn flat from the front. Every figure here is the game's own, drawn from a few shapes.
+ */
+
+/** How a plot of the town stands. */
+internal enum class PlotState {
+    /** Not open yet: an empty lot behind a fence. */
+    LOCKED,
+
+    /** Open and not passed: a site, its client waiting by it. */
+    OPEN,
+
+    /** Passed: the building finished. */
+    PASSED,
+}
+
+/** How the plot of a level stands: [open] says whether it can be played, [stars] what it was passed with. */
+internal fun plotStateOf(
+    open: Boolean,
+    stars: Int,
+): PlotState =
+    when {
+        !open -> PlotState.LOCKED
+        stars > 0 -> PlotState.PASSED
+        else -> PlotState.OPEN
+    }
+
+/** An empty lot: bare earth with a few tufts and stones. The fence over it is the plot's. */
+@Composable
+internal fun LotPicture(modifier: Modifier = Modifier) {
+    val colors = gameColors()
+    Canvas(modifier.clearAndSetSemantics { }) { drawLot(colors) }
+}
+
+/** A site and its client waiting by it, on the right: [site] draws the site under them. */
+@Composable
+internal fun SitePicture(
+    client: ClientLook,
+    modifier: Modifier = Modifier,
+    site: @Composable (Modifier) -> Unit,
+) {
+    val colors = gameColors()
+    androidx.compose.foundation.layout.Box(modifier) {
+        site(Modifier.matchParentSize())
+        Canvas(Modifier.matchParentSize().clearAndSetSemantics { }) {
+            val tall = size.height * PERSON_TALL
+            drawPerson(client, Offset(size.width - tall * 0.32f, size.height * 0.95f), tall, colors)
+        }
+    }
+}
+
+/**
+ * The building of a passed level, finished as [look] says, flat from the front: [bays] wide, on
+ * [storeys] slabs, and its client by the door.
+ */
+@Composable
+internal fun FinishedPicture(
+    bays: Int,
+    storeys: Int,
+    look: FinishedLook,
+    client: ClientLook,
+    modifier: Modifier = Modifier,
+) {
+    val colors = gameColors()
+    Canvas(modifier.clearAndSetSemantics { }) { drawFinishedFront(bays, storeys, look, client, colors) }
+}
+
+/** The engineer the player is: a hard hat, a vest, and a rolled plan under the arm. */
+@Composable
+internal fun Engineer(
+    modifier: Modifier = Modifier,
+    stride: Float = 0f,
+) {
+    val colors = gameColors()
+    Canvas(modifier.clearAndSetSemantics { }) {
+        drawEngineer(Offset(size.width / 2, size.height), size.height, colors, stride)
+    }
+}
+
+private fun DrawScope.drawLot(colors: GameColors) {
+    drawRect(colors.skyBottom)
+    val ground = size.height * LOT_GROUND
+    drawRect(colors.grass, Offset(0f, ground), Size(size.width, size.height - ground))
+    drawRect(
+        colors.ground,
+        Offset(size.width * 0.08f, ground + size.height * 0.08f),
+        Size(size.width * 0.84f, size.height - ground - size.height * 0.12f),
+    )
+    for ((fx, fy) in STONES) {
+        drawCircle(colors.pebble, size.minDimension * 0.035f, Offset(size.width * fx, size.height * fy))
+    }
+    val line = size.minDimension * 0.02f
+    for (fx in TUFTS) {
+        val base = Offset(size.width * fx, ground + size.height * 0.06f)
+        for (lean in listOf(-0.5f, 0f, 0.5f)) {
+            drawLine(
+                colors.hillNear,
+                base,
+                base + Offset(lean * size.height * 0.05f, -size.height * 0.08f),
+                line,
+                StrokeCap.Round,
+            )
+        }
+    }
+}
+
+/** The finished front: the ground floor, the floors above, the roof, and the client by the door. */
+private fun DrawScope.drawFinishedFront(
+    bays: Int,
+    storeys: Int,
+    look: FinishedLook,
+    client: ClientLook,
+    colors: GameColors,
+) {
+    drawRect(colors.skyBottom)
+    val ground = size.height * FRONT_GROUND
+    drawRect(colors.grass, Offset(0f, ground), Size(size.width, size.height - ground))
+    val line = (size.minDimension * 0.018f).coerceAtLeast(1f)
+    val ink = colors.ink
+    // The rooms on the slabs: none on the top one when it is the roof or holds the tank.
+    val upper = (storeys - if (look.flatRoof || look.roofTank) 1 else 0).coerceAtLeast(0)
+    val rows = 1 + upper
+    val pitched = !look.flatRoof && !look.roofTank
+    val roofRise = if (pitched) size.height * ROOF_RISE else size.height * 0.04f
+    val tank = if (look.roofTank) size.height * 0.14f else 0f
+    val room = ((ground - size.height * TOP_MARGIN - roofRise - tank) / rows).coerceAtMost(size.height * MOST_ROW)
+    val wide = (size.width * FRONT_WIDTH * (0.55f + 0.15f * bays.coerceIn(1, 3))).coerceAtMost(size.width * 0.72f)
+    val left = (size.width - wide) / 2 - size.width * 0.06f
+    val right = left + wide
+    val windows = bays.coerceIn(1, 4) + 1
+    for (row in 0 until rows) {
+        val bottom = ground - row * room
+        val top = bottom - room
+        val garden = row == 0 && look.ground == GroundFloor.GARDEN
+        if (garden) {
+            // The room stands over a garden on its columns: flowers between them.
+            for (k in 0..bays.coerceIn(1, 4)) {
+                val x = left + wide * k / bays.coerceIn(1, 4)
+                drawLine(colors.given, Offset(x, top), Offset(x, bottom), line * 2.5f)
+            }
+            for (k in 0 until FLOWERS) {
+                val x = left + wide * (k + 0.5f) / FLOWERS
+                drawCircle(FLOWER_COLOURS[k % FLOWER_COLOURS.size], room * 0.08f, Offset(x, bottom - room * 0.12f))
+            }
+            continue
+        }
+        drawRect(look.palette.walls, Offset(left, top), Size(wide, room))
+        drawRect(ink, Offset(left, top), Size(wide, room), style = Stroke(line))
+        val use = if (row == 0) look.groundUse else look.use
+        if (row == 0) {
+            drawGroundFront(use, left, right, top, bottom, look, colors, line)
+        } else {
+            val glass = if (use == RoomUse.LOOKOUT && row == rows - 1) 0.8f else 0.42f
+            for (k in 0 until windows) {
+                val cx = left + wide * (k + 0.5f) / windows
+                val w = wide / windows * glass
+                val h = room * 0.46f
+                drawRect(GLASS, Offset(cx - w / 2, top + room * 0.24f), Size(w, h))
+                drawRect(look.palette.trim, Offset(cx - w / 2, top + room * 0.24f), Size(w, h), style = Stroke(line))
+            }
+        }
+    }
+    val roofBase = ground - rows * room
+    if (pitched) {
+        val roof = Path()
+        roof.moveTo(left - wide * 0.06f, roofBase)
+        roof.lineTo((left + right) / 2, roofBase - roofRise)
+        roof.lineTo(right + wide * 0.06f, roofBase)
+        roof.close()
+        drawPath(roof, look.palette.roof)
+        drawPath(roof, ink, style = Stroke(line))
+    } else {
+        drawRect(look.palette.trim, Offset(left - wide * 0.03f, roofBase - roofRise), Size(wide * 1.06f, roofRise))
+        if (look.roofTank) {
+            val r = tank * 0.5f
+            val centre = Offset((left + right) / 2, roofBase - roofRise - r)
+            drawCircle(TANK, r, centre)
+            drawCircle(ink, r, centre, style = Stroke(line))
+        }
+    }
+    // The client by the door, when the look has one.
+    if (look.withClient) {
+        val tall = size.height * PERSON_TALL
+        drawPerson(client, Offset(right + (size.width - right) * 0.45f, ground + size.height * 0.04f), tall, colors)
+    }
+}
+
+/** The ground floor's front by its use: a shopfront, a wide door, or a door and a window. */
+private fun DrawScope.drawGroundFront(
+    use: RoomUse,
+    left: Float,
+    right: Float,
+    top: Float,
+    bottom: Float,
+    look: FinishedLook,
+    colors: GameColors,
+    line: Float,
+) {
+    val wide = right - left
+    val room = bottom - top
+    when (use) {
+        RoomUse.SHOP, RoomUse.BAKERY, RoomUse.KIOSK, RoomUse.CAFE, RoomUse.CLOCKS -> {
+            // A shop window under an awning of stripes.
+            drawRect(GLASS, Offset(left + wide * 0.08f, top + room * 0.38f), Size(wide * 0.84f, room * 0.62f))
+            val stripes = AWNING_STRIPES
+            for (k in 0 until stripes) {
+                drawRect(
+                    if (k % 2 == 0) look.palette.roof else look.palette.walls,
+                    Offset(left + wide * k / stripes, top + room * 0.12f),
+                    Size(wide / stripes, room * 0.2f),
+                )
+            }
+            drawRect(colors.ink, Offset(left, top + room * 0.12f), Size(wide, room * 0.2f), style = Stroke(line))
+        }
+
+        RoomUse.GARAGE, RoomUse.STORE -> {
+            drawRect(
+                look.palette.trim,
+                Offset(left + wide * 0.18f, top + room * 0.22f),
+                Size(wide * 0.64f, room * 0.78f),
+            )
+            for (k in 1..3) {
+                val y = top + room * (0.22f + 0.19f * k)
+                drawLine(colors.ink, Offset(left + wide * 0.18f, y), Offset(left + wide * 0.82f, y), line)
+            }
+        }
+
+        else -> {
+            drawRect(look.palette.trim, Offset(left + wide * 0.42f, top + room * 0.3f), Size(wide * 0.16f, room * 0.7f))
+            drawRect(GLASS, Offset(left + wide * 0.1f, top + room * 0.26f), Size(wide * 0.22f, room * 0.4f))
+            drawRect(GLASS, Offset(left + wide * 0.68f, top + room * 0.26f), Size(wide * 0.22f, room * 0.4f))
+        }
+    }
+}
+
+/**
+ * A person standing with their feet at [feet], [tall] high, as [look] draws them: legs, a shirt, arms
+ * and a head with its hair and hat. [stride] from -1 to 1 swings the legs and arms while walking.
+ */
+internal fun DrawScope.drawPerson(
+    look: ClientLook,
+    feet: Offset,
+    tall: Float,
+    colors: GameColors,
+    stride: Float = 0f,
+) {
+    val ink = colors.ink
+    val line = (tall * 0.035f).coerceAtLeast(1f)
+    val hip = feet - Offset(0f, tall * 0.42f)
+    val swing = tall * 0.1f * stride
+    drawLine(
+        TROUSERS,
+        hip + Offset(-tall * 0.05f, 0f),
+        feet + Offset(-tall * 0.07f + swing, 0f),
+        tall * 0.09f,
+        StrokeCap.Round,
+    )
+    drawLine(
+        TROUSERS,
+        hip + Offset(tall * 0.05f, 0f),
+        feet + Offset(tall * 0.07f - swing, 0f),
+        tall * 0.09f,
+        StrokeCap.Round,
+    )
+    val shoulders = hip - Offset(0f, tall * 0.3f)
+    drawLine(
+        look.shirt,
+        shoulders + Offset(-tall * 0.1f, 0f),
+        hip + Offset(-tall * 0.13f - swing * 0.6f, -tall * 0.04f),
+        tall * 0.07f,
+        StrokeCap.Round,
+    )
+    drawLine(
+        look.shirt,
+        shoulders + Offset(tall * 0.1f, 0f),
+        hip + Offset(tall * 0.13f + swing * 0.6f, -tall * 0.04f),
+        tall * 0.07f,
+        StrokeCap.Round,
+    )
+    val body = Size(tall * 0.24f, tall * 0.34f)
+    val corner = CornerRadius(tall * 0.08f)
+    drawRoundRect(look.shirt, shoulders - Offset(body.width / 2, tall * 0.02f), body, corner)
+    drawRoundRect(ink, shoulders - Offset(body.width / 2, tall * 0.02f), body, corner, style = Stroke(line))
+    val r = tall * 0.12f
+    val head = shoulders - Offset(0f, r * 1.1f)
+    if (look.hairStyle == 2) drawCircle(look.hair, r * 1.12f, head + Offset(0f, r * 0.3f))
+    drawCircle(look.skin, r, head)
+    drawCircle(ink, r, head, style = Stroke(line))
+    if (look.hairStyle != 3) drawArc(look.hair, 180f, 180f, true, head - Offset(r, r), Size(r * 2, r * 1.15f))
+    if (look.hairStyle == 1) drawCircle(look.hair, r * 0.4f, head - Offset(0f, r * 1.05f))
+    when (look.hat) {
+        1 -> {
+            drawArc(look.shirt, 180f, 180f, true, head - Offset(r, r * 1.1f), Size(r * 2, r * 1.2f))
+        }
+
+        2 -> {
+            drawLine(
+                ink,
+                head + Offset(-r * 1.4f, -r * 0.6f),
+                head + Offset(r * 1.4f, -r * 0.6f),
+                line * 1.6f,
+                StrokeCap.Round,
+            )
+            drawRect(look.hair, head + Offset(-r * 0.7f, -r * 1.3f), Size(r * 1.4f, r * 0.72f))
+        }
+
+        else -> {
+            Unit
+        }
+    }
+    drawCircle(ink, r * 0.12f, head + Offset(-r * 0.36f, 0f))
+    drawCircle(ink, r * 0.12f, head + Offset(r * 0.36f, 0f))
+}
+
+/** The engineer: a person in a yellow hard hat and an orange vest, a rolled plan under one arm. */
+internal fun DrawScope.drawEngineer(
+    feet: Offset,
+    tall: Float,
+    colors: GameColors,
+    stride: Float = 0f,
+) {
+    drawPerson(ENGINEER, feet, tall, colors, stride)
+    val ink = colors.ink
+    val line = (tall * 0.035f).coerceAtLeast(1f)
+    val shoulders = feet - Offset(0f, tall * 0.72f)
+    // The vest over the shirt, with its light band.
+    val vest = Size(tall * 0.2f, tall * 0.28f)
+    drawRect(VEST, shoulders - Offset(vest.width / 2, 0f), vest)
+    drawRect(VEST_BAND, shoulders + Offset(-vest.width / 2, vest.height * 0.55f), Size(vest.width, vest.height * 0.12f))
+    // The hard hat: a dome and its brim.
+    val r = tall * 0.12f
+    val head = shoulders - Offset(0f, r * 1.1f)
+    drawArc(HARD_HAT, 180f, 180f, true, head - Offset(r * 1.05f, r * 1.25f), Size(r * 2.1f, r * 1.5f))
+    drawArc(ink, 180f, 180f, true, head - Offset(r * 1.05f, r * 1.25f), Size(r * 2.1f, r * 1.5f), style = Stroke(line))
+    drawLine(
+        ink,
+        head + Offset(-r * 1.35f, -r * 0.5f),
+        head + Offset(r * 1.35f, -r * 0.5f),
+        line * 1.8f,
+        StrokeCap.Round,
+    )
+    // The plan, rolled, under the arm.
+    val plan = shoulders + Offset(tall * 0.14f, tall * 0.12f)
+    drawLine(
+        PLAN,
+        plan - Offset(tall * 0.02f, tall * 0.1f),
+        plan + Offset(tall * 0.06f, tall * 0.1f),
+        tall * 0.07f,
+        StrokeCap.Round,
+    )
+}
+
+private const val LOT_GROUND = 0.35f
+private const val FRONT_GROUND = 0.86f
+private const val ROOF_RISE = 0.2f
+private const val TOP_MARGIN = 0.06f
+private const val MOST_ROW = 0.24f
+private const val FRONT_WIDTH = 0.6f
+private const val PERSON_TALL = 0.5f
+private const val FLOWERS = 5
+private const val AWNING_STRIPES = 6
+private val STONES = listOf(0.2f to 0.62f, 0.46f to 0.8f, 0.7f to 0.58f, 0.84f to 0.86f, 0.32f to 0.9f)
+private val TUFTS = listOf(0.12f, 0.38f, 0.63f, 0.9f)
+private val GLASS = Color(0xFFBFE3F2)
+private val TANK = Color(0xFF8FA7B8)
+private val TROUSERS = Color(0xFF3A4A66)
+private val HARD_HAT = Color(0xFFF4C430)
+private val VEST = Color(0xFFF08A3C)
+private val VEST_BAND = Color(0xFFF2F2E8)
+private val PLAN = Color(0xFF7FB3E0)
+private val FLOWER_COLOURS = listOf(Color(0xFFE86A7A), Color(0xFFF4C430), Color(0xFFB07AD8))
+
+/** The engineer's own look: no level's client, the same in every run. */
+private val ENGINEER =
+    ClientLook(
+        skin = Color(0xFFD9A57C),
+        hair = Color(0xFF2B2F3A),
+        shirt = Color(0xFF5E7FA6),
+        hairStyle = 0,
+        hat = 0,
+    )

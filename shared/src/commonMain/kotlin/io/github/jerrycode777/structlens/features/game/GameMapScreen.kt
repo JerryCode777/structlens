@@ -60,6 +60,9 @@ import io.github.jerrycode777.structlens.core.game.BuildingLevel
 import io.github.jerrycode777.structlens.core.game.GameLevel
 import io.github.jerrycode777.structlens.core.game.StoryCard
 import io.github.jerrycode777.structlens.designsystem.Spacing
+import io.github.jerrycode777.structlens.features.game.scene3d.DEFAULT_LOOK
+import io.github.jerrycode777.structlens.features.game.scene3d.FinishedLook
+import io.github.jerrycode777.structlens.features.game.scene3d.finishedLookOf
 import io.github.jerrycode777.structlens.resources.Res
 import io.github.jerrycode777.structlens.resources.game_level_locked
 import io.github.jerrycode777.structlens.resources.game_map_here
@@ -73,6 +76,7 @@ import kotlin.math.sin
 
 internal const val GAME_LEVEL_CARD_TAG = "game-level-"
 internal const val GAME_MAP_TAG = "game-map"
+internal const val GAME_MAP_ENGINEER_TAG = "game-map-engineer"
 
 /**
  * The levels of the game as a place: plots along a path, each a small building site drawn from its
@@ -253,7 +257,16 @@ fun GameMapScreen(
                                     open = isOpen(level),
                                     reached = isReached,
                                     onOpen = { onOpen(level) },
-                                    picture = { LevelPicture(level, it) },
+                                    picture = { m ->
+                                        TownPlotPicture(
+                                            plotStateOf(isOpen(level), starsOf(level)),
+                                            level.id,
+                                            bays = 2,
+                                            storeys = 1,
+                                            look = DEFAULT_LOOK,
+                                            modifier = m,
+                                        ) { LevelPicture(level, it) }
+                                    },
                                     modifier = placed,
                                 )
                             }
@@ -268,7 +281,17 @@ fun GameMapScreen(
                                     open = building.open,
                                     reached = isReached,
                                     onOpen = building.onOpen,
-                                    picture = { BuildingPicture(building.level, it) },
+                                    picture = { m ->
+                                        val level = building.level
+                                        TownPlotPicture(
+                                            plotStateOf(building.open, building.stars),
+                                            level.id,
+                                            bays = level.grid.xs.size - 1,
+                                            storeys = level.grid.levels,
+                                            look = finishedLookOf(level.id),
+                                            modifier = m,
+                                        ) { BuildingPicture(level, it) }
+                                    },
                                     modifier = placed,
                                 )
                             }
@@ -277,6 +300,21 @@ fun GameMapScreen(
                                 Unit
                             }
                         }
+                    }
+                    // The engineer the player is, standing by the plot they have reached.
+                    val standing = slots.indexOfFirst { it.id == reached }
+                    if (standing >= 0) {
+                        val (forward, side) = centres[standing]
+                        val x = (if (lying) forward else side) - PLOT_WIDTH / 2 - ENGINEER_WIDTH * 0.7f
+                        val y =
+                            (if (lying) side else forward) - PLOT_HEIGHT / 2 + FLAG_HEIGHT + SITE_HEIGHT -
+                                ENGINEER_HEIGHT
+                        Engineer(
+                            Modifier
+                                .offset(x, y)
+                                .size(ENGINEER_WIDTH, ENGINEER_HEIGHT)
+                                .testTag(GAME_MAP_ENGINEER_TAG),
+                        )
                     }
                 }
             }
@@ -364,6 +402,28 @@ internal fun BuildingPicture(
                 style = Stroke(line),
             )
         }
+    }
+}
+
+/**
+ * What a plot of the town shows as it stands: an empty lot, the site with its client by it, or the
+ * building finished as [look] says, [bays] wide on [storeys] slabs. [site] draws the open site.
+ */
+@Composable
+private fun TownPlotPicture(
+    state: PlotState,
+    clientSeed: String,
+    bays: Int,
+    storeys: Int,
+    look: FinishedLook,
+    modifier: Modifier,
+    site: @Composable (Modifier) -> Unit,
+) {
+    val client = clientLookOf(clientSeed)
+    when (state) {
+        PlotState.LOCKED -> LotPicture(modifier)
+        PlotState.OPEN -> SitePicture(client, modifier, site)
+        PlotState.PASSED -> FinishedPicture(bays, storeys, look, client, modifier)
     }
 }
 
@@ -640,3 +700,5 @@ private val STAR_SIZE = 18.dp
 private val TRACK_WIDTH = 22.dp
 private val TRACK_EDGE = 3.dp
 private val FENCE_POST = 5.dp
+private val ENGINEER_WIDTH = 40.dp
+private val ENGINEER_HEIGHT = 72.dp
