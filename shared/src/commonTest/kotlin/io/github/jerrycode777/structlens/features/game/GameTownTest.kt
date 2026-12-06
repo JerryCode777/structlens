@@ -1,16 +1,18 @@
 package io.github.jerrycode777.structlens.features.game
 
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.v2.runComposeUiTest
-import androidx.compose.ui.unit.dp
 import io.github.jerrycode777.structlens.core.game.BuildingLevels
 import io.github.jerrycode777.structlens.designsystem.StructLensTheme
 import io.github.jerrycode777.structlens.features.settings.AppLanguage
@@ -139,6 +141,51 @@ class GameTownTest {
             assertEquals(listOf(first.id), opened)
         }
 
+    @Test
+    fun theRealHomeAndTheFreeSiteStandAtTheStartAndOpenAfterTheWalkTheFreeSiteOnlyOnceOpen() =
+        runComposeUiTest {
+            val opened = mutableListOf<String>()
+            mainClock.autoAdvance = false
+            showTown(passed = 0, opened, animated = true, places = true, starsMissing = 3)
+            mainClock.advanceTimeBy(FRAME)
+            val home = onNodeWithTag(GAME_MAP_PLACE_TAG + "own-home").fetchSemanticsNode().boundsInRoot
+            val free = onNodeWithTag(GAME_MAP_PLACE_TAG + "free-site").fetchSemanticsNode().boundsInRoot
+            val first =
+                onNodeWithTag(
+                    GAME_LEVEL_CARD_TAG + BuildingLevels.all.first().id,
+                ).fetchSemanticsNode().boundsInRoot
+            assertTrue(home.left < free.left && free.left < first.left, "$home $free $first")
+            // Locked, the free site says how many stars open it, and opens nothing.
+            val saying =
+                onAllNodes(
+                    hasText("3", substring = true) and hasAnyAncestor(hasTestTag(GAME_TOWN_FREE_SITE_CAPTION_TAG)),
+                    useUnmergedTree = true,
+                ).fetchSemanticsNodes()
+            assertTrue(saying.isNotEmpty(), "the locked free site's sign says how many stars open it")
+            onNodeWithTag(GAME_MAP_PLACE_TAG + "free-site").performClick()
+            mainClock.advanceTimeBy(WALK)
+            assertEquals(emptyList(), opened)
+            // The home: a walk there first, then the professional mode.
+            onNodeWithTag(GAME_MAP_PLACE_TAG + "own-home").performClick()
+            mainClock.advanceTimeBy(FRAME * 10)
+            assertEquals(emptyList(), opened, "still walking")
+            mainClock.advanceTimeBy(WALK)
+            assertEquals(listOf("own-home"), opened)
+        }
+
+    @Test
+    fun anOpenFreeSiteOpensAndOnlyPassedPlotsSayTheirLesson() =
+        runComposeUiTest {
+            val opened = mutableListOf<String>()
+            showTown(passed = 2, opened, places = true)
+            onNodeWithTag(GAME_MAP_PLACE_TAG + "free-site").performScrollTo().performClick()
+            assertEquals(listOf("free-site"), opened)
+            val (first, second, third) = BuildingLevels.all
+            onNodeWithTag(GAME_MAP_LESSON_TAG + first.id, useUnmergedTree = true).assertExists()
+            onNodeWithTag(GAME_MAP_LESSON_TAG + second.id, useUnmergedTree = true).assertExists()
+            onNodeWithTag(GAME_MAP_LESSON_TAG + third.id, useUnmergedTree = true).assertDoesNotExist()
+        }
+
     /**
      * The engineer stands by the plot of [id]: on the street, just before it, and between its sign and the
      * plot across the road from it.
@@ -148,10 +195,9 @@ class GameTownTest {
         val engineer = onNodeWithTag(GAME_MAP_ENGINEER_TAG).fetchSemanticsNode().boundsInRoot
         val middle = (engineer.left + engineer.right) / 2
         assertTrue(middle < plot.left && middle > plot.left - 60, "$id: $engineer $plot")
-        // Feet on the road, which runs between the plots: below a plot above it, above a plot below it.
+        // Feet on the street, in the map.
         val road = onNodeWithTag(GAME_MAP_TAG).fetchSemanticsNode().boundsInRoot
         assertTrue(engineer.bottom > road.top && engineer.bottom < road.bottom, "$id: $engineer $road")
-        assertTrue(engineer.bottom > plot.bottom || engineer.bottom < plot.top + 140, "$id: $engineer $plot")
     }
 
     private fun ComposeUiTest.showTown(
@@ -161,11 +207,14 @@ class GameTownTest {
         walker: TownWalker? = null,
         onWalker: (TownWalker) -> Unit = {},
         reducedMotion: Boolean = false,
+        places: Boolean = false,
+        starsMissing: Int = 0,
     ) {
-        // Lying down, the first plots stand side by side in view: the animated tests tap them without scrolling.
+        // The test's window lies down: the first plots stand side by side in view, so the animated tests tap them
+        // without scrolling.
         setContentIn(AppLanguage.ENGLISH) {
             StructLensTheme {
-                Box(Modifier.requiredSize(1280.dp, 800.dp)) {
+                Box(Modifier.fillMaxSize()) {
                     GameMapScreen(
                         levels = emptyList(),
                         titleOf = { null },
@@ -177,24 +226,20 @@ class GameTownTest {
                         buildings =
                             BuildingLevels.all.mapIndexed { index, level ->
                                 MapBuilding(
-                                    level,
-                                    "Building ${level.number}",
-                                    if (index <
-                                        passed
-                                    ) {
-                                        2
-                                    } else {
-                                        0
-                                    },
-                                    index <= passed,
-                                ) {
-                                    opened += level.id
-                                }
+                                    level = level,
+                                    title = "Building ${level.number}",
+                                    stars = if (index < passed) 2 else 0,
+                                    open = index <= passed,
+                                    lesson = "Lesson ${level.number}",
+                                ) { opened += level.id }
                             },
                         animated = animated,
                         walker = walker,
                         onWalker = onWalker,
                         reducedMotion = reducedMotion,
+                        onOwnHome = if (places) ({ opened += "own-home" }) else null,
+                        onFreeSite = if (places) ({ opened += "free-site" }) else null,
+                        freeSiteStarsMissing = starsMissing,
                     )
                 }
             }

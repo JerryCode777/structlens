@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
@@ -14,6 +15,7 @@ import io.github.jerrycode777.structlens.features.settings.AppLanguage
 import io.github.jerrycode777.structlens.ui.setContentIn
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 /**
  * The opening story: five pictures, a line each, a tap anywhere goes on and the last one ends it;
@@ -28,9 +30,10 @@ class GameStoryIntroUiTest {
         language: AppLanguage = AppLanguage.ENGLISH,
         width: Int = 800,
         reducedMotion: Boolean = false,
+        height: Int = 740,
     ) {
         setContentIn(language) {
-            Box(Modifier.requiredSize(width.dp, 740.dp)) {
+            Box(Modifier.requiredSize(width.dp, height.dp)) {
                 GameStoryIntro(onDone = { done++ }, onSkip = { skipped++ }, reducedMotion = reducedMotion)
             }
         }
@@ -92,4 +95,30 @@ class GameStoryIntroUiTest {
             onNodeWithTag(STORY_BEGIN_TAG).performClick()
             assertEquals(1, done)
         }
+
+    /** Shows the picture with the longest line on a [width] by [height] screen: it ends at the line's sign. */
+    private fun pictureEndsAtTheLine(
+        width: Int,
+        height: Int,
+    ) = runComposeUiTest {
+        setContentIn(AppLanguage.ENGLISH) {
+            Box(Modifier.requiredSize(width.dp, height.dp)) {
+                GameStoryIntro(onDone = {}, onSkip = {}, reducedMotion = true, startAt = StoryScene.CLIENT)
+            }
+        }
+        waitForIdle()
+        val picture = onNodeWithTag(STORY_PICTURE_TAG, useUnmergedTree = true).getBoundsInRoot()
+        val line = onNodeWithTag(STORY_LINE_TAG, useUnmergedTree = true).getBoundsInRoot()
+        // The people stand on the ground near the picture's foot; the sign may only just overlap it.
+        assertTrue(
+            picture.bottom < line.top + 28.dp,
+            "${width}x$height: picture to ${picture.bottom}, line at ${line.top}",
+        )
+    }
+
+    @Test
+    fun onASmallPhoneThePictureEndsAtTheLineSoItsPeopleAreNotHiddenUnderIt() = pictureEndsAtTheLine(320, 568)
+
+    @Test
+    fun onASquatWindowThePictureEndsAtTheLineSoItsPeopleAreNotHiddenUnderIt() = pictureEndsAtTheLine(1000, 480)
 }

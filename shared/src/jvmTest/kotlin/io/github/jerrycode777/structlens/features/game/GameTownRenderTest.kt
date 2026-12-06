@@ -7,6 +7,7 @@ import io.github.jerrycode777.structlens.core.game.BuildingLevels
 import io.github.jerrycode777.structlens.core.game.Chapter
 import io.github.jerrycode777.structlens.core.game.GameStory
 import io.github.jerrycode777.structlens.core.game.buildingLevelText
+import io.github.jerrycode777.structlens.core.game.levelLessonShort
 import io.github.jerrycode777.structlens.designsystem.StructLensTheme
 import io.github.jerrycode777.structlens.features.settings.AppLanguage
 import io.github.jerrycode777.structlens.features.settings.LocalizedContent
@@ -47,6 +48,7 @@ class GameTownRenderTest {
                                     stars = if (index < passed) 1 + index % 3 else 0,
                                     open = index <= passed,
                                     onOpen = {},
+                                    lesson = levelLessonShort(level.id, AppLanguage.ENGLISH.content),
                                 )
                             },
                         buildingChapterOf = { level ->
@@ -56,6 +58,9 @@ class GameTownRenderTest {
                         },
                         animated = walking,
                         walker = if (walking && before != null) TownWalker(before, before) else null,
+                        onOwnHome = {},
+                        onFreeSite = {},
+                        freeSiteStarsMissing = if (passed == 0) 3 else 0,
                     )
                 }
             }

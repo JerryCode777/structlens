@@ -19,6 +19,7 @@ import io.github.jerrycode777.structlens.core.game.GameLevels
 import io.github.jerrycode777.structlens.core.game.GameStory
 import io.github.jerrycode777.structlens.core.game.RunOutcome
 import io.github.jerrycode777.structlens.core.game.buildingLevelText
+import io.github.jerrycode777.structlens.core.game.levelLessonShort
 import io.github.jerrycode777.structlens.features.building.systemPrefersReducedMotion
 import io.github.jerrycode777.structlens.features.game.GameMapScreen
 import io.github.jerrycode777.structlens.features.game.GameNameCard
@@ -222,6 +223,7 @@ internal fun GameMapDestination(shown: Shown) {
                     stars = progress.starsOf(level.id),
                     open = state.gameSkipAhead || progress.isUnlocked(level),
                     onOpen = { state.navigator.open(Screen.GameBuilding(level.id)) },
+                    lesson = levelLessonShort(level.id, language),
                 )
             },
         // The story's chapters: each card stands before the first level of its chapter.
@@ -239,6 +241,11 @@ internal fun GameMapDestination(shown: Shown) {
         walker = state.gameTownWalker,
         onWalker = { state.gameTownWalker = it },
         reducedMotion = systemPrefersReducedMotion(),
+        // The town's own places: the player's real home opens the professional mode, as the title's card
+        // does; the free site opens once enough stars are earned.
+        onOwnHome = { state.navigator.jumpTo(Screen.Start) },
+        onFreeSite = { state.navigator.open(Screen.GameLevel(GameLevels.SANDBOX_ID)) },
+        freeSiteStarsMissing = (FREE_SITE_STARS - progress.totalStars).coerceAtLeast(0),
     )
 }
 
