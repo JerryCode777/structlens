@@ -37,10 +37,21 @@ plus a professional mode where an AI reads a hand-drawn home plan and a rule eng
 
 These are headless renders of the shared UI, not device captures; see [Screens](#screens).
 
+## Try it now, without building
+
+Ready-made builds of this version are attached to the
+[v1.0.0 release](https://github.com/JerryCode777/structlens/releases/tag/v1.0.0). No AI key is needed:
+AI Vision works through the contest demo access by default.
+
+- **Android:** download `StructLens-1.0.0-android.apk` on the phone or tablet and open it. Android asks
+  once to allow installs from that source. It is a debug build, signed with the debug key.
+- **macOS (Apple Silicon):** open `StructLens-1.0.0-macOS-AppleSilicon.dmg` and drag StructLens to
+  Applications. The app is not notarized, so the first time right-click it and choose **Open**.
+
 ## Quick run
 
-Every platform builds from source; nothing is published. You need JDK 17. The full steps, requirements
-and timings are under [Run it](#run-it).
+Every platform also builds from source. You need JDK 17. The full steps, requirements and timings are
+under [Run it](#run-it).
 
 **Android** (Android SDK with platform 37; a device with USB debugging or a running emulator):
 
