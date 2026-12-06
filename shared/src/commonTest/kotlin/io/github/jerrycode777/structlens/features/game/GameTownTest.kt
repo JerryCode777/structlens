@@ -6,6 +6,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -153,13 +156,12 @@ class GameTownTest {
                 ).fetchSemanticsNode().boundsInRoot
             assertTrue(home.left < free.left && free.left < first.left, "$home $free $first")
             // Locked, the free site says how many stars open it, and opens nothing.
-            assertTrue(
-                onNodeWithTag(GAME_TOWN_FREE_SITE_CAPTION_TAG, useUnmergedTree = true)
-                    .fetchSemanticsNode()
-                    .config
-                    .toString()
-                    .contains("3"),
-            )
+            val saying =
+                onAllNodes(
+                    hasText("3", substring = true) and hasAnyAncestor(hasTestTag(GAME_TOWN_FREE_SITE_CAPTION_TAG)),
+                    useUnmergedTree = true,
+                ).fetchSemanticsNodes()
+            assertTrue(saying.isNotEmpty(), "the locked free site's sign says how many stars open it")
             onNodeWithTag(GAME_MAP_PLACE_TAG + "free-site").performClick()
             mainClock.advanceTimeBy(WALK)
             assertEquals(emptyList(), opened)
