@@ -121,8 +121,11 @@ internal fun GameTitleDestination(shown: Shown) {
         Box(Modifier.fillMaxSize().background(gameColors().skyBottom))
         return
     }
-    // The first day: the name, unless it was given, then the town, where the senior offers the tutorial.
-    val firstDay = { if (progress.playerName == null) naming = Naming.FIRST_DAY else town() }
+    // The first day: the name, unless it was given, then the town, where the senior offers the tutorial. A
+    // player who answered him this run, and put the tutorial off, is not asked their name again.
+    val firstDay = {
+        if (progress.playerName == null && !state.gameTrainingAsked) naming = Naming.FIRST_DAY else town()
+    }
     // The opening story: by itself for a new player, who has not seen it; again when asked.
     val firstStory = !progress.storySeen && needsTutorial
     Box(Modifier.fillMaxSize()) {
