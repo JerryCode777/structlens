@@ -50,8 +50,6 @@ internal class AppState(
     /** Owned here so an import or export, and what it reported, survive a language switch. */
     val fileTransfer: AssessmentFileTransfer,
     val storage: StorageGuard,
-    /** Whether entering the real home from the town asks for the AI key while none is saved. */
-    val askKeyAtTheHome: Boolean = true,
 ) {
     val store: AssessmentStore get() = services.store
 
@@ -238,12 +236,17 @@ internal fun rememberAppState(
     dataDirectory: String,
     settings: AppSettings,
     agentOverride: VisionAgent?,
-    askKeyAtTheHome: Boolean = true,
+    demoAccessByDefault: Boolean = true,
 ): AppState {
     val services =
-        remember(dataDirectory, agentOverride, settings) {
-            // Read at each AI call, so the model writes in the language the app is shown in at that moment.
-            AppServices(dataDirectory, agentOverride, ownerLanguage = { settings.language.value.englishName })
+        remember(dataDirectory, agentOverride, settings, demoAccessByDefault) {
+            AppServices(
+                dataDirectory,
+                agentOverride,
+                // Read at each AI call, so the model writes in the language the app is shown in at that moment.
+                ownerLanguage = { settings.language.value.englishName },
+                demoAccessByDefault = demoAccessByDefault,
+            )
         }
     val scope = rememberCoroutineScope()
     val navigator = rememberSaveable(saver = Navigator.Saver) { Navigator() }
@@ -252,7 +255,7 @@ internal fun rememberAppState(
     val fileTransfer = remember { AssessmentFileTransfer() }
     val storage = remember { StorageGuard() }
     val state =
-        remember(services, settings, askKeyAtTheHome) {
+        remember(services, settings) {
             AppState(
                 services,
                 settings,
@@ -262,7 +265,6 @@ internal fun rememberAppState(
                 inspectionMemories,
                 fileTransfer,
                 storage,
-                askKeyAtTheHome,
             )
         }
     LaunchedEffect(state) {

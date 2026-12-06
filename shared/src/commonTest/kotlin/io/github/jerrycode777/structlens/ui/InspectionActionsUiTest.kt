@@ -61,7 +61,12 @@ class InspectionActionsUiTest {
         tutorialBehind(dataDirectory)
         setContentIn(language) {
             Box(Modifier.requiredSize(width, HEIGHT)) {
-                App(dataDirectory = dataDirectory.toString(), settings = AppSettings(language), askKeyAtTheHome = false)
+                // Without a key, and with nothing sent to the contest demo access.
+                App(
+                    dataDirectory = dataDirectory.toString(),
+                    settings = AppSettings(language),
+                    demoAccessByDefault = false,
+                )
             }
         }
         enterProfessionalMode()

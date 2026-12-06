@@ -87,8 +87,8 @@ class InspectionWorkspaceUiTest {
                 dataDirectory = dataDirectory.toString(),
                 settings = AppSettings(language),
                 agentOverride = agent,
-                // Some of these tests have no agent and no key; the card that asks for a key has tests of its own.
-                askKeyAtTheHome = false,
+                // Some of these tests have no agent and no key; nothing may go to the contest demo access.
+                demoAccessByDefault = false,
             )
         }
         enterProfessionalMode()

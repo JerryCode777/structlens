@@ -924,15 +924,10 @@
     <string name="game_town_own_home_line">Draw it, an AI reads it, and you see what an engineer should check. No stars, no test.</string>
     <string name="game_town_own_home_picture">A small family house with a light on and a drawing board by the door</string>
     <string name="game_town_ai_vision">AI Vision</string>
-    <string name="game_key_title">How AI Vision reads</string>
-    <string name="game_key_line">AI Vision reads the plan you draw and your photos. Use the contest demo access, no key needed, or your own OpenRouter key.</string>
-    <string name="game_key_enter">Save and enter</string>
-    <string name="game_key_example">See a labelled example without a key</string>
     <string name="failure_demo_closed">The contest demo access is closed. Use your own key in Settings.</string>
     <string name="failure_demo_busy">Too many requests on the demo access; wait a minute.</string>
     <string name="demo_access_note">Your drawing and photos go through the author's server to the AI; nothing is kept.</string>
-    <string name="game_key_demo">Use the contest demo access</string>
-    <string name="game_key_own">Or your own key, kept only on this device and never shown again; you can remove it in Settings.</string>
+    <string name="demo_access_drawing_note">AI Vision reads your drawing through the contest demo access; nothing is kept.</string>
     <string name="settings_demo_title">Contest demo access</string>
     <string name="settings_demo_on">Demo access on · live analysis available, no key needed</string>
     <string name="settings_demo_own_key">Your own key is used; the demo access is not.</string>

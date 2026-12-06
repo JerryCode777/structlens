@@ -49,6 +49,7 @@ import io.github.jerrycode777.structlens.features.shell.LanguageToggle
 import io.github.jerrycode777.structlens.resources.Res
 import io.github.jerrycode777.structlens.resources.app_name
 import io.github.jerrycode777.structlens.resources.back_to_town
+import io.github.jerrycode777.structlens.resources.demo_access_drawing_note
 import io.github.jerrycode777.structlens.resources.disclaimer_short
 import io.github.jerrycode777.structlens.resources.draw_start_example_read
 import io.github.jerrycode777.structlens.resources.draw_start_hint
@@ -75,6 +76,8 @@ import org.jetbrains.compose.resources.stringResource
  * @param modelLabel the name of the model step, for the quiet way straight to it.
  * @param onSeeExampleRead opens an example whose drawing is read step by step; null when the AI is
  *   set up and the owner's own drawing can be read.
+ * @param throughDemoAccess the drawing would be read through the contest demo access; one small line
+ *   then says so, since what is sent passes through the author's server.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -93,6 +96,7 @@ fun DrawStartScreen(
     onOpenSettings: () -> Unit,
     onPlay: () -> Unit,
     onOpenGuide: () -> Unit = {},
+    throughDemoAccess: Boolean = false,
 ) {
     val scheme = MaterialTheme.colorScheme
     BoxWithConstraints(
@@ -121,6 +125,7 @@ fun DrawStartScreen(
             onOpenSettings,
             onPlay,
             onOpenGuide,
+            throughDemoAccess,
         )
     }
 }
@@ -143,6 +148,7 @@ private fun DrawStartContent(
     onOpenSettings: () -> Unit,
     onPlay: () -> Unit,
     onOpenGuide: () -> Unit,
+    throughDemoAccess: Boolean,
 ) {
     val scheme = MaterialTheme.colorScheme
     Column(Modifier.fillMaxSize()) {
@@ -265,6 +271,15 @@ private fun DrawStartContent(
                     GuideButton(onOpenGuide)
                 }
             }
+            // Where the drawing will go when it is read: said once, small, beside the disclaimer.
+            if (throughDemoAccess) {
+                Text(
+                    text = stringResource(Res.string.demo_access_drawing_note),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = scheme.onSurfaceVariant,
+                    modifier = Modifier.testTag(DEMO_ACCESS_NOTE_TAG),
+                )
+            }
             Text(
                 text = stringResource(Res.string.disclaimer_short),
                 style = MaterialTheme.typography.labelSmall,
@@ -336,6 +351,7 @@ private fun GuideButton(onClick: () -> Unit) {
 
 internal const val PLAY_TAG = "start-play"
 internal const val PRO_GUIDE_OPEN_TAG = "pro-guide-open"
+internal const val DEMO_ACCESS_NOTE_TAG = "start-demo-access-note"
 private val PlayMark = 22.dp
 private const val MARK_LINE = 0.12f
 private const val MARK_INSET = 0.16f

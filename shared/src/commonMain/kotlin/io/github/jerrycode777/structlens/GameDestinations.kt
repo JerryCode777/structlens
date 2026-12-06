@@ -25,7 +25,6 @@ import io.github.jerrycode777.structlens.core.game.levelLessonShort
 import io.github.jerrycode777.structlens.core.game.opensFreeSite
 import io.github.jerrycode777.structlens.core.game.requiredXp
 import io.github.jerrycode777.structlens.features.building.systemPrefersReducedMotion
-import io.github.jerrycode777.structlens.features.game.GameKeyCard
 import io.github.jerrycode777.structlens.features.game.GameMapScreen
 import io.github.jerrycode777.structlens.features.game.GameNameCard
 import io.github.jerrycode777.structlens.features.game.GamePlayer
@@ -43,11 +42,6 @@ import io.github.jerrycode777.structlens.features.game.free.FreeBuildingScreen
 import io.github.jerrycode777.structlens.features.game.gameColors
 import io.github.jerrycode777.structlens.features.game.scene3d.GameBuilding3D
 import io.github.jerrycode777.structlens.features.game.scene3d.buildingExaggeration
-import io.github.jerrycode777.structlens.features.path.PathStepId
-import io.github.jerrycode777.structlens.features.settings.KeySaving
-import io.github.jerrycode777.structlens.features.settings.chooseDemoAccess
-import io.github.jerrycode777.structlens.features.settings.hasStoredAccess
-import io.github.jerrycode777.structlens.features.settings.saveTypedKey
 import io.github.jerrycode777.structlens.features.welcome.GuidedScreen
 import io.github.jerrycode777.structlens.resources.Res
 import io.github.jerrycode777.structlens.resources.game_3d_description
@@ -201,51 +195,19 @@ internal fun GameMapDestination(shown: Shown) {
     LoadGameProgress(state)
     val progress by state.services.gameProgress.progress
         .collectAsState()
-    // The card at the door of the real home that asks how AI Vision reads: the demo access, or the player's own key.
-    var askingKey by rememberSaveable { mutableStateOf(false) }
-    val enterHome = { state.navigator.jumpTo(Screen.Start) }
-    Box(Modifier.fillMaxSize()) {
-        GameTownWithItsPlaces(shown, progress, enterHome, onAskKey = { askingKey = true })
-        if (askingKey) {
-            GameKeyCard(
-                // Saved as Settings saves it; agreements to share answers were given under the earlier settings.
-                save = { draft ->
-                    state.services.agentSettings.saveTypedKey(draft).also {
-                        if (it == KeySaving.SAVED) state.inspectionMemories.withdrawAgreements()
-                    }
-                },
-                // The contest demo access, chosen as Settings chooses it; agreements were given under the earlier settings.
-                useDemoAccess = {
-                    state.services.agentSettings.chooseDemoAccess().also {
-                        if (it) state.inspectionMemories.withdrawAgreements()
-                    }
-                },
-                onEntered = {
-                    askingKey = false
-                    enterHome()
-                },
-                onCancel = { askingKey = false },
-                // The labelled, synthetic example of a drawing read, for whoever has no key; back leads to the town.
-                onSeeExample = {
-                    askingKey = false
-                    state.navigator.openExampleFromTheTown(READING_EXAMPLE_ID, PathStepId.FLOOR_PLAN)
-                },
-            )
-        }
-    }
+    GameTownWithItsPlaces(shown, progress, enterHome = { state.navigator.jumpTo(Screen.Start) })
 }
 
 /**
- * The town itself, with its levels and its places. The player's real home opens at once with [enterHome]
- * when an AI model can read what is drawn and photographed there; while neither a key nor the demo access
- * is set up, [onAskKey] asks for one first.
+ * The town itself, with its levels and its places. The player's real home opens at once with [enterHome]:
+ * AI Vision inside reads through the contest demo access, unless the player saved their own key. With the
+ * demo access turned off and no key, the screens inside say that nothing is read and offer the labelled example.
  */
 @Composable
 private fun GameTownWithItsPlaces(
     shown: Shown,
     progress: GameProgress,
     enterHome: () -> Unit,
-    onAskKey: () -> Unit,
 ) {
     val state = shown.state
     val language = shown.language.content
@@ -281,24 +243,7 @@ private fun GameTownWithItsPlaces(
         onArrived = { state.gameTownOpens = null },
         // The town's own places: the player's real home opens the professional mode, the only way into it
         // from the game; the free site opens once enough experience is earned.
-        // Without a key or the demo access, the AI Vision inside could read nothing: the card at the door asks.
-        // It is read from storage there, so a key saved or the demo access chosen a moment ago counts.
-        onOwnHome = {
-            if (!state.askKeyAtTheHome) {
-                enterHome()
-            } else {
-                state.scope.launch {
-                    if (state.services.hasAssistant(
-                            state.services.agentSettings.hasStoredAccess(),
-                        )
-                    ) {
-                        enterHome()
-                    } else {
-                        onAskKey()
-                    }
-                }
-            }
-        },
+        onOwnHome = enterHome,
         onFreeSite = { state.navigator.open(Screen.GameLevel(GameLevels.SANDBOX_ID)) },
         experience = progress.experience,
         freeSiteXpNeeded = FREE_SITE_XP,
