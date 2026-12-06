@@ -184,9 +184,7 @@ internal fun DrawScope.drawGhostFrame(
                 )
             }
 
-            is BuildingPart.Slab -> {
-                Unit
-            }
+            is BuildingPart.Slab -> {}
         }
     }
 }

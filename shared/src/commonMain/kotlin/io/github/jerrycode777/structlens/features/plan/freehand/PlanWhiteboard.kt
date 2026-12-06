@@ -480,9 +480,7 @@ fun PlanWhiteboard(
                                     measureInProgress = InkMeasure(origin, at)
                                 }
 
-                                BoardTool.LABEL, BoardTool.FRONT, BoardTool.STAMP -> {
-                                    Unit
-                                }
+                                BoardTool.LABEL, BoardTool.FRONT, BoardTool.STAMP -> {}
                             }
                             finger.consume()
                         }

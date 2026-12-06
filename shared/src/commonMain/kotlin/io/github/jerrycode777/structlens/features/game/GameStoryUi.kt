@@ -138,9 +138,7 @@ private fun DrawScope.drawClient(
             drawArc(look.hair, 180f, 180f, true, head - Offset(r, r), Size(r * 2, r * 1.2f))
         }
 
-        else -> {
-            Unit
-        }
+        else -> {}
     }
     when (look.hat) {
         HAT_CAP -> {
@@ -166,9 +164,7 @@ private fun DrawScope.drawClient(
             drawRect(ink, head + Offset(-r * 0.7f, -r * 1.25f), Size(r * 1.4f, r * 0.7f), style = Stroke(line))
         }
 
-        else -> {
-            Unit
-        }
+        else -> {}
     }
     // Eyes, and a mouth that says how it went.
     val eyeY = head.y + r * 0.05f
