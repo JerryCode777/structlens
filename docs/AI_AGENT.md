@@ -60,8 +60,8 @@ the same turn, so an implementation is stateless.
 Implementations:
 
 - `OpenRouterAgent` — the live agent, see "Provider" below.
-- `ScriptedVisionAgent` — replays prepared replies. Used by tests and the offline demo. Its
-  proposals go through the same validation as a real model's.
+- `ScriptedVisionAgent` (in `commonTest`) — replays prepared replies, for the tests. Its proposals go
+  through the same validation as a real model's.
 
 `InspectionAssistant` runs a turn: it asks the agent, passes each proposed call to the toolbox,
 feeds the outcomes back, and repeats until the model stops calling tools. A turn is cut off after
@@ -179,8 +179,7 @@ When the call is accepted:
 Analysing the same photo again starts afresh: the earlier mark is cleared for the new turn and kept
 only if that turn changes nothing (for example when the provider cannot be reached).
 
-`ScriptedVisionAgent.reportingOutOfScope(reason)` is the scripted counterpart, for tests and for
-the offline path.
+`ScriptedVisionAgent.reportingOutOfScope(reason)` is the scripted counterpart, for the tests.
 
 Assessment files written before this field existed load unchanged (`scopeIssue` defaults to null).
 
@@ -657,7 +656,7 @@ Create a `PhotoConsent` only in response to an explicit action of the owner for 
 The building game is complete without a model: its engine (`core/game`) tests a structure and says
 whether it stands, what broke and when, and the stars. The coach only helps the player read that
 record. It is a separate turn with its own instructions (`GameCoachInstructions`, which do not
-start from the rules of the screening), its own brief (`gameCoachBrief`: the level, every part with
+start from the rules of the screening), its own brief (`buildingCoachBrief`: the level, every part with
 its id and the test, and nothing of an assessment) and one tool, `give_game_hints`
 (`core/coach/GameCoachTools`). No tool of an assessment is offered in it, and its tool is in no
 assessment turn.
@@ -692,18 +691,8 @@ engine's record:
   the hint must point at parts in `run.breaks` and only at those, and the story step must be one at
   which a part broke. A part that only worked hard did not give way, and cannot be said to have.
 
-Where the screen can show it, a second tool is offered in the same turn, `propose_game_change`: one
-change to the build, `ADD`, `REMOVE` or `SWAP`, with one sentence saying why it is worth trying. It
-is turned into the ordinary edits a player makes (`BuildEdit`; a swap is a removal and then an
-addition, a new part gets an id of the app's) and each is checked by the level's own rule for an edit
-(`checkEdit`): the level's types, grid, budget and areas kept open. A change that fails is dropped
-without another model call; the hints are kept. The coach applies nothing and tests nothing: nobody
-knows whether the structure holds with the change, the card says so in fixed words, and it only
-offers to show the change on the board. The player makes it, or not, with an ordinary edit, and the
-engine tests it like any other build. A change is never shown without hints, and the tool is not
-offered at all where no board can show one. **In this build no screen offers it:** the whole buildings'
-result shows the coach's hints and story only (`GameBuildingCoachPanel`), since a building's changes
-are made in its plan and frames; the change tool and its checks stay in `core/coach`, held by its tests.
+The coach proposes no change to the building: a building's changes are made by the player in its
+plan and frames, and the result shows the coach's hints and story only (`GameBuildingCoachPanel`).
 
 A refused call is told why and may be corrected, within three model calls in all; a reply in words
 is reminded once that only the tool counts. After that the coach has nothing to say and the player
@@ -714,14 +703,14 @@ they cannot tell "worked hard" from "gave way" in the wording of a sentence. The
 the engine, is what says whether an idea helped.
 
 Without a key, and before the player asks, the panel shows the game's own reading of the test
-(`gameReading`): fixed sentences in English and Spanish written from the record alone, with the same
+(`buildingReading`): fixed sentences in English and Spanish written from the record alone, with the same
 part ids for the screen to light up. It says what happened and where to look and proposes nothing to
 try. The two are headed for what they are: "From the test … No AI." and "The AI coach"; a scripted
 agent's hints carry the example label, and the game's reading is never shown under the AI's heading.
 
 The coach is asked only by the player, with the line that says what is sent beside the button
 (the level, the structure and the test; nothing else), at most three times for one test. A request
-is text only, with an output limit of 700 tokens; for the fixture level it is under 12,000
+is text only, with an output limit of 700 tokens; for the fixture building it is under 12,000
 characters, which a test asserts. What a live request costs and how long it takes has not been
 measured: no live coaching call has been made.
 
