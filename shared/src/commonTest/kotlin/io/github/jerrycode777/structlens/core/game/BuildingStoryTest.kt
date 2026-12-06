@@ -42,7 +42,7 @@ class BuildingStoryTest {
     }
 
     @Test
-    fun theCampaignOpensInOrderAndTheStarsOfAnElevationLevelCarryOver() {
+    fun theCampaignOpensWithExperienceAndTheStarsOfAnElevationLevelCarryOver() {
         val first = BuildingLevels.all.first()
         val second = BuildingLevels.all[1]
         val start = GameProgress()
@@ -51,8 +51,10 @@ class BuildingStoryTest {
         val run = BuildingRun(first.id, RunOutcome.STANDS, cost = 450, stars = 2)
         val after = start.after(run)
         assertEquals(LevelRecord(2, 450), after.levels[first.id])
+        // Two stars are twenty experience: the second and third levels open, not the fourth.
         assertTrue(after.isUnlocked(second))
-        assertFalse(after.isUnlocked(BuildingLevels.all[2]))
+        assertTrue(after.isUnlocked(BuildingLevels.all[2]))
+        assertFalse(after.isUnlocked(BuildingLevels.all[3]))
         assertEquals(after, after.after(BuildingRun(first.id, RunOutcome.COLLAPSES)), "a fall changes nothing")
         assertEquals(after, after.normalized(), "a record survives being read back")
         assertEquals(after, after.after(BuildingRun("no-such-building", RunOutcome.STANDS, stars = 3)))

@@ -61,7 +61,8 @@ The game needs no key. Its buildings and clients are made up, and every game scr
 line "A game with simplified physics. It says nothing about a real building." in frame at least once.
 Every level is a whole building, edited in plan and in the frame of one line at a time, and seen in 3D.
 
-Before recording, pass levels 1 to 8, because a level opens only when the one before it has a star.
+Before recording, pass levels 1 to 8, because a level opens only with the experience it needs (10 XP
+for each level before it; every star earns 10 XP).
 Each of these builds is the plain frame (a light column on every node of every storey, a light beam on
 every bay of every line and floor, the lightest slab that reaches across each bay) with the changes
 below, and each is held by the level tests to stand with three stars:

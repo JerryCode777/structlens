@@ -15,7 +15,6 @@ import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
-import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithTag
@@ -32,6 +31,7 @@ import io.github.jerrycode777.structlens.core.game.Chapter
 import io.github.jerrycode777.structlens.core.game.GameStory
 import io.github.jerrycode777.structlens.core.game.StoryCard
 import io.github.jerrycode777.structlens.core.game.buildingLevelText
+import io.github.jerrycode777.structlens.core.game.requiredXp
 import io.github.jerrycode777.structlens.designsystem.StructLensTheme
 import io.github.jerrycode777.structlens.features.settings.AppLanguage
 import io.github.jerrycode777.structlens.ui.setContentIn
@@ -96,6 +96,7 @@ class GameFrontTest {
                                     title = buildingLevelText(level, shownIn.content).title,
                                     stars = stars[level.number] ?: 0,
                                     open = level.number <= open,
+                                    xpNeeded = requiredXp(level),
                                 ) { opened += level.id }
                             },
                         onBack = { pressed += "back" },
@@ -178,24 +179,28 @@ class GameFrontTest {
     fun theMapIsAPathOfPlotsWithStarsOnSignsFencedOnesAndTheOneThePlayerReached() =
         runComposeUiTest {
             val levels = BuildingLevels.all
-            showMap(open = 3, stars = mapOf(1 to 3, 2 to 1))
+            // One star in each of the first two levels: twenty experience, enough for the third.
+            showMap(open = 3, stars = mapOf(1 to 1, 2 to 1))
 
             assertTrue(shown("The building sites"))
-            assertTrue(shown("★ 4 / ${levels.size * 3}"))
+            assertTrue(shown("★ 2 / ${levels.size * 3}"))
+            assertTrue(shown("XP 20"))
             assertTrue(shown("A game with simplified physics. It says nothing about a real building."))
             // It opens with the plot the player has reached in view, and that plot says so.
             onNodeWithTag(GAME_LEVEL_CARD_TAG + levels[2].id).assertIsDisplayed()
             assertTrue("You are here" in words(GAME_LEVEL_CARD_TAG + levels[2].id))
             assertFalse("You are here" in words(GAME_LEVEL_CARD_TAG + levels[0].id))
-            assertTrue("3 of 3 stars" in words(GAME_LEVEL_CARD_TAG + levels[0].id))
+            assertTrue("1 of 3 stars" in words(GAME_LEVEL_CARD_TAG + levels[0].id))
             assertTrue(words(GAME_LEVEL_CARD_TAG + levels[1].id).startsWith("Level 2: "))
 
-            // An open plot is entered with a tap; a fenced one says what opens it and does nothing.
+            // An open plot is entered with a tap; a fenced one says the experience it needs and opens nothing.
             onNodeWithTag(GAME_LEVEL_CARD_TAG + levels[2].id).performClick()
             assertEquals(listOf(levels[2].id), opened)
             val fenced = GAME_LEVEL_CARD_TAG + levels[3].id
-            assertTrue("Locked: earn a star in level 3 first" in words(fenced), words(fenced))
-            assertEquals(0, onAllNodes(hasTestTag(fenced) and hasClickAction()).fetchSemanticsNodes().size)
+            assertTrue("You need more experience to build this project" in words(fenced), words(fenced))
+            assertTrue("Needs 30 XP · you have 20" in words(fenced), words(fenced))
+            onNodeWithTag(fenced).performScrollTo().performClick()
+            assertEquals(listOf(levels[2].id), opened)
             levels.forEach { onNodeWithTag(GAME_LEVEL_CARD_TAG + it.id).assertExists() }
 
             onNode(hasContentDescription("Back")).performClick()
@@ -212,7 +217,11 @@ class GameFrontTest {
             onNodeWithTag(GAME_LEVEL_CARD_TAG + levels[0].id).assertIsDisplayed().performClick()
             assertEquals(listOf(levels[0].id), opened)
             assertTrue("Estás aquí" in words(GAME_LEVEL_CARD_TAG + levels[0].id))
-            assertTrue("Bloqueado" in words(GAME_LEVEL_CARD_TAG + levels[1].id))
+            assertTrue(
+                "Necesitas más experiencia para construir este proyecto" in words(GAME_LEVEL_CARD_TAG + levels[1].id),
+            )
+            assertTrue("Necesitas 10 XP · tienes 0" in words(GAME_LEVEL_CARD_TAG + levels[1].id))
+            assertTrue(shown("XP 0"))
             onNode(hasContentDescription("Atrás")).performClick()
             assertEquals(listOf("back"), pressed)
         }
@@ -374,7 +383,13 @@ class GameFrontTest {
                             wide = false,
                             buildings =
                                 BuildingLevels.all.map { level ->
-                                    MapBuilding(level, "Building ${level.number}", 0, skipping || level.number == 1) {
+                                    MapBuilding(
+                                        level,
+                                        "Building ${level.number}",
+                                        0,
+                                        skipping || level.number == 1,
+                                        requiredXp(level),
+                                    ) {
                                         pressed += level.id
                                     }
                                 },
@@ -399,9 +414,9 @@ class GameFrontTest {
                 onNodeWithTag(GAME_CHAPTER_TAG + chapter.levels.first).performScrollTo()
                 assertTrue("Chapter ${chapter.name}" in words(GAME_CHAPTER_TAG + chapter.levels.first))
             }
-            // The first level is open; the second waits behind its fence for a star in the first.
+            // The first level is open; the second waits behind its fence for the experience of a star.
             onNodeWithTag(GAME_LEVEL_CARD_TAG + second.id).performScrollTo()
-            assertTrue("Locked: earn a star in level 1 first" in words(GAME_LEVEL_CARD_TAG + second.id))
+            assertTrue("Needs 10 XP · you have 0" in words(GAME_LEVEL_CARD_TAG + second.id))
             onNodeWithTag(GAME_LEVEL_CARD_TAG + second.id).performClick()
             assertEquals(emptyList(), pressed)
             onNodeWithTag(GAME_LEVEL_CARD_TAG + first.id).performScrollTo().performClick()

@@ -31,13 +31,13 @@ import io.github.jerrycode777.structlens.designsystem.Spacing
 import io.github.jerrycode777.structlens.resources.Res
 import io.github.jerrycode777.structlens.resources.game_mode_free
 import io.github.jerrycode777.structlens.resources.game_mode_free_line
-import io.github.jerrycode777.structlens.resources.game_mode_free_locked
 import io.github.jerrycode777.structlens.resources.game_town_free_site_picture
 import io.github.jerrycode777.structlens.resources.game_town_own_home
 import io.github.jerrycode777.structlens.resources.game_town_own_home_line
 import io.github.jerrycode777.structlens.resources.game_town_own_home_picture
 import io.github.jerrycode777.structlens.resources.game_town_padlock
-import org.jetbrains.compose.resources.pluralStringResource
+import io.github.jerrycode777.structlens.resources.game_xp_more
+import io.github.jerrycode777.structlens.resources.game_xp_needs
 import org.jetbrains.compose.resources.stringResource
 
 /*
@@ -61,14 +61,15 @@ internal const val GAME_TOWN_OWN_HOME_CAPTION_TAG = "game-town-own-home-caption"
 
 /**
  * The free site: an open lot with a small crane, a stack of beams and a sign that names it. While
- * [locked] it stands faded behind a fence with a padlock over it, and its description says so;
- * [starsMissing] is how many more stars open it. The picture is one node and keeps nothing inside it
+ * [locked] it stands faded behind a fence with a padlock over it, and its description says so and
+ * how much experience it needs, [xpNeeded], against the [experience] the player has. The picture is one node and keeps nothing inside it
  * for a screen reader, as the other plots do.
  */
 @Composable
 internal fun FreeSitePlacePicture(
     locked: Boolean,
-    starsMissing: Int,
+    xpNeeded: Int,
+    experience: Int,
     modifier: Modifier = Modifier,
 ) {
     val colors = gameColors()
@@ -79,7 +80,8 @@ internal fun FreeSitePlacePicture(
             add(stringResource(Res.string.game_town_free_site_picture))
             if (locked) {
                 add(stringResource(Res.string.game_town_padlock))
-                add(pluralStringResource(Res.plurals.game_mode_free_locked, starsMissing, starsMissing))
+                add(stringResource(Res.string.game_xp_more))
+                add(stringResource(Res.string.game_xp_needs, xpNeeded, experience))
             }
         }
     Canvas(
@@ -97,20 +99,21 @@ internal fun FreeSitePlacePicture(
 }
 
 /**
- * The words under the free site: its name, and how many more stars open it while [locked], or what is
- * done there once open.
+ * The words under the free site: its name, and while [locked] the experience it needs, [xpNeeded],
+ * against the [experience] the player has; once open, what is done there.
  */
 @Composable
 internal fun FreeSitePlaceCaption(
     locked: Boolean,
-    starsMissing: Int,
+    xpNeeded: Int,
+    experience: Int,
     modifier: Modifier = Modifier,
 ) {
     PlaceCaption(
         title = stringResource(Res.string.game_mode_free),
         line =
             if (locked) {
-                pluralStringResource(Res.plurals.game_mode_free_locked, starsMissing, starsMissing)
+                stringResource(Res.string.game_xp_needs, xpNeeded, experience)
             } else {
                 stringResource(Res.string.game_mode_free_line)
             },

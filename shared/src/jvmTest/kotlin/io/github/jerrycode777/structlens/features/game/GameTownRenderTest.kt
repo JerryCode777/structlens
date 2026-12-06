@@ -29,7 +29,7 @@ import kotlin.test.Test
 
 /**
  * Writes pictures of the town map of the whole buildings, to be looked at: on a fresh start, halfway
- * through the campaign and with every level passed, on a tablet held upright and lying down. It runs
+ * through the campaign and with every level passed, on a phone, and on a tablet held upright and lying down. It runs
  * only when STRUCTLENS_RENDER_DIR names a folder; otherwise it does nothing.
  */
 class GameTownRenderTest {
@@ -43,7 +43,7 @@ class GameTownRenderTest {
             // Halfway along: the engineer was left at the plot before, and walks on to the one just opened.
             val walking = stage == "walking"
             val before = BuildingLevels.all.getOrNull(passed - 1)?.id
-            for ((name, size) in listOf("tablet" to (800 to 1280), "wide" to (1280 to 800))) {
+            for ((name, size) in listOf("phone" to (360 to 760), "tablet" to (800 to 1280), "wide" to (1280 to 800))) {
                 write(folder, "town-$stage-$name.png", size, frames = if (walking) WALK_FRAMES else 4) {
                     GameMapScreen(
                         onBack = {},
@@ -55,6 +55,7 @@ class GameTownRenderTest {
                                     title = buildingLevelText(level, AppLanguage.ENGLISH.content).title,
                                     stars = if (index < passed) 1 + index % 3 else 0,
                                     open = index <= passed,
+                                    xpNeeded = 10 * index,
                                     onOpen = {},
                                     lesson = levelLessonShort(level.id, AppLanguage.ENGLISH.content),
                                 )
@@ -68,7 +69,7 @@ class GameTownRenderTest {
                         walker = if (walking && before != null) TownWalker(before, before) else null,
                         onOwnHome = {},
                         onFreeSite = {},
-                        freeSiteStarsMissing = if (passed == 0) 3 else 0,
+                        freeSiteXpNeeded = 30,
                     )
                 }
             }

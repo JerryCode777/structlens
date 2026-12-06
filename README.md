@@ -89,8 +89,9 @@ No AI key is needed until the last step. Button names are the app's English ones
    ("What you learned"); press **Got it**, and the result gives three stars. Tap **3D**, next to the
    frame's name (**Frame 1** or the like): the room is finished as the reading room she asked for, over
    her garden, with her inside. Drag to turn it. The finish is only for show.
-6. **The free site: choose what to build.** Three stars open it. Press Back to reach the town and tap
-   the free site beside your home at the start of the road (from the title, press **Play** first). Under
+6. **The free site: choose what to build.** 30 XP of experience (three stars) open it. Press Back to reach
+   the town and tap the free site beside your home at the start of the road (from the title, press
+   **Play** first). Under
    "What is it for?" pick a use, such as **Home**. Under "How big?" press **−** until **Bays across: 1**
    and **Storeys: 1**. Press **Next: the test**.
 7. **The free site: choose the test.** Under "What will the test bring?", slide **Ground shaking** all the
@@ -157,10 +158,14 @@ decides a finding, and nothing in it is a verdict on the building.
 The app opens on the title screen of the game. The first time, a short story plays by itself, the
 player gives a name and plays the tutorial (the first day at the firm). From then on the levels are
 plots along the road of a small town: after the tutorial and after each level passed, the engineer
-walks to the next plot and its level opens. The title has one big Play, and Play leads into the town,
-where everything is: the player walks the engineer along the road with the arrows or the keyboard and
-goes in with Enter, or taps a place. The free site opens once three stars are earned, from its place in
-the town; professional mode is reached from the player's own home at the start of the road. What has and has not
+walks to the next plot and its level opens. Every star earns 10 XP of experience, and every project
+needs some before it opens: level 1 none, each later level 10 XP for every level before it, so one star
+in each earlier level is always enough and more stars open later plots sooner. A locked plot says how
+much it needs against what the player has, and that more experience is needed to build it. The title
+has one big Play, and Play leads into the town, where everything is: the player walks the engineer along
+the road with the arrows or the keyboard and goes in with Enter, or taps a place. The free site opens
+with 30 XP, from its place in the town; professional mode is reached from the player's own home at the
+start of the road. What has and has not
 been verified is listed under "What was verified, and what was not".
 
 One codebase runs on Android, Desktop (JVM) and iOS. The solver, the levels, the story, the rule engine,
@@ -305,7 +310,7 @@ silent, and the JVM test suite runs with sounds off. On the Mac the clips were o
 them yet; on Android and iOS the players were compiled and never heard, and the
 vibration has never been felt on a device.
 
-**The free building site.** Three stars open it. It has no lesson and gives no stars, and it asks what
+**The free building site.** 30 XP of experience (three stars) open it. It has no lesson and gives no stars, and it asks what
 to build before anything is built. Step 1 is the building: what it is for (a home, an office, a shop, a
 library or a hall, which sets the weight of the furniture and of the people on every floor, in game
 values) and how big it is (bays across and deep, the length of each bay, the storeys and their height).

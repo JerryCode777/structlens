@@ -49,10 +49,17 @@ class GameProgressTest {
         val softStorey = BuildingLevels.byId("soft-storey")!!
         assertEquals(shed.number + 1, softStorey.number)
         assertEquals(0, progress.starsOf(shed.id))
-        assertTrue(progress.isUnlocked(shed))
-        assertTrue(progress.isUnlocked(softStorey), "what was passed stays open")
-        assertTrue(progress.isUnlocked(BuildingLevels.all.first { it.number == softStorey.number + 1 }))
-        assertFalse(progress.isUnlocked(BuildingLevels.all.first { it.number == softStorey.number + 2 }))
+        assertTrue(progress.experience < requiredXp(softStorey))
+        assertTrue(progress.isUnlocked(softStorey), "what was passed stays open, whatever experience it needs")
+        assertFalse(progress.isUnlocked(shed), "a level not passed waits for its experience")
+        // With one star in each earlier level as well, the shed and what follows open by experience.
+        val earlier = BuildingLevels.all.filter { it.number < shed.number && it.id != "too-much-sway" }
+        val more = GameProgress(levels = progress.levels + earlier.associate { it.id to LevelRecord(1, 100) })
+        assertTrue(more.isUnlocked(shed))
+        // Ten stars in all: a hundred experience, enough for level 11 and not for level 12.
+        assertEquals(100, more.experience)
+        assertTrue(more.isUnlocked(BuildingLevels.all.first { it.number == 11 }))
+        assertFalse(more.isUnlocked(BuildingLevels.all.first { it.number == 12 }))
     }
 
     @Test
