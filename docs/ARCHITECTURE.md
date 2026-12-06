@@ -49,7 +49,7 @@ result:
   (`TriangleBatch`, `drawTriangles`), drawn in a layer of its own clipped to the view, with each face's
   colour worked out once and kept between frames. A drag turns the building without recomposing the
   screen, and outlines are left out while a finger is down. The one call that hands the triangles to
-  the canvas is the only platform code in the game: on Android it is used from Android 10, and only once
+  the canvas is the only platform code in the game's drawing: on Android it is used from Android 10, and only once
   a test triangle drawn the way the screen draws comes out in its colours; otherwise every face is drawn
   as a path, slower and never wrong.
 
@@ -183,7 +183,7 @@ moves the view by itself (a fling, an ease to a finding, a reset) runs one at a 
 drew and declared, raised into a small architectural model that can be turned, zoomed, lifted apart and
 looked into. It is shown right after a plan is confirmed and can be placed on any screen. Everything is
 shared Kotlin on a Compose canvas: there is no 3D engine, no shader and no platform graphics API (the
-game's 3D view, above, adds one platform call for its triangles). The
+game's 3D view, above, adds one platform call for its triangles, and the game's sounds a player). The
 geometry lives in `features/building/scene3d`, which has no Compose in it and is tested on its own.
 
 1. **Description.** `modelSpecOf(assessment)` returns a `BuildingModelSpec`: the outline, the walls with
@@ -299,6 +299,9 @@ Core, with no user interface:
   drawing, the `OpenRouterAgent` adapter on Ktor, and the key settings behind a `SecretStore` port. Tool calls that set a priority or declare the building safe
   are rejected. See [AI_AGENT.md](AI_AGENT.md).
 - `core/voice` — `SpeechInput` and `SpeechOutput` ports for dictation and read-aloud.
+- `core/sound` — the game's sound cues (`SoundCue`), made by `SoundSynth` as 16-bit samples from sine
+  waves and a little noise, never louder than a quarter of full scale, with no sound file; the
+  platform's `SoundPlayer` only plays them. Only the game's screens are given sounds.
 - `core/demo` — the labelled synthetic cases, each built once per language.
 - `core/game` — the building game, apart from everything above: a plane-frame solver by the direct
   stiffness method (`FrameSolver.kt`), the game's parts, levels and edit rules, the test of a build as
@@ -335,7 +338,7 @@ Shared user interface:
 - `features/photo` — a photo with the places of its observations marked on it.
 - `features/report` — the report screen and its export as an HTML page, including the block about the
   drawn plan.
-- `features/settings` — language, provider key, model, privacy option, delete all.
+- `features/settings` — language, provider key, model, privacy option, the game's sounds, delete all.
 - `features/transfer` — the file dialogs for import and export, and the staged export file.
 - `features/shell` — navigation rail, system back and system bar appearance.
 - `features/game` — the game: the title, the opening story (`GameStoryIntro.kt`), the town with its
@@ -359,8 +362,10 @@ At the root of the package:
   other long-lived objects from the one directory the platform supplies.
 
 Platform-specific code is limited to ports: photo capture and picking, voice, the default locale,
-key storage, the HTTP engine dependency, and the call that draws the game's 3D triangles
-(`drawTriangles`, with Android's check that it draws them right).
+key storage, the HTTP engine dependency, the call that draws the game's 3D triangles
+(`drawTriangles`, with Android's check that it draws them right), and the player of the game's sounds
+(`rememberSoundPlayer`: AudioTrack, AVAudioPlayer, javax.sound), which only plays samples computed in
+`core/sound`.
 
 Dependencies point inwards. Nothing under `core` imports `features` or `designsystem`. Within `core`:
 `agent` uses `assessment`, `evidence` and `domain`; `bundle` uses `evidence` and `domain`; `storage`

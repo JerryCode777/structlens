@@ -14,7 +14,7 @@
 A building game where you give a made-up building its frame and shake it,<br>
 plus a professional mode where an AI reads a hand-drawn home plan and a rule engine says what an engineer should check first.
 
-**99.0%** of the production Kotlin is shared code in `commonMain` ([measured](#shared-code)).
+**98.8%** of the production Kotlin is shared code in `commonMain` ([measured](#shared-code)).
 
 🎥 Screencast: link coming soon
 
@@ -153,8 +153,9 @@ been verified is listed under "What was verified, and what was not".
 
 One codebase runs on Android, Desktop (JVM) and iOS. The solver, the levels, the story, the rule engine,
 persistence and the whole user interface are shared Kotlin. Platform code is limited to the launchers,
-the camera and photo picker, the locale switch, voice, the storage of the provider key, and the one call
-that hands the game's 3D view its triangles to the platform's canvas.
+the camera and photo picker, the locale switch, voice, the storage of the provider key, the one call
+that hands the game's 3D view its triangles to the platform's canvas, and the player for the game's
+sounds.
 
 ## Screens
 
@@ -261,6 +262,18 @@ engineer does not walk, and the level opens at once.
 
 **The lesson card.** When a test stands, the firm's senior first says what the level taught, under
 "What you learned"; **Got it** leads on to the client's reaction and the stars.
+
+**Sounds.** The game has a few short cues: a tap, a part put in place, a test starting, gusts of wind, the
+ground rumbling, a chime when a building stands, a star, a soft thud when it falls, and the start of the
+story. None is a recording or a file: `core/sound` computes each one in Kotlin from sine waves and a
+little noise, as 16-bit samples, with the loudest at a quarter of full scale (about −12 dB) and the
+gusts and rumbles quieter still. Each platform only plays those samples: AudioTrack on Android,
+AVAudioPlayer under an ambient audio session on iOS (the silent switch mutes it and other music keeps
+playing), javax.sound on the desktop. Placing a part and a building falling also give a light vibration.
+A **Sounds** switch in Settings, under Game, turns both off. Professional mode and Settings are always
+silent, and the JVM test suite runs with sounds off. On the Mac the clips were opened, but nobody has listened to
+them yet; on Android and iOS the players were compiled and never heard, and the
+vibration has never been felt on a device.
 
 **The free building site.** Three stars open it. It has no lesson and gives no stars, and it asks what
 to build before anything is built. Step 1 is the building: what it is for (a home, an office, a shop, a
@@ -675,9 +688,9 @@ Later builds are much faster.
 ./gradlew :shared:jvmTest
 ```
 
-Runs the shared test suite on the JVM: 1689 tests at commit `ca56d4c`, 352 of them in the game's packages
+Runs the shared test suite on the JVM: 1701 tests at commit `a0c3777`, 357 of them in the game's packages
 (its engine, its coach and its screens). The
-`ui` test package holds 156 of
+`ui` test package holds 157 of
 them: user-interface tests that drive the real app or one of its components without a window, so they
 also run on a machine with no display. More tests of single screens, such as the whiteboard, the plan
 questions and the report, sit beside their features. Some of them run with an analysis in progress, using a scripted
@@ -764,8 +777,8 @@ assessment named "Untitled building" in the simulator app.
 Three kinds of evidence are kept apart here: what the automated tests check on every change, what was
 done by hand once on an earlier build and not repeated, and what has never been run.
 
-**Checked on every change, last at commit `ca56d4c`:** `spotlessCheck`, the whole test suite on the JVM
-(1689 tests, none failing), the desktop compilation, the Android debug build and the iOS simulator
+**Checked on every change, last at commit `a0c3777`:** `spotlessCheck`, the whole test suite on the JVM
+(1701 tests, none failing), the desktop compilation, the Android debug build and the iOS simulator
 compilation of the shared code; at that commit the iOS app and its UI tests were also built with
 `xcodebuild build-for-testing`. These
 run on a Mac; the tests, the formatting check and the desktop and Android builds also run in CI on
@@ -793,6 +806,7 @@ run on a Mac; the tests, the formatting check and the desktop and Android builds
 | The game's screens and the fall | Yes, headless: the opening story, the town (a plot's states, the walk to a tapped plot and the level opening on arrival, at once with reduced motion, the home and the free site), building by dragging, refusals, the test, the lesson card, the result and its stars, a phone-sized layout, Spanish; the fall as numbers | A collapse in the frame, on the tablet, as above. The opening story, the town and the lesson card were not on the build seen on the tablet | On a desktop or a phone |
 | The game's coach | Yes, with a scripted agent: every hint and proposed change held against the test's record and the level's rules | | With a live model |
 | Voice | Compiles on every platform | | Everywhere |
+| The game's sounds and vibration | Yes: every cue is short, stays under its ceiling, starts and ends at silence and sounds the same every time. The players compile on every platform; the JVM test suite runs with sounds off | On the Mac the clips were opened; nobody has listened to them | Heard on Android or iOS; the vibration felt on a device |
 
 **Done by hand once, on an earlier build, and not repeated since the start screen changed:**
 
@@ -867,27 +881,27 @@ cat iosApp/iosApp/*.swift | wc -l          # the iOS launcher
 cat iosApp/iosAppUITests/*.swift | wc -l   # the iOS UI tests
 ```
 
-Result at commit `ca56d4c` (lines include blank lines and comments):
+Result at commit `a0c3777` (lines include blank lines and comments):
 
 | Source set | Kotlin lines | Files | What it contains |
 | --- | ---: | ---: | --- |
-| `shared/src/commonMain` | 79,558 | 298 | Domain, rule engine, agent, provider client, storage, evidence, the 3D model, the game and its solver, all UI |
-| `shared/src/androidMain` | 353 | 6 | Camera launcher, locale switch, key storage in the Android Keystore, voice, the game's 3D triangles with a check of them on the GPU |
-| `shared/src/jvmMain` | 155 | 6 | Camera launcher (none on desktop), locale switch, key storage in a user-only file, voice (unavailable), the game's 3D triangles |
-| `shared/src/iosMain` | 174 | 7 | Camera launcher, locale switch, in-memory key storage, read-aloud, `MainViewController`, the game's 3D triangles |
+| `shared/src/commonMain` | 80,046 | 301 | Domain, rule engine, agent, provider client, storage, evidence, the 3D model, the game and its solver, all UI |
+| `shared/src/androidMain` | 415 | 7 | Camera launcher, locale switch, key storage in the Android Keystore, voice, the game's 3D triangles with a check of them on the GPU, the game's sound player |
+| `shared/src/jvmMain` | 211 | 7 | Camera launcher (none on desktop), locale switch, key storage in a user-only file, voice (unavailable), the game's 3D triangles, the game's sound player |
+| `shared/src/iosMain` | 225 | 8 | Camera launcher, locale switch, in-memory key storage, read-aloud, `MainViewController`, the game's 3D triangles, the game's sound player |
 | `androidApp` | 33 | 1 | `MainActivity` |
 | `desktopApp` | 92 | 2 | `main()`, the window and its icon |
-| **Production Kotlin** | **80,365** | **320** | |
-| `shared/src/commonTest` | 43,832 | 180 | Shared tests, including the UI tests |
+| **Production Kotlin** | **81,022** | **326** | |
+| `shared/src/commonTest` | 44,172 | 182 | Shared tests, including the UI tests |
 | `shared/src/jvmTest` | 3,048 | 23 | JVM-only tests |
 
-`commonMain` holds 79,558 of the 80,365 production Kotlin lines: **99.0%**. The iOS launcher adds 30 lines
-of Swift, and its UI tests 162 more. Of the 46,880 lines of Kotlin tests, 43,832 (93.5%) are in `commonTest`
+`commonMain` holds 80,046 of the 81,022 production Kotlin lines: **98.8%**. The iOS launcher adds 30 lines
+of Swift, and its UI tests 162 more. Of the 47,220 lines of Kotlin tests, 44,172 (93.5%) are in `commonTest`
 and run against the same shared code.
 
 The code was also scanned for the Kotlin coding conventions (public declarations without KDoc, constant
 naming, wildcard imports, non-null assertions, over-long lines, leftover TODOs, files over 450 lines): at
-the last full scan, across 176 Kotlin files, it reported nothing. The code has grown to 523 files since
+the last full scan, across 176 Kotlin files, it reported nothing. The code has grown to 531 files since
 then and the scan has not been repeated in full; by line count alone, 49 production files are now over
 450 lines (`AnnotatedPhoto.kt`, `AppScaffold.kt`, `AssessmentDestinations.kt`, `BuildingModel3d.kt`,
 `BuildingPlanScreen.kt`, `BuildingSimulation.kt`, `BuildingWords.kt`, `Components.kt`, `DemoHomes.kt`,
@@ -920,6 +934,8 @@ Formatting is enforced by ktlint through Spotless.
     player's progress, and the whole buildings in plan with storeys, tested one frame for each line.
     Game values only; it reads nothing of an assessment.
   - `core/coach` — the game's optional AI coach, outside both the game and the screening agent.
+  - `core/sound` — the game's sound cues, computed as samples in Kotlin, and the port each platform
+    plays them through.
   - `designsystem`, `features/*` — shared Compose Multiplatform UI: the drawing board the app starts on
     (`features/welcome`), the path, its summary and the model step (`features/path`), the whiteboard
     with the plan questions and the review (`features/plan/freehand`), the sketch of what is known and
