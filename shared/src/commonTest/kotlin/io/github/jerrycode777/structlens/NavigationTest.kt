@@ -132,6 +132,20 @@ class NavigationTest {
     }
 
     @Test
+    fun anExampleOpenedFromTheTownLeadsBackToTheTownNotOntoTheDrawingBoard() {
+        val navigator = Navigator()
+        navigator.jumpTo(Screen.Game)
+
+        navigator.openExampleFromTheTown("demo-1", PathStepId.FLOOR_PLAN)
+
+        assertEquals(listOf("welcome", "game", "overview|demo-1", "plan|demo-1"), navigator.snapshot())
+        navigator.back()
+        assertEquals(Screen.Overview("demo-1"), navigator.current)
+        navigator.back()
+        assertEquals(Screen.Game, navigator.current)
+    }
+
+    @Test
     fun aStackSavedBeforeTheTitleExistedStillOpensWhereItWas() {
         // Then "welcome" was the drawing start; the list stood directly on it.
         val restored = Navigator.restore(listOf("welcome", "assessments", "overview|a-1"))

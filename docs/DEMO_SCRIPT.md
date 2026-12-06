@@ -16,7 +16,9 @@ on a tablet or phone, so it must be rehearsed and can be dropped.
 The app opens on the title screen of the game, where a new player first sees the opening story by itself.
 The title has one big Play, which leads into the town; the levels, the free site and professional mode are
 all places there. Professional mode is reached from the player's own home, **Your real home**, at the start
-of the town's road.
+of the town's road. Its picture carries an **AI Vision** tag: inside, a vision model reads the plan the
+owner draws and the photos they send. While no key is saved, entering the home first shows a card, "Your
+AI key", that asks for one; it also offers **See a labelled example without a key**.
 
 Each step lists the screen, the action and one line of narration. The **Status** column says how far that
 step has been verified, in these words only:
@@ -43,8 +45,9 @@ examples.
 
 ## Before you record
 
-- Part B needs your own OpenRouter key, saved in Settings. Keep the Settings screen out of the recording
-  once the key is typed.
+- Part B needs your own OpenRouter key, saved in Settings or on the "Your AI key" card at the door of the
+  real home. Keep the key out of the recording: type it before recording, and record Part A first, then
+  save the key.
 - Step B4 needs a photo of a real wall or column that you are allowed to show, in the device's photo
   library.
 - Step A8 needs the desktop app running (`./gradlew :desktopApp:run`).
@@ -93,14 +96,15 @@ Then reset nothing: C2 is replayed on a level that is already passed.
 
 Then go on to professional mode, which is where Part A begins: in the town, walk the engineer back along
 the main road with the arrows to the crossroads at its start, then down the side street to **Your real
-home**, and press **Enter** (or tap the house).
+home**, and press **Enter** (or tap the house). Without a key saved, the "Your AI key" card opens over
+the town.
 
 ## Part A: professional mode, the example, without a key
 
 | # | Screen | Action | Narration | Status |
 | --- | --- | --- | --- | --- |
-| A1 | Start | Hold on the board that says "Draw your house" and on the line "Preliminary screening and guidance. Not a safety certificate." | "Many families build and extend their homes without ever talking to a structural engineer. StructLens does not tell you if a house is safe. It starts by asking you to draw your home, and ends with what a professional should look at first." | Tested headless. Seen on the Galaxy Tab S6 Lite. |
-| A2 | Start, then the examples, then a summary | Tap **See examples**, then open **Two-storey home over a shop (synthetic demo)**. Hold on the summary with its six steps. | "This is a built-in example, labelled as synthetic on every screen. Every assessment is the same six steps: your drawing, your model, photos, place and details, findings, report." | Tested headless. Seen on the Galaxy Tab S6 Lite. |
+| A1 | The door of the real home | Hold on the **AI Vision** tag on the house, then on the "Your AI key" card. | "Many families build and extend their homes without ever talking to a structural engineer. StructLens does not tell you if a house is safe. Inside this house, an AI vision model reads the plan I draw and my photos, with my own key, which stays on this device. Without a key, there is an example." | Tested headless (`AppFlowUiTest`, `GameKeyCardTest`). **Never run** on a device. |
+| A2 | The example, then its summary | Tap **See a labelled example without a key**: the drawing of **Two-storey home over a shop (synthetic demo)** opens. Tap **Summary** and hold on its six steps, then go back to **Your drawing**. | "This is a built-in example, labelled as synthetic on every screen. Every assessment is the same six steps: your drawing, your model, photos, place and details, findings, report." | Tested headless. The example's summary was seen on the Galaxy Tab S6 Lite, reached from an earlier build's start board. |
 | A3 | Your drawing | Open **Your drawing**. Point at the ink, the column stamps along the front, and the measure line with 8 m typed on it. | "The owner drew the floor plan by hand, seen from above, stamped the columns and typed one length they knew. The drawing is not to scale and nothing is measured from it." | Tested headless |
 | A4 | Your drawing, replay | Tap **See how this plan was read** and step through the four questions with **Next**. Keep the "EXAMPLE" label in frame, and hold on the last one: "What holds the house up: columns and beams, or the walls themselves?" | "Before proposing a plan, the AI asks what a drawing cannot show: is the front open, how many columns, how long is this wall, and, in plain words, what holds the house up. Only the owner's answer counts, and 'I don't know' stays unknown. The sizes of columns, beams and walls are asked by the app itself, never by the AI; this example's are in its report. In this example the questions and answers are recorded, not live." | Tested headless |
 | A5 | Your model | Open **Your model**. Turn the model with one finger. Tap **Exploded** to lift the storeys apart, then **Cut-away** and look into storey 1: the shop front open between its columns with the beam over it, the walls from front to back, the stairs and the back window. Tap **What am I seeing?** and hold on the legend. | "The home appears as a model raised from the confirmed plan: the walls, the openings and the columns I drew. What nobody drew or declared is translucent, and the legend names it: here the upper storey and the roof. It is a schematic, not a survey, and heights are not to scale." | Tested headless, and looked at as headless renders of this example at tablet size. This example's model was seen on its summary on the Galaxy Tab S6 Lite. **Never run** on a device: turning and zooming with fingers. |
@@ -112,7 +116,7 @@ home**, and press **Enter** (or tap the house).
 
 | # | Screen | Action | Narration | Status |
 | --- | --- | --- | --- | --- |
-| B1 | Start | Go back to the start and draw a simple house: an outline, one inside wall. Add a door stamp and a measure line, and type its length. | "Now a real case. There is no form first: my first stroke starts the assessment, and it is saved as I draw." | Drawing, stamps and measure lines: tested headless. **Never run** with a finger or a stylus on a device, as far as is recorded. |
+| B1 | Start | Save your key (on the card at the door, or in Settings), enter **Your real home** and hold on the board that says "Draw your house" and on the line "Preliminary screening and guidance. Not a safety certificate." Draw a simple house: an outline, one inside wall. Add a door stamp and a measure line, and type its length. | "Now a real case. There is no form first: my first stroke starts the assessment, and it is saved as I draw." | Drawing, stamps and measure lines: tested headless. **Never run** with a finger or a stylus on a device, as far as is recorded. |
 | B2 | Your drawing | Tap **Interpret my drawing**, agree to send the drawing, and answer the questions the AI asks, using **I don't know** for one of them. | "The drawing leaves the device only when I agree. The AI asks a few questions; it cannot state a length or a count itself." | **Seen once, earlier build**, by the owner on the desktop app in Spanish, before beams and sizes existed: a live model asked a round of questions; whether they were answered to the end was not recorded. **Never run** on this build, on a tablet or phone, or with the questions about double lines and what holds the house up. Tested with a scripted agent. Whether a real model asks useful questions, or stops after asking, is unknown. |
 | B3 | Your drawing, review | Answer the app's cards about the typical size of the columns, beams and walls, one of them with **I don't know**. Then look at the proposal over the ink, correct one thing, and tap **This is my plan**. | "The sizes are asked by the app, not by the AI, and they are only what I say: nothing is measured and nothing is judged. The AI proposes, I correct, and only what I confirm is used. The rule engine never reads the ink or the proposal, only the confirmed plan." | **Seen once, earlier build**, by the owner on the desktop app, before beams and sizes existed: a live proposal reached the review with 4 corners, 5 walls, no openings and 6 columns, and the owner judged it incomplete; whether it was confirmed was not recorded. **Never run**: the size cards after a live proposal, a live proposal with beams, any of it on a tablet or phone. The size cards, the review and its corrections are tested headless. |
 | B4 | Photos | Open **Photos**, choose a photo, read the first sentence of the "PHOTO NOT REVIEWED" card, then tap **Send this photo for analysis**. | "A photo is sent only when I choose to send that photo, and its location and camera data are removed before it is stored. The model can only propose observations; it cannot write a finding or a priority." | **Seen once, earlier build**, from the Android emulator with a test image that was not a building. Never run with a photo of a real building, on iOS, on Desktop or on a device. |
@@ -130,9 +134,8 @@ home**, and press **Enter** (or tap the house).
 - **The coach does not answer in rehearsal:** drop C4. Do not present the scripted example as a live
   coach.
 
-- **No key or no network:** record Part A only and close with B8 and B9. To show that missing
-  information never turns into a clean result, draw a house without a key: the board says that reading
-  the drawing needs the AI and that the drawing is kept.
+- **No key or no network:** record Part A only, through **See a labelled example without a key**, and
+  close with B8 and B9. Without a key the town does not open the drawing board of the real home.
 - **The model's questions or proposal do not work in rehearsal:** drop B2 and B3 and let the example's
   replay (A4) carry that part. Do not re-enact a live reading with the example.
 - **The model is slow or hard to turn on the recording device:** turning it has not been tried on hardware. Keep

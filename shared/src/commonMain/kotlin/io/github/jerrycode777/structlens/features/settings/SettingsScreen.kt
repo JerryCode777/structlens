@@ -209,8 +209,7 @@ fun SettingsScreen(
     }
 }
 
-// Generous bounds: real keys and model ids are far shorter, and nothing unbounded reaches storage.
-private const val MAX_KEY_LENGTH = 512
+// A generous bound: real model ids are far shorter, and nothing unbounded reaches storage.
 private const val MAX_MODEL_LENGTH = 200
 
 /** Provider key, model and privacy. Only whether a key exists is ever read back, never the key. */
@@ -267,9 +266,23 @@ private fun AiSettings(
                         text = stringResource(Res.string.settings_key_save),
                         enabled = keyDraft.isNotBlank(),
                         onClick = {
-                            change {
-                                // The draft is cleared as soon as it is stored, so the key does not stay on screen.
-                                if (agentSettings.saveKey(keyDraft)) keyDraft = "" else keyRejected = true
+                            scope.launch {
+                                when (agentSettings.saveTypedKey(keyDraft)) {
+                                    KeySaving.SAVED -> {
+                                        // The draft is cleared as soon as it is stored, so the key does not stay on screen.
+                                        keyDraft = ""
+                                        saveFailed = false
+                                        onChange()
+                                    }
+
+                                    KeySaving.REJECTED -> {
+                                        keyRejected = true
+                                    }
+
+                                    KeySaving.FAILED -> {
+                                        saveFailed = true
+                                    }
+                                }
                             }
                         },
                         modifier = Modifier.fillMaxWidth(),

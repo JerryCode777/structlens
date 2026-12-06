@@ -83,7 +83,13 @@ class InspectionWorkspaceUiTest {
     ) {
         tutorialBehind(dataDirectory)
         setContentIn(language) {
-            App(dataDirectory = dataDirectory.toString(), settings = AppSettings(language), agentOverride = agent)
+            App(
+                dataDirectory = dataDirectory.toString(),
+                settings = AppSettings(language),
+                agentOverride = agent,
+                // Some of these tests have no agent and no key; the card that asks for a key has tests of its own.
+                askKeyAtTheHome = false,
+            )
         }
         enterProfessionalMode()
         tap(if (language == AppLanguage.ENGLISH) "My assessments" else "Mis evaluaciones")

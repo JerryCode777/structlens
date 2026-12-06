@@ -50,6 +50,8 @@ internal class AppState(
     /** Owned here so an import or export, and what it reported, survive a language switch. */
     val fileTransfer: AssessmentFileTransfer,
     val storage: StorageGuard,
+    /** Whether entering the real home from the town asks for the AI key while none is saved. */
+    val askKeyAtTheHome: Boolean = true,
 ) {
     val store: AssessmentStore get() = services.store
 
@@ -236,6 +238,7 @@ internal fun rememberAppState(
     dataDirectory: String,
     settings: AppSettings,
     agentOverride: VisionAgent?,
+    askKeyAtTheHome: Boolean = true,
 ): AppState {
     val services =
         remember(dataDirectory, agentOverride, settings) {
@@ -249,8 +252,18 @@ internal fun rememberAppState(
     val fileTransfer = remember { AssessmentFileTransfer() }
     val storage = remember { StorageGuard() }
     val state =
-        remember(services, settings) {
-            AppState(services, settings, scope, navigator, profileForm, inspectionMemories, fileTransfer, storage)
+        remember(services, settings, askKeyAtTheHome) {
+            AppState(
+                services,
+                settings,
+                scope,
+                navigator,
+                profileForm,
+                inspectionMemories,
+                fileTransfer,
+                storage,
+                askKeyAtTheHome,
+            )
         }
     LaunchedEffect(state) {
         storage.guarded { services.store.load() }

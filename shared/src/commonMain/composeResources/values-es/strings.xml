@@ -922,6 +922,11 @@
     <string name="game_town_own_home">Tu casa real</string>
     <string name="game_town_own_home_line">Dibújala, una IA la lee y ves qué debería revisar un ingeniero. Sin estrellas ni prueba.</string>
     <string name="game_town_own_home_picture">Una casa familiar pequeña con la luz encendida y un tablero de dibujo junto a la puerta</string>
+    <string name="game_town_ai_vision">Visión IA</string>
+    <string name="game_key_title">Tu clave de IA</string>
+    <string name="game_key_line">La Visión IA lee el plano que dibujas y tus fotos, con tu propia clave de OpenRouter. La clave se guarda solo en este dispositivo y no se vuelve a mostrar; puedes quitarla en Ajustes.</string>
+    <string name="game_key_enter">Guardar y entrar</string>
+    <string name="game_key_example">Ver un ejemplo etiquetado sin clave</string>
     <string name="game_title_tutorial">Repetir el tutorial</string>
     <string name="game_title_story">Ver la introducción</string>
     <string name="game_story_line_town">En un pueblo entre cerros, las familias construyen sus casas piso a piso.</string>

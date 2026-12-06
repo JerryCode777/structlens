@@ -287,6 +287,19 @@ internal fun Navigator.openStep(
     jumpTo(Screen.Assessments, Screen.Overview(assessmentId), step.screenFor(assessmentId))
 }
 
+/**
+ * Opens one step of an example from the town, with its overview underneath and the town under that:
+ * "back" leads to the town again, not onto the drawing board of the player's real home.
+ */
+internal fun Navigator.openExampleFromTheTown(
+    assessmentId: String,
+    step: PathStepId,
+) {
+    jumpTo(Screen.Game)
+    open(Screen.Overview(assessmentId))
+    open(step.screenFor(assessmentId))
+}
+
 /** Opens the findings of an assessment, with its overview underneath. */
 internal fun Navigator.openFindings(assessmentId: String) {
     openStep(assessmentId, PathStepId.FINDINGS)

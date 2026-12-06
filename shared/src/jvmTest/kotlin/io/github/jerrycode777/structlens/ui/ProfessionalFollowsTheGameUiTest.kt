@@ -46,7 +46,13 @@ class ProfessionalFollowsTheGameUiTest {
         setContentIn(AppLanguage.ENGLISH) {
             CompositionLocalProvider(LocalSystemTheme provides if (dark) SystemTheme.Dark else SystemTheme.Light) {
                 Box(Modifier.requiredSize(1000.dp, 760.dp).testTag(ROOT)) {
-                    App(dir.toString(), AppSettings(AppLanguage.ENGLISH), onSystemBarAppearanceChange = { bars = it })
+                    App(
+                        dir.toString(),
+                        AppSettings(AppLanguage.ENGLISH),
+                        onSystemBarAppearanceChange = { bars = it },
+                        // These tests are about the look of professional mode, not about its key.
+                        askKeyAtTheHome = false,
+                    )
                 }
             }
         }
