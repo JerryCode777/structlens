@@ -97,6 +97,7 @@ import io.github.jerrycode777.structlens.features.game.scene3d.FinishedLook
 import io.github.jerrycode777.structlens.features.game.scene3d.finishedLookOf
 import io.github.jerrycode777.structlens.resources.Res
 import io.github.jerrycode777.structlens.resources.game_map_enter
+import io.github.jerrycode777.structlens.resources.game_map_go_next
 import io.github.jerrycode777.structlens.resources.game_map_here
 import io.github.jerrycode777.structlens.resources.game_map_level
 import io.github.jerrycode777.structlens.resources.game_map_neighbourhood
@@ -109,6 +110,7 @@ import io.github.jerrycode777.structlens.resources.game_map_walk_side
 import io.github.jerrycode777.structlens.resources.game_map_walk_side_back
 import io.github.jerrycode777.structlens.resources.game_mode_free
 import io.github.jerrycode777.structlens.resources.game_stars
+import io.github.jerrycode777.structlens.resources.game_town_ai_vision
 import io.github.jerrycode777.structlens.resources.game_town_own_home
 import io.github.jerrycode777.structlens.resources.game_town_training_site
 import io.github.jerrycode777.structlens.resources.game_xp
@@ -175,6 +177,12 @@ internal const val GAME_MAP_XP_TAG = "game-map-xp"
  * @param askTraining true to have the firm's senior ask, over the town, whether the player wants to learn
  *   the basics on the training site; [onTrainingAnswer] hears the answer. Yes walks the engineer there and
  *   opens it; no only closes the question.
+ * @param goToOpen true to show the board of places to go to as the map is shown, for still pictures.
+ *
+ * From the header, Go to sends the engineer at once, in a short run of [TRAVEL_MILLIS], to the real home,
+ * the next project, the free site or the training site; the way in then shows, and nothing opens by
+ * itself. On a keyboard, H does the same for the real home. No ordinary walk takes longer than
+ * [LONGEST_WALK], however far it goes.
  */
 @Composable
 fun GameMapScreen(
@@ -197,6 +205,7 @@ fun GameMapScreen(
     onTrainingSite: (() -> Unit)? = null,
     askTraining: Boolean = false,
     onTrainingAnswer: (yes: Boolean) -> Unit = {},
+    goToOpen: Boolean = false,
 ) {
     val colors = gameColors()
     // What stands in the town: the town's own places along the side street, the crossroads, then along the
@@ -285,7 +294,7 @@ fun GameMapScreen(
         val w = walk ?: return@LaunchedEffect
         going.snapTo(0f)
         val stops = roads.route(w.from, w.to).size - 1
-        val millis = (stops * WALK_MILLIS_A_STOP).coerceIn(SHORTEST_WALK, LONGEST_WALK)
+        val millis = w.millis ?: (stops * WALK_MILLIS_A_STOP).coerceIn(SHORTEST_WALK, LONGEST_WALK)
         going.animateTo(1f, tween(millis, easing = LinearEasing))
         standing = w.to
         going.snapTo(0f)
@@ -300,12 +309,33 @@ fun GameMapScreen(
     // Whether the main road runs to the right, for the arrow keys: set as the map is laid out.
     val lyingNow = remember { BooleanArray(1) { true } }
 
+    // The board of places to go to at once, from the header.
+    var choosing by remember { mutableStateOf(goToOpen) }
+
     fun step(way: TownWay) {
-        if (!idle) return
+        if (!idle || choosing) return
         val next = roads.next(standing, way) ?: return
         stepped++
         walkTo(next) {}
     }
+
+    /**
+     * Sends the engineer at once to the place at [index]: a short run along the roads, whatever the way,
+     * and the map comes along; at once with less motion. Nothing is gone into on arrival.
+     */
+    fun travelTo(index: Int) {
+        choosing = false
+        if (!idle || index < 0) return
+        if (!moves || standing < 0 || index == standing) {
+            standing = index
+            onWalker(TownWalker(slots[index].id, reached))
+            stepped++
+        } else {
+            walk = TownWalk(standing, index, null, TRAVEL_MILLIS)
+        }
+    }
+
+    fun placeAt(place: TownPlace): Int = slots.indexOfFirst { (it as? MapSlot.Place)?.place == place }
     val enterable = slots.getOrNull(standing)?.takeIf { idle }?.let(::entranceOf)
     // A locked place the engineer stands at says, instead of a way in, how much experience it still needs.
     val lockedHere =
@@ -315,13 +345,78 @@ fun GameMapScreen(
         val entrance = enterable ?: return
         walkTo(standing, entrance)
     }
+
+    /**
+     * The places the board offers, those the town has: the real home, the next project (the first open
+     * level not passed yet), the free site, saying what it needs while locked, and the training site.
+     */
+    @Composable
+    fun travelChoices(): List<TravelChoice> {
+        val here = stringResource(Res.string.game_map_here)
+        val home = placeAt(TownPlace.OWN_HOME)
+        val free = placeAt(TownPlace.FREE_SITE)
+        val training = placeAt(TownPlace.TRAINING_SITE)
+        val project = buildings.firstOrNull { it.open && it.stars == 0 } ?: buildings.lastOrNull { it.open }
+        val projectAt = slots.indexOfFirst { it.id == project?.level?.id }
+        val freeLocked = (slots.getOrNull(free) as? MapSlot.Place)?.locked == true
+
+        fun lineAt(
+            index: Int,
+            line: String?,
+        ): String? = if (index == standing) listOfNotNull(line, here).joinToString(" · ") else line
+        return listOfNotNull(
+            TravelChoice(
+                TownPlace.OWN_HOME.id,
+                stringResource(Res.string.game_town_own_home) + " · " + stringResource(Res.string.game_town_ai_vision),
+                lineAt(home, null),
+                locked = false,
+            ) { travelTo(home) }.takeIf { home >= 0 },
+            project?.takeIf { projectAt >= 0 }?.let {
+                val named =
+                    it.title?.takeIf { title -> title.isNotBlank() }?.let { title ->
+                        stringResource(Res.string.game_map_plot, it.level.number, title)
+                    } ?: stringResource(Res.string.game_map_level, it.level.number)
+                TravelChoice(
+                    NEXT_PROJECT_CHOICE,
+                    stringResource(Res.string.game_map_go_next),
+                    lineAt(projectAt, named),
+                    locked = false,
+                ) { travelTo(projectAt) }
+            },
+            TravelChoice(
+                TownPlace.FREE_SITE.id,
+                stringResource(Res.string.game_mode_free),
+                lineAt(
+                    free,
+                    if (freeLocked) stringResource(Res.string.game_xp_needs, freeSiteXpNeeded, experience) else null,
+                ),
+                locked = freeLocked,
+            ) { travelTo(free) }.takeIf { free >= 0 },
+            TravelChoice(
+                TownPlace.TRAINING_SITE.id,
+                stringResource(Res.string.game_town_training_site),
+                lineAt(training, null),
+                locked = false,
+            ) { travelTo(training) }.takeIf { training >= 0 },
+        )
+    }
     val focus = remember { FocusRequester() }
-    LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
+    // The map has the keys, and has them back once the board of places is put away.
+    LaunchedEffect(choosing) { if (!choosing) runCatching { focus.requestFocus() } }
     Column(
         modifier
             .fillMaxSize()
             .background(colors.ground)
             .onPreviewKeyEvent { event ->
+                // Escape puts the board of places away; H sends the engineer home.
+                if (event.key == Key.Escape && choosing) {
+                    if (event.type == KeyEventType.KeyDown) choosing = false
+                    return@onPreviewKeyEvent true
+                }
+                if (event.key == Key.H && placeAt(TownPlace.OWN_HOME) >= 0) {
+                    if (event.type == KeyEventType.KeyDown) travelTo(placeAt(TownPlace.OWN_HOME))
+                    return@onPreviewKeyEvent true
+                }
                 // The arrows walk the engineer the way they point, even while a plot has the focus.
                 val way = townWayOf(event.key, lyingNow[0]) ?: return@onPreviewKeyEvent false
                 if (event.type == KeyEventType.KeyDown) step(way)
@@ -337,7 +432,8 @@ fun GameMapScreen(
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(Spacing.Md),
+            // Closer together on a phone, where the back, the title, Go to and the scores share little room.
+            horizontalArrangement = Arrangement.spacedBy(if (wide) Spacing.Md else Spacing.Sm),
             modifier =
                 Modifier
                     .fillMaxWidth()
@@ -365,6 +461,7 @@ fun GameMapScreen(
                         .padding(horizontal = Spacing.Md, vertical = Spacing.Xxs),
             )
             Box(Modifier.weight(1f))
+            GoToButton(compact = !wide, onClick = { if (idle) choosing = !choosing })
             // The stars and the experience, side by side in a wide window; one over the other in a narrow one.
             val scoreStyle = if (wide) MaterialTheme.typography.titleMedium else MaterialTheme.typography.labelLarge
             val xpWords = stringResource(Res.string.game_xp_description, experience)
@@ -755,6 +852,7 @@ fun GameMapScreen(
                             val stops = if (walking == null) listOf(standing) else roads.route(walking.from, walking.to)
                             val points = stops.map { spot(it).toOffset() }
                             val length = points.zipWithNext { a, b -> (b - a).getDistance() }.sum()
+                            val dashing = walking?.millis != null
 
                             fun pose(): EngineerPose {
                                 val t = going.value
@@ -778,6 +876,8 @@ fun GameMapScreen(
                                         val now = pose()
                                         translationY = -abs(now.stride) * BOB * density.density
                                         scaleX = if (now.facesLeft) -1f else 1f
+                                        // Sent somewhere at once, they dash: faint on the way, whole on arriving.
+                                        if (dashing) alpha = 1f - TRAVEL_FADE * sin(PI.toFloat() * going.value)
                                     }.testTag(GAME_MAP_ENGINEER_TAG),
                                 stride = { pose().stride },
                             )
@@ -809,6 +909,9 @@ fun GameMapScreen(
                 experience = experience,
                 modifier = Modifier.matchParentSize(),
             )
+            if (choosing) {
+                GoToBoard(choices = travelChoices(), onClose = { choosing = false })
+            }
         }
         GameNoticeLine()
     }
@@ -1099,6 +1202,8 @@ private class TownWalk(
     val from: Int,
     val to: Int,
     val then: (() -> Unit)?,
+    /** How long it takes, for a run sent from the header; null for a walk at the pace of its stops. */
+    val millis: Int? = null,
 )
 
 /** What stands at one place along the path of the map. */
@@ -1533,6 +1638,10 @@ private const val LOOK_AHEAD = 0.02f
 private const val WALK_MILLIS_A_STOP = 420
 private const val SHORTEST_WALK = 600
 private const val LONGEST_WALK = 2400
+
+/** How long a run sent from the header's Go to takes, however far it goes; and how faint the engineer gets on it. */
+private const val TRAVEL_MILLIS = 700
+private const val TRAVEL_FADE = 0.6f
 private const val BUILD_UP_MILLIS = 900
 private val WALK_BUTTON = 54.dp
 private val WALK_DEPTH = 5.dp
