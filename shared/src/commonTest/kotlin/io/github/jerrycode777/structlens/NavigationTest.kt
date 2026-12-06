@@ -97,11 +97,12 @@ class NavigationTest {
     }
 
     @Test
-    fun theScreeningStandsOnTheDrawingStartAndTheGameDirectlyOnTheTitle() {
+    fun theScreeningStandsOnTheDrawingStartInTheTownAndTheTownOnTheTitle() {
         val navigator = Navigator()
         assertEquals(Screen.Welcome, navigator.current, "The app opens on the title of the game")
 
-        // The screening, from wherever it is entered: back leads to the drawing start, then to the title.
+        // The screening, from wherever it is entered: back leads to the drawing start, then to the town,
+        // where the player's real home stands, then to the title.
         navigator.openStep("a-1", PathStepId.FLOOR_PLAN)
         navigator.back()
         navigator.back()
@@ -109,15 +110,14 @@ class NavigationTest {
         navigator.back()
         assertEquals(Screen.Start, navigator.current)
         navigator.back()
+        assertEquals(Screen.Game, navigator.current)
+        navigator.back()
         assertEquals(Screen.Welcome, navigator.current)
         assertFalse(navigator.canGoBack)
 
-        navigator.jumpToSection(RailSection.SETTINGS)
-        assertEquals(listOf("welcome", "start", "assessments", "settings"), navigator.snapshot())
+        navigator.jumpTo(Screen.Assessments, Screen.Settings)
+        assertEquals(listOf("welcome", "game", "start", "assessments", "settings"), navigator.snapshot())
 
-        // The rail's way to the game leads to its title, whatever was open before.
-        navigator.jumpToSection(RailSection.GAME)
-        assertEquals(listOf("welcome"), navigator.snapshot())
         // A level stands on the map, and the map on the title.
         navigator.jumpTo(Screen.Game, Screen.GameLevel("first-beam"))
         assertEquals(Screen.Game, navigator.previous)
@@ -126,12 +126,9 @@ class NavigationTest {
         assertEquals(Screen.Welcome, navigator.current)
         assertNull(navigator.previous)
 
-        // The drawing start is one step from the title, and is not put under itself.
+        // The drawing start is one step from the town, and is not put under itself.
         navigator.jumpTo(Screen.Start)
-        assertEquals(listOf("welcome", "start"), navigator.snapshot())
-        // Neither of the two full screens belongs to a section of the rail.
-        assertNull(Screen.Welcome.railSection)
-        assertNull(Screen.Start.railSection)
+        assertEquals(listOf("welcome", "game", "start"), navigator.snapshot())
     }
 
     @Test

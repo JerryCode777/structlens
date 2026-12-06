@@ -1,16 +1,9 @@
 package io.github.jerrycode777.structlens
 
-import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.listSaver
 import io.github.jerrycode777.structlens.features.path.PathStepId
-import io.github.jerrycode777.structlens.features.shell.RailItem
-import io.github.jerrycode777.structlens.resources.Res
-import io.github.jerrycode777.structlens.resources.nav_assessments
-import io.github.jerrycode777.structlens.resources.nav_game
-import io.github.jerrycode777.structlens.resources.nav_settings
-import org.jetbrains.compose.resources.stringResource
 
 /** Every destination of the app. Destinations inside an assessment carry its id. */
 internal sealed interface Screen {
@@ -180,8 +173,8 @@ private const val FINDING_QUESTIONS = "ask"
 private const val REPORT = "report"
 
 /**
- * Back stack of [Screen]s. The on-screen back button, the Android system back gesture and the
- * navigation rail all go through it, so they can never disagree about where "back" leads.
+ * Back stack of [Screen]s. The on-screen back buttons and the Android system back gesture all go
+ * through it, so they can never disagree about where "back" leads.
  *
  * It can be saved and restored, so the app comes back on the same screen after Android recreates
  * the activity: on rotation, or while the camera is open to take an evidence photo.
@@ -223,16 +216,19 @@ internal class Navigator(
     }
 
     /**
-     * Replaces everything above the title, as the rail does when it jumps between sections. The
-     * screens of the screening get the drawing start underneath them, which is where the screening
-     * begins: "back" from the list of assessments leads there, and from there to the title. The
-     * game stands directly on the title.
+     * Replaces everything above the title. Everything stands in the town: the screens of the screening
+     * get the drawing start underneath them, which is where the screening begins, and the town under
+     * that, since the player's real home is a house of the town. "Back" from the list of assessments
+     * leads to the drawing start, from there to the town, and from the town to the title.
      */
     fun jumpTo(vararg screens: Screen) {
         while (stack.size > 1) stack.removeAt(stack.lastIndex)
         val first = screens.firstOrNull()
         val ofTheGame = first == Screen.Game || first is Screen.GameLevel || first is Screen.GameBuilding
-        if (first != null && first != Screen.Start && !ofTheGame) stack.add(Screen.Start)
+        if (first != null && !ofTheGame) {
+            stack.add(Screen.Game)
+            if (first != Screen.Start) stack.add(Screen.Start)
+        }
         stack.addAll(screens)
     }
 
@@ -246,28 +242,6 @@ internal class Navigator(
         val Saver: Saver<Navigator, Any> = listSaver(save = { it.snapshot() }, restore = ::restore)
     }
 }
-
-/** Sections of the navigation rail. What belongs to one assessment is in its step bar, not here. */
-internal enum class RailSection {
-    ASSESSMENTS,
-    GAME,
-    SETTINGS,
-}
-
-/** The rail section a screen belongs to; the welcome screen has no rail. */
-internal val Screen.railSection: RailSection?
-    get() =
-        when (this) {
-            // The title and the drawing start are each one thing from edge to edge.
-            Screen.Welcome, Screen.Start -> null
-
-            Screen.Settings -> RailSection.SETTINGS
-
-            Screen.Game, is Screen.GameLevel, is Screen.GameBuilding -> RailSection.GAME
-
-            // The list, and every screen of an assessment opened from it.
-            else -> RailSection.ASSESSMENTS
-        }
 
 /** The step of the path a screen belongs to; null for the overview and for screens outside an assessment. */
 internal val Screen.pathStep: PathStepId?
@@ -300,15 +274,6 @@ internal fun PathStepId.screenFor(assessmentId: String): Screen =
         PathStepId.REPORT -> Screen.Report(assessmentId)
     }
 
-/** Rail entries: the list and the settings. */
-@Composable
-internal fun railItems(): List<RailItem> =
-    listOf(
-        RailItem(RailSection.ASSESSMENTS.name, stringResource(Res.string.nav_assessments)),
-        RailItem(RailSection.GAME.name, stringResource(Res.string.nav_game)),
-        RailItem(RailSection.SETTINGS.name, stringResource(Res.string.nav_settings)),
-    )
-
 /** Opens the overview of an assessment above the list: "back" from it returns to the list. */
 internal fun Navigator.openOverview(assessmentId: String) {
     jumpTo(Screen.Assessments, Screen.Overview(assessmentId))
@@ -325,16 +290,4 @@ internal fun Navigator.openStep(
 /** Opens the findings of an assessment, with its overview underneath. */
 internal fun Navigator.openFindings(assessmentId: String) {
     openStep(assessmentId, PathStepId.FINDINGS)
-}
-
-/** Where a rail section leads. */
-internal fun Navigator.jumpToSection(section: RailSection) {
-    when (section) {
-        RailSection.ASSESSMENTS -> jumpTo(Screen.Assessments)
-
-        // The game starts at its title, as it does when the app opens.
-        RailSection.GAME -> jumpTo()
-
-        RailSection.SETTINGS -> jumpTo(Screen.Assessments, Screen.Settings)
-    }
 }

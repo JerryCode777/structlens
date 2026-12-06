@@ -7,12 +7,12 @@
     <string name="language_label">IDIOMA</string>
     <string name="language_group">Idioma</string>
     <string name="language_note">La app y el asistente usan este idioma.</string>
-    <string name="nav_main">Navegación principal</string>
-    <string name="nav_assessments">Evaluaciones</string>
     <string name="nav_profile">Perfil</string>
     <string name="nav_findings">Hallazgos</string>
     <string name="nav_report">Informe</string>
     <string name="nav_settings">Ajustes</string>
+    <string name="back_to_town">Volver al pueblo</string>
+    <string name="back_to_town_where">Tu casa real · modo profesional</string>
     <string name="back">Atrás</string>
     <string name="cancel">Cancelar</string>
     <string name="demo_data">DATOS DE DEMOSTRACIÓN</string>
@@ -957,7 +957,6 @@
     </plurals>
     <string name="free_conflict_size">Aquí dijiste que %1$s son de %2$s, pero tus datos dicen %3$s. Tus datos no se cambiaron; la aplicación preguntará cuál es el correcto.</string>
     <string name="game_name">Constrúyelo y pruébalo</string>
-    <string name="game_entry">Jugar: constrúyelo y pruébalo</string>
     <string name="game_level_number">Nivel %1$d</string>
     <string name="game_level_locked">Bloqueado: gana antes una estrella en el nivel %1$d</string>
     <string name="game_stars">%1$d de 3 estrellas</string>
@@ -1005,7 +1004,6 @@
     <string name="game_result_sways">Aguantó, pero se movió demasiado</string>
     <string name="game_keep_building">Seguir construyendo</string>
     <string name="game_next">Siguiente nivel</string>
-    <string name="nav_game">Juego</string>
     <string name="game_lesson_title">Lo que aprendiste</string>
     <string name="game_lesson_got_it">Entendido</string>
     <string name="game_hint_title">Una pista del juego</string>

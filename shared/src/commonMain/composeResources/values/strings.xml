@@ -7,12 +7,12 @@
     <string name="language_label">LANGUAGE</string>
     <string name="language_group">Language</string>
     <string name="language_note">The app and the assistant both use this language.</string>
-    <string name="nav_main">Main navigation</string>
-    <string name="nav_assessments">Assessments</string>
     <string name="nav_profile">Profile</string>
     <string name="nav_findings">Findings</string>
     <string name="nav_report">Report</string>
     <string name="nav_settings">Settings</string>
+    <string name="back_to_town">Back to the town</string>
+    <string name="back_to_town_where">Your real home · professional mode</string>
     <string name="back">Back</string>
     <string name="cancel">Cancel</string>
     <string name="demo_data">DEMO DATA</string>
@@ -957,7 +957,6 @@
     </plurals>
     <string name="free_conflict_size">Here you said %1$s are %2$s, but your details say %3$s. Your details were not changed; the app will ask which is right.</string>
     <string name="game_name">Build it, test it</string>
-    <string name="game_entry">Play: build it, test it</string>
     <string name="game_level_number">Level %1$d</string>
     <string name="game_level_locked">Locked: earn a star in level %1$d first</string>
     <string name="game_stars">%1$d of 3 stars</string>
@@ -1005,7 +1004,6 @@
     <string name="game_result_sways">It held, but swayed too far</string>
     <string name="game_keep_building">Keep building</string>
     <string name="game_next">Next level</string>
-    <string name="nav_game">Game</string>
     <string name="game_lesson_title">What you learned</string>
     <string name="game_lesson_got_it">Got it</string>
     <string name="game_hint_title">A hint from the game</string>

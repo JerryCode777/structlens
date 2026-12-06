@@ -11,10 +11,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.widthIn
@@ -56,7 +54,7 @@ import io.github.jerrycode777.structlens.features.path.assessmentPath
 import io.github.jerrycode777.structlens.features.path.hasPhotoColours
 import io.github.jerrycode777.structlens.features.path.label
 import io.github.jerrycode777.structlens.features.settings.AppLanguage
-import io.github.jerrycode777.structlens.features.shell.NavigationRail
+import io.github.jerrycode777.structlens.features.shell.BackToTownBar
 import io.github.jerrycode777.structlens.features.shell.SystemBarAppearance
 import io.github.jerrycode777.structlens.features.transfer.rememberAssessmentFileTransfer
 import io.github.jerrycode777.structlens.features.welcome.DrawStartScreen
@@ -77,8 +75,8 @@ import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * The window: the current destination full-bleed (welcome), beside the navigation rail (wide) or on
- * its own (narrow), with the system bar treatment and the storage-failure banner on top.
+ * The window: the current destination, the game's screens edge to edge and the professional mode with
+ * the way back to the town over its list, with the system bar treatment and the storage-failure banner on top.
  *
  * Only the game's own screens turn to dusk with the system's dark setting. Professional mode and the
  * settings are the firm's desk inside the same game: cream signboards and ink words by day, whatever
@@ -196,22 +194,20 @@ private fun ThemedScaffold(
                 }
             }
 
-            // The map is the game's too: no rail of the screening around it.
+            // The town fills the window: the engineer walks it from edge to edge.
             current == Screen.Game -> {
                 Box(Modifier.fillMaxSize()) { GameMapDestination(shown) }
             }
 
-            // The settings opened from the game: on their own, with their own way back to it.
-            current == Screen.Settings && navigator.previous.isOfTheGame() -> {
-                NarrowLayout(shown.withoutRail())
+            // The settings: on their own, with their own way back to where they were opened from.
+            current == Screen.Settings -> {
+                ProfessionalLayout(shown.withoutBackBesideIt())
             }
 
-            wide -> {
-                RailLayout(shown)
-            }
-
+            // The professional mode is the player's real home, a house of the town: no rail of another
+            // app around it, and the way back to the town on its list and its summaries.
             else -> {
-                NarrowLayout(shown)
+                ProfessionalLayout(shown)
             }
         }
         if (state.storage.failed) {
@@ -228,47 +224,9 @@ private fun ThemedScaffold(
 private fun Screen?.isOfTheGame(): Boolean =
     this == Screen.Welcome || this == Screen.Game || this is Screen.GameLevel || this is Screen.GameBuilding
 
-/** What is shown, laid out as on a phone: no rail, and each screen with its own way back. */
-private fun Shown.withoutRail(): Shown =
+/** What is shown, laid out as on a phone, so that each screen has its own way back. */
+private fun Shown.withoutBackBesideIt(): Shown =
     Shown(state, current, assessment, assessments, wide = false, language, hasKey, fileTransfer, photoStart)
-
-/** The wide layout: the ink navigation rail and the destination beside it. */
-@Composable
-private fun RailLayout(shown: Shown) {
-    val state = shown.state
-    val navigator = state.navigator
-    val assessment = shown.assessment
-    val insets = WindowInsets.safeDrawing
-    Row(Modifier.fillMaxSize()) {
-        NavigationRail(
-            items = railItems(),
-            selectedKey = shown.current.railSection?.name,
-            language = shown.language,
-            onSelect = { item -> shown.select(RailSection.valueOf(item.key)) },
-            onLanguageChange = state.settings::selectLanguage,
-            // Ink runs to the side and bottom edges. The strip under the status bar stays
-            // light, so the dark status icons remain readable above the rail too.
-            modifier =
-                Modifier
-                    .windowInsetsPadding(insets.only(WindowInsetsSides.Top))
-                    .background(StructLensColors.Ink)
-                    .windowInsetsPadding(insets.only(WindowInsetsSides.Start + WindowInsetsSides.Bottom)),
-        )
-        Column(
-            Modifier
-                .weight(1f)
-                .windowInsetsPadding(insets.only(WindowInsetsSides.End + WindowInsetsSides.Vertical)),
-        ) {
-            AssessmentFrame(shown)
-        }
-    }
-}
-
-/** Goes to a rail section. Leaving the profile form with unsaved changes asks first. */
-private fun Shown.select(section: RailSection) {
-    val go = { state.navigator.jumpToSection(section) }
-    if (current is Screen.Profile) state.profileForm.leave(go) else go()
-}
 
 /**
  * Goes to [step] of the open assessment, with its overview underneath, so Back from any step
@@ -296,10 +254,27 @@ internal fun Shown.goToOverview() {
     if (current is Screen.Profile && !open.isDemo) state.profileForm.leave(go) else go()
 }
 
-/** The narrow layout: no rail, so the step bar of an assessment also carries the settings. */
+/**
+ * The professional mode at any width: the screen of the assessment in its frame and, over the list and
+ * the summary of an assessment, or over every screen on a wide window, the way back to the town it is
+ * part of.
+ */
 @Composable
-private fun NarrowLayout(shown: Shown) {
-    Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) { AssessmentFrame(shown) }
+private fun ProfessionalLayout(shown: Shown) {
+    Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
+        val hub = shown.current == Screen.Assessments || shown.current is Screen.Overview
+        // On a wide window the strip stands over every screen, with the language and the settings on it.
+        if (hub || shown.wide) {
+            val state = shown.state
+            BackToTownBar(
+                onClick = { state.navigator.jumpTo(Screen.Game) },
+                language = shown.language.takeIf { shown.wide },
+                onLanguageChange = state.settings::selectLanguage,
+                onOpenSettings = { state.navigator.open(Screen.Settings) }.takeIf { shown.wide },
+            )
+        }
+        AssessmentFrame(shown)
+    }
 }
 
 /**
@@ -338,7 +313,7 @@ private fun ColumnScope.AssessmentFrame(shown: Shown) {
         wide = shown.wide,
         onStep = shown::goToStep,
         onOverview = shown::goToOverview,
-        onOpenSettings = { state.navigator.open(Screen.Settings) }.takeUnless { shown.wide },
+        onOpenSettings = { state.navigator.open(Screen.Settings) },
         showNext = nextInBar,
     )
     ExampleNote(shown)

@@ -48,6 +48,7 @@ import io.github.jerrycode777.structlens.features.settings.AppLanguage
 import io.github.jerrycode777.structlens.features.shell.LanguageToggle
 import io.github.jerrycode777.structlens.resources.Res
 import io.github.jerrycode777.structlens.resources.app_name
+import io.github.jerrycode777.structlens.resources.back_to_town
 import io.github.jerrycode777.structlens.resources.disclaimer_short
 import io.github.jerrycode777.structlens.resources.draw_start_example_read
 import io.github.jerrycode777.structlens.resources.draw_start_hint
@@ -55,7 +56,6 @@ import io.github.jerrycode777.structlens.resources.draw_start_read
 import io.github.jerrycode777.structlens.resources.draw_start_saved
 import io.github.jerrycode777.structlens.resources.draw_start_subtitle
 import io.github.jerrycode777.structlens.resources.draw_start_title
-import io.github.jerrycode777.structlens.resources.game_entry
 import io.github.jerrycode777.structlens.resources.nav_settings
 import io.github.jerrycode777.structlens.resources.pro_guide_open
 import io.github.jerrycode777.structlens.resources.welcome_demo
@@ -317,7 +317,7 @@ private fun PlayButton(
             }
         }
         Text(
-            text = stringResource(Res.string.game_entry),
+            text = stringResource(Res.string.back_to_town),
             style = MaterialTheme.typography.labelLarge,
             color = scheme.onPrimaryContainer,
         )

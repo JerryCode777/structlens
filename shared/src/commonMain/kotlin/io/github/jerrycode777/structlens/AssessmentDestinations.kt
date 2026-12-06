@@ -357,7 +357,7 @@ internal fun DrawingsDestination(
         actions = actions,
         thumbnailLoader = state.services.thumbnailImages(assessment.id),
         framedLoader = state.services.framedPhotos(assessment.id),
-        showBack = !shown.wide,
+        showBack = true,
         onBack = state.navigator::back,
         wide = shown.wide,
         notice = notice,
@@ -381,7 +381,7 @@ internal fun OverviewDestination(
         result = result,
         path = assessmentPath(assessment, result, state.visitedSteps(assessment.id)),
         wide = shown.wide,
-        showBack = !shown.wide,
+        showBack = true,
         onBack = state.navigator::back,
         onStep = shown::goToStep,
     )

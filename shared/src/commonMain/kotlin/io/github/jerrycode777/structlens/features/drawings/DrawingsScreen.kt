@@ -117,7 +117,7 @@ internal const val DRAWING_VIEWER_TAG = "drawing-viewer"
  * @param notice what went wrong with the last action, or null.
  * @param readingSheetId the sheet the AI is looking at right now, or null.
  * @param sendsToProvider true when asking the AI sends the image to a live provider, so the button says so.
- * @param showBack false when a navigation rail is on screen and already offers the way back.
+ * @param showBack false to leave out its own way back.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
