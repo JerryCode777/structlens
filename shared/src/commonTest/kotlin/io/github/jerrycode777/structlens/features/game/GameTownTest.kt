@@ -176,6 +176,24 @@ class GameTownTest {
         }
 
     @Test
+    fun theHopAndTheWalkMoveOnlyThemselvesAndTheTownIsNotDrawnAgain() =
+        runComposeUiTest {
+            val opened = mutableListOf<String>()
+            mainClock.autoAdvance = false
+            showTown(passed = 2, opened, animated = true)
+            mainClock.advanceTimeBy(FRAME * 4)
+            val before = townDrawn
+            // A second of the plot reached hopping.
+            mainClock.advanceTimeBy(1_000)
+            assertTrue(townDrawn - before <= 1, "drawn ${townDrawn - before} times while the plot hopped")
+            // And a walk to another plot.
+            onNodeWithTag(GAME_LEVEL_CARD_TAG + BuildingLevels.all.first().id).performClick()
+            mainClock.advanceTimeBy(WALK)
+            assertEquals(listOf(BuildingLevels.all.first().id), opened)
+            assertTrue(townDrawn - before <= 3, "drawn ${townDrawn - before} times while the engineer walked")
+        }
+
+    @Test
     fun aFreshTownOpensAtTheStartOfTheRoadWithTheHomeTheFreeSiteAndTheFirstLevelInView() =
         runComposeUiTest {
             showTown(passed = 0, mutableListOf(), places = true, starsMissing = 3, chapters = true)
