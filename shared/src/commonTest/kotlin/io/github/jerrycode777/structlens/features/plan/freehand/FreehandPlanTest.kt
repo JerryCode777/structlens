@@ -476,7 +476,11 @@ class FreehandPlanTest {
         runComposeUiTest {
             modelAnswers = mutableListOf(PlanReadOutcome.Unreadable, PlanReadOutcome.Failed(AgentFailure.NETWORK))
             show(sendsToProvider = true)
-            assertTrue(shown("Your drawing will be sent to the AI provider you set up."))
+            assertTrue(
+                shown(
+                    "Your drawing will be sent to the AI to be read: through the contest demo access, or to your own provider if you saved a key.",
+                ),
+            )
 
             press("Interpret my drawing")
             assertTrue(shown("The drawing could not be read as a floor plan."))
@@ -510,7 +514,11 @@ class FreehandPlanTest {
         runComposeUiTest {
             show(language = AppLanguage.SPANISH, sendsToProvider = true)
 
-            assertTrue(shown("Tu dibujo se enviará al proveedor de IA que configuraste."))
+            assertTrue(
+                shown(
+                    "Tu dibujo se enviará a la IA para leerlo: mediante el acceso de demostración del concurso, o a tu propio proveedor si guardaste una clave.",
+                ),
+            )
             press("Interpretar mi dibujo")
             assertTrue(shown("Propuesto por la IA a partir de tu dibujo. Revísalo antes de que cuente."))
             assertTrue(shown("6 esquinas · 7 muros · 1 vano · 1 columna"))

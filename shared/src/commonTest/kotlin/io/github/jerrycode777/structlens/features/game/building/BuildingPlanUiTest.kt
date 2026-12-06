@@ -10,6 +10,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
@@ -85,6 +86,8 @@ class BuildingPlanUiTest {
         still: Boolean = true,
         level: BuildingLevel = site,
         lesson: String? = LESSON,
+        onNext: (() -> Unit)? = null,
+        nextLabel: String? = null,
     ) {
         setContentIn(language) {
             Box(Modifier.requiredSize(width.dp, 700.dp)) {
@@ -95,6 +98,8 @@ class BuildingPlanUiTest {
                     lesson = lesson,
                     hint = "Put a wall at the back too.",
                     onResult = { results += it },
+                    onNext = onNext,
+                    nextLabel = nextLabel,
                     coach = { _, _, onHighlight -> QuietButton("Light it", { onHighlight(setOf("c-0-0-0")) }) },
                     initialBuild = build,
                     reducedMotion = still,
@@ -691,6 +696,31 @@ class BuildingPlanUiTest {
             onNode(hasTestTag(GAME_TEST_TAG)).performClick()
             waitForIdle()
             onNode(hasTestTag(LESSON_CARD_TAG)).assertExists()
+        }
+
+    @Test
+    fun afterTheLastLevelTheWayOnSaysItLeadsBackToTheTown() =
+        runComposeUiTest {
+            var went = 0
+            show(shopThatStands(), onNext = { went++ }, nextLabel = "Back to the town")
+            onNode(hasTestTag(GAME_TEST_TAG)).performClick()
+            waitForIdle()
+            onNode(hasTestTag(LESSON_GOT_IT_TAG)).performClick()
+            waitForIdle()
+            // No next level to promise: the button says where it leads.
+            assertEquals(0, count("Next level"))
+            onNode(hasText("Back to the town") and hasClickAction()).performClick()
+            assertEquals(1, went)
+        }
+
+    @Test
+    fun theTraySaysEachPriceIsForACell() =
+        runComposeUiTest {
+            show()
+            // Every part on the tray of a scored level shows its price for each cell it covers, in words.
+            val parts = onAllNodes(hasContentDescription("Build with:", substring = true)).fetchSemanticsNodes().size
+            assertTrue(parts > 0)
+            assertEquals(parts, onAllNodes(hasText("a cell", substring = true)).fetchSemanticsNodes().size)
         }
 
     @Test

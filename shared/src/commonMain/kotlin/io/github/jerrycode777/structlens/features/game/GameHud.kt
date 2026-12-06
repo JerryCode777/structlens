@@ -184,7 +184,12 @@ internal fun ToolButton(
             maxLines = 2,
             textAlign = androidx.compose.ui.text.style.TextAlign.Center,
         )
-        if (price != null) PriceTag(price, coin = 11.dp, color = if (dear) colors.refused else colors.signText)
+        // "3 a cell" may take a second line on a narrow piece rather than lose its words.
+        if (price !=
+            null
+        ) {
+            PriceTag(price, coin = 11.dp, color = if (dear) colors.refused else colors.signText, lines = 2)
+        }
     }
 }
 

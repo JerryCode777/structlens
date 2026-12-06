@@ -20,6 +20,7 @@ import io.github.jerrycode777.structlens.core.storage.AssessmentCodec
 import io.github.jerrycode777.structlens.core.storage.AssessmentStore
 import io.github.jerrycode777.structlens.features.building.ModelViewState
 import io.github.jerrycode777.structlens.features.game.TownWalker
+import io.github.jerrycode777.structlens.features.game.free.FreeSiteDraft
 import io.github.jerrycode777.structlens.features.inspection.CaptureMode
 import io.github.jerrycode777.structlens.features.inspection.InspectionMemories
 import io.github.jerrycode777.structlens.features.path.PathStepId
@@ -188,6 +189,9 @@ internal class AppState(
 
     /** The level the game's map opens once the engineer has walked to it, or null. Never saved. */
     var gameTownOpens by mutableStateOf<String?>(null)
+
+    /** What the player set up and built on the free site, so leaving it for the town loses nothing. Never saved. */
+    val freeSite = FreeSiteDraft()
 
     private val visitedStorage = VisitedStepsStorage.besideAssessments(services.dataDirectory)
     private val visited = mutableStateMapOf<String, Set<PathStepId>>()

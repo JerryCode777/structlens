@@ -44,6 +44,7 @@ import io.github.jerrycode777.structlens.features.game.scene3d.GameBuilding3D
 import io.github.jerrycode777.structlens.features.game.scene3d.buildingExaggeration
 import io.github.jerrycode777.structlens.features.welcome.GuidedScreen
 import io.github.jerrycode777.structlens.resources.Res
+import io.github.jerrycode777.structlens.resources.back_to_town
 import io.github.jerrycode777.structlens.resources.game_3d_description
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
@@ -269,7 +270,12 @@ internal fun GameLevelDestination(
                 LaunchedEffect(screen) { state.navigator.replace(Screen.Game) }
             } else {
                 // The whole building, set up first: what to build and what the test brings.
-                FreeBuildingScreen(onBack = { state.navigator.back() }, playerName = progress.playerName)
+                // Kept by the app: back in the town and in again, the building is where it was left.
+                FreeBuildingScreen(
+                    onBack = { state.navigator.back() },
+                    playerName = progress.playerName,
+                    draft = state.freeSite,
+                )
             }
         }
 
@@ -277,14 +283,20 @@ internal fun GameLevelDestination(
         // first step each time. Going on and leaving early both count as done, so a player is never sent back
         // to it by Play.
         GameLevels.TRAINING_ID -> {
+            // A first day leads on to level 1; a replay of it only back to the town, where the player was.
+            val firstDay = !progress.tutorialDone
             BuildingTutorialScreen(
                 playerName = progress.playerName,
+                reducedMotion = systemPrefersReducedMotion(),
+                nextLabel = stringResource(Res.string.back_to_town).takeUnless { firstDay },
                 // Saved on the app's own scope: this screen is left at once, and its scope with it.
-                // On to level 1 through the town: the engineer walks there from home, and it opens.
+                // The first time, on to level 1 through the town: the engineer walks there from home, and it opens.
                 onDone = {
                     state.scope.launch { state.services.gameProgress.markTutorialDone() }
-                    state.gameTownWalker = TownWalker(TownPlace.OWN_HOME.id, reached = null)
-                    state.gameTownOpens = BuildingLevels.all.first().id
+                    if (firstDay) {
+                        state.gameTownWalker = TownWalker(TownPlace.OWN_HOME.id, reached = null)
+                        state.gameTownOpens = BuildingLevels.all.first().id
+                    }
                     state.navigator.toTheTown()
                 },
                 onSkip = {
@@ -338,6 +350,7 @@ internal fun GameBuildingDestination(
         lesson = words.lesson,
         hint = words.hint,
         playerName = progress.playerName,
+        reducedMotion = systemPrefersReducedMotion(),
         // Saved on the app's own scope: the player may leave the level at once.
         onResult = { run -> state.scope.launch { state.services.gameProgress.record(run) } },
         // On through the town: the engineer walks from this plot, now finished, to the next, and it opens.
@@ -354,6 +367,8 @@ internal fun GameBuildingDestination(
                         }
                     }
             },
+        // After the last level there is no next one: the way on is back to the town, and says so.
+        nextLabel = stringResource(Res.string.back_to_town).takeIf { next == null },
         // The building in 3D, moved by its test as much larger as the frame levels draw it, and saying so.
         view3d = { build, run, selected, onSelect, modifier, windStep, playing ->
             GameBuilding3D(

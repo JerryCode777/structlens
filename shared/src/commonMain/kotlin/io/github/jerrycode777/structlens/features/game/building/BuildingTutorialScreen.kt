@@ -7,8 +7,8 @@ import io.github.jerrycode777.structlens.core.game.GameStory
 import io.github.jerrycode777.structlens.features.game.scene3d.GameBuilding3D
 import io.github.jerrycode777.structlens.features.settings.LocalAppLanguage
 import io.github.jerrycode777.structlens.resources.Res
+import io.github.jerrycode777.structlens.resources.game_3d_description
 import io.github.jerrycode777.structlens.resources.game_btut_look_3d
-import io.github.jerrycode777.structlens.resources.game_building_view_3d
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -23,16 +23,19 @@ fun BuildingTutorialScreen(
     modifier: Modifier = Modifier,
     reducedMotion: Boolean = false,
     playerName: String? = null,
+    // What the way out after the last step says, when it is not "Next level": a replay only goes back to the town.
+    nextLabel: String? = null,
 ) {
     val language = LocalAppLanguage.current.content
     val look3d = stringResource(Res.string.game_btut_look_3d)
     val guide = remember(language, look3d) { BuildingGuide.fromCore(language, look3d) }
     val day = remember(language, playerName) { GameStory.firstDay(language, playerName) }
-    val described = stringResource(Res.string.game_building_view_3d)
+    val described = stringResource(Res.string.game_3d_description)
     BuildingPlanScreen(
         level = guide.level,
         title = day.title,
         onBack = onSkip,
+        nextLabel = nextLabel,
         modifier = modifier,
         brief = day.line,
         initialBuild = guide.start,

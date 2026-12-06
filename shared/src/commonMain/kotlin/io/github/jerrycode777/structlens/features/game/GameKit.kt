@@ -293,6 +293,7 @@ internal fun PriceTag(
     color: Color = gameColors().signText,
     style: TextStyle = GameType.label(),
     coin: Dp = 14.dp,
+    lines: Int = 1,
 ) {
     val colors = gameColors()
     Row(
@@ -305,7 +306,7 @@ internal fun PriceTag(
             drawCircle(colors.coinEdge, style = Stroke(size.minDimension * COIN_EDGE))
             drawCircle(colors.coinEdge, size.minDimension * COIN_DOT, Offset(size.width / 2, size.height / 2))
         }
-        Text(text, style = style, color = color, maxLines = 1)
+        Text(text, style = style, color = color, maxLines = lines)
     }
 }
 

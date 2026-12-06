@@ -68,8 +68,8 @@ class GameTownPlacesTest {
             val words = descriptionOf(GAME_TOWN_FREE_SITE_TAG)
             assertTrue("Cerrado" in words, "$words")
             assertTrue("Necesitas más experiencia para construir este proyecto" in words, "$words")
-            assertTrue("Necesitas 30 XP · tienes 20" in words, "$words")
-            onNodeWithText("Necesitas 30 XP · tienes 20").assertExists()
+            assertTrue("Pide 30 XP · tienes 20" in words, "$words")
+            onNodeWithText("Pide 30 XP · tienes 20").assertExists()
             onNodeWithText("Obra libre").assertExists()
             onNodeWithText("Tu casa real").assertExists()
             onNodeWithText(

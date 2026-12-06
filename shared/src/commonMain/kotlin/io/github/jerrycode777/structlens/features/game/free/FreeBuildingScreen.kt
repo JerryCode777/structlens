@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -51,10 +52,26 @@ internal const val FREE_CLEAR_CONFIRM_TAG = "free-clear-confirm"
 internal const val FREE_CLEAR_KEEP_TAG = "free-clear-keep"
 
 /**
+ * What the player set up and built on the free site. The app keeps one while it runs, so a player who
+ * walks back into the town finds their building where they left it when they come back.
+ */
+@Stable
+internal class FreeSiteDraft {
+    var spec by mutableStateOf(FreeSiteSpec().normalized())
+    var step by mutableStateOf(FreeSetupStep.BUILDING)
+    var building by mutableStateOf(false)
+    var build by mutableStateOf(BuildingBuild())
+
+    // The spec the build was made on, and so the grid its parts stand on.
+    var builtOn by mutableStateOf<FreeSiteSpec?>(null)
+}
+
+/**
  * The free site, whole building: first "What do you want to build?", then the building screen on
  * the site that was set up, everything allowed and nothing counted. "Change building or test" goes
  * back to the set-up. The build is kept where it still fits the site as set up again; when a change
- * would drop parts, the player is told first.
+ * would drop parts, the player is told first. What was set up and built lives in [draft], which can
+ * outlast the screen.
  */
 @Composable
 internal fun FreeBuildingScreen(
@@ -62,13 +79,13 @@ internal fun FreeBuildingScreen(
     playerName: String?,
     reducedMotion: Boolean = systemPrefersReducedMotion(),
     modifier: Modifier = Modifier,
+    draft: FreeSiteDraft = remember { FreeSiteDraft() },
 ) {
-    var spec by remember { mutableStateOf(FreeSiteSpec().normalized()) }
-    var step by remember { mutableStateOf(FreeSetupStep.BUILDING) }
-    var building by remember { mutableStateOf(false) }
-    var build by remember { mutableStateOf(BuildingBuild()) }
-    // The spec the build was made on, and so the grid its parts stand on.
-    var builtOn by remember { mutableStateOf<FreeSiteSpec?>(null) }
+    var spec by draft::spec
+    var step by draft::step
+    var building by draft::building
+    var build by draft::build
+    var builtOn by draft::builtOn
     var warning by remember { mutableStateOf(false) }
 
     fun start() {

@@ -279,10 +279,10 @@ object GameStory {
                 StoryCard(
                     language.text("Whole buildings", "Edificios completos"),
                     language.text(
-                        "Now the push comes along X, then along Y. Every line of the plan is a frame, and each " +
-                            "direction needs frames of its own.",
-                        "Ahora el empuje llega en X y luego en Y. Cada eje de la planta es un pórtico, y cada " +
-                            "dirección necesita sus propios pórticos.",
+                        "One test now pushes along X, then along Y, and walls must stand both ways. " +
+                            "Each direction needs frames of its own.",
+                        "Ahora una prueba empuja en X y luego en Y, y los muros van en las dos direcciones. " +
+                            "Cada dirección necesita sus pórticos.",
                     ),
                 )
             }
@@ -311,7 +311,7 @@ object GameStory {
     ): String =
         when (rank) {
             Rank.JUNIOR -> language.text("Junior engineer", "Junior del estudio")
-            Rank.ENGINEER -> language.text("Engineer", "Equipo del estudio")
+            Rank.ENGINEER -> language.text("Engineer", "Profesional del estudio")
             Rank.SENIOR -> language.text("Senior engineer", "Sénior del estudio")
             Rank.PARTNER -> language.text("Partner of the firm", "Dirección del estudio")
         }

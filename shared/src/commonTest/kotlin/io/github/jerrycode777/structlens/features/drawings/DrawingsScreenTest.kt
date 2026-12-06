@@ -146,7 +146,7 @@ class DrawingsScreenTest {
                 "Muestra: distribución de columnas, cotas",
                 "No se leen medidas ni valores, y no se juzga el diseño.",
                 "Enviar esta lámina a la IA",
-                "La imagen de esta lámina se enviará al proveedor de IA que configuraste.",
+                "La imagen de esta lámina se enviará a la IA para leerla: mediante el acceso de demostración del concurso, o a tu propio proveedor si guardaste una clave.",
                 "Fotografiar una lámina",
             )
             click("Quitar", index = 1)
@@ -220,7 +220,7 @@ class DrawingsScreenTest {
             show(canRead = true, sendsToProvider = false)
             click("Have the AI look at this sheet", index = 1)
             assertEquals(listOf("read s2"), events)
-            assertEquals(0, count(hasText("will be sent to the AI provider", substring = true)))
+            assertEquals(0, count(hasText("will be sent to the AI to be read", substring = true)))
         }
 
     @Test

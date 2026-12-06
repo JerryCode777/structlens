@@ -7,9 +7,6 @@
     <string name="language_label">LANGUAGE</string>
     <string name="language_group">Language</string>
     <string name="language_note">The app and the assistant both use this language.</string>
-    <string name="nav_profile">Profile</string>
-    <string name="nav_findings">Findings</string>
-    <string name="nav_report">Report</string>
     <string name="nav_settings">Settings</string>
     <string name="back_to_town">Back to the town</string>
     <string name="back_to_town_where">Your real home · professional mode</string>
@@ -17,7 +14,6 @@
     <string name="cancel">Cancel</string>
     <string name="demo_data">DEMO DATA</string>
     <string name="demo_notice">Demo data. This case is synthetic and was not produced by live AI analysis.</string>
-    <string name="welcome_title">A first look at the structure of your home</string>
     <string name="welcome_demo">See examples</string>
     <string name="welcome_sketch_caption">SKETCH OF THE SYNTHETIC DEMO CASE</string>
     <string name="assessments_title">Your assessments</string>
@@ -29,9 +25,7 @@
     <string name="assessment_untitled">Untitled building</string>
     <string name="assessment_code">A-%1$s</string>
     <string name="assessment_saved">SAVED</string>
-    <string name="step_label">%3$s</string>
     <string name="step_profile">PROFILE</string>
-    <string name="step_findings">FINDINGS</string>
     <string name="profile_title">Tell us about the building</string>
     <string name="profile_subtitle">“Not sure” is a valid answer. We never guess for you.</string>
     <string name="profile_name">A name for this building</string>
@@ -128,11 +122,9 @@
     <string name="settings_data_note">Assessments are stored only on this device, one file each.</string>
     <string name="settings_delete_all">Delete all assessments</string>
     <string name="settings_delete_title">Delete all assessments?</string>
-    <string name="settings_delete_body">Every saved assessment on this device will be removed. The demo case stays. This cannot be undone.</string>
+    <string name="settings_delete_body">Every saved assessment on this device will be removed. The examples stay. This cannot be undone.</string>
     <string name="settings_delete_confirm">Delete</string>
     <string name="settings_nothing_to_delete">There are no saved assessments on this device.</string>
-    <string name="nav_inspection">Inspection</string>
-    <string name="step_inspection">INSPECTION</string>
     <string name="profile_continue">Continue to photos</string>
     <string name="section_summary_none">Nothing answered yet</string>
     <string name="section_summary_count">%1$d of %2$d answered</string>
@@ -161,8 +153,7 @@
     <string name="inspection_profile_updated">PROFILE UPDATED · %1$s</string>
     <string name="inspection_observation_saved">OBSERVATION SAVED</string>
     <string name="inspection_answer_hint">Type your answer</string>
-    <string name="inspection_demo_read_only">The demo case is read-only: its photos and answers are synthetic.</string>
-    <string name="inspection_view_findings">Findings</string>
+    <string name="inspection_demo_read_only">This example is read-only: its photos and answers are synthetic.</string>
     <string name="evidence_overline">PHOTO %1$d OF %2$d · %3$s</string>
     <string name="evidence_no_image">PHOTO NOT AVAILABLE ON THIS DEVICE</string>
     <string name="evidence_demo_image">ILLUSTRATION OF THE SYNTHETIC DEMO · NOT A PHOTO</string>
@@ -233,18 +224,17 @@
     <string name="inspection_busy">Working on it</string>
     <string name="inspection_synthetic">SCRIPTED DEMO ASSISTANT · NOT LIVE AI ANALYSIS</string>
     <string name="inspection_note_label">ABOUT YOUR LAST PHOTO</string>
-    <string name="inspection_no_assistant">No AI assistant is set up, so photos are stored without being reviewed and no questions are asked. Add a provider key, or turn on the contest demo access, in Settings to enable it.</string>
     <string name="notice_unsupported_image">That file is not a JPEG, PNG or WebP image. Nothing was added.</string>
     <string name="notice_photo_too_large">That photo is too large. Nothing was added.</string>
     <string name="notice_analysis_not_set_up">The photo was stored. It has not been reviewed because no AI assistant is set up.</string>
     <string name="notice_picker_failed">The photo could not be opened.</string>
     <string name="evidence_open">Open photo: %1$s</string>
     <string name="settings_key_label">Your AI provider key</string>
-    <string name="settings_key_note">Stored only on this device. Without a key you can use the contest demo access, or explore the demo case.</string>
+    <string name="settings_key_note">Stored only on this device. Without a key you can use the contest demo access, or explore the examples.</string>
     <string name="settings_key_save">Save key</string>
     <string name="settings_key_remove">Remove key</string>
     <string name="settings_key_saved">Key saved · live analysis available</string>
-    <string name="settings_key_missing">No key saved · demo case only</string>
+    <string name="settings_key_missing">No key saved · examples only</string>
     <string name="settings_key_missing_demo">No key saved · the contest demo access is used</string>
     <string name="consent_photo_title">PHOTO NOT REVIEWED · %1$s</string>
     <string name="consent_photo_body">To review it, this photo (without its location or other metadata) and what is already recorded about the building are sent to the AI provider, with your key or through the contest demo access. Nothing is sent until you choose to.</string>
@@ -299,7 +289,7 @@
     <string name="transfer_failure_unreadable">That file is not a StructLens assessment file, or it is damaged.</string>
     <string name="transfer_failure_newer">That file was written by a newer version of StructLens. Update the app to open it.</string>
     <string name="transfer_failure_too_large">The assessment and its photos are too large for one file.</string>
-    <string name="transfer_failure_demo">The demo case is built in and is not exported or imported.</string>
+    <string name="transfer_failure_demo">The examples are built in and are not exported or imported.</string>
     <string name="transfer_failure_storage">The file could not be read or written on this device.</string>
     <string name="assessments_no_photos">No photos yet</string>
     <string name="voice_dictate">Answer by voice</string>
@@ -356,9 +346,6 @@
 
     <!-- Photo-first start, result summary and analysis progress (ui lane). -->
     <string name="photo_take">Take a photo</string>
-    <string name="welcome_step_1">Take a photo of your home or small building.</string>
-    <string name="welcome_step_2">Answer a few questions.</string>
-    <string name="welcome_step_3">Get a list of what a professional should check, with the reasons.</string>
     <string name="welcome_my_assessments">My assessments</string>
     <string name="progress_title">ANALYSING THE PHOTO</string>
     <string name="progress_stored">Photo saved on this device</string>
@@ -411,7 +398,6 @@
     <string name="examples_summary_added">Storey added later: %1$s</string>
     <string name="examples_record">Record this</string>
     <string name="examples_show">See the examples</string>
-    <string name="nav_assessment_sections">Sections of this assessment</string>
     <string name="demo_read_only_note">Example: read-only. Start your own with a photo.</string>
     <string name="assessment_delete">Delete this assessment</string>
     <string name="assessment_delete_title">Delete this assessment?</string>
@@ -428,7 +414,6 @@
     <string name="example_concrete_five">Five storeys, concrete frame, several families, open ground floor</string>
     <string name="examples_summary_open">Open ground floor: %1$s</string>
     <string name="profile_q_open_ground">Is the ground floor mostly open, like a shop, a garage or columns with few walls between them?</string>
-    <string name="nav_floor_plan">Floor plan sketch</string>
     <string name="plan_entry_title">Floor plan sketch (optional)</string>
     <string name="plan_entry_body">Draw your home from above, as on a whiteboard. It adds what a photo cannot show.</string>
     <string name="plan_entry_open">Draw the floor plan</string>
@@ -480,7 +465,7 @@
     <string name="drawings_remove">Remove</string>
     <string name="drawings_read">Have the AI look at this sheet</string>
     <string name="drawings_read_send">Send this sheet to the AI</string>
-    <string name="drawings_read_consent">The image of this sheet will be sent to the AI provider you set up.</string>
+    <string name="drawings_read_consent">The image of this sheet will be sent to the AI to be read: through the contest demo access, or to your own provider if you saved a key.</string>
     <string name="drawings_reading">Looking at the sheet…</string>
     <string name="drawings_reading_kind">Appears to be: %1$s</string>
     <string name="drawings_reading_shows">Shows: %1$s</string>
@@ -593,7 +578,6 @@
     <string name="example_timber_one">One storey, timber frame</string>
     <string name="path_reason_no_sheets">no sheets of drawings</string>
     <string name="path_reason_drawings_declared">You said there are drawings: attach them here</string>
-    <string name="path_documents_intro">Two things only you can add, both optional: what the building looks like from above, and its drawings if you have them.</string>
     <plurals name="path_reason_sheets">
         <item quantity="one">%1$d sheet of drawings</item>
         <item quantity="other">%1$d sheets of drawings</item>
@@ -694,7 +678,7 @@
     <string name="ask_roof_sloped">Sloped</string>
     <string name="free_conflict_storeys">Here you answered %1$s storeys, but your details say %2$s. Your details were not changed; the app will ask which is right.</string>
     <string name="free_conflict_roof">Here you answered a %1$s roof, but your details say %2$s. Your details were not changed; the app will ask which is right.</string>
-    <string name="free_consent">Your drawing will be sent to the AI provider you set up.</string>
+    <string name="free_consent">Your drawing will be sent to the AI to be read: through the contest demo access, or to your own provider if you saved a key.</string>
     <string name="free_reading">Reading the drawing…</string>
     <string name="free_unreadable">The drawing could not be read as a floor plan. Draw the outline of the home as one closed shape and try again.</string>
     <string name="free_drawing_changed">Your drawing changed since it was read, so nothing was confirmed. Have it read again.</string>
@@ -702,12 +686,12 @@
     <string name="free_copy_details">Copy details</string>
     <string name="free_details_copied">Details copied</string>
     <string name="free_problem_drawing">Your drawing could not be prepared for the AI, so nothing was sent. Your drawing is kept; try again.</string>
-    <string name="free_problem_credit">The AI provider account has no credit left, so the drawing was not read. Add credit at the provider, then try again.</string>
+    <string name="free_problem_credit">The AI account has no credit left, so the drawing was not read. With your own key, add credit at the provider; with the contest demo access, try again later.</string>
     <string name="free_problem_no_images">The model set in Settings cannot look at pictures, so it cannot read a drawing. Choose a model that accepts images, or clear the model field to use the default.</string>
     <string name="free_problem_no_tools">The model set in Settings cannot use tools, which is how the AI gives its answer here. Choose a model that supports tool calling, or clear the model field to use the default.</string>
-    <string name="free_problem_refused">The AI provider refused the request. This usually means the model name in Settings is wrong or not available to your account. Check it, or clear the field to use the default.</string>
+    <string name="free_problem_refused">The AI provider refused the request. With your own key, the model name in Settings may be wrong or not available to your account: check it, or clear the field to use the default. With the contest demo access, try again later.</string>
     <string name="free_problem_timeout">The AI took too long to answer, so nothing was read. Your drawing is kept; try again in a moment.</string>
-    <string name="free_problem_words">The AI answered in words instead of reading the drawing, twice, so nothing came of it. Try again; if it keeps happening, the model set in Settings may not be able to use tools.</string>
+    <string name="free_problem_words">The AI answered in words instead of reading the drawing, twice, so nothing came of it. Try again; if it keeps happening with your own key, the model set in Settings may not be able to use tools.</string>
     <string name="free_problem_not_usable">The AI answered, but what it sent did not pass the app's checks, so it was not used. Your drawing is kept; try again.</string>
     <string name="free_problem_retries">The AI kept sending answers that did not pass the app's checks, so the reading was stopped. Your drawing is kept; try again, or draw the outline more clearly.</string>
     <string name="free_problem_reply">The AI provider sent a reply that could not be used, so nothing was read. Your drawing is kept; try again.</string>
@@ -891,8 +875,8 @@
     <string name="game_coach_ask">Ask the coach</string>
     <string name="game_coach_ask_again">Ask the coach again</string>
     <string name="game_coach_asking">The coach is reading your test…</string>
-    <string name="game_coach_consent">Your structure and this test will be sent to the AI provider you set up. Nothing else is sent.</string>
-    <string name="game_coach_consent_short">Sends your structure and this test to your AI.</string>
+    <string name="game_coach_consent">Your structure and this test will be sent to the AI: through the contest demo access, or to your own provider if you saved a key. Nothing else is sent.</string>
+    <string name="game_coach_consent_short">Sends your structure and this test to the AI.</string>
     <string name="game_coach_failed">The coach could not answer this time. What the test itself showed is above.</string>
     <string name="game_coach_limit">The coach has been asked %1$d times about this test. Change the structure and test again.</string>
     <string name="game_coach_no_key">An AI coach can also read your test once an AI is set up. The game is complete without it.</string>
@@ -906,7 +890,7 @@
         <item quantity="one">Level %1$d · %2$d star</item>
         <item quantity="other">Level %1$d · %2$d stars</item>
     </plurals>
-    <string name="game_map_title">The building sites</string>
+    <string name="game_map_title">The town</string>
     <string name="game_map_here">You are here</string>
     <string name="game_map_plot">Level %1$d: %2$s</string>
     <string name="game_map_enter">Enter: %1$s</string>
