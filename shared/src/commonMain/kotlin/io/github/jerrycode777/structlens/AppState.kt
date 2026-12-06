@@ -19,6 +19,7 @@ import io.github.jerrycode777.structlens.core.domain.PlanDrawing
 import io.github.jerrycode777.structlens.core.storage.AssessmentCodec
 import io.github.jerrycode777.structlens.core.storage.AssessmentStore
 import io.github.jerrycode777.structlens.features.building.ModelViewState
+import io.github.jerrycode777.structlens.features.game.TownWalker
 import io.github.jerrycode777.structlens.features.inspection.CaptureMode
 import io.github.jerrycode777.structlens.features.inspection.InspectionMemories
 import io.github.jerrycode777.structlens.features.path.PathStepId
@@ -181,6 +182,9 @@ internal class AppState(
      * levels before them. For testing only: never saved, gone when the app closes, and nothing shows it.
      */
     var gameSkipAhead by mutableStateOf(false)
+
+    /** Where the engineer was left on the game's map, so they walk on from there after a level is passed. Never saved. */
+    var gameTownWalker by mutableStateOf<TownWalker?>(null)
 
     private val visitedStorage = VisitedStepsStorage.besideAssessments(services.dataDirectory)
     private val visited = mutableStateMapOf<String, Set<PathStepId>>()

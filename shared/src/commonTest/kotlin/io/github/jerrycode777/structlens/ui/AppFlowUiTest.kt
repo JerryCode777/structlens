@@ -1602,6 +1602,12 @@ class AppFlowUiTest {
                 runTest { store.load() }
                 store.progress.value.starsOf(rooms.id) == 3
             }
+            // What the level taught comes first, in large words; Got it leads on to the stars and Next level.
+            awaitText("What you learned")
+            onNode(hasText(buildingLevelText(rooms, Language.ENGLISH).lesson)).assertExists()
+            assertEquals(0, count(hasText("Next level")))
+            onNode(hasText("Got it") and hasClickAction()).performClick()
+            awaitText("Next level")
             // The building in 3D takes the frame's place: it passed, so it stands finished, the clients in their
             // rooms, and says it is only for show; its test's exaggerated shape is no longer drawn.
             onNodeWithTag("building-tab-3d").performClick()

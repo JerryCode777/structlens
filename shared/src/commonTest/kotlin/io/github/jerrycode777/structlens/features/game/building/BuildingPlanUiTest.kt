@@ -28,6 +28,7 @@ import io.github.jerrycode777.structlens.core.game.BuildingPart
 import io.github.jerrycode777.structlens.core.game.BuildingRun
 import io.github.jerrycode777.structlens.core.game.BuildingRunStep
 import io.github.jerrycode777.structlens.core.game.FrameLine
+import io.github.jerrycode777.structlens.core.game.FreeSiteSpec
 import io.github.jerrycode777.structlens.core.game.GameNotice
 import io.github.jerrycode777.structlens.core.game.GameStory
 import io.github.jerrycode777.structlens.core.game.PartType
@@ -47,6 +48,8 @@ import io.github.jerrycode777.structlens.features.game.CLIENT_REACTION_TAG
 import io.github.jerrycode777.structlens.features.game.GAME_PHASES_TAG
 import io.github.jerrycode777.structlens.features.game.GAME_TEST_TAG
 import io.github.jerrycode777.structlens.features.game.GAME_WHY_TAG
+import io.github.jerrycode777.structlens.features.game.LESSON_CARD_TAG
+import io.github.jerrycode777.structlens.features.game.LESSON_GOT_IT_TAG
 import io.github.jerrycode777.structlens.features.game.cell
 import io.github.jerrycode777.structlens.features.settings.AppLanguage
 import io.github.jerrycode777.structlens.ui.setContentIn
@@ -81,6 +84,7 @@ class BuildingPlanUiTest {
         )? = null,
         still: Boolean = true,
         level: BuildingLevel = site,
+        lesson: String? = LESSON,
     ) {
         setContentIn(language) {
             Box(Modifier.requiredSize(width.dp, 700.dp)) {
@@ -88,7 +92,7 @@ class BuildingPlanUiTest {
                     level,
                     "A corner shop",
                     onBack = {},
-                    lesson = "Walls at one side only make a building twist.",
+                    lesson = lesson,
                     hint = "Put a wall at the back too.",
                     onResult = { results += it },
                     coach = { _, _, onHighlight -> QuietButton("Light it", { onHighlight(setOf("c-0-0-0")) }) },
@@ -607,6 +611,74 @@ class BuildingPlanUiTest {
             onNode(hasTestTag(BUILDING_RESULT_TAG)).assertExists()
         }
 
+    @Test
+    fun aPassTellsWhatTheLevelTaughtFirstAndGotItShowsTheResult() =
+        runComposeUiTest {
+            val build = shopThatStands()
+            assertEquals(RunOutcome.STANDS, simulateBuilding(site, build).outcome)
+            show(build)
+            onNode(hasTestTag(GAME_TEST_TAG)).performClick()
+            waitForIdle()
+            // The lesson, under its heading and the firm's senior, before any stars.
+            onNode(hasTestTag(LESSON_CARD_TAG)).assertExists()
+            assertEquals(1, count("What you learned"))
+            assertEquals(1, count(LESSON))
+            onNode(hasTestTag(BUILDING_RESULT_TAG)).assertDoesNotExist()
+            assertEquals(1, count("Got it"))
+            onNode(hasTestTag(LESSON_GOT_IT_TAG)).performClick()
+            waitForIdle()
+            // Read once, the lesson gives way to the result; the ribbon on it keeps the lesson in a line.
+            onNode(hasTestTag(LESSON_CARD_TAG)).assertDoesNotExist()
+            onNode(hasTestTag(BUILDING_RESULT_TAG)).assertExists()
+            onNode(hasText("Keep building")).assertExists()
+            // A new pass is a new lesson moment.
+            onNode(hasText("Keep building")).performClick()
+            waitForIdle()
+            onNode(hasTestTag(GAME_TEST_TAG)).performClick()
+            waitForIdle()
+            onNode(hasTestTag(LESSON_CARD_TAG)).assertExists()
+        }
+
+    @Test
+    fun theLessonCardIsInSpanishToo() =
+        runComposeUiTest {
+            show(shopThatStands(), AppLanguage.SPANISH)
+            onNode(hasTestTag(GAME_TEST_TAG)).performClick()
+            waitForIdle()
+            assertEquals(1, count("Lo que aprendiste"))
+            assertEquals(1, count("Entendido"))
+            onNode(hasTestTag(LESSON_GOT_IT_TAG)).performClick()
+            waitForIdle()
+            onNode(hasTestTag(BUILDING_RESULT_TAG)).assertExists()
+        }
+
+    @Test
+    fun aCollapseTellsNoLesson() =
+        runComposeUiTest {
+            val build = BuildingFixtures.frame(site)
+            assertEquals(RunOutcome.COLLAPSES, simulateBuilding(site, build).outcome)
+            show(build)
+            onNode(hasTestTag(GAME_TEST_TAG)).performClick()
+            waitForIdle()
+            onNode(hasTestTag(BUILDING_RESULT_TAG)).assertExists()
+            onNode(hasTestTag(LESSON_CARD_TAG)).assertDoesNotExist()
+            assertEquals(0, count("What you learned"))
+        }
+
+    @Test
+    fun theFreeSiteHasNoLessonToTellWhenItsBuildingStands() =
+        runComposeUiTest {
+            val free = BuildingLevels.freeSite(FreeSiteSpec())
+            val build = BuildingFixtures.frame(free, PartType.HEAVY_COLUMN, PartType.HEAVY_BEAM)
+            assertEquals(RunOutcome.STANDS, simulateBuilding(free, build).outcome)
+            // As the free site shows it: no client to take a job from and no lesson.
+            show(build, takeTheJob = false, level = free, lesson = null)
+            onNode(hasTestTag(GAME_TEST_TAG)).performClick()
+            waitForIdle()
+            onNode(hasTestTag(BUILDING_RESULT_TAG)).assertExists()
+            onNode(hasTestTag(LESSON_CARD_TAG)).assertDoesNotExist()
+        }
+
     /** Core's stored answer to the corner shop: a heavy line B, walls at the back and at both sides. */
     private fun shopThatStands(): BuildingBuild {
         val heavy = setOf("c-B-1-0", "c-B-2-0", "c-B-1-1", "c-B-2-1", "b-B-0-1", "b-B-0-2")
@@ -628,5 +700,9 @@ class BuildingPlanUiTest {
                 FrameLine(Axis.Y, 2) to 0,
             ).flatMap { (line, bay) -> (0..1).map { BuildingFixtures.wall(line, bay, it) } }
         return BuildingBuild(parts + walls)
+    }
+
+    private companion object {
+        const val LESSON = "Walls at one side only make a building twist."
     }
 }

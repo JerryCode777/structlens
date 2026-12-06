@@ -18,6 +18,7 @@ import io.github.jerrycode777.structlens.core.game.GameLevels
 import io.github.jerrycode777.structlens.core.game.GameStory
 import io.github.jerrycode777.structlens.core.game.RunOutcome
 import io.github.jerrycode777.structlens.core.game.buildingLevelText
+import io.github.jerrycode777.structlens.features.building.systemPrefersReducedMotion
 import io.github.jerrycode777.structlens.features.game.GameMapScreen
 import io.github.jerrycode777.structlens.features.game.GameNameCard
 import io.github.jerrycode777.structlens.features.game.GamePlayer
@@ -204,6 +205,10 @@ internal fun GameMapDestination(shown: Shown) {
         // Back from the map is back to the title, at any width.
         onBack = { state.navigator.back() },
         wide = shown.wide,
+        // The engineer walks on from where they were left, to the plot a passed level opened.
+        walker = state.gameTownWalker,
+        onWalker = { state.gameTownWalker = it },
+        reducedMotion = systemPrefersReducedMotion(),
     )
 }
 

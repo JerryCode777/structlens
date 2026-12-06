@@ -105,6 +105,7 @@ import io.github.jerrycode777.structlens.features.game.GameType
 import io.github.jerrycode777.structlens.features.game.GoalStrip
 import io.github.jerrycode777.structlens.features.game.HudTheme
 import io.github.jerrycode777.structlens.features.game.LearnedRibbon
+import io.github.jerrycode777.structlens.features.game.LessonCard
 import io.github.jerrycode777.structlens.features.game.Mentor
 import io.github.jerrycode777.structlens.features.game.NEAR_HILL
 import io.github.jerrycode777.structlens.features.game.NEAR_WAVE
@@ -263,6 +264,8 @@ internal fun BuildingPlanScreen(
     // The marks of what is missing show once the player has asked for a test, and follow the build after.
     var asked by remember(level.id) { mutableStateOf(false) }
     var run by remember(level.id) { mutableStateOf<BuildingRun?>(null) }
+    // The pass whose lesson the player has read: each pass tells its lesson once, before its result.
+    var learnedOn by remember(level.id) { mutableStateOf<BuildingRun?>(null) }
     // A test is played back step by step before its result is told; with less motion it is told at once.
     var playing by remember(level.id) { mutableStateOf(false) }
     val clock = remember(level.id) { Animatable(0f) }
@@ -712,7 +715,18 @@ internal fun BuildingPlanScreen(
                                 // In the tutorial the result waits while the player looks at the building in 3D.
                                 val looking = guideStep is BuildingGuideStep.Look3d
                                 val told = run?.takeIf { it.outcome != RunOutcome.NOT_READY && !playing && !looking }
-                                told?.let { done ->
+                                val unread =
+                                    told?.takeIf {
+                                        it.outcome == RunOutcome.STANDS && lesson != null && learnedOn !== it
+                                    }
+                                if (unread != null && lesson != null) {
+                                    LessonCard(
+                                        lesson = lesson,
+                                        onGotIt = { learnedOn = unread },
+                                        modifier = Modifier.align(Alignment.TopEnd).padding(Spacing.Sm),
+                                    )
+                                }
+                                told?.takeIf { unread == null }?.let { done ->
                                     ResultCard(
                                         run = done,
                                         words = buildingRunSentence(level, build, done, language),

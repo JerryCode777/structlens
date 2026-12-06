@@ -24,10 +24,13 @@ class GameTownRenderTest {
         val folder = System.getenv("STRUCTLENS_RENDER_DIR")?.takeIf { it.isNotBlank() }?.let(::File) ?: return
         folder.mkdirs()
         val count = BuildingLevels.all.size
-        val stages = listOf("fresh" to 0, "mid" to count / 2, "all" to count)
+        val stages = listOf("fresh" to 0, "mid" to count / 2, "all" to count, "walking" to count / 2)
         for ((stage, passed) in stages) {
+            // Halfway along: the engineer was left at the plot before, and walks on to the one just opened.
+            val walking = stage == "walking"
+            val before = BuildingLevels.all.getOrNull(passed - 1)?.id
             for ((name, size) in listOf("tablet" to (800 to 1280), "wide" to (1280 to 800))) {
-                write(folder, "town-$stage-$name.png", size) {
+                write(folder, "town-$stage-$name.png", size, frames = if (walking) WALK_FRAMES else 4) {
                     GameMapScreen(
                         levels = emptyList(),
                         titleOf = { null },
@@ -51,7 +54,8 @@ class GameTownRenderTest {
                                 .firstOrNull { it.levels.first == level.number }
                                 ?.let { GameStory.chapterCard(it, AppLanguage.ENGLISH.content) }
                         },
-                        animated = false,
+                        animated = walking,
+                        walker = if (walking && before != null) TownWalker(before, before) else null,
                     )
                 }
             }
@@ -62,6 +66,7 @@ class GameTownRenderTest {
         folder: File,
         name: String,
         size: Pair<Int, Int>,
+        frames: Int = 4,
         content: @Composable () -> Unit,
     ) {
         val scene =
@@ -70,7 +75,7 @@ class GameTownRenderTest {
             }
         try {
             var image = scene.render(0)
-            repeat(4) { frame -> image = scene.render((frame + 1) * 16_000_000L) }
+            repeat(frames) { frame -> image = scene.render((frame + 1) * 16_000_000L) }
             File(folder, name).writeBytes(checkNotNull(image.encodeToData()).bytes)
         } finally {
             scene.close()
@@ -79,5 +84,6 @@ class GameTownRenderTest {
 
     private companion object {
         const val SCALE = 1
+        const val WALK_FRAMES = 22
     }
 }
