@@ -178,6 +178,8 @@ private fun ThemedScaffold(
                         // The game stands on the title, not on this board: "back" from its map leads to the title.
                         onPlay = { navigator.jumpTo(Screen.Game) },
                         onOpenGuide = onOpenGuide,
+                        // Where the drawing goes when it is read through the contest demo access: one small line says so.
+                        throughDemoAccess = state.services.readsThroughDemoAccess(agentConfiguration),
                         // To the list with the row of examples in view, not into one of them.
                         onOpenExamples = {
                             state.showExamplesOnList = true

@@ -21,7 +21,6 @@ import io.github.jerrycode777.structlens.core.game.BuildingLevels
 import io.github.jerrycode777.structlens.designsystem.StructLensTheme
 import io.github.jerrycode777.structlens.features.game.scene3d.finishedLookOf
 import io.github.jerrycode777.structlens.features.settings.AppLanguage
-import io.github.jerrycode777.structlens.features.settings.KeySaving
 import io.github.jerrycode777.structlens.features.settings.LocalizedContent
 import java.io.File
 import kotlin.test.Test
@@ -42,31 +41,6 @@ class GameTownPlacesRenderTest {
         )) {
             write(folder, name, dark, language) { Places() }
         }
-        // The card at the door of the real home, over the town, as a phone and a wide window show it.
-        for ((name, dark, language) in listOf(
-            Triple("key-card-day-en.png", false, AppLanguage.ENGLISH),
-            Triple("key-card-dusk-es.png", true, AppLanguage.SPANISH),
-        )) {
-            write(folder, name, dark, language) {
-                Column(Modifier.fillMaxSize().background(gameColors().grass)) {
-                    androidx.compose.foundation.layout
-                        .Box(Modifier.size(390.dp, 640.dp)) { KeyCard() }
-                    androidx.compose.foundation.layout
-                        .Box(Modifier.size(800.dp, 640.dp)) { KeyCard() }
-                }
-            }
-        }
-    }
-
-    @Composable
-    private fun KeyCard() {
-        GameKeyCard(
-            save = { KeySaving.SAVED },
-            onEntered = {},
-            onCancel = {},
-            onSeeExample = {},
-            useDemoAccess = { true },
-        )
     }
 
     @Composable

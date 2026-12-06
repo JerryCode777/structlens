@@ -14,12 +14,31 @@ class AgentSettingsRepositoryTest {
     private val repository = AgentSettingsRepository(secrets)
 
     @Test
-    fun nothingIsConfiguredUntilTheUserEntersAKey() =
+    fun theDemoAccessIsOnWhileNothingIsStored() =
         runTest {
+            // Before anything is read, the screens already see it on, as they will after reading.
+            assertTrue(repository.configuration.value.usesDemoAccess)
+
             repository.load()
 
-            assertNull(repository.current())
-            assertEquals(AgentConfiguration(hasKey = false), repository.configuration.value)
+            val settings = assertNotNull(repository.current())
+            assertTrue(settings.usesDemoAccess)
+            assertEquals("", settings.apiKey)
+            assertEquals(AgentConfiguration(hasKey = false, demoAccess = true), repository.configuration.value)
+            assertTrue(repository.configuration.value.aiAvailable)
+            // Nothing is written for the default: only the user's own choice is stored.
+            assertNull(secrets.read("contest-demo-access"))
+        }
+
+    @Test
+    fun withoutTheDefaultNothingIsConfiguredUntilTheUserEntersAKey() =
+        runTest {
+            val off = AgentSettingsRepository(secrets, demoAccessByDefault = false)
+            off.load()
+
+            assertNull(off.current())
+            assertEquals(AgentConfiguration(hasKey = false), off.configuration.value)
+            assertFalse(off.configuration.value.aiAvailable)
         }
 
     @Test
@@ -42,7 +61,8 @@ class AgentSettingsRepositoryTest {
             assertFalse(repository.saveKey("   "))
             assertFalse(repository.saveKey("sk-or v1"))
 
-            assertNull(repository.current())
+            assertNull(secrets.read("openrouter-key"))
+            assertFalse(repository.configuration.value.hasKey)
         }
 
     @Test
@@ -58,39 +78,48 @@ class AgentSettingsRepositoryTest {
 
             repository.saveModel("")
             repository.saveDenyDataCollection(true)
-            assertEquals(AgentConfiguration(hasKey = true), repository.configuration.value)
+            assertEquals(AgentConfiguration(hasKey = true, demoAccess = true), repository.configuration.value)
         }
 
     @Test
-    fun theDemoAccessIsAWayToTheAiWithoutAKeyAndSurvivesANewRepository() =
+    fun theDemoAccessIsAWayToTheAiWithoutAKey() =
         runTest {
             repository.saveModel("example/vision-model")
             repository.saveDenyDataCollection(false)
-            repository.saveDemoAccess(true)
 
-            val reloaded = AgentSettingsRepository(secrets)
-            val settings = assertNotNull(reloaded.current())
+            val settings = assertNotNull(repository.current())
             assertTrue(settings.usesDemoAccess)
             assertEquals("", settings.apiKey)
             // The demo access always uses the app's own model and only providers that keep nothing.
             assertEquals(OpenRouterSettings.DEFAULT_MODEL, settings.model)
             assertTrue(settings.denyDataCollection)
-            val configuration = reloaded.configuration.value
+            val configuration = repository.configuration.value
             assertTrue(configuration.demoAccess)
             assertTrue(configuration.usesDemoAccess)
             assertTrue(configuration.aiAvailable)
             assertFalse(configuration.hasKey)
+        }
 
-            reloaded.saveDemoAccess(false)
+    @Test
+    fun turningTheDemoAccessOffIsKeptAcrossANewRepository() =
+        runTest {
+            repository.saveDemoAccess(false)
+
+            assertNull(repository.current())
+            assertFalse(repository.configuration.value.aiAvailable)
+            val reloaded = AgentSettingsRepository(secrets)
             assertNull(reloaded.current())
-            assertNull(secrets.read("contest-demo-access"))
-            assertFalse(reloaded.configuration.value.aiAvailable)
+            assertFalse(reloaded.configuration.value.demoAccess)
+
+            // Turned on again, it is on in a new repository too, even one whose default is off.
+            reloaded.saveDemoAccess(true)
+            val strict = AgentSettingsRepository(secrets, demoAccessByDefault = false)
+            assertTrue(assertNotNull(strict.current()).usesDemoAccess)
         }
 
     @Test
     fun anOwnKeyWinsOverTheDemoAccess() =
         runTest {
-            repository.saveDemoAccess(true)
             repository.saveKey("sk-or-v1-example")
 
             val settings = assertNotNull(repository.current())
@@ -105,13 +134,23 @@ class AgentSettingsRepositoryTest {
         }
 
     @Test
+    fun anOwnKeyWorksWithTheDemoAccessOff() =
+        runTest {
+            repository.saveDemoAccess(false)
+            repository.saveKey("sk-or-v1-example")
+
+            assertEquals("sk-or-v1-example", assertNotNull(repository.current()).apiKey)
+            assertTrue(repository.configuration.value.aiAvailable)
+        }
+
+    @Test
     fun clearingTheKeyRemovesIt() =
         runTest {
             repository.saveKey("sk-or-v1-example")
 
             repository.clearKey()
 
-            assertNull(repository.current())
+            assertTrue(assertNotNull(repository.current()).usesDemoAccess)
             assertNull(secrets.read("openrouter-key"))
             assertFalse(repository.configuration.value.hasKey)
         }

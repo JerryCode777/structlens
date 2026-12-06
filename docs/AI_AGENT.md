@@ -34,7 +34,7 @@ Each guarantee is enforced in shared Kotlin and proved by tests in
 | Turns that can change the assessment never see findings or priorities | `InspectionToolboxTest` (status test) |
 | Explaining a finding is read-only, receives no priority and has no tools | `FindingExplanationTest` |
 | The provider key never appears in a request body, a failure message or a settings text | `openrouter/OpenRouterAgentTest` |
-| The contest demo access goes to the Worker with no `Authorization` header and the default model, an own key always wins over it, and its "closed" and "too many requests" answers are told apart | `openrouter/OpenRouterAgentTest`, `settings/AgentSettingsRepositoryTest` |
+| The contest demo access is on while nothing is stored, turning it off is kept, it goes to the Worker with no `Authorization` header and the default model, an own key always wins over it, and its "closed" and "too many requests" answers are told apart | `openrouter/OpenRouterAgentTest`, `settings/AgentSettingsRepositoryTest` |
 | A failing or runaway model leaves a valid assessment and the turn is cut off | `InspectionAssistantTest` |
 | History answers (new damage, removed supports, the site, added loads) are recorded only from what the owner just said; a follow-up or a note needs a "yes" to its main question; a note cannot carry a verdict or something that looks like a key | `HistoryAnswersTest` |
 | A place in a photo is stored only when it is a valid point or box inside the image, only for the photo being analysed, and always in the frame the owner sees; pointing creates no observation and no finding by itself | `PhotoLocationTest`, `PhotoFrameTest`, `FramedPhotoTest` (JVM) |
@@ -764,9 +764,11 @@ installed. It is stored by a `SecretStore`:
 | iOS | In memory only; it has to be entered again after the app restarts |
 
 **The contest demo access** is a third way, for the judges of the Kotlin Student Coding Competition:
-without a key of their own, the user may turn it on, on the card at the door of the real home ("Use the
-contest demo access") or with a switch in Settings. `AgentSettingsRepository` keeps the choice in the
-same `SecretStore` as the key (so on iOS it too lasts only until the app restarts), and
+it is on by default, so the real home in the town opens straight into a drawing board that AI Vision
+can read, with no key and no card at the door. A switch in Settings turns it off.
+`AgentSettingsRepository` reads it as on while nothing is stored (`demoAccessByDefault`, true in the
+app) and stores the user's own choice, on or off, in the same `SecretStore` as the key (so on iOS a
+choice to turn it off lasts only until the app restarts, and it is on again after that).
 `AgentConfiguration.aiAvailable` is true with a key or with the demo access. While it is on and no key
 is saved, `OpenRouterSettings.usesDemoAccess` is true and `OpenRouterAgent`:
 
@@ -779,9 +781,15 @@ is saved, `OpenRouterSettings.usesDemoAccess` is true and `OpenRouterAgent`:
   4000).
 
 The Worker stores and logs nothing: no request, drawing or photo. The consent rules above apply
-unchanged; what is sent is the same, and it passes through the Worker on its way to OpenRouter. An
-own key always wins over the demo access. The Worker is open during the judging and closed afterwards.
-No live request through it is on record here; the tests use a mock HTTP engine, as for an own key.
+unchanged; what is sent is the same, and it passes through the Worker on its way to OpenRouter. Where
+the AI is used, the app says so: the consent lines for a photo and for the interview name the demo
+access, the privacy note in Settings names the author's server, and while the demo access is in use
+the drawing start shows one small line, "AI Vision reads your drawing through the contest demo
+access; nothing is kept." An own key always wins over the demo access. With the demo access off and
+no key, the real home still opens at once; its screens say that nothing is read and offer the
+labelled examples. The Worker is open during the judging and closed afterwards.
+No live request through it is on record here; the tests use a mock HTTP engine, as for an own key, and
+the app's UI tests run with `demoAccessByDefault = false` or a scripted agent, so none can reach it.
 
 **Failures** are typed (`AgentFailure`): `NOT_CONFIGURED`, `CONSENT_REQUIRED`, `PHOTO_UNAVAILABLE`,
 `UNAUTHORIZED`, `PAYMENT_REQUIRED`, `RATE_LIMITED`, `REQUEST_REJECTED`, `PROVIDER_UNAVAILABLE`,

@@ -101,9 +101,6 @@ import io.github.jerrycode777.structlens.core.game.buildingLevelText
 import io.github.jerrycode777.structlens.core.sound.SoundCue
 import io.github.jerrycode777.structlens.core.sound.SoundPlayer
 import io.github.jerrycode777.structlens.core.storage.FileAssessmentRepository
-import io.github.jerrycode777.structlens.features.game.GAME_KEY_CARD_TAG
-import io.github.jerrycode777.structlens.features.game.GAME_KEY_DEMO_TAG
-import io.github.jerrycode777.structlens.features.game.GAME_KEY_FIELD_TAG
 import io.github.jerrycode777.structlens.features.game.GAME_MAP_TAG
 import io.github.jerrycode777.structlens.features.game.building.BuildingGuide
 import io.github.jerrycode777.structlens.features.game.building.PlanViewKey
@@ -114,6 +111,7 @@ import io.github.jerrycode777.structlens.features.settings.AppLanguage
 import io.github.jerrycode777.structlens.features.settings.AppSettings
 import io.github.jerrycode777.structlens.features.settings.SETTINGS_DEMO_ACCESS_TAG
 import io.github.jerrycode777.structlens.features.shell.BACK_TO_TOWN_TAG
+import io.github.jerrycode777.structlens.features.welcome.DEMO_ACCESS_NOTE_TAG
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.test.runTest
 import kotlinx.io.buffered
@@ -150,7 +148,7 @@ class AppFlowUiTest {
         skipTheStory: Boolean = true,
         sounds: SoundPlayer? = null,
         settings: AppSettings = AppSettings(AppLanguage.ENGLISH),
-        askKeyAtTheHome: Boolean = false,
+        demoAccessByDefault: Boolean = false,
     ) {
         // A flow of the screening starts as a returning player's would: the tutorial behind them, so Play
         // leads into the town. Progress a test wrote itself is kept.
@@ -162,8 +160,9 @@ class AppFlowUiTest {
                     settings = settings,
                     agentOverride = agent,
                     soundPlayer = sounds,
-                    // The screening is tested without a key; the card that asks for one has tests of its own.
-                    askKeyAtTheHome = askKeyAtTheHome,
+                    // The screening is tested without a key and without the contest demo access: nothing
+                    // a test does may reach the author's server. One test shows the app's default on.
+                    demoAccessByDefault = demoAccessByDefault,
                 )
             }
         }
@@ -212,15 +211,6 @@ class AppFlowUiTest {
     private fun ComposeUiTest.walkToTheRealHome() {
         onNodeWithTag("game-map-place-own-home").performScrollTo().performClick()
         waitForIdle()
-    }
-
-    /** As a returning player, into the town, with the door of the real home asking for the key. */
-    private fun ComposeUiTest.toTheDoorWithoutAKey() {
-        passed(0)
-        launchApp(intoTheScreening = false, askKeyAtTheHome = true)
-        playIntoTheTown()
-        walkToTheRealHome()
-        awaitText("How AI Vision reads")
     }
 
     /** A new player's first Play: the name skipped, the tutorial left at once, which lands in the town. */
@@ -2707,108 +2697,51 @@ class AppFlowUiTest {
         }
 
     @Test
-    fun withoutAKeyTheRealHomeAsksForItAndCancelLeavesThePlayerInTheTown() =
+    fun theContestDemoAccessIsOnByDefaultAndTheRealHomeOpensAtOnce() =
         runComposeUiTest {
-            toTheDoorWithoutAKey()
-            awaitText("AI Vision reads the plan you draw and your photos")
-            onNodeWithTag(GAME_KEY_FIELD_TAG).assertExists()
-            assertEquals(0, count(hasText(WELCOME_TITLE)), "The board waits behind the key")
-            onNode(hasText("Save and enter") and hasClickAction()).assertIsNotEnabled()
-
-            click("Cancel")
-            waitUntil("the card to close", TIMEOUT_MILLIS) { count(hasTestTag(GAME_KEY_CARD_TAG)) == 0 }
-            assertTrue(count(hasTestTag(GAME_MAP_TAG)) > 0, "Still in the town")
-            assertEquals(0, count(hasText(WELCOME_TITLE)))
-        }
-
-    @Test
-    fun aKeySavedAtTheDoorOpensTheDrawingBoardAndTheDoorThenOpensAtOnce() =
-        runComposeUiTest {
-            toTheDoorWithoutAKey()
-            onNodeWithTag(GAME_KEY_FIELD_TAG).performTextInput("sk-test-not-a-real-key")
-            click("Save and enter")
-            awaitText(WELCOME_TITLE)
+            passed(0)
+            // The app as a judge first opens it: no key, nothing chosen. Nothing here asks an AI model.
+            launchApp(intoTheScreening = false, demoAccessByDefault = true)
+            playIntoTheTown()
+            enterTheRealHome()
+            assertEquals(0, count(hasText("How AI Vision reads")), "No card at the door")
             skipTheGuide()
-            assertEquals(0, count(hasTestTag(GAME_KEY_CARD_TAG)))
 
-            // Saved as Settings saves it: Settings says a key is there, and never shows it.
-            click("My assessments")
-            click("Settings")
-            awaitText("Key saved")
-            assertEquals(0, count(hasText("sk-test-not-a-real-key", substring = true)))
-            onNode(hasContentDescription("Back")).performClick()
-
-            // With a key the door opens at once, with no card.
-            onNodeWithTag(BACK_TO_TOWN_TAG).performClick()
-            waitUntil("the town", TIMEOUT_MILLIS) { count(hasTestTag(GAME_MAP_TAG)) > 0 }
-            walkToTheRealHome()
-            awaitText(WELCOME_TITLE)
-            assertEquals(0, count(hasTestTag(GAME_KEY_CARD_TAG)))
-        }
-
-    @Test
-    fun aKeyThatCannotBeStoredIsReportedOnTheCardAtTheDoor() =
-        runComposeUiTest {
-            // A plain file where the secrets folder should be, so the key cannot be written.
-            val parent = checkNotNull(dataDirectory.parent)
-            SystemFileSystem.createDirectories(parent)
-            SystemFileSystem.sink(Path(parent, "secrets")).buffered().use { it.writeString("not a folder") }
-            toTheDoorWithoutAKey()
-            onNodeWithTag(GAME_KEY_FIELD_TAG).performTextInput("sk-test-not-a-real-key")
-            click("Save and enter")
-
-            awaitText("The setting could not be saved on this device.")
-            assertTrue(count(hasTestTag(GAME_KEY_CARD_TAG)) > 0, "The card stays")
-            assertEquals(0, count(hasText(WELCOME_TITLE)))
-        }
-
-    @Test
-    fun theContestDemoAccessAtTheDoorOpensTheHomeWithoutAKeyAndTheDoorThenOpensAtOnce() =
-        runComposeUiTest {
-            toTheDoorWithoutAKey()
-            awaitText("Your drawing and photos go through the author's server to the AI; nothing is kept.")
-            onNodeWithTag(GAME_KEY_DEMO_TAG, useUnmergedTree = true).assertExists()
-            click("Use the contest demo access")
-            awaitText(WELCOME_TITLE)
-            skipTheGuide()
-            assertEquals(0, count(hasTestTag(GAME_KEY_CARD_TAG)))
+            // The drawing start says, in one small line, where a drawing goes when it is read.
+            onNodeWithTag(DEMO_ACCESS_NOTE_TAG).assertExists()
+            awaitText("AI Vision reads your drawing through the contest demo access; nothing is kept.")
 
             // Settings says the demo access is on, and no key was saved.
             click("My assessments")
             click("Settings")
             awaitText("Demo access on · live analysis available, no key needed")
             awaitText("No key saved · the contest demo access is used")
-            onNodeWithTag(SETTINGS_DEMO_ACCESS_TAG).assertIsOn()
-            onNode(hasContentDescription("Back")).performClick()
-
-            // The door opens at once now, with no card.
-            onNodeWithTag(BACK_TO_TOWN_TAG).performClick()
-            waitUntil("the town", TIMEOUT_MILLIS) { count(hasTestTag(GAME_MAP_TAG)) > 0 }
-            walkToTheRealHome()
-            awaitText(WELCOME_TITLE)
-            assertEquals(0, count(hasTestTag(GAME_KEY_CARD_TAG)))
+            onNodeWithTag(SETTINGS_DEMO_ACCESS_TAG).performScrollTo().assertIsOn()
         }
 
     @Test
-    fun withoutAKeyTheCardAtTheDoorOpensTheLabelledExample() =
+    fun withoutAKeyOrTheDemoAccessTheRealHomeStillOpensAtOnce() =
         runComposeUiTest {
-            toTheDoorWithoutAKey()
-            click("See a labelled example without a key")
-            // The drawing of the synthetic example, labelled as such, and the town a tap away.
-            awaitText("The demo case is read-only: its photos and answers are synthetic.")
-            assertEquals(0, count(hasTestTag(GAME_KEY_CARD_TAG)))
-            onNodeWithTag(BACK_TO_TOWN_TAG).performClick()
-            waitUntil("the town", TIMEOUT_MILLIS) { count(hasTestTag(GAME_MAP_TAG)) > 0 }
+            passed(0)
+            launchApp(intoTheScreening = false)
+            playIntoTheTown()
+            enterTheRealHome()
+            assertEquals(0, count(hasText("How AI Vision reads")), "No card at the door")
+            skipTheGuide()
+            // Nothing will be sent, so nothing says it would go through the demo access.
+            assertEquals(0, count(hasTestTag(DEMO_ACCESS_NOTE_TAG)))
         }
 
     @Test
     fun aRealHomeWithAnAgentOpensAtOnce() =
         runComposeUiTest {
             passed(0)
-            launchApp(agent = SlowAgent(), intoTheScreening = false, askKeyAtTheHome = true)
+            launchApp(agent = SlowAgent(), intoTheScreening = false)
             playIntoTheTown()
             enterTheRealHome()
-            assertEquals(0, count(hasTestTag(GAME_KEY_CARD_TAG)))
+            skipTheGuide()
+            // A test's own agent is not the demo access: nothing says it is.
+            assertEquals(0, count(hasTestTag(DEMO_ACCESS_NOTE_TAG)))
         }
 
     private val stagedExport = Path(checkNotNull(dataDirectory.parent), "export-staging.tmp")

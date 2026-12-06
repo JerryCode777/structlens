@@ -50,8 +50,8 @@ class ProfessionalFollowsTheGameUiTest {
                         dir.toString(),
                         AppSettings(AppLanguage.ENGLISH),
                         onSystemBarAppearanceChange = { bars = it },
-                        // These tests are about the look of professional mode, not about its key.
-                        askKeyAtTheHome = false,
+                        // These tests are about the look of professional mode; nothing may go to the demo access.
+                        demoAccessByDefault = false,
                     )
                 }
             }

@@ -10,7 +10,7 @@ data class AgentConfiguration(
     val hasKey: Boolean = false,
     val model: String = OpenRouterSettings.DEFAULT_MODEL,
     val denyDataCollection: Boolean = true,
-    /** The user chose the contest demo access. It is used only while no own key is saved. */
+    /** The contest demo access is on: by default, until the user turns it off. It is used only while no own key is saved. */
     val demoAccess: Boolean = false,
 ) {
     /** True when requests go through the contest demo access: it is on, and no own key is saved. */
@@ -22,13 +22,17 @@ data class AgentConfiguration(
 
 /**
  * The user's AI settings: the OpenRouter key they typed in, the model id, the data policy and whether
- * the contest demo access is chosen. [current] is what the adapter reads before each call;
+ * the contest demo access is on. [current] is what the adapter reads before each call;
  * [configuration] is what the UI observes.
+ *
+ * The demo access is on until the user turns it off, which is stored: [demoAccessByDefault] is what
+ * counts while nothing is stored. Tests that must never reach the author's server pass false.
  */
 class AgentSettingsRepository(
     private val secrets: SecretStore,
+    private val demoAccessByDefault: Boolean = true,
 ) {
-    private val state = MutableStateFlow(AgentConfiguration())
+    private val state = MutableStateFlow(AgentConfiguration(demoAccess = demoAccessByDefault))
 
     /** The current settings without the key, for a settings screen to observe. */
     val configuration: StateFlow<AgentConfiguration> = state.asStateFlow()
@@ -39,14 +43,19 @@ class AgentSettingsRepository(
     }
 
     /**
-     * The settings for the next provider call, or null while neither a key is stored nor the demo
-     * access chosen. An own key always wins over the demo access.
+     * The settings for the next provider call, or null while no key is stored and the demo access is
+     * off. An own key always wins over the demo access.
      */
     suspend fun current(): OpenRouterSettings? {
         val key = secrets.read(KEY)
         val model = secrets.read(MODEL) ?: OpenRouterSettings.DEFAULT_MODEL
         val deny = secrets.read(ALLOW_DATA_COLLECTION) != true.toString()
-        val demo = secrets.read(DEMO_ACCESS) == true.toString()
+        val demo =
+            when (secrets.read(DEMO_ACCESS)) {
+                true.toString() -> true
+                false.toString() -> false
+                else -> demoAccessByDefault
+            }
         state.value =
             AgentConfiguration(hasKey = key != null, model = model, denyDataCollection = deny, demoAccess = demo)
         return when {
@@ -71,9 +80,9 @@ class AgentSettingsRepository(
         current()
     }
 
-    /** Turns the contest demo access on or off. It needs no key and stores none. */
+    /** Turns the contest demo access on or off, and keeps that choice. It needs no key and stores none. */
     suspend fun saveDemoAccess(on: Boolean) {
-        secrets.write(DEMO_ACCESS, if (on) true.toString() else null)
+        secrets.write(DEMO_ACCESS, on.toString())
         current()
     }
 
