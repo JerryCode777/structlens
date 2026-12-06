@@ -908,6 +908,10 @@
     <string name="game_map_title">Las obras</string>
     <string name="game_map_here">Estás aquí</string>
     <string name="game_map_plot">Nivel %1$d: %2$s</string>
+    <string name="game_map_enter">Entrar: %1$s</string>
+    <string name="game_map_level">Nivel %1$d</string>
+    <string name="game_map_walk_back">Caminar hacia atrás</string>
+    <string name="game_map_walk_forward">Caminar hacia adelante</string>
     <string name="game_mode_levels">Niveles</string>
     <string name="game_mode_levels_line">%1$d obras, una tras otra</string>
     <string name="game_mode_free">Obra libre</string>
