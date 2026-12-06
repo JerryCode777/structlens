@@ -1,11 +1,17 @@
 package io.github.jerrycode777.structlens.features.game
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.size
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
@@ -13,10 +19,12 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.compose.ui.unit.dp
 import io.github.jerrycode777.structlens.core.game.BuildingLevels
 import io.github.jerrycode777.structlens.core.game.Chapter
 import io.github.jerrycode777.structlens.core.game.StoryCard
 import io.github.jerrycode777.structlens.designsystem.StructLensTheme
+import io.github.jerrycode777.structlens.features.game.scene3d.RoomUse
 import io.github.jerrycode777.structlens.features.settings.AppLanguage
 import io.github.jerrycode777.structlens.ui.setContentIn
 import kotlin.test.Test
@@ -243,6 +251,34 @@ class GameTownTest {
             val opened = mutableListOf<String>()
             showTown(passed = 0, opened, opensOnArrival = BuildingLevels.all[3].id)
             assertEquals(emptyList(), opened)
+        }
+
+    @Test
+    fun everyUseHasASignOfItsOwn() =
+        runComposeUiTest {
+            setContentIn(AppLanguage.ENGLISH) {
+                StructLensTheme {
+                    val colors = gameColors()
+                    Row {
+                        RoomUse.entries.forEach { use ->
+                            Canvas(Modifier.size(40.dp).testTag("sign-${use.name}")) {
+                                drawUseSign(
+                                    use,
+                                    Offset(size.width / 2, size.height / 2),
+                                    size.minDimension * 0.45f,
+                                    colors,
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+            val pictures =
+                RoomUse.entries.map { use ->
+                    val image = onNodeWithTag("sign-${use.name}").captureToImage().toPixelMap()
+                    (0 until image.width).flatMap { x -> (0 until image.height).map { y -> image[x, y] } }
+                }
+            assertEquals(RoomUse.entries.size, pictures.toSet().size, "two uses share a sign")
         }
 
     @Test
