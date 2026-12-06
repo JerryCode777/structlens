@@ -1372,7 +1372,7 @@ class AppFlowUiTest {
 
             // The first launch opens on the story: a picture and a line at a time, a tap anywhere goes on.
             waitUntil("the story", TIMEOUT_MILLIS) { count(hasTestTag("game-story")) > 0 }
-            awaitText("In a town on the hills, families build their homes one floor at a time.")
+            awaitText("In a town on the hills, families build their homes one storey at a time.")
             onNodeWithTag("game-story-skip").assertExists()
             awaitText("A game with simplified physics. It says nothing about a real building.")
             val lines =
@@ -1400,7 +1400,7 @@ class AppFlowUiTest {
             awaitText("Next: level 1")
             assertEquals(0, count(hasTestTag("game-story")))
             onNodeWithTag("game-title-story").performScrollTo().performClick()
-            awaitText("In a town on the hills, families build their homes one floor at a time.")
+            awaitText("In a town on the hills, families build their homes one storey at a time.")
             onNodeWithTag("game-story-skip").performClick()
             waitUntil("the story to close", TIMEOUT_MILLIS) { count(hasTestTag("game-story")) == 0 }
             awaitText("Next: level 1")

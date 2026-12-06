@@ -53,7 +53,7 @@ class GameStoryIntroUiTest {
             show()
             val lines =
                 listOf(
-                    "In a town on the hills, families build their homes one floor at a time.",
+                    "In a town on the hills, families build their homes one storey at a time.",
                     "Sometimes the ground shakes, and some houses crack.",
                     "You join Viga & Vaivén. The firm's senior hands you a hard hat.",
                     "Doña Petronila waits with her books. Every building is a promise to someone.",
