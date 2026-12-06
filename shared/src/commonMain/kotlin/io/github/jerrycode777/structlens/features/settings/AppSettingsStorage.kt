@@ -20,27 +20,39 @@ class AppSettingsStorage(
     private val file = Path(directory, FILE_NAME)
 
     /** The saved language, or null when nothing was saved yet or the file cannot be read. */
-    fun loadLanguage(): AppLanguage? {
+    fun loadLanguage(): AppLanguage? =
+        stored()?.language?.let { tag ->
+            AppLanguage.entries.firstOrNull { it.tag == tag }
+        }
+
+    /** Whether the game's sounds were left on; null when nothing was saved yet. */
+    fun loadSounds(): Boolean? = stored()?.sounds
+
+    /** Writes [language] to the preferences file, keeping what else is there, creating the folder if needed. */
+    fun saveLanguage(language: AppLanguage) = save((stored() ?: StoredSettings()).copy(language = language.tag))
+
+    /** Writes whether the game's sounds are on, keeping what else is there. */
+    fun saveSounds(on: Boolean) = save((stored() ?: StoredSettings()).copy(sounds = on))
+
+    private fun stored(): StoredSettings? {
         if (!fileSystem.exists(file)) return null
-        val stored =
-            try {
-                json.decodeFromString<StoredSettings>(fileSystem.source(file).buffered().use { it.readString() })
-            } catch (_: Exception) {
-                // A damaged preferences file must never stop the app from starting.
-                return null
-            }
-        return AppLanguage.entries.firstOrNull { it.tag == stored.language }
+        return try {
+            json.decodeFromString<StoredSettings>(fileSystem.source(file).buffered().use { it.readString() })
+        } catch (_: Exception) {
+            // A damaged preferences file must never stop the app from starting.
+            null
+        }
     }
 
-    /** Writes [language] to the preferences file, creating the folder if needed. */
-    fun saveLanguage(language: AppLanguage) {
+    private fun save(settings: StoredSettings) {
         fileSystem.createDirectories(directory)
-        fileSystem.sink(file).buffered().use { it.writeString(json.encodeToString(StoredSettings(language.tag))) }
+        fileSystem.sink(file).buffered().use { it.writeString(json.encodeToString(settings)) }
     }
 
     @Serializable
     private data class StoredSettings(
         val language: String? = null,
+        val sounds: Boolean? = null,
     )
 
     companion object {

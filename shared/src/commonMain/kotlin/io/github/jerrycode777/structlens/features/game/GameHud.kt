@@ -50,6 +50,7 @@ import io.github.jerrycode777.structlens.core.game.PartKind
 import io.github.jerrycode777.structlens.core.game.PartType
 import io.github.jerrycode777.structlens.core.game.RunPhase
 import io.github.jerrycode777.structlens.core.game.gameNotice
+import io.github.jerrycode777.structlens.core.sound.SoundCue
 import io.github.jerrycode777.structlens.designsystem.Spacing
 import io.github.jerrycode777.structlens.designsystem.StructLensTheme
 import io.github.jerrycode777.structlens.features.settings.LocalAppLanguage
@@ -522,6 +523,7 @@ internal fun Stars(
     pop: Boolean = false,
 ) {
     val colors = gameColors()
+    val sounds = LocalGameSounds.current
     val words = stringResource(Res.string.game_stars, earned)
     Row(
         horizontalArrangement = Arrangement.spacedBy(Spacing.Xxs),
@@ -532,6 +534,7 @@ internal fun Stars(
             if (pop && index < earned) {
                 LaunchedEffect(earned) {
                     delay(STAR_WAIT * index)
+                    sounds.play(SoundCue.STAR)
                     grown.animateTo(1f, spring(dampingRatio = STAR_BOUNCE, stiffness = Spring.StiffnessMediumLow))
                 }
             }

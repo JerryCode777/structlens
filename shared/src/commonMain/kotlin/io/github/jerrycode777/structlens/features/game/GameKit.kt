@@ -36,6 +36,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import io.github.jerrycode777.structlens.core.sound.SoundCue
 import io.github.jerrycode777.structlens.designsystem.StructLensTheme
 
 /*
@@ -247,8 +248,10 @@ internal fun GameButton(
     kind: GameButtonKind = GameButtonKind.PLAIN,
     enabled: Boolean = true,
     minWidth: Dp = 0.dp,
+    sound: SoundCue = SoundCue.TAP,
 ) {
     val colors = gameColors()
+    val sounds = LocalGameSounds.current
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val sunk by animateDpAsState(if (pressed && enabled) Depth else 0.dp)
@@ -272,8 +275,10 @@ internal fun GameButton(
                     .clip(ButtonShape)
                     .background(if (enabled) face else face.copy(alpha = OFF_FACE))
                     .border(Edge, colors.ink.copy(alpha = if (enabled) 1f else OFF), ButtonShape)
-                    .clickable(interaction, indication = null, enabled = enabled, role = Role.Button, onClick = onClick)
-                    .padding(horizontal = 20.dp, vertical = 10.dp),
+                    .clickable(interaction, indication = null, enabled = enabled, role = Role.Button) {
+                        sounds.play(sound)
+                        onClick()
+                    }.padding(horizontal = 20.dp, vertical = 10.dp),
         ) {
             Text(text, style = GameType.button(), color = if (enabled) words else words.copy(alpha = OFF))
         }
@@ -371,6 +376,7 @@ internal fun GameIconButton(
     modifier: Modifier = Modifier,
 ) {
     val colors = gameColors()
+    val sounds = LocalGameSounds.current
     val ink = colors.signText.copy(alpha = if (enabled) 1f else OFF)
     Box(
         contentAlignment = Alignment.Center,
@@ -380,8 +386,10 @@ internal fun GameIconButton(
                 .clip(RoundShape)
                 .background(colors.button.copy(alpha = if (enabled) 1f else OFF_FACE))
                 .border(2.dp, ink, RoundShape)
-                .clickable(enabled = enabled, role = Role.Button, onClickLabel = description, onClick = onClick)
-                .semantics { contentDescription = description },
+                .clickable(enabled = enabled, role = Role.Button, onClickLabel = description) {
+                    sounds.play(SoundCue.TAP)
+                    onClick()
+                }.semantics { contentDescription = description },
     ) {
         Canvas(Modifier.size(20.dp)) {
             val w = size.width

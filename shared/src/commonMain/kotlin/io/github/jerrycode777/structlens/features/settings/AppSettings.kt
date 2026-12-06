@@ -31,8 +31,18 @@ enum class AppLanguage(
  */
 class AppSettings(
     initialLanguage: AppLanguage = AppLanguage.ENGLISH,
+    initialSounds: Boolean = true,
 ) {
     private val selectedLanguage = MutableStateFlow(initialLanguage)
+    private val soundsWanted = MutableStateFlow(initialSounds)
+
+    /** Whether the game plays its sounds (and its light vibrations). On unless the owner turned them off. */
+    val sounds: StateFlow<Boolean> = soundsWanted.asStateFlow()
+
+    /** Turns the game's sounds on or off. Professional mode is silent either way. */
+    fun selectSounds(on: Boolean) {
+        soundsWanted.value = on
+    }
 
     /** The language the interface is shown in right now. */
     val language: StateFlow<AppLanguage> = selectedLanguage.asStateFlow()

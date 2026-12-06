@@ -94,6 +94,8 @@ import io.github.jerrycode777.structlens.core.game.LevelRecord
 import io.github.jerrycode777.structlens.core.game.PartType
 import io.github.jerrycode777.structlens.core.game.PlanNode
 import io.github.jerrycode777.structlens.core.game.buildingLevelText
+import io.github.jerrycode777.structlens.core.sound.SoundCue
+import io.github.jerrycode777.structlens.core.sound.SoundPlayer
 import io.github.jerrycode777.structlens.core.storage.FileAssessmentRepository
 import io.github.jerrycode777.structlens.features.game.building.PlanViewKey
 import io.github.jerrycode777.structlens.features.game.cell
@@ -134,13 +136,16 @@ class AppFlowUiTest {
         agent: VisionAgent? = null,
         intoTheScreening: Boolean = true,
         skipTheStory: Boolean = true,
+        sounds: SoundPlayer? = null,
+        settings: AppSettings = AppSettings(AppLanguage.ENGLISH),
     ) {
         setContent {
             Box(Modifier.requiredSize(width, HEIGHT)) {
                 App(
                     dataDirectory = dataDirectory.toString(),
-                    settings = AppSettings(AppLanguage.ENGLISH),
+                    settings = settings,
                     agentOverride = agent,
+                    soundPlayer = sounds,
                 )
             }
         }
@@ -1421,6 +1426,70 @@ class AppFlowUiTest {
                 runTest { store.load() }
                 store.progress.value.storySeen
             }
+        }
+
+    /** Hears the cues the app asks for, instead of playing them. */
+    private class HeardSounds : SoundPlayer {
+        val cues = mutableListOf<SoundCue>()
+
+        override fun play(cue: SoundCue) {
+            cues += cue
+        }
+
+        override fun release() = Unit
+    }
+
+    @Test
+    fun theGameIsHeardProfessionalModeIsSilentAndTheSoundsCanBeTurnedOff() =
+        runComposeUiTest {
+            val heard = HeardSounds()
+            val settings = AppSettings(AppLanguage.ENGLISH)
+            launchApp(
+                width = NARROW_WIDTH,
+                intoTheScreening = false,
+                skipTheStory = false,
+                sounds = heard,
+                settings = settings,
+            )
+
+            // The game is heard: skipping its story is a tap like any button of the game.
+            waitUntil("the story", TIMEOUT_MILLIS) { count(hasTestTag("game-story")) > 0 }
+            onNodeWithTag("game-story-skip").performClick()
+            waitForIdle()
+            assertEquals(listOf(SoundCue.TAP), heard.cues)
+
+            // The settings turn the game's sounds off, and the game is then silent.
+            heard.cues.clear()
+            onNode(hasContentDescription("Settings")).performClick()
+            waitUntil("the settings", TIMEOUT_MILLIS) { count(hasContentDescription("Back")) > 0 }
+            onNodeWithTag("settings-sounds").performScrollTo().performClick()
+            waitForIdle()
+            assertEquals(false, settings.sounds.value)
+            assertEquals(emptyList(), heard.cues, "the settings make no sound")
+            onNode(hasContentDescription("Back")).performClick()
+            awaitText(GAME_TITLE)
+            onNodeWithTag("game-title-story").performScrollTo().performClick()
+            awaitText("In a town on the hills, families build their homes one storey at a time.")
+            onNodeWithTag("game-story-skip").performClick()
+            waitForIdle()
+            assertEquals(emptyList(), heard.cues, "with the sounds off, the game is silent")
+
+            // Back on, professional mode is still silent: its guide's buttons are the game's own, and make no sound there.
+            onNode(hasContentDescription("Settings")).performClick()
+            waitUntil("the settings", TIMEOUT_MILLIS) { count(hasContentDescription("Back")) > 0 }
+            onNodeWithTag("settings-sounds").performScrollTo().performClick()
+            waitForIdle()
+            assertEquals(true, settings.sounds.value)
+            onNode(hasContentDescription("Back")).performClick()
+            awaitText(GAME_TITLE)
+            onNodeWithTag("game-mode-pro").performScrollTo().performClick()
+            awaitText(WELCOME_TITLE)
+            waitUntil("the guide", TIMEOUT_MILLIS) { count(hasTestTag("pro-guide-next")) > 0 }
+            onNodeWithTag("pro-guide-next").performClick()
+            onNodeWithTag("pro-guide-next").performClick()
+            onNodeWithTag("pro-guide-skip").performClick()
+            waitForIdle()
+            assertEquals(emptyList(), heard.cues, "professional mode makes no sound")
         }
 
     @Test

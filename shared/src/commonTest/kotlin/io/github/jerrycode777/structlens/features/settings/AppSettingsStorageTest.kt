@@ -29,6 +29,21 @@ class AppSettingsStorageTest {
     }
 
     @Test
+    fun theGameSoundsChoiceIsKeptBesideTheLanguageWithoutLosingIt() {
+        val directory = temporaryDirectory()
+        assertNull(AppSettingsStorage(directory).loadSounds(), "nothing saved: the app's default, on, applies")
+
+        AppSettingsStorage(directory).saveLanguage(AppLanguage.SPANISH)
+        AppSettingsStorage(directory).saveSounds(false)
+
+        assertEquals(false, AppSettingsStorage(directory).loadSounds())
+        assertEquals(AppLanguage.SPANISH, AppSettingsStorage(directory).loadLanguage())
+        // And the other way round: a new language keeps the sounds as they were.
+        AppSettingsStorage(directory).saveLanguage(AppLanguage.ENGLISH)
+        assertEquals(false, AppSettingsStorage(directory).loadSounds())
+    }
+
+    @Test
     fun aDamagedFileIsIgnoredInsteadOfFailing() {
         val directory = temporaryDirectory()
         SystemFileSystem.createDirectories(directory)

@@ -264,6 +264,9 @@
     <string name="settings_model_label">Modelo</string>
     <string name="settings_model_note">Cualquier id de modelo de OpenRouter que acepte imágenes y llamadas a herramientas. Déjalo vacío para usar el predeterminado.</string>
     <string name="settings_model_save">Guardar modelo</string>
+    <string name="settings_game">JUEGO</string>
+    <string name="settings_sounds_title">Sonidos</string>
+    <string name="settings_sounds_note">Sonidos breves y suaves y una vibración ligera mientras juegas. El modo profesional siempre está en silencio.</string>
     <string name="settings_privacy">PRIVACIDAD</string>
     <string name="settings_deny_title">Usar solo proveedores que no conserven mis datos</string>
     <string name="settings_deny_note">Pide a OpenRouter usar solo proveedores que no almacenen ni entrenen con lo enviado.</string>

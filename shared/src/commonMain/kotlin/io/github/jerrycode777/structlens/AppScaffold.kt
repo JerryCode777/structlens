@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -42,6 +43,8 @@ import io.github.jerrycode777.structlens.designsystem.StructLensShapes
 import io.github.jerrycode777.structlens.designsystem.StructLensTheme
 import io.github.jerrycode777.structlens.designsystem.WideLayoutMinWidth
 import io.github.jerrycode777.structlens.designsystem.skyBackdrop
+import io.github.jerrycode777.structlens.features.game.LocalGameSounds
+import io.github.jerrycode777.structlens.features.game.SilentGameSounds
 import io.github.jerrycode777.structlens.features.inspection.CaptureMode
 import io.github.jerrycode777.structlens.features.inspection.PhotoStart
 import io.github.jerrycode777.structlens.features.inspection.rememberCanTakePhoto
@@ -88,8 +91,12 @@ internal fun AppScaffold(
     onSystemBarAppearanceChange: (SystemBarAppearance) -> Unit,
 ) {
     val dusk = duskIn(isSystemInDarkTheme(), state.navigator.current)
+    // Only the game's own screens make sounds: professional mode and the settings are always silent.
+    val sounds = if (state.navigator.current.isOfTheGame()) LocalGameSounds.current else SilentGameSounds
     StructLensTheme(darkTheme = dusk) {
-        ThemedScaffold(state, language, dusk, onSystemBarAppearanceChange)
+        CompositionLocalProvider(LocalGameSounds provides sounds) {
+            ThemedScaffold(state, language, dusk, onSystemBarAppearanceChange)
+        }
     }
 }
 

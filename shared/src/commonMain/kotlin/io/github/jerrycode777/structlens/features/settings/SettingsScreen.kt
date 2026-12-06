@@ -26,6 +26,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -58,6 +59,7 @@ import io.github.jerrycode777.structlens.resources.settings_delete_confirm
 import io.github.jerrycode777.structlens.resources.settings_delete_title
 import io.github.jerrycode777.structlens.resources.settings_deny_note
 import io.github.jerrycode777.structlens.resources.settings_deny_title
+import io.github.jerrycode777.structlens.resources.settings_game
 import io.github.jerrycode777.structlens.resources.settings_key_invalid
 import io.github.jerrycode777.structlens.resources.settings_key_label
 import io.github.jerrycode777.structlens.resources.settings_key_missing
@@ -71,17 +73,23 @@ import io.github.jerrycode777.structlens.resources.settings_model_save
 import io.github.jerrycode777.structlens.resources.settings_nothing_to_delete
 import io.github.jerrycode777.structlens.resources.settings_privacy
 import io.github.jerrycode777.structlens.resources.settings_save_failed
+import io.github.jerrycode777.structlens.resources.settings_sounds_note
+import io.github.jerrycode777.structlens.resources.settings_sounds_title
 import io.github.jerrycode777.structlens.resources.settings_title
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
+/** The row that turns the game's sounds on and off. */
+internal const val SETTINGS_SOUNDS_TAG = "settings-sounds"
+
 /**
- * Settings: language, the AI provider key with its model and data policy, and the data kept on this
- * device. The key is typed in and stored by [agentSettings]; it is never shown again.
+ * Settings: language, the game's sounds, the AI provider key with its model and data policy, and the
+ * data kept on this device. The key is typed in and stored by [agentSettings]; it is never shown again.
  *
  * @param onAgentSettingsChange called after the key, the model or the data policy was changed.
  * @param deletingBlocked true while an analysis is running; assessments cannot be deleted under it.
+ * @param sounds whether the game's sounds are on; [onSoundsChange] turns them on or off.
  */
 @Composable
 fun SettingsScreen(
@@ -94,6 +102,8 @@ fun SettingsScreen(
     onLanguageChange: (AppLanguage) -> Unit,
     onDeleteAll: () -> Unit,
     onBack: () -> Unit,
+    sounds: Boolean = true,
+    onSoundsChange: (Boolean) -> Unit = {},
 ) {
     var confirmingDelete by remember { mutableStateOf(false) }
 
@@ -126,6 +136,31 @@ fun SettingsScreen(
                     onSelect = onLanguageChange,
                 )
                 Note(stringResource(Res.string.language_note))
+            }
+
+            Section(stringResource(Res.string.settings_game)) {
+                StructLensCard(Modifier.fillMaxWidth()) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(Spacing.Md),
+                        modifier =
+                            Modifier
+                                .toggleable(value = sounds, role = Role.Switch, onValueChange = onSoundsChange)
+                                .testTag(SETTINGS_SOUNDS_TAG)
+                                .padding(Spacing.Lg),
+                    ) {
+                        Column(verticalArrangement = Arrangement.spacedBy(2.dp), modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = stringResource(Res.string.settings_sounds_title),
+                                style = MaterialTheme.typography.titleSmall,
+                                color = MaterialTheme.colorScheme.onSurface,
+                            )
+                            Note(stringResource(Res.string.settings_sounds_note))
+                        }
+                        // The row is the control; the switch only shows its state.
+                        Switch(checked = sounds, onCheckedChange = null)
+                    }
+                }
             }
 
             AiSettings(agentSettings, onAgentSettingsChange)

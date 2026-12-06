@@ -264,6 +264,9 @@
     <string name="settings_model_label">Model</string>
     <string name="settings_model_note">Any OpenRouter model id that accepts images and tool calls. Leave it empty to use the default.</string>
     <string name="settings_model_save">Save model</string>
+    <string name="settings_game">GAME</string>
+    <string name="settings_sounds_title">Sounds</string>
+    <string name="settings_sounds_note">Short, quiet sounds and a light vibration while you play. Professional mode is always silent.</string>
     <string name="settings_privacy">PRIVACY</string>
     <string name="settings_deny_title">Only use providers that do not keep my data</string>
     <string name="settings_deny_note">Asks OpenRouter to route only to providers that do not store or train on what is sent.</string>
