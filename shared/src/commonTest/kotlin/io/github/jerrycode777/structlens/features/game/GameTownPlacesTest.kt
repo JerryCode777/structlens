@@ -52,7 +52,9 @@ class GameTownPlacesTest {
             showPlaces(AppLanguage.ENGLISH, locked = false, starsMissing = 0)
             assertTrue(descriptionOf(GAME_TOWN_OWN_HOME_TAG).single().contains("drawing board"))
             onNodeWithText("Your real home").assertExists()
-            onNodeWithText("Draw it, an AI reads it, an engineer checks it. No stars, no test.").assertExists()
+            onNodeWithText(
+                "Draw it, an AI reads it, and you see what an engineer should check. No stars, no test.",
+            ).assertExists()
         }
 
     @Test
@@ -64,7 +66,9 @@ class GameTownPlacesTest {
             assertTrue("Se abre con 1 estrella más" in words, "$words")
             onNodeWithText("Obra libre").assertExists()
             onNodeWithText("Tu casa real").assertExists()
-            onNodeWithText("Dibújala, una IA la lee, un ingeniero la revisa. Sin estrellas ni prueba.").assertExists()
+            onNodeWithText(
+                "Dibújala, una IA la lee y ves qué debería revisar un ingeniero. Sin estrellas ni prueba.",
+            ).assertExists()
             assertTrue(descriptionOf(GAME_TOWN_OWN_HOME_TAG).single().contains("tablero de dibujo"))
         }
 

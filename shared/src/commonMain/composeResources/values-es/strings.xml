@@ -924,7 +924,7 @@
     <string name="game_town_free_site_picture">Un terreno de obra abierto con una grúa pequeña, una pila de vigas y un letrero</string>
     <string name="game_town_padlock">Cerrado</string>
     <string name="game_town_own_home">Tu casa real</string>
-    <string name="game_town_own_home_line">Dibújala, una IA la lee, un ingeniero la revisa. Sin estrellas ni prueba.</string>
+    <string name="game_town_own_home_line">Dibújala, una IA la lee y ves qué debería revisar un ingeniero. Sin estrellas ni prueba.</string>
     <string name="game_town_own_home_picture">Una casa familiar pequeña con la luz encendida y un tablero de dibujo junto a la puerta</string>
     <string name="game_title_tutorial">Repetir el tutorial</string>
     <string name="game_title_play_next">Sigue: nivel %1$d</string>
