@@ -27,8 +27,8 @@ plus a professional mode where an AI reads a hand-drawn home plan and a rule eng
 
 | A level being built | A collapse, and "Why?" | The lesson first |
 | --- | --- | --- |
-| ![A two-storey corner shop in plan beside the frame of one of its lines](docs/images/game-3d.png) | ![The corner shop fallen in 3D, with its result: It fell, Keep building and Why?](docs/images/game-fall.png) | ![The lesson card of level 1 over the finished reading room](docs/images/game-lesson.png) |
-| Parts placed in plan and in the frame of one line. | A part breaks, it falls; "Why?" tells what broke first, with no AI. | A level passed says what it taught before the stars. |
+| ![A two-storey corner shop in plan beside the frame of one of its lines](docs/images/game-3d.png) | ![The corner shop fallen in 3D, with its result: It fell, Keep building, Want a hint? and Why?](docs/images/game-fall.png) | ![The lesson card of level 1 over the finished reading room](docs/images/game-lesson.png) |
+| Parts placed in plan and in the frame of one line. | A part breaks, it falls; "Why?" and the hints tell what broke first, with no AI. | A level passed says what it taught before the stars. |
 
 | The finished room and its client | The free site, finished | Professional mode |
 | --- | --- | --- |
@@ -243,13 +243,13 @@ campaign is whole buildings, given their structure in plan, in the frame of each
 
 | The town, the first time | The town, further on |
 | --- | --- |
-| ![The town at the start, in a tall window: the main road with the chapter sign and the engineer by level 1, and at its foot a crossroads with a side street to the player's home](docs/images/game-town-start.png) | ![The town mid-campaign: finished buildings with their stars and lessons on the passed plots, the engineer by level 4, the plots after it fenced](docs/images/game-map.png) |
-| The road of the levels climbs from a crossroads; the side street off it leads to the player's neighbourhood: their real home, which opens professional mode, and further along the free site, locked until 30 XP. Past the sign of the first chapter the engineer stands by level 1, its client waiting; the plots after it are fenced, each saying that more experience is needed and how much XP it needs against what the player has. | Passed plots are finished buildings with their use, their stars and the lesson in a few words. The engineer stands by the plot reached. The arrows or the keyboard walk them along the road and Enter goes in; tapping a plot walks them there too. The stars here were written by the render harness, not earned by playing. |
+| ![The town at the start, in a tall window: the main road with the chapter sign and the engineer by level 1, and at its foot a crossroads with a side street to the player's home](docs/images/game-town-start.png) | ![The town mid-campaign: finished buildings with their stars and lessons on levels 1 to 3, the engineer walked back to level 4, the open plots after it waiting](docs/images/game-map.png) |
+| The road of the levels climbs from a crossroads; the side street off it leads to the player's neighbourhood: their real home, which opens professional mode, and further along the free site, locked until 30 XP. Past the sign of the first chapter the engineer stands by level 1, its client waiting; the plots after it are fenced, each saying that more experience is needed and how much XP it needs against what the player has. | Passed plots are finished buildings with their use, their stars and the lesson in a few words. Nine stars are 90 XP, which opens every level up to the tenth; here the arrows have walked the engineer back to level 4, and Enter would go in. The keyboard walks them too, and tapping a plot walks them there. The stars here were written by the render harness, not earned by playing. |
 
 | A building in plan and in the frame of one line | The same building in 3D |
 | --- | --- |
 | ![A two-storey corner shop in plan beside the frame of one of its lines](docs/images/game-3d.png) | ![The same corner shop in plan beside its 3D view](docs/images/game-editor.png) |
-| A part is placed in the plan: a column on a crossing, a beam along a line, a slab on a bay, a wall in a frame. The frame shows one line of the building, storey by storey. The coins spent are at the top right. | The 3D view takes the frame's place, turned with a finger, with the walls and the loads on each floor. |
+| A part is placed in the plan: a column on a crossing, a beam along a line, a slab on a bay, a wall in a frame. The frame shows one line of the building, storey by storey. The coins left are at the top right, and the tray gives each part's price a cell. | The 3D view takes the frame's place, turned with a finger, with the walls and the loads on each floor. |
 
 | The test | Wind in 3D |
 | --- | --- |
@@ -259,12 +259,17 @@ campaign is whole buildings, given their structure in plan, in the frame of each
 | A building coming down | What is left |
 | --- | --- |
 | ![The corner shop's plain frame, fallen in 3D, with its result](docs/images/game-fall.png) | ![The same building fallen in the frame of one line, with the result beside it](docs/images/game-fallen.png) |
-| **The fall is decoration.** The test ends at the last state it solved; what is drawn after "it cannot stand" is a small deterministic animation and decides nothing, and the screen says so. | The client's reaction and the result: Keep building, and "Why?", which opens the firm's senior with the game's own reading of the test and works without any AI. |
+| **The fall is decoration.** The test ends at the last state it solved; what is drawn after "it cannot stand" is a small deterministic animation and decides nothing, and the screen says so. | The client's reaction and the result: Keep building; Want a hint?; and "Why?", which opens the firm's senior with the game's own reading of the test and works without any AI. |
+
+| The senior's hints |
+| --- |
+| ![Level 1's plain frame fallen, with two of the senior's hints on the result, the idea and where it broke, and line A marked on the plan](docs/images/game-hints.png) |
+| After a failed test, Want a hint? gives the senior's hints one press at a time. Here two: the idea, then where it broke, with that line marked on the plan. A third shows the studio's solution, drawn faint over the plan and the frames, for at most one star on that visit. The frame behind is the fall, drawn for show. |
 
 | The lesson, first | A finished space and its client |
 | --- | --- |
 | ![The lesson card of level 1, "What you learned", over the finished reading room](docs/images/game-lesson.png) | ![Mrs. Petronila reading in her finished room of books over her garden, with the result](docs/images/game-result.png) |
-| A level that stands first says what it taught, told by the firm's senior; Got it leads on to the result. | The building is shown finished, for show only: on level 1, Mrs. Petronila reads among her books over her garden. Her reaction, the stars and what the level taught are on the result. |
+| A level that stands first says what it taught, told by the firm's senior; Got it leads on to the result. | The building is shown finished, for show only: on level 1, Mrs. Petronila reads among her books over her garden. Her reaction, the stars and what the level taught are on the result, with Next level and See the studio's solution. |
 
 | The free site: what to build, and the test | A free building that stood |
 | --- | --- |
