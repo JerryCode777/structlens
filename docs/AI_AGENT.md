@@ -698,7 +698,9 @@ without another model call; the hints are kept. The coach applies nothing and te
 knows whether the structure holds with the change, the card says so in fixed words, and it only
 offers to show the change on the board. The player makes it, or not, with an ordinary edit, and the
 engine tests it like any other build. A change is never shown without hints, and the tool is not
-offered at all where no board can show one.
+offered at all where no board can show one. **In this build no screen offers it:** the whole buildings'
+result shows the coach's hints and story only (`GameBuildingCoachPanel`), since a building's changes
+are made in its plan and frames; the change tool and its checks stay in `core/coach`, held by its tests.
 
 A refused call is told why and may be corrected, within three model calls in all; a reply in words
 is reminded once that only the tool counts. After that the coach has nothing to say and the player

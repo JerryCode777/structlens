@@ -22,69 +22,61 @@ import androidx.compose.ui.unit.dp
 import io.github.jerrycode777.structlens.core.agent.AgentFailure
 import io.github.jerrycode777.structlens.core.agent.AgentReply
 import io.github.jerrycode777.structlens.core.agent.VisionAgent
+import io.github.jerrycode777.structlens.core.coach.BuildingCoachFixtures.broke
+import io.github.jerrycode777.structlens.core.coach.BuildingCoachFixtures.failedRun
+import io.github.jerrycode777.structlens.core.coach.BuildingCoachFixtures.failing
+import io.github.jerrycode777.structlens.core.coach.BuildingCoachFixtures.goodCall
+import io.github.jerrycode777.structlens.core.coach.BuildingCoachFixtures.level
+import io.github.jerrycode777.structlens.core.coach.BuildingCoachFixtures.other
+import io.github.jerrycode777.structlens.core.coach.BuildingCoachFixtures.otherRun
 import io.github.jerrycode777.structlens.core.coach.GameCoach
 import io.github.jerrycode777.structlens.core.coach.GameCoachFixtures.calling
-import io.github.jerrycode777.structlens.core.coach.GameCoachFixtures.callingBoth
-import io.github.jerrycode777.structlens.core.coach.GameCoachFixtures.failedRun
-import io.github.jerrycode777.structlens.core.coach.GameCoachFixtures.failing
-import io.github.jerrycode777.structlens.core.coach.GameCoachFixtures.goodCall
-import io.github.jerrycode777.structlens.core.coach.GameCoachFixtures.level
-import io.github.jerrycode777.structlens.core.coach.GameCoachFixtures.middleColumn
 import io.github.jerrycode777.structlens.core.coach.GameCoachFixtures.scripted
-import io.github.jerrycode777.structlens.core.coach.GameCoachFixtures.standing
-import io.github.jerrycode777.structlens.core.coach.GameCoachFixtures.standingRun
-import io.github.jerrycode777.structlens.core.coach.gameReading
+import io.github.jerrycode777.structlens.core.coach.buildingReading
 import io.github.jerrycode777.structlens.core.domain.Language
-import io.github.jerrycode777.structlens.core.game.BuildEdit
-import io.github.jerrycode777.structlens.core.game.GameBuild
-import io.github.jerrycode777.structlens.core.game.GameFixtures
-import io.github.jerrycode777.structlens.core.game.GameLevels
-import io.github.jerrycode777.structlens.core.game.GameRun
-import io.github.jerrycode777.structlens.core.game.GameSolutions
-import io.github.jerrycode777.structlens.core.game.GridPoint
-import io.github.jerrycode777.structlens.core.game.breakSentence
-import io.github.jerrycode777.structlens.core.game.partName
-import io.github.jerrycode777.structlens.core.game.runSentence
-import io.github.jerrycode777.structlens.core.game.simulate
+import io.github.jerrycode777.structlens.core.game.BuildingBuild
+import io.github.jerrycode777.structlens.core.game.BuildingFixtures
+import io.github.jerrycode777.structlens.core.game.BuildingLevels
+import io.github.jerrycode777.structlens.core.game.BuildingRun
+import io.github.jerrycode777.structlens.core.game.buildingBreakSentence
+import io.github.jerrycode777.structlens.core.game.buildingRunSentence
+import io.github.jerrycode777.structlens.core.game.simulateBuilding
 import io.github.jerrycode777.structlens.designsystem.StructLensTheme
 import io.github.jerrycode777.structlens.features.settings.AppLanguage
 import io.github.jerrycode777.structlens.ui.setContentIn
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
-import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
-/** The coach's panel on the result of a test: the game's own reading at once, the AI's when asked, each named. */
+/**
+ * The coach's panel on the result of a building's test, as the app shows it: the game's own reading at
+ * once, the AI's when asked, each named.
+ */
 @OptIn(ExperimentalTestApi::class)
 class GameCoachPanelTest {
     private val highlights = mutableListOf<Set<String>>()
     private var settingsOpened = 0
-    private val proposed = mutableListOf<List<BuildEdit>>()
-    private var showsChanges = false
     private var shownBuild by mutableStateOf(failing)
     private var shownRun by mutableStateOf(failedRun)
 
     private fun ComposeUiTest.show(
         agent: VisionAgent? = null,
         language: AppLanguage = AppLanguage.ENGLISH,
-        build: GameBuild = failing,
-        run: GameRun = failedRun,
+        headed: Boolean = true,
     ) {
-        shownBuild = build
-        shownRun = run
         val coach = agent?.let(::GameCoach)
         setContentIn(language) {
             StructLensTheme {
                 Box(Modifier.requiredSize(480.dp, 720.dp).verticalScroll(rememberScrollState())) {
-                    GameCoachPanel(
+                    GameBuildingCoachPanel(
                         level = level,
                         build = shownBuild,
                         run = shownRun,
                         coach = coach,
                         onHighlight = { highlights += it },
                         onOpenSettings = { settingsOpened++ },
-                        onPropose = if (showsChanges) ({ proposed += it }) else null,
+                        headed = headed,
                     )
                 }
             }
@@ -93,7 +85,7 @@ class GameCoachPanelTest {
 
     /** The game's own sentence for the break the fixture ends with. */
     private fun firstBreakIn(language: Language): String =
-        breakSentence(level, failing, checkNotNull(failedRun.firstBreak), language, first = true)
+        buildingBreakSentence(level, failing, checkNotNull(failedRun.firstBreak), language, first = true)
 
     private fun ComposeUiTest.shown(text: String) =
         onAllNodes(hasText(text, substring = true)).fetchSemanticsNodes().isNotEmpty()
@@ -135,7 +127,7 @@ class GameCoachPanelTest {
 
             // A sentence that points at a part lights it up, and tapping it again puts it out.
             tapCard("test-0")
-            assertEquals(setOf("beam"), highlights.last())
+            assertEquals(setOf(broke), highlights.last())
             tapCard("test-0")
             assertEquals(emptySet(), highlights.last())
         }
@@ -159,21 +151,29 @@ class GameCoachPanelTest {
             press("Ask the coach")
 
             assertEquals(1, agent.toolTurnRequests.size)
+            // The building's coach is offered hints only: a building's changes are made in its plan and frames.
+            assertEquals(
+                1,
+                agent.toolTurnRequests
+                    .single()
+                    .tools.size,
+            )
             assertTrue(shown("The AI coach"))
             assertTrue(shown("An AI's reading of this test. It decides nothing: the next test does."))
             assertTrue(shown("Something to try"))
-            assertTrue(shown("Try a stronger beam, or something under its middle."))
+            assertTrue(shown("Try a deeper beam where it broke."))
             assertTrue(shown("Why it ended this way"))
             assertTrue(shown("Under the weight alone the beam was already past what it can take."))
             assertFalse(shown("EXAMPLE"), "A live answer is not marked as scripted")
+            assertFalse(shown("A change to try"))
             // The game's own reading stays, under its own name.
             assertTrue(shown("From the test"))
             assertTrue(shown(firstBreakIn(Language.ENGLISH)))
 
             tapCard("ai-1")
-            assertEquals(setOf("left", "right"), highlights.last())
+            assertEquals(setOf("c00", "c10"), highlights.last())
             tapCard("story-0")
-            assertEquals(setOf("beam"), highlights.last())
+            assertEquals(setOf(broke), highlights.last())
 
             // It may be asked again, a few times; then the panel says so and asks no more.
             repeat(MAX_ASKS - 1) { press("Ask the coach again") }
@@ -224,94 +224,43 @@ class GameCoachPanelTest {
             show(LiveLike(agent))
             press("Ask the coach")
             tapCard("ai-0")
-            assertEquals(setOf("beam"), highlights.last())
+            assertEquals(setOf(broke), highlights.last())
 
-            // The player fixes the structure and tests again: the old hints are gone with the old test.
-            shownBuild = standing
-            shownRun = standingRun
+            // The player changes the structure and tests again: the old hints are gone with the old test.
+            shownBuild = other
+            shownRun = otherRun
             waitForIdle()
             assertEquals(emptySet(), highlights.last())
             assertFalse(shown("The AI coach"))
-            assertTrue(shown(runSentence(level, standing, standingRun, Language.ENGLISH)))
+            assertTrue(shown(buildingRunSentence(level, other, otherRun, Language.ENGLISH)))
             onNode(hasText("Ask the coach") and hasClickAction()).assertExists()
 
             // Nothing built: nothing was tested, so there is nothing to send and nothing to ask.
-            shownBuild = GameBuild()
-            shownRun = simulate(level, GameBuild())
+            val empty = BuildingBuild()
+            val untested: BuildingRun = simulateBuilding(level, empty)
+            shownBuild = empty
+            shownRun = untested
             waitForIdle()
-            assertTrue(shown(runSentence(level, GameBuild(), simulate(level, GameBuild()), Language.ENGLISH)))
+            assertTrue(shown(buildingRunSentence(level, empty, untested, Language.ENGLISH)))
             assertEquals(0, onAllNodes(hasText("Ask the coach")).fetchSemanticsNodes().size)
             assertEquals(1, agent.toolTurnRequests.size)
         }
 
     @Test
-    fun aProposedChangeIsShownAsACardThatSaysNobodyKnowsYetAndIsOnlyHandedToTheBoard() =
-        runComposeUiTest {
-            showsChanges = true
-            val agent = scripted(callingBoth(goodCall, middleColumn))
-            show(LiveLike(agent))
-            press("Ask the coach")
-
-            assertTrue(shown("A change to try"))
-            // What the change is, in the game's own words; why, in the coach's.
-            assertTrue(
-                shown(
-                    "Add " +
-                        partName(
-                            level,
-                            GameFixtures.fix.let { (it as BuildEdit.Add).part },
-                            Language.ENGLISH,
-                        ) + ".",
-                ),
-            )
-            assertTrue(shown("A support under the middle shortens how far the beam has to reach."))
-            assertTrue(
-                shown("The coach does not know whether this will hold. If you make the change, the test decides."),
-            )
-            assertTrue(proposed.isEmpty(), "Nothing is handed over until the player asks to see it")
-
-            press("Show it on the board")
-            val add = assertIs<BuildEdit.Add>(proposed.single().single())
-            assertEquals(GridPoint(2, 0) to GridPoint(2, 2), add.part.a to add.part.b)
-            // The panel changed nothing: the build it was given is the one it still shows.
-            assertEquals(failing, shownBuild)
-        }
-
-    @Test
-    fun whereTheBoardCannotShowAChangeNoneIsAskedForAndNoneIsShown() =
-        runComposeUiTest {
-            showsChanges = false
-            val agent = scripted(callingBoth(goodCall, middleColumn))
-            show(LiveLike(agent))
-            press("Ask the coach")
-
-            assertTrue(shown("The AI coach"))
-            assertFalse(shown("A change to try"))
-            assertEquals(0, onAllNodes(hasText("Show it on the board")).fetchSemanticsNodes().size)
-            assertEquals(
-                1,
-                agent.toolTurnRequests
-                    .single()
-                    .tools.size,
-                "The change tool was not even offered",
-            )
-        }
-
-    @Test
     fun foldedThePanelShowsOneSentenceOfTheTestAndTheRestOnMore() =
         runComposeUiTest {
-            // A first try of one of the game's levels whose reading has more than one sentence.
+            // The plain frame of a campaign level whose reading has more than one sentence.
             val (site, built, tested) =
-                GameLevels.all
-                    .map { it to GameSolutions.byLevel.getValue(it.id).naive }
-                    .map { (site, built) -> Triple(site, built, simulate(site, built)) }
+                BuildingLevels.all
+                    .map { it to BuildingFixtures.frame(it) }
+                    .map { (site, built) -> Triple(site, built, simulateBuilding(site, built)) }
                     .first { (site, built, tested) ->
-                        gameReading(site, built, tested, Language.ENGLISH).hints.size > 1
+                        buildingReading(site, built, tested, Language.ENGLISH).hints.size > 1
                     }
             setContentIn(AppLanguage.ENGLISH) {
                 StructLensTheme {
                     Box(Modifier.requiredSize(480.dp, 720.dp).verticalScroll(rememberScrollState())) {
-                        GameCoachPanel(
+                        GameBuildingCoachPanel(
                             level = site,
                             build = built,
                             run = tested,
@@ -333,21 +282,7 @@ class GameCoachPanelTest {
     @Test
     fun withoutItsHeadingTheGamesReadingStandsAloneAndTheAiAnswerKeepsItsLabel() =
         runComposeUiTest {
-            val agent = scripted(calling(goodCall))
-            setContentIn(AppLanguage.ENGLISH) {
-                StructLensTheme {
-                    Box(Modifier.requiredSize(480.dp, 720.dp).verticalScroll(rememberScrollState())) {
-                        GameCoachPanel(
-                            level = level,
-                            build = failing,
-                            run = failedRun,
-                            coach = GameCoach(LiveLike(agent)),
-                            onHighlight = {},
-                            headed = false,
-                        )
-                    }
-                }
-            }
+            show(LiveLike(scripted(calling(goodCall))), headed = false)
 
             assertFalse(shown("From the test"))
             assertTrue(shown(firstBreakIn(Language.ENGLISH)))

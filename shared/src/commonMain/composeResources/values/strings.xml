@@ -896,11 +896,6 @@
     <string name="game_coach_kind_look">Where to look</string>
     <string name="game_coach_kind_try">Something to try</string>
     <string name="game_coach_shows_parts">Tap to light up the parts it is about.</string>
-    <string name="game_coach_change_title">A change to try</string>
-    <string name="game_coach_change_add">Add %1$s.</string>
-    <string name="game_coach_change_remove">Take away %1$s.</string>
-    <string name="game_coach_change_unknown">The coach does not know whether this will hold. If you make the change, the test decides.</string>
-    <string name="game_coach_change_show">Show it on the board</string>
     <string name="game_title_tagline">Give a building its frame. Then shake the ground.</string>
     <string name="game_title_play">Play</string>
     <plurals name="game_title_continue">

@@ -123,8 +123,8 @@ level is a commission from a made-up client: a reading room full of books, a bak
 open, a theatre with a water tank on the roof. You give the building its structure, in plan, in the frame
 of each line and in 3D, and press **Test it**: the furniture goes in, then the people, then the wind blows and
 drops, then the ground shakes. A real plane-frame solver loads what you built, one frame for each line of
-the plan; it stands, or a part breaks and it falls. An AI coach can read the test with you, and every change it suggests is checked by the same
-rules as yours. The game is complete without any AI, and it is a game: its physics is simplified, its
+the plan; it stands, or a part breaks and it falls. An AI coach can read the test with you; it decides nothing, and
+only the next test says whether an idea helped. The game is complete without any AI, and it is a game: its physics is simplified, its
 numbers are game values, and it says nothing about a real building.
 
 **Professional mode.** For a real home, an AI model reads a floor plan drawn by hand and asks what the
@@ -333,8 +333,8 @@ nine decimal places under the weight, the people and the wind, and within 1% und
 
 **The coach.** After a test the game says in fixed sentences what broke first, how and when. With a
 provider key the player may also ask an AI coach, which can only point at parts of this structure and
-steps of this test and propose one change; the change is an ordinary edit checked by the level's rules,
-the coach applies nothing, and only the next test says whether it helped. See
+steps of this test and say what to try; it proposes no change to the building and applies nothing, and
+only the next test says whether an idea helped. See
 [docs/AI_AGENT.md](docs/AI_AGENT.md#the-coach-of-the-building-game). The game is complete without it.
 
 **What was played, and what was never played.** The levels are proven winnable and losable by stored

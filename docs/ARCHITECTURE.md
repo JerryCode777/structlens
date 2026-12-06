@@ -308,8 +308,8 @@ Core, with no user interface:
   it reads nothing of an assessment. See "The building game" in [METHODOLOGY_AND_SAFETY.md](METHODOLOGY_AND_SAFETY.md).
 - `core/coach` — the game's optional AI coach. It sits outside `core/game`, which knows nothing of
   the app, and outside `core/agent`, whose assessment turns do not name the game; it borrows only the
-  transport of a tool turn. Its hints and its one proposed change are held against the test's record
-  and the level's rules. See "The coach of the building game" in [AI_AGENT.md](AI_AGENT.md).
+  transport of a tool turn. Its hints are held against the test's record. A change it may propose is
+  checked by the level's rules in the core, and no screen of the app offers one. See "The coach of the building game" in [AI_AGENT.md](AI_AGENT.md).
 
 Shared user interface:
 
