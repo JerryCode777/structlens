@@ -282,6 +282,39 @@ class GameTownTest {
         }
 
     @Test
+    fun thePlotJustPassedBuildsUpOnceAndThenTheEngineerWalksOn() =
+        runComposeUiTest {
+            val (_, second, third) = BuildingLevels.all
+            mainClock.autoAdvance = false
+            showTown(passed = 2, mutableListOf(), animated = true, walker = TownWalker(second.id, second.id))
+            mainClock.advanceTimeBy(FRAME * 2)
+            // The finished building rises over its site, and the engineer waits by it.
+            onNodeWithTag(GAME_MAP_BUILDING_UP_TAG + second.id, useUnmergedTree = true).assertExists()
+            mainClock.advanceTimeBy(BUILD_UP / 2)
+            assertNear(second.id)
+            mainClock.advanceTimeBy(BUILD_UP)
+            onNodeWithTag(GAME_MAP_BUILDING_UP_TAG + second.id, useUnmergedTree = true).assertDoesNotExist()
+            mainClock.advanceTimeBy(WALK)
+            assertNear(third.id)
+        }
+
+    @Test
+    fun withLessMotionNothingBuildsUp() =
+        runComposeUiTest {
+            val (_, second) = BuildingLevels.all
+            mainClock.autoAdvance = false
+            showTown(
+                passed = 2,
+                mutableListOf(),
+                animated = true,
+                walker = TownWalker(second.id, second.id),
+                reducedMotion = true,
+            )
+            mainClock.advanceTimeBy(FRAME * 2)
+            onNodeWithTag(GAME_MAP_BUILDING_UP_TAG + second.id, useUnmergedTree = true).assertDoesNotExist()
+        }
+
+    @Test
     fun aFreshTownOpensAtTheStartOfTheRoadWithTheHomeTheFreeSiteAndTheFirstLevelInView() =
         runComposeUiTest {
             showTown(passed = 0, mutableListOf(), places = true, starsMissing = 3, chapters = true)
@@ -381,6 +414,7 @@ class GameTownTest {
     private companion object {
         const val FRAME = 16L
         const val WALK = 3_000L
+        const val BUILD_UP = 900L
         const val PLOT_SHOWN = 160f
     }
 }
