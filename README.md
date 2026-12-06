@@ -73,7 +73,8 @@ No AI key is needed until the last step. Button names are the app's English ones
 4. **Why?** On the result, press **Why?**: the firm's senior says what broke, how and when, from the
    test's own record, with a hint from the game. No AI is involved. Press **Keep building**.
 5. **Make it stand.** Pick **Remove** and tap the two long beams, on lines A and B. Pick **Heavy beam** and
-   build them again. Press **Test it**: it stands, with three stars. Tap **3D**, next to the frame's name
+   build them again. Press **Test it**: it stands. The firm's senior first says what the level taught
+   ("What you learned"); press **Got it**, and the result gives three stars. Tap **3D**, next to the frame's name
    (**Frame A** or the like): the room is finished as the reading room she
    asked for, over her garden, with her inside. Drag to turn it. The finish is only for show.
 6. **The free site: choose what to build.** Three stars open it. Go back to the title and tap **Free
@@ -94,7 +95,7 @@ No AI key is needed until the last step. Button names are the app's English ones
    each finding with its source) and **Report**.
 10. **Live AI, with your own key.** Open **Settings**, paste an [OpenRouter](https://openrouter.ai) key
     under "Your AI provider key" and press **Save key**. Then draw a house on the board and tap
-    **Interpret my drawing**: the AI asks about what the drawing does not show, and only your answers
+    **Have the AI read my drawing**: the AI asks about what the drawing does not show, and only your answers
     count. A photo is sent only when you tap **Send this photo for analysis**. Live readings were seen
     only on earlier builds; see [What was verified, and what was not](#what-was-verified-and-what-was-not).
 
@@ -220,7 +221,7 @@ the model judges a size.
 ## The game
 
 The game is called "Build it, test it". The player gives a made-up building its structure, in plan,
-in the elevation of each line and in 3D, presses Test, and watches it stand or fall. A tutorial on a
+in the elevation of each line and in 3D, presses **Test it**, and watches it stand or fall. A tutorial on a
 one-bay training building comes first: four columns, four beams and a slab, a test in which the two
 long beams that carry the slab break, and heavier beams there that make it stand. Then nineteen levels
 teach, in order, how a building is given its structure. The first five are one bay deep, so the plan,
@@ -392,7 +393,7 @@ in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), and what the model can and cann
 
 ## The flow
 
-The app opens on a drawing board that says "Draw your house". There is no form first: the first stroke
+Professional mode starts on a drawing board that says "Draw your house". There is no form first: the first stroke
 creates the assessment, and "Have the AI read my drawing" leads straight on. From there every assessment is one path of six steps, shown in a step bar on
 each of its screens, with a summary that says which step comes next:
 
