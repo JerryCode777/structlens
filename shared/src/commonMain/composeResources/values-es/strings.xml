@@ -927,6 +927,15 @@
     <string name="game_town_own_home_line">Dibújala, una IA la lee y ves qué debería revisar un ingeniero. Sin estrellas ni prueba.</string>
     <string name="game_town_own_home_picture">Una casa familiar pequeña con la luz encendida y un tablero de dibujo junto a la puerta</string>
     <string name="game_title_tutorial">Repetir el tutorial</string>
+    <string name="game_title_story">Ver la introducción</string>
+    <string name="game_story_line_town">En un pueblo entre cerros, las familias construyen sus casas piso a piso.</string>
+    <string name="game_story_line_shake">A veces la tierra tiembla, y algunas casas se agrietan.</string>
+    <string name="game_story_line_firm">Llegas a Viga &amp; Vaivén. Sénior de la firma te entrega un casco.</string>
+    <string name="game_story_line_client">Doña Petronila espera con sus libros. Cada edificio es una promesa para alguien.</string>
+    <string name="game_story_line_build">¡A construir!</string>
+    <string name="game_story_next">Siguiente imagen</string>
+    <string name="game_story_scene">Imagen %1$d de %2$d</string>
+    <string name="game_story_begin">Empezar</string>
     <string name="game_title_play_next">Sigue: nivel %1$d</string>
     <string name="game_title_play_training">Primero: la obra de práctica</string>
     <string name="game_back">Atrás</string>

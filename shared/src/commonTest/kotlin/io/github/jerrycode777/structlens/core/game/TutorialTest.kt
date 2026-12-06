@@ -145,6 +145,28 @@ class TutorialTest {
         }
 
     @Test
+    fun theOpeningStoryIsSeenOnceAndComesBackWhenTheGameStartsOver() =
+        runTest {
+            // A file from before the story: it has not been seen.
+            val old = """{"levels":{},"tutorialDone":false,"professionalGuideDone":true}"""
+            val folder = Path(SystemTemporaryDirectory, "structlens-story-${Random.nextLong().toString(16)}")
+            val file = Path(folder, GameProgressStore.FILE_NAME)
+            SystemFileSystem.createDirectories(folder)
+            SystemFileSystem.sink(file).buffered().use { it.writeString(old) }
+            val store = GameProgressStore(file)
+            store.load()
+            assertFalse(store.progress.value.storySeen)
+            store.markStorySeen()
+            val again = GameProgressStore(file)
+            again.load()
+            assertTrue(again.progress.value.storySeen)
+            assertTrue(again.progress.value.professionalGuideDone, "the guide's mark is kept")
+            // Starting the game over is starting as a new player: the story is told again.
+            again.reset()
+            assertFalse(again.progress.value.storySeen)
+        }
+
+    @Test
     fun aFreeSiteComesInThreeSizesTakesAnyShakingAndGivesNoStars() {
         for (size in FreeSiteSize.entries) {
             val site = GameLevels.freeSite(size)

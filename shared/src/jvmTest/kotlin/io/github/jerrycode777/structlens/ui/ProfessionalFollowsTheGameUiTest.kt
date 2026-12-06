@@ -52,6 +52,10 @@ class ProfessionalFollowsTheGameUiTest {
         }
         waitUntil("the title", 15_000L) { onAllNodes(hasTestTag(PRO)).fetchSemanticsNodes().isNotEmpty() }
         waitForIdle()
+        // A new player's first launch opens on the opening story, over the title; these tests skip it.
+        val skip = onAllNodes(hasTestTag("game-story-skip")).fetchSemanticsNodes()
+        if (skip.isNotEmpty()) onNode(hasTestTag("game-story-skip")).performClick()
+        waitForIdle()
     }
 
     /** Whether the top of the window is a day page or sky: light, where dusk and the dark theme are deep blue. */

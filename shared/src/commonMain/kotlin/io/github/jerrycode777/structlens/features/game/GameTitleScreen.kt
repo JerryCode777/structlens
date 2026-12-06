@@ -94,6 +94,7 @@ import io.github.jerrycode777.structlens.resources.game_title_continue
 import io.github.jerrycode777.structlens.resources.game_title_play
 import io.github.jerrycode777.structlens.resources.game_title_play_next
 import io.github.jerrycode777.structlens.resources.game_title_play_training
+import io.github.jerrycode777.structlens.resources.game_title_story
 import io.github.jerrycode777.structlens.resources.game_title_tagline
 import io.github.jerrycode777.structlens.resources.game_title_tutorial
 import io.github.jerrycode777.structlens.resources.nav_settings
@@ -109,6 +110,7 @@ internal const val GAME_TITLE_PLAY_TAG = "game-title-play"
 internal const val GAME_MODE_LEVELS_TAG = "game-mode-levels"
 internal const val GAME_MODE_FREE_TAG = "game-mode-free"
 internal const val GAME_MODE_PRO_TAG = "game-mode-pro"
+internal const val GAME_TITLE_STORY_TAG = "game-title-story"
 
 /** Who the player is in the story: the name they gave, or null, and their rank at the firm, in words. */
 internal data class GamePlayer(
@@ -144,6 +146,7 @@ internal data class GameStanding(
  *
  * @param player who the player is: shown at the top, and tapped to change the name with [onChangeName].
  * @param onReplayTutorial plays the tutorial again; null where there is none to replay.
+ * @param onWatchStory shows the opening story again; null where it is not offered.
  * @param animated false to draw the scene still, for tests and still pictures.
  */
 @OptIn(ExperimentalLayoutApi::class)
@@ -161,6 +164,7 @@ internal fun GameTitleScreen(
     player: GamePlayer? = null,
     onChangeName: () -> Unit = {},
     onReplayTutorial: (() -> Unit)? = null,
+    onWatchStory: (() -> Unit)? = null,
     animated: Boolean = true,
 ) {
     val colors = gameColors()
@@ -319,8 +323,27 @@ internal fun GameTitleScreen(
                         )
                     }
                 }
-                if (onReplayTutorial != null) {
-                    GameButton(stringResource(Res.string.game_title_tutorial), onReplayTutorial)
+                if (onReplayTutorial != null || onWatchStory != null) {
+                    // Small, side by side: the opening story and the tutorial, to see again.
+                    FlowRow(
+                        horizontalArrangement =
+                            Arrangement.spacedBy(
+                                Spacing.Sm,
+                                if (upright) Alignment.CenterHorizontally else Alignment.Start,
+                            ),
+                        verticalArrangement = Arrangement.spacedBy(Spacing.Sm),
+                    ) {
+                        if (onWatchStory != null) {
+                            GameButton(
+                                stringResource(Res.string.game_title_story),
+                                onWatchStory,
+                                Modifier.testTag(GAME_TITLE_STORY_TAG),
+                            )
+                        }
+                        if (onReplayTutorial != null) {
+                            GameButton(stringResource(Res.string.game_title_tutorial), onReplayTutorial)
+                        }
+                    }
                 }
             }
             GameNoticeLine()
