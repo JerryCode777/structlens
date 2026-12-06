@@ -896,11 +896,6 @@
     <string name="game_coach_kind_look">Dónde mirar</string>
     <string name="game_coach_kind_try">Algo que probar</string>
     <string name="game_coach_shows_parts">Toca para iluminar las piezas de las que habla.</string>
-    <string name="game_coach_change_title">Un cambio para probar</string>
-    <string name="game_coach_change_add">Agrega %1$s.</string>
-    <string name="game_coach_change_remove">Quita %1$s.</string>
-    <string name="game_coach_change_unknown">El entrenador no sabe si esto va a resistir. Si haces el cambio, la prueba decide.</string>
-    <string name="game_coach_change_show">Mostrarlo en el tablero</string>
     <string name="game_title_tagline">Dale su estructura a un edificio. Luego sacude el suelo.</string>
     <string name="game_title_play">Jugar</string>
     <plurals name="game_title_continue">

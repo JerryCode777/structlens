@@ -9,12 +9,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import io.github.jerrycode777.structlens.core.agent.ScriptedVisionAgent
+import io.github.jerrycode777.structlens.core.coach.BuildingCoachFixtures
 import io.github.jerrycode777.structlens.core.coach.GameCoach
-import io.github.jerrycode777.structlens.core.coach.GameCoachFixtures
 import io.github.jerrycode777.structlens.core.coach.GameCoachOutcome
 import io.github.jerrycode777.structlens.core.coach.GameCoachTools
+import io.github.jerrycode777.structlens.core.coach.coachTestOf
 import io.github.jerrycode777.structlens.designsystem.StructLensTheme
-import io.github.jerrycode777.structlens.features.game.coach.GameCoachPanel
+import io.github.jerrycode777.structlens.features.game.coach.GameBuildingCoachPanel
 import io.github.jerrycode777.structlens.features.settings.AppLanguage
 import io.github.jerrycode777.structlens.features.settings.LocalizedContent
 import java.io.File
@@ -29,11 +30,9 @@ class GameCoachRenderTest {
     fun drawTheCoachPanelWithAndWithoutTheAi() {
         val folder = System.getenv("STRUCTLENS_RENDER_DIR")?.takeIf { it.isNotBlank() }?.let(::File) ?: return
         folder.mkdirs()
-        val fixtures = GameCoachFixtures
-        val said =
-            checkNotNull(
-                GameCoachTools.execute(fixtures.goodCall, fixtures.level, fixtures.failing, fixtures.failedRun).second,
-            )
+        val fixtures = BuildingCoachFixtures
+        val test = coachTestOf(fixtures.level, fixtures.failing, fixtures.failedRun)
+        val said = checkNotNull(GameCoachTools.execute(fixtures.goodCall, test).second)
         for ((language, dark) in listOf(AppLanguage.ENGLISH to false, AppLanguage.SPANISH to true)) {
             for ((name, advice) in listOf(
                 "reading" to null,
@@ -47,7 +46,7 @@ class GameCoachRenderTest {
                                     color = MaterialTheme.colorScheme.background,
                                     modifier = Modifier.fillMaxSize(),
                                 ) {
-                                    GameCoachPanel(
+                                    GameBuildingCoachPanel(
                                         level = fixtures.level,
                                         build = fixtures.failing,
                                         run = fixtures.failedRun,

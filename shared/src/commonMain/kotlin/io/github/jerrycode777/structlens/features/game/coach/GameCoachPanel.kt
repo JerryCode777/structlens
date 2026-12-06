@@ -27,20 +27,13 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import io.github.jerrycode777.structlens.core.coach.CoachTest
-import io.github.jerrycode777.structlens.core.coach.GameChange
 import io.github.jerrycode777.structlens.core.coach.GameCoach
 import io.github.jerrycode777.structlens.core.coach.GameCoachOutcome
 import io.github.jerrycode777.structlens.core.coach.GameHintKind
 import io.github.jerrycode777.structlens.core.coach.coachTestOf
-import io.github.jerrycode777.structlens.core.domain.Language
-import io.github.jerrycode777.structlens.core.game.BuildEdit
 import io.github.jerrycode777.structlens.core.game.BuildingBuild
 import io.github.jerrycode777.structlens.core.game.BuildingLevel
 import io.github.jerrycode777.structlens.core.game.BuildingRun
-import io.github.jerrycode777.structlens.core.game.GameBuild
-import io.github.jerrycode777.structlens.core.game.GameLevel
-import io.github.jerrycode777.structlens.core.game.GameRun
-import io.github.jerrycode777.structlens.core.game.partName
 import io.github.jerrycode777.structlens.designsystem.QuietButton
 import io.github.jerrycode777.structlens.designsystem.Spacing
 import io.github.jerrycode777.structlens.features.game.GameButton
@@ -54,11 +47,6 @@ import io.github.jerrycode777.structlens.resources.free_open_settings
 import io.github.jerrycode777.structlens.resources.game_coach_ask
 import io.github.jerrycode777.structlens.resources.game_coach_ask_again
 import io.github.jerrycode777.structlens.resources.game_coach_asking
-import io.github.jerrycode777.structlens.resources.game_coach_change_add
-import io.github.jerrycode777.structlens.resources.game_coach_change_remove
-import io.github.jerrycode777.structlens.resources.game_coach_change_show
-import io.github.jerrycode777.structlens.resources.game_coach_change_title
-import io.github.jerrycode777.structlens.resources.game_coach_change_unknown
 import io.github.jerrycode777.structlens.resources.game_coach_consent
 import io.github.jerrycode777.structlens.resources.game_coach_consent_short
 import io.github.jerrycode777.structlens.resources.game_coach_failed
@@ -85,22 +73,18 @@ internal const val GAME_COACH_MORE_TAG = "game-coach-more"
 internal const val GAME_COACH_CARD_TAG = "game-coach-"
 
 /**
- * What the game says about one test, for the result screen to place where it likes.
+ * What the game says about one test of a whole building, for the result screen to place where it likes.
  *
  * First the game's own reading of the test, written from the engine's record with no model: it is
  * there at once and whether or not an AI is set up. Under it, when the player asks, the AI coach's
  * hints and its story of the test, each checked against that same record before it is shown. The two
  * are headed for what they are, so nothing written by the game reads as an AI's answer and nothing
  * from a scripted agent reads as a live one. Neither decides anything: the engine tested the
- * structure, and the next test decides about the next one.
+ * structure, and the next test decides about the next one. The coach proposes no change here: a
+ * building's changes are made in its plan and frames.
  *
  * Tapping a sentence hands the ids of the parts it is about to [onHighlight]; tapping it again, or a
  * new test, hands back an empty set.
- *
- * With [onPropose] the coach may also put one change to the build before the player. The panel says
- * what the change is in the game's own words, that the coach does not know whether it will hold, and
- * offers to show it on the board. It applies nothing: the player makes the change, or not, with an
- * ordinary edit, and the next test decides.
  *
  * Asking sends the level, the structure and the test to the provider, and nothing else; the line
  * beside the button says so, and pressing it is the player's agreement. The coach may be asked
@@ -108,57 +92,12 @@ internal const val GAME_COACH_CARD_TAG = "game-coach-"
  *
  * @param coach asks the model; null when no AI is set up. The panel then says an AI coach exists,
  *   offers the way to the settings when [onOpenSettings] is given, and is complete without it.
- * @param onPropose shows a change the coach puts forward on the board, as the ordinary edits it is
- *   made of (a swap is a removal and then an addition), for the player to make or not. Null where
- *   the board cannot show one: the coach is then not asked for a change, and none is shown.
  * @param headed false to leave out the heading of the game's own reading, where the screen around
  *   the panel already shows who is talking. The AI coach's part keeps its heading always, so that
  *   nothing written by the game, or by a scripted agent, reads as a live AI answer.
  * @param collapsed true to show only the first sentence of the game's own reading, with "More" for
  *   the rest, where the panel shares a small card. The AI coach's part is not folded.
  * @param startWith what the coach is taken to have answered already, for tests and still pictures.
- */
-@Composable
-fun GameCoachPanel(
-    level: GameLevel,
-    build: GameBuild,
-    run: GameRun,
-    coach: GameCoach?,
-    onHighlight: (Set<String>) -> Unit,
-    modifier: Modifier = Modifier,
-    onOpenSettings: (() -> Unit)? = null,
-    startWith: GameCoachOutcome? = null,
-    onPropose: ((List<BuildEdit>) -> Unit)? = null,
-    collapsed: Boolean = false,
-    headed: Boolean = true,
-) {
-    val test = remember(level, build, run) { coachTestOf(level, build, run) }
-    val language = LocalAppLanguage.current.content
-    CoachPanel(
-        run = run,
-        test = test,
-        coach = coach,
-        ask = { offerChange ->
-            // A change is asked for only where the board can show one.
-            coach?.advise(level, build, run, ownerAgreedToShare = true, offerChange = offerChange && onPropose != null)
-        },
-        changeCard =
-            onPropose?.let { propose ->
-                { change -> ChangeCard(level, build, change, language) { propose(change.edits) } }
-            },
-        onHighlight = onHighlight,
-        modifier = modifier,
-        onOpenSettings = onOpenSettings,
-        startWith = startWith,
-        collapsed = collapsed,
-        headed = headed,
-    )
-}
-
-/**
- * The coach's panel for a test of a whole building: the same panel, with the building's own reading
- * and the building's words in the model's data. The coach proposes no change here: a building's
- * changes are made in its plan and elevations.
  */
 @Composable
 fun GameBuildingCoachPanel(
@@ -179,7 +118,6 @@ fun GameBuildingCoachPanel(
         test = test,
         coach = coach,
         ask = { coach?.advise(level, build, run, ownerAgreedToShare = true) },
-        changeCard = null,
         onHighlight = onHighlight,
         modifier = modifier,
         onOpenSettings = onOpenSettings,
@@ -189,18 +127,14 @@ fun GameBuildingCoachPanel(
     )
 }
 
-/**
- * The panel itself, for a [test] of either kind. [run] is the run it is about, so that a new test
- * starts afresh; [ask] asks the coach, offering a change when the caller can show one ([changeCard]).
- */
+/** The panel itself, for a [test]. [run] is the run it is about, so that a new test starts afresh; [ask] asks the coach. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun CoachPanel(
     run: Any,
     test: CoachTest,
     coach: GameCoach?,
-    ask: suspend (offerChange: Boolean) -> GameCoachOutcome?,
-    changeCard: (@Composable (GameChange) -> Unit)?,
+    ask: suspend () -> GameCoachOutcome?,
     onHighlight: (Set<String>) -> Unit,
     modifier: Modifier,
     onOpenSettings: (() -> Unit)?,
@@ -277,8 +211,6 @@ private fun CoachPanel(
                         Sentence(key, null, step.text, step.partIds, selected == key) { select(key, step.partIds) }
                     }
                 }
-                val change = advice.change
-                if (change != null && changeCard != null) changeCard(change)
             }
         }
         if (outcome is GameCoachOutcome.Failed && !busy) {
@@ -309,7 +241,7 @@ private fun CoachPanel(
                     scope.launch {
                         try {
                             // Pressing the button, with the line beside it, is the agreement to send this test.
-                            outcome = ask(changeCard != null) ?: outcome
+                            outcome = ask() ?: outcome
                             selected = null
                             onHighlight(emptySet())
                         } finally {
@@ -475,56 +407,6 @@ private fun Sentence(
                     color = gameColors().signTextSoft,
                 )
             }
-        }
-    }
-}
-
-/**
- * A change the coach puts forward. What it is, is said by the app from the edits themselves; why, by
- * the coach; and that nobody knows yet whether it holds, by the app again.
- */
-@Composable
-private fun ChangeCard(
-    level: GameLevel,
-    build: GameBuild,
-    change: GameChange,
-    language: Language,
-    onShow: () -> Unit,
-) {
-    GamePanelCard(modifier = Modifier.fillMaxWidth().testTag(GAME_COACH_CARD_TAG + "change")) {
-        Column(
-            verticalArrangement = Arrangement.spacedBy(Spacing.Xs),
-            modifier = Modifier.padding(Spacing.Md),
-        ) {
-            Text(
-                text = stringResource(Res.string.game_coach_change_title),
-                style = GameType.label(),
-                color = gameColors().actionSide,
-            )
-            change.edits.forEach { edit ->
-                val words =
-                    when (edit) {
-                        is BuildEdit.Add -> {
-                            stringResource(Res.string.game_coach_change_add, partName(level, edit.part, language))
-                        }
-
-                        is BuildEdit.Remove -> {
-                            val part = build.parts.firstOrNull { it.id == edit.partId }
-                            stringResource(
-                                Res.string.game_coach_change_remove,
-                                part?.let { partName(level, it, language) } ?: edit.partId,
-                            )
-                        }
-                    }
-                Text(words, style = GameType.body(), color = gameColors().signText)
-            }
-            Text(change.text, style = GameType.body(), color = gameColors().signText)
-            Text(
-                text = stringResource(Res.string.game_coach_change_unknown),
-                style = GameType.label(),
-                color = gameColors().signTextSoft,
-            )
-            GameButton(stringResource(Res.string.game_coach_change_show), onShow)
         }
     }
 }
