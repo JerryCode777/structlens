@@ -109,6 +109,7 @@ import io.github.jerrycode777.structlens.resources.game_map_walk_side_back
 import io.github.jerrycode777.structlens.resources.game_mode_free
 import io.github.jerrycode777.structlens.resources.game_stars
 import io.github.jerrycode777.structlens.resources.game_town_own_home
+import io.github.jerrycode777.structlens.resources.game_town_training_site
 import io.github.jerrycode777.structlens.resources.game_xp
 import io.github.jerrycode777.structlens.resources.game_xp_description
 import io.github.jerrycode777.structlens.resources.game_xp_more
@@ -147,7 +148,8 @@ internal const val GAME_MAP_XP_TAG = "game-map-xp"
  * the plot the player has reached in view.
  *
  * The town goes two ways. At the start of the main road is a crossroads, where a side street branches
- * off to the player's own neighbourhood: their real home and the free site, which are not levels. Along a
+ * off to the player's own neighbourhood: the training site, their real home and the free site, which are
+ * not levels. Along a
  * street that runs to the right the side street goes down, under it; up a track that climbs it goes to
  * the right. The engineer walks along the roads, from one to the other through the crossroads.
  *
@@ -162,12 +164,16 @@ internal const val GAME_MAP_XP_TAG = "game-map-xp"
  * @param onOwnHome opens the professional mode, from the player's own home on the side street; null
  *   leaves the home off the map. It is a real home: no stars and no test.
  * @param onFreeSite opens the free site, past the home on the side street; null leaves it off the map.
- *   With neither, there is no side street and no crossroads.
+ * @param onTrainingSite opens the tutorial on the training site, the first place down the side street,
+ *   always open; null leaves it off the map. With none of the three, there is no side street and no crossroads.
  * @param experience the player's experience; by default what the stars of [buildings] earn.
  * @param freeSiteXpNeeded the experience the free site needs: while [experience] is less it is locked.
  * @param opensOnArrival the id of a level to open as the map is shown: the engineer walks to it, and it
  *   opens when they arrive; at once with [reducedMotion]. The town is the way from one level to the next.
  * @param onArrived called as soon as [opensOnArrival] is taken up, so the caller forgets it.
+ * @param askTraining true to have the firm's senior ask, over the town, whether the player wants to learn
+ *   the basics on the training site; [onTrainingAnswer] hears the answer. Yes walks the engineer there and
+ *   opens it; no only closes the question.
  */
 @Composable
 fun GameMapScreen(
@@ -187,12 +193,16 @@ fun GameMapScreen(
     freeSiteXpNeeded: Int = 0,
     opensOnArrival: String? = null,
     onArrived: () -> Unit = {},
+    onTrainingSite: (() -> Unit)? = null,
+    askTraining: Boolean = false,
+    onTrainingAnswer: (yes: Boolean) -> Unit = {},
 ) {
     val colors = gameColors()
     // What stands in the town: the town's own places along the side street, the crossroads, then along the
     // main road each chapter's sign and the plots of its levels.
     val sidePlaces =
         listOfNotNull(
+            onTrainingSite?.let { MapSlot.Place(TownPlace.TRAINING_SITE, it) },
             onOwnHome?.let { MapSlot.Place(TownPlace.OWN_HOME, it) },
             onFreeSite?.let { MapSlot.Place(TownPlace.FREE_SITE, it, locked = experience < freeSiteXpNeeded) },
         )
@@ -774,6 +784,18 @@ fun GameMapScreen(
                     }
                 }
             }
+            // The firm's senior, on a new player's first day: whether they want to learn the basics first.
+            val training = slots.indexOfFirst { (it as? MapSlot.Place)?.place == TownPlace.TRAINING_SITE }
+            if (askTraining && training >= 0 && buildingUp == null) {
+                TrainingQuestion(
+                    onYes = {
+                        onTrainingAnswer(true)
+                        walkTo(training, (slots[training] as MapSlot.Place).onOpen)
+                    },
+                    onNo = { onTrainingAnswer(false) },
+                    modifier = Modifier.align(Alignment.TopCenter).padding(Spacing.Md),
+                )
+            }
             WalkControls(
                 lying = lying,
                 ways =
@@ -886,6 +908,7 @@ private fun WalkControls(
                         when (entering.place) {
                             TownPlace.OWN_HOME -> stringResource(Res.string.game_town_own_home)
                             TownPlace.FREE_SITE -> stringResource(Res.string.game_mode_free)
+                            TownPlace.TRAINING_SITE -> stringResource(Res.string.game_town_training_site)
                         }
                     }
 
@@ -1090,7 +1113,7 @@ private sealed interface MapSlot {
         override val id: String get() = "chapter-$opens"
     }
 
-    /** One of the town's own places, which are not levels: the player's home, or the free site. */
+    /** One of the town's own places, which are not levels: the training site, the player's home, or the free site. */
     data class Place(
         val place: TownPlace,
         val onOpen: () -> Unit,
@@ -1263,6 +1286,9 @@ internal enum class TownPlace(
 
     /** The free site, where the player builds what they like. */
     FREE_SITE("free-site"),
+
+    /** The training site, where the tutorial is played, and played again: always open. */
+    TRAINING_SITE("training-site"),
 }
 
 /**
@@ -1299,11 +1325,13 @@ private fun PlaceOnTheRoad(
         when (place) {
             TownPlace.OWN_HOME -> OwnHomePlacePicture(frame)
             TownPlace.FREE_SITE -> FreeSitePlacePicture(locked, xpNeeded, experience, frame)
+            TownPlace.TRAINING_SITE -> TrainingSitePlacePicture(frame)
         }
         Box(Modifier.width(POST_WIDTH).height(POST_HEIGHT).background(colors.ink))
         when (place) {
             TownPlace.OWN_HOME -> OwnHomePlaceCaption(Modifier.width(SIGN_WIDTH))
             TownPlace.FREE_SITE -> FreeSitePlaceCaption(locked, xpNeeded, experience, Modifier.width(SIGN_WIDTH))
+            TownPlace.TRAINING_SITE -> TrainingSitePlaceCaption(Modifier.width(SIGN_WIDTH))
         }
     }
 }

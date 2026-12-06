@@ -91,9 +91,10 @@ internal fun ProfessionalStart(
 }
 
 /**
- * The title of the game, which is where the app opens, as a game opens. A new player's Play leads to
- * their name and the tutorial; after that, Play leads into the town, where the player walks the engineer
- * to a level's plot, to the free site, or to their real home, where the professional mode begins.
+ * The title of the game, which is where the app opens, as a game opens. Play leads into the town, where the
+ * player walks the engineer to a level's plot, to the training site, to the free site, or to their real
+ * home, where the professional mode begins. A new player gives their name first, and in the town the firm's
+ * senior asks whether they want to learn the basics on the training site.
  */
 @Composable
 internal fun GameTitleDestination(shown: Shown) {
@@ -107,10 +108,11 @@ internal fun GameTitleDestination(shown: Shown) {
     val next =
         levels.firstOrNull { progress.isUnlocked(it) && progress.starsOf(it.id) == 0 }
             ?: levels.last { progress.isUnlocked(it) }
-    // A new player starts with the tutorial. One who already earned stars, in a file written before the
-    // tutorial existed, is not sent back to it; it can still be replayed from the title.
-    val needsTutorial = !progress.tutorialDone && progress.totalStars == 0
+    // A new player is offered the tutorial, in the town. One who already earned stars, in a file written
+    // before the tutorial existed, is not; it can still be replayed from the title or the training site.
+    val needsTutorial = needsTutorial(progress)
     val tutorial = { state.navigator.jumpTo(Screen.Game, Screen.GameLevel(BuildingLevels.TRAINING_ID)) }
+    val town = { state.navigator.jumpTo(Screen.Game) }
     // The card that asks the player's name: before the first day at the firm, or to change it.
     var naming by remember { mutableStateOf<Naming?>(null) }
     var replayStory by rememberSaveable { mutableStateOf(false) }
@@ -119,8 +121,8 @@ internal fun GameTitleDestination(shown: Shown) {
         Box(Modifier.fillMaxSize().background(gameColors().skyBottom))
         return
     }
-    // The first day: the name, unless it was given, then the tutorial.
-    val firstDay = { if (progress.playerName == null) naming = Naming.FIRST_DAY else tutorial() }
+    // The first day: the name, unless it was given, then the town, where the senior offers the tutorial.
+    val firstDay = { if (progress.playerName == null) naming = Naming.FIRST_DAY else town() }
     // The opening story: by itself for a new player, who has not seen it; again when asked.
     val firstStory = !progress.storySeen && needsTutorial
     Box(Modifier.fillMaxSize()) {
@@ -131,11 +133,10 @@ internal fun GameTitleDestination(shown: Shown) {
                     stars = progress.totalStars,
                     training = needsTutorial,
                 ),
-            // The first time, the tutorial on the training site, with the town under it. After it, the town:
-            // the player walks the engineer to where they want to go.
+            // The town: the player walks the engineer to where they want to go.
             onPlay = {
                 // A new player is asked their name first, unless they already gave one.
-                if (needsTutorial) firstDay() else state.navigator.jumpTo(Screen.Game)
+                if (needsTutorial) firstDay() else town()
             },
             player =
                 GamePlayer(
@@ -159,7 +160,7 @@ internal fun GameTitleDestination(shown: Shown) {
                     if (name != null || asking == Naming.CHANGE) {
                         state.scope.launch { state.services.gameProgress.setPlayerName(name ?: progress.playerName) }
                     }
-                    if (asking == Naming.FIRST_DAY) tutorial()
+                    if (asking == Naming.FIRST_DAY) town()
                 },
                 onCancel = { naming = null },
             )
@@ -184,6 +185,12 @@ internal fun GameTitleDestination(shown: Shown) {
         }
     }
 }
+
+/**
+ * True for a player who has not had the tutorial: not played to its end nor left, and no stars earned, as a
+ * file written before the tutorial existed may hold.
+ */
+private fun needsTutorial(progress: GameProgress): Boolean = !progress.tutorialDone && progress.totalStars == 0
 
 /** Why the name card is open: before the first day at the firm, or to change the name. */
 private enum class Naming { FIRST_DAY, CHANGE }
@@ -241,12 +248,18 @@ private fun GameTownWithItsPlaces(
         reducedMotion = systemPrefersReducedMotion(),
         opensOnArrival = state.gameTownOpens,
         onArrived = { state.gameTownOpens = null },
-        // The town's own places: the player's real home opens the professional mode, the only way into it
-        // from the game; the free site opens once enough experience is earned.
+        // The town's own places: the training site, always open, plays the tutorial; the player's real home
+        // opens the professional mode, the only way into it from the game; the free site opens once enough
+        // experience is earned.
+        onTrainingSite = { state.navigator.open(Screen.GameLevel(BuildingLevels.TRAINING_ID)) },
         onOwnHome = enterHome,
         onFreeSite = { state.navigator.open(Screen.GameLevel(BuildingLevels.FREE_SITE_ID)) },
         experience = progress.experience,
         freeSiteXpNeeded = FREE_SITE_XP,
+        // A new player's first day: the senior asks, once a run, whether they want to learn the basics.
+        // Either answer leaves level 1 open; yes walks the engineer to the training site and opens it.
+        askTraining = needsTutorial(progress) && !state.gameTrainingAsked,
+        onTrainingAnswer = { state.gameTrainingAsked = true },
     )
 }
 
@@ -289,11 +302,12 @@ internal fun GameLevelDestination(
                 reducedMotion = systemPrefersReducedMotion(),
                 nextLabel = stringResource(Res.string.back_to_town).takeUnless { firstDay },
                 // Saved on the app's own scope: this screen is left at once, and its scope with it.
-                // The first time, on to level 1 through the town: the engineer walks there from home, and it opens.
+                // The first time, on to level 1 through the town: the engineer walks there from the training
+                // site, and it opens.
                 onDone = {
                     state.scope.launch { state.services.gameProgress.markTutorialDone() }
                     if (firstDay) {
-                        state.gameTownWalker = TownWalker(TownPlace.OWN_HOME.id, reached = null)
+                        state.gameTownWalker = TownWalker(TownPlace.TRAINING_SITE.id, reached = null)
                         state.gameTownOpens = BuildingLevels.all.first().id
                     }
                     state.navigator.toTheTown()

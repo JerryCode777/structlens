@@ -6,9 +6,12 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -23,8 +26,11 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
@@ -34,25 +40,33 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import io.github.jerrycode777.structlens.designsystem.QuietButton
 import io.github.jerrycode777.structlens.designsystem.Spacing
 import io.github.jerrycode777.structlens.resources.Res
 import io.github.jerrycode777.structlens.resources.game_mode_free
 import io.github.jerrycode777.structlens.resources.game_mode_free_line
 import io.github.jerrycode777.structlens.resources.game_town_ai_vision
+import io.github.jerrycode777.structlens.resources.game_town_ask_training
+import io.github.jerrycode777.structlens.resources.game_town_ask_training_no
+import io.github.jerrycode777.structlens.resources.game_town_ask_training_yes
 import io.github.jerrycode777.structlens.resources.game_town_free_site_picture
 import io.github.jerrycode777.structlens.resources.game_town_own_home
 import io.github.jerrycode777.structlens.resources.game_town_own_home_line
 import io.github.jerrycode777.structlens.resources.game_town_own_home_picture
 import io.github.jerrycode777.structlens.resources.game_town_padlock
+import io.github.jerrycode777.structlens.resources.game_town_training_site
+import io.github.jerrycode777.structlens.resources.game_town_training_site_line
+import io.github.jerrycode777.structlens.resources.game_town_training_site_picture
 import io.github.jerrycode777.structlens.resources.game_xp_more
 import io.github.jerrycode777.structlens.resources.game_xp_needs
 import org.jetbrains.compose.resources.stringResource
 
 /*
- * Two special places of the town, drawn as the plots are and sized to the same frame: the free site, an
- * open lot with a small crane, a stack of beams and its sign, behind a fence until it opens; and the
- * player's own home, an ordinary house in its garden with a drawing board by the door, where the
- * professional mode begins. Neither is a level: no client waits by them.
+ * Three special places of the town, drawn as the plots are and sized to the same frame: the training
+ * site, a practice yard with a small braced frame and a windsock, where the tutorial is played; the free
+ * site, an open lot with a small crane, a stack of beams and its sign, behind a fence until it opens; and
+ * the player's own home, an ordinary house in its garden with a drawing board by the door, where the
+ * professional mode begins. None is a level: no client waits by them.
  */
 
 /** The tag of the free site's picture on the town map. */
@@ -197,6 +211,186 @@ internal fun OwnHomePlaceCaption(modifier: Modifier = Modifier) {
         modifier = modifier.testTag(GAME_TOWN_OWN_HOME_CAPTION_TAG),
     )
 }
+
+/**
+ * The training site, where the tutorial is played: a practice yard of packed earth, a small frame on it,
+ * two columns and a beam with a brace across them, a stack of practice blocks, cones along the front and a
+ * windsock blowing on its pole, for the wind and the shaking a test brings there. One node, its
+ * description in words, and nothing inside it for a screen reader.
+ */
+@Composable
+internal fun TrainingSitePlacePicture(modifier: Modifier = Modifier) {
+    val colors = gameColors()
+    val words = stringResource(Res.string.game_town_training_site_picture)
+    Canvas(
+        modifier.clearAndSetSemantics {
+            testTag = GAME_TOWN_TRAINING_SITE_TAG
+            this[SemanticsProperties.ContentDescription] = listOf(words)
+        },
+    ) { drawTrainingSite(colors) }
+}
+
+/** The words under the training site: its name, and what is learned there. */
+@Composable
+internal fun TrainingSitePlaceCaption(modifier: Modifier = Modifier) {
+    PlaceCaption(
+        title = stringResource(Res.string.game_town_training_site),
+        line = stringResource(Res.string.game_town_training_site_line),
+        modifier = modifier.testTag(GAME_TOWN_TRAINING_SITE_CAPTION_TAG),
+    )
+}
+
+/**
+ * The firm's senior over the town on a new player's first day, in a bubble with his face: whether they
+ * want to learn the basics on the training site. [onYes] takes them there, [onNo] lets them explore.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun TrainingQuestion(
+    onYes: () -> Unit,
+    onNo: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors = gameColors()
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Spacing.Sm),
+        modifier =
+            modifier
+                .widthIn(max = QUESTION_WIDTH)
+                .testTag(GAME_TOWN_ASK_TRAINING_TAG)
+                .semantics { liveRegion = LiveRegionMode.Polite }
+                .signboard()
+                .padding(Spacing.Sm),
+    ) {
+        Mentor()
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.Xs), modifier = Modifier.weight(1f)) {
+            Text(
+                stringResource(Res.string.game_town_ask_training),
+                style = GameType.body(),
+                color = colors.signText,
+            )
+            // The two answers side by side, or one under the other where they do not fit.
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(Spacing.Xs),
+                verticalArrangement = Arrangement.spacedBy(Spacing.Xxs),
+            ) {
+                GameButton(
+                    stringResource(Res.string.game_town_ask_training_yes),
+                    onYes,
+                    Modifier.testTag(GAME_TOWN_ASK_TRAINING_YES_TAG),
+                    GameButtonKind.ACTION,
+                )
+                QuietButton(
+                    text = stringResource(Res.string.game_town_ask_training_no),
+                    onClick = onNo,
+                    contentColor = colors.signTextSoft,
+                    modifier = Modifier.testTag(GAME_TOWN_ASK_TRAINING_NO_TAG),
+                )
+            }
+        }
+    }
+}
+
+/** The tag of the training site's picture on the town map. */
+internal const val GAME_TOWN_TRAINING_SITE_TAG = "game-town-training-site"
+
+/** The tag of the caption under the training site. */
+internal const val GAME_TOWN_TRAINING_SITE_CAPTION_TAG = "game-town-training-site-caption"
+
+/** The tags of the senior's question on a first day, and of its two answers. */
+internal const val GAME_TOWN_ASK_TRAINING_TAG = "game-town-ask-training"
+internal const val GAME_TOWN_ASK_TRAINING_YES_TAG = "game-town-ask-training-yes"
+internal const val GAME_TOWN_ASK_TRAINING_NO_TAG = "game-town-ask-training-no"
+
+private val QUESTION_WIDTH = 420.dp
+
+/**
+ * The training site: sky, a yard of packed earth, a small frame of two columns and a beam with a brace
+ * across it, a stack of practice blocks, three cones along the front and a windsock on its pole.
+ */
+private fun DrawScope.drawTrainingSite(colors: GameColors) {
+    val w = size.width
+    val h = size.height
+    val ink = colors.ink
+    val line = (size.minDimension * LINE).coerceAtLeast(1f)
+    drawRect(colors.skyBottom)
+    val ground = h * PLACE_GROUND
+    drawRect(colors.grass, Offset(0f, ground), Size(w, h - ground))
+    drawRect(colors.pebble, Offset(w * 0.04f, ground), Size(w * 0.92f, h - ground))
+    drawLine(ink, Offset(0f, ground), Offset(w, ground), line)
+
+    // The practice frame: two columns on their footings, a beam on top, and a brace from corner to corner.
+    val left = w * 0.18f
+    val right = w * 0.52f
+    val top = h * 0.3f
+    val thick = line * 2.6f
+    for (x in listOf(left, right)) {
+        drawRect(colors.foundation, Offset(x - thick * 1.2f, ground - thick * 0.6f), Size(thick * 2.4f, thick * 1.2f))
+        beam(Offset(x, ground - thick * 0.6f), Offset(x, top), colors, thick, 1f)
+    }
+    beam(Offset(left - thick * 0.4f, top), Offset(right + thick * 0.4f, top), colors, thick, 1f)
+    drawLine(ink, Offset(left, ground - thick * 0.6f), Offset(right, top), thick * 1.1f, StrokeCap.Round)
+    drawLine(colors.steel, Offset(left, ground - thick * 0.6f), Offset(right, top), thick * 0.6f, StrokeCap.Round)
+
+    // The windsock on its pole, on the right, blowing out to the left in rings of red and white.
+    val poleX = w * 0.86f
+    val poleTop = h * 0.16f
+    drawLine(ink, Offset(poleX, poleTop), Offset(poleX, ground), line * 1.6f)
+    val rings = 4
+    val sockLength = w * 0.2f
+    for (k in 0 until rings) {
+        val x0 = poleX - sockLength * k / rings
+        val x1 = poleX - sockLength * (k + 1) / rings
+        val half0 = h * 0.06f * (1f - 0.12f * k)
+        val half1 = h * 0.06f * (1f - 0.12f * (k + 1))
+        val ring = Path()
+        ring.moveTo(x0, poleTop + h * 0.06f - half0)
+        ring.lineTo(x1, poleTop + h * 0.06f - half1 + h * 0.01f * (k + 1))
+        ring.lineTo(x1, poleTop + h * 0.06f + half1 + h * 0.01f * (k + 1))
+        ring.lineTo(x0, poleTop + h * 0.06f + half0)
+        ring.close()
+        drawPath(ring, if (k % 2 == 0) SOCK_RED else Color.White)
+        drawPath(ring, ink, style = Stroke(line * 0.7f))
+    }
+
+    // Practice blocks stacked by the frame: two on the ground and one on them.
+    val block = Size(w * 0.08f, h * 0.09f)
+    val blocks =
+        listOf(
+            Offset(w * 0.6f, ground - block.height),
+            Offset(w * 0.6f + block.width, ground - block.height),
+            Offset(w * 0.6f + block.width / 2, ground - block.height * 2),
+        )
+    for (at in blocks) {
+        drawRect(colors.brick, at, block)
+        drawRect(ink, at, block, style = Stroke(line))
+    }
+
+    // Cones along the front of the yard.
+    for (fx in listOf(0.1f, 0.42f, 0.74f)) {
+        val base = Offset(w * fx, h * 0.96f)
+        val cone = Path()
+        cone.moveTo(base.x - w * 0.03f, base.y)
+        cone.lineTo(base.x, base.y - h * 0.08f)
+        cone.lineTo(base.x + w * 0.03f, base.y)
+        cone.close()
+        drawPath(cone, CONE)
+        drawPath(cone, ink, style = Stroke(line * 0.8f))
+        drawLine(
+            Color.White,
+            Offset(base.x - w * 0.015f, base.y - h * 0.035f),
+            Offset(
+                base.x + w * 0.015f,
+                base.y - h * 0.035f,
+            ),
+            line,
+        )
+    }
+}
+
+private val SOCK_RED = Color(0xFFE2543B)
+private val CONE = Color(0xFFF08A24)
 
 /** A caption on a signboard: a bold [title] and a softer [line] under it. */
 @Composable

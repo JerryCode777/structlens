@@ -908,6 +908,12 @@
     <string name="game_town_own_home_line">Dibújala, una IA la lee y ves qué debería revisar un ingeniero. Sin estrellas ni prueba.</string>
     <string name="game_town_own_home_picture">Una casa familiar pequeña con la luz encendida y un tablero de dibujo junto a la puerta</string>
     <string name="game_town_ai_vision">Visión IA</string>
+    <string name="game_town_training_site">Patio de prácticas</string>
+    <string name="game_town_training_site_line">Aprende lo básico: construye un ambiente y pruébalo con viento y con un sismo.</string>
+    <string name="game_town_training_site_picture">Un patio de prácticas con un pórtico pequeño, una diagonal y una manga de viento</string>
+    <string name="game_town_ask_training">¡Tu primer día! ¿Quieres aprender lo básico en el patio de prácticas?</string>
+    <string name="game_town_ask_training_yes">Sí, enséñame</string>
+    <string name="game_town_ask_training_no">Primero exploro</string>
     <string name="failure_demo_closed">El acceso de demostración del concurso está cerrado. Usa tu propia clave en Ajustes.</string>
     <string name="failure_demo_busy">Demasiadas solicitudes en el acceso de demostración; espera un minuto.</string>
     <string name="demo_access_note">Tu dibujo y tus fotos pasan por el servidor del autor hacia la IA; no se guarda nada.</string>

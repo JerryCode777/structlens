@@ -908,6 +908,12 @@
     <string name="game_town_own_home_line">Draw it, an AI reads it, and you see what an engineer should check. No stars, no test.</string>
     <string name="game_town_own_home_picture">A small family house with a light on and a drawing board by the door</string>
     <string name="game_town_ai_vision">AI Vision</string>
+    <string name="game_town_training_site">Training site</string>
+    <string name="game_town_training_site_line">Learn the basics: build one room and test it in the wind and an earthquake.</string>
+    <string name="game_town_training_site_picture">A practice yard with a small frame, a brace across it and a windsock</string>
+    <string name="game_town_ask_training">Your first day! Want to learn the basics on the training site?</string>
+    <string name="game_town_ask_training_yes">Yes, show me</string>
+    <string name="game_town_ask_training_no">I'll explore first</string>
     <string name="failure_demo_closed">The contest demo access is closed. Use your own key in Settings.</string>
     <string name="failure_demo_busy">Too many requests on the demo access; wait a minute.</string>
     <string name="demo_access_note">Your drawing and photos go through the author's server to the AI; nothing is kept.</string>
