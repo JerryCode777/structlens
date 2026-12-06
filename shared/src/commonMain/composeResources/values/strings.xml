@@ -921,6 +921,11 @@
     <string name="game_mode_pro">Professional mode</string>
     <string name="game_mode_pro_line">Structure a real house</string>
     <string name="game_mode_pro_note">Draw your own home: an AI reads the plan and a checklist says what an engineer should look at. No stars and no test here.</string>
+    <string name="game_town_free_site_picture">An open building lot with a small crane, a stack of beams and a sign</string>
+    <string name="game_town_padlock">Locked</string>
+    <string name="game_town_own_home">Your real home</string>
+    <string name="game_town_own_home_line">Draw it, an AI reads it, and you see what an engineer should check. No stars, no test.</string>
+    <string name="game_town_own_home_picture">A small family house with a light on and a drawing board by the door</string>
     <string name="game_title_tutorial">Replay the tutorial</string>
     <string name="game_title_play_next">Next: level %1$d</string>
     <string name="game_title_play_training">First: the training site</string>
@@ -1008,7 +1013,8 @@
     <string name="game_suggestion">Dashed and crossed: the change the coach suggests. Make it or not; the next test decides.</string>
     <string name="game_suggestion_make">Make this change</string>
     <string name="game_suggestion_dismiss">Dismiss</string>
-    <string name="game_lesson_title">What this level showed</string>
+    <string name="game_lesson_title">What you learned</string>
+    <string name="game_lesson_got_it">Got it</string>
     <string name="game_hint_title">A hint from the game</string>
     <string name="game_hint_show">Show a hint</string>
     <string name="game_tutorial_skip">Skip</string>
