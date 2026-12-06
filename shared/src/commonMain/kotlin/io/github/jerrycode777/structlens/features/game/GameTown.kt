@@ -399,3 +399,36 @@ private val ENGINEER =
         hairStyle = 0,
         hat = 0,
     )
+
+/**
+ * Where the engineer was left on the map: the plot they stood at, and the plot that was the one reached
+ * then. When the plot reached has moved on since, a level was passed, and they walk on to it.
+ */
+data class TownWalker(
+    val at: String,
+    val reached: String?,
+)
+
+/**
+ * The point [t] of the way along the line through [points], from the first to the last, by length: a
+ * walk at an even pace past every point between.
+ */
+internal fun walkPoint(
+    points: List<Offset>,
+    t: Float,
+): Offset {
+    if (points.isEmpty()) return Offset.Zero
+    if (points.size == 1) return points.first()
+    val lengths = points.zipWithNext { a, b -> (b - a).getDistance() }
+    val total = lengths.sum()
+    if (total <= 0f) return points.first()
+    var left = total * t.coerceIn(0f, 1f)
+    for ((index, length) in lengths.withIndex()) {
+        if (left <= length || index == lengths.lastIndex) {
+            val k = if (length > 0f) (left / length).coerceIn(0f, 1f) else 1f
+            return points[index] + (points[index + 1] - points[index]) * k
+        }
+        left -= length
+    }
+    return points.last()
+}
