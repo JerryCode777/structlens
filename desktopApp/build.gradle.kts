@@ -27,6 +27,16 @@ compose.desktop {
             targetFormats(TargetFormat.Dmg, TargetFormat.Msi, TargetFormat.Deb)
             packageName = "StructLens"
             packageVersion = "1.0.0"
+            // The packaged runtime carries only these modules: what suggestRuntimeModules lists, plus TLS and
+            // name lookups for the AI's HTTPS calls.
+            modules(
+                "java.instrument",
+                "java.management",
+                "java.naming",
+                "jdk.crypto.ec",
+                "jdk.security.auth",
+                "jdk.unsupported",
+            )
 
             // Installer and app icons: the StructLens mark, rendered from createAppIcon() in AppIcon.kt.
             macOS {
