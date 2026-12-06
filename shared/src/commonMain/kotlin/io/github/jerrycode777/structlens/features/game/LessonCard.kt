@@ -51,7 +51,7 @@ internal const val LESSON_PILL_TAG = "lesson-pill"
 /**
  * What a level taught, told the moment it is passed and before its stars: the firm's senior under a
  * heading, the level's lesson in large words, and one button that leads on to the result. Hide folds it
- * into a small pill at the bottom, so the finished building can be seen whole; a tap on the pill brings
+ * into a small pill at the bottom corner, so the finished building can be seen whole; a tap on the pill brings
  * it back. Hidden, nothing is skipped: the result still waits for Got it.
  */
 @Composable
@@ -63,7 +63,8 @@ internal fun BoxScope.LessonCard(
     if (hidden) {
         LessonPill(
             onShow = { hidden = false },
-            modifier = Modifier.align(Alignment.BottomCenter).padding(Spacing.Sm),
+            // At the bottom, beside the 3D view's zoom buttons rather than over them.
+            modifier = Modifier.align(Alignment.BottomEnd).padding(Spacing.Sm).padding(end = ZOOM_ROOM),
         )
     } else {
         OpenLesson(
@@ -188,6 +189,7 @@ private fun Chevron(
 
 private val LESSON_WIDTH = 380.dp
 private val TOUCH = 48.dp
+private val ZOOM_ROOM = 56.dp
 private val CHEVRON = 16.dp
 private const val CHEVRON_NEAR = 0.25f
 private const val CHEVRON_FAR = 0.7f
