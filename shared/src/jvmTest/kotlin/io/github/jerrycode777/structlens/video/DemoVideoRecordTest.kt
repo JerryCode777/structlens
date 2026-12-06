@@ -23,9 +23,13 @@ import androidx.compose.ui.test.runDesktopComposeUiTest
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import io.github.jerrycode777.structlens.App
+import io.github.jerrycode777.structlens.core.domain.Language
 import io.github.jerrycode777.structlens.core.game.BuildingLevels
+import io.github.jerrycode777.structlens.core.game.BuildingPart
 import io.github.jerrycode777.structlens.core.game.GameProgressStore
+import io.github.jerrycode777.structlens.core.game.PartType
 import io.github.jerrycode777.structlens.core.game.RunOutcome
+import io.github.jerrycode777.structlens.core.game.SlabType
 import io.github.jerrycode777.structlens.core.game.StudioSolutions
 import io.github.jerrycode777.structlens.core.game.simulateBuilding
 import io.github.jerrycode777.structlens.core.sound.SilentSoundPlayer
@@ -37,12 +41,20 @@ import io.github.jerrycode777.structlens.features.game.GAME_MAP_WALK_FORWARD_TAG
 import io.github.jerrycode777.structlens.features.game.GAME_MAP_WALK_SIDE_TAG
 import io.github.jerrycode777.structlens.features.game.GAME_TEST_TAG
 import io.github.jerrycode777.structlens.features.game.LESSON_GOT_IT_TAG
+import io.github.jerrycode777.structlens.features.game.building.BUILDING_LINE_TAG
 import io.github.jerrycode777.structlens.features.game.building.BUILDING_TAB_3D_TAG
+import io.github.jerrycode777.structlens.features.game.building.BuildingGuide
+import io.github.jerrycode777.structlens.features.game.building.BuildingGuideStep
+import io.github.jerrycode777.structlens.features.game.building.BuildingTool
+import io.github.jerrycode777.structlens.features.game.building.ELEVATION_STAGE_TAG
+import io.github.jerrycode777.structlens.features.game.building.ElevationViewKey
 import io.github.jerrycode777.structlens.features.game.building.HELP_BUTTON_TAG
 import io.github.jerrycode777.structlens.features.game.building.HELP_CLOSE_TAG
 import io.github.jerrycode777.structlens.features.game.building.HINT_OFFER_TAG
 import io.github.jerrycode777.structlens.features.game.building.PLAN_STAGE_TAG
 import io.github.jerrycode777.structlens.features.game.building.PlanViewKey
+import io.github.jerrycode777.structlens.features.game.building.beamEnds
+import io.github.jerrycode777.structlens.features.game.building.pointOf
 import io.github.jerrycode777.structlens.features.game.cell
 import io.github.jerrycode777.structlens.features.game.scene3d.GAME_VIEW_3D_TAG
 import io.github.jerrycode777.structlens.features.plan.freehand.PLAN_QUESTION_TAG
@@ -119,14 +131,15 @@ class DemoVideoRecordTest {
                     }
                 }
             }
-            DemoFilm(this, out, wanted, width, height).script(this)
+            // Only this launch's own scenes: one wanted from another launch must not play these to their end.
+            DemoFilm(this, out, wanted.filter { it in scenes }.toSet(), width, height).script(this)
         }
     }
 
     /** Scenes 1 and 2: the title, the opening story, the player's name and the first day beginning. */
     @Test
     fun opening() =
-        shoot(1..2, seed = { markStorySeen() }) {
+        shoot(1..3, seed = { markStorySeen() }) {
             scene(1) {
                 waitFor(hasTestTag("game-title-play"))
                 seconds(9.0)
@@ -149,8 +162,131 @@ class DemoVideoRecordTest {
                 tap(hasTestTag("game-name-field"))
                 type(hasTestTag("game-name-field"), "Ana")
                 tap(hasText("Start"))
-                seconds(5.0)
+                // Into the town, where the senior asks about the training site.
+                waitFor(hasText(TRAINING_QUESTION, substring = true), maxSeconds = 30.0)
+                seconds(4.0)
             }
+            if (!anyAfter(2)) return@shoot
+            scene(3) {
+                tap(labelled("Yes, show me"))
+                waitFor(hasTestTag(PLAN_STAGE_TAG), maxSeconds = 30.0)
+                seconds(1.5)
+                tap(labelled("Start"))
+                seconds(0.8)
+                playTheTutorial(BuildingGuide.fromCore(Language.ENGLISH, ""))
+                // Its last way on leads through the town, from the training site to level 1, which opens.
+                seconds(1.0)
+                tap(hasText("Next level") and hasClickAction())
+                waitFor(hasText("Take the job"), maxSeconds = 30.0)
+                seconds(2.0)
+            }
+        }
+
+    /**
+     * Plays the first day's tutorial as a player would, as the test helper TutorialPlay does, at a pace a
+     * viewer can follow: quick taps through the repeated placements, and every test played at its own speed
+     * until its result is told.
+     */
+    private fun DemoFilm.playTheTutorial(guide: BuildingGuide) {
+        val grid = guide.level.grid
+        val plan = hasTestTag(PLAN_STAGE_TAG)
+        val elevation = hasTestTag(ELEVATION_STAGE_TAG)
+
+        fun planAt(
+            x: Float,
+            y: Float,
+        ) = node(plan).fetchSemanticsNode().config[PlanViewKey].cell(x, y)
+
+        fun frameAt(
+            x: Float,
+            y: Float,
+        ) = node(elevation).fetchSemanticsNode().config[ElevationViewKey].cell(x, y)
+        var last: BuildingGuideStep? = null
+        for (step in guide.steps) {
+            // Each step waits until the senior says it: after a test, that is once the test has played.
+            val said = hasText(step.line.take(SAID_CHARS), substring = true)
+            if (!exists(said)) {
+                waitFor(said, maxSeconds = 60.0)
+                if (last is BuildingGuideStep.Test) seconds(1.5)
+            }
+            // Placements follow each other quickly; anything else is waited for.
+            val pause = if (step is BuildingGuideStep.Place) Pause.QUICK else Pause.FULL
+            when (step) {
+                is BuildingGuideStep.Pick -> {
+                    tap(hasContentDescription("Build with: ${toolName(step.tool)}", substring = true), Pause.QUICK)
+                }
+
+                is BuildingGuideStep.OpenFrame -> {
+                    tap(hasTestTag(BUILDING_LINE_TAG + step.frame.id), pause)
+                }
+
+                is BuildingGuideStep.Place -> {
+                    val part = step.part
+                    if (part is BuildingPart.Beam && step.inFrame) {
+                        val along = grid.along(part.line)
+                        tapIn(
+                            elevation,
+                            frameAt((along[part.bay] + along[part.bay + 1]) / 2f, grid.heightOf(part.level).toFloat()),
+                            pause,
+                        )
+                    } else if (step.inFrame && (part is BuildingPart.Wall || part is BuildingPart.Brace)) {
+                        val (line, bay, storey) =
+                            when (part) {
+                                is BuildingPart.Wall -> Triple(part.line, part.bay, part.storey)
+                                else -> (part as BuildingPart.Brace).let { Triple(it.line, it.bay, it.storey) }
+                            }
+                        val along = grid.along(line)
+                        tapIn(
+                            elevation,
+                            frameAt(
+                                (along[bay] + along[bay + 1]) / 2f,
+                                grid.heightOf(storey) + grid.storeys[storey] / 2f,
+                            ),
+                            pause,
+                        )
+                    } else if (part is BuildingPart.Beam) {
+                        val (from, to) = grid.beamEnds(part)
+                        dragIn(plan, planAt(from.x, from.y), planAt(to.x, to.y), seconds = 0.35, pause = pause)
+                    } else {
+                        val at = grid.pointOf(part)
+                        tapIn(plan, planAt(at.x, at.y), pause)
+                    }
+                }
+
+                is BuildingGuideStep.Test -> {
+                    // It plays at its own speed; the next step waits for it.
+                    tap(hasTestTag(GAME_TEST_TAG))
+                }
+
+                is BuildingGuideStep.KeepBuilding -> {
+                    tap(hasText("Keep building") and hasClickAction(), Pause.QUICK)
+                }
+
+                is BuildingGuideStep.Look3d -> {
+                    tap(hasTestTag(BUILDING_TAB_3D_TAG))
+                    seconds(2.5)
+                }
+
+                is BuildingGuideStep.Finish -> {
+                    Unit
+                }
+
+                is BuildingGuideStep.Take -> {
+                    error("The tutorial swaps, it does not take")
+                }
+            }
+            last = step
+        }
+    }
+
+    private fun toolName(tool: BuildingTool): String =
+        when (tool) {
+            is BuildingTool.Column -> if (tool.type == PartType.LIGHT_COLUMN) "Light column" else "Heavy column"
+            is BuildingTool.Beam -> if (tool.type == PartType.LIGHT_BEAM) "Light beam" else "Heavy beam"
+            is BuildingTool.Slab -> if (tool.type == SlabType.THIN_SLAB) "Thin slab" else "Thick slab"
+            BuildingTool.Brace -> "Brace"
+            BuildingTool.Wall -> "Wall"
+            else -> error("Not in the tutorial: $tool")
         }
 
     /**
@@ -165,14 +301,13 @@ class DemoVideoRecordTest {
             markTutorialDone()
             setPlayerName("Ana")
         }) {
+            // Before the clip: into the town and in at level 1, where the first day ends too.
+            waitFor(hasTestTag("game-title-play"))
+            tap(hasTestTag("game-title-play"), pause = Pause.NONE)
+            waitFor(hasTestTag(GAME_MAP_ENTER_TAG))
+            tap(hasTestTag(GAME_MAP_ENTER_TAG), pause = Pause.NONE)
+            waitFor(hasText("Take the job"))
             scene(4) {
-                waitFor(hasTestTag("game-title-play"))
-                seconds(0.5)
-                tap(hasTestTag("game-title-play"), pause = Pause.NONE)
-                waitFor(hasTestTag(GAME_MAP_ENTER_TAG))
-                seconds(1.0)
-                tap(hasTestTag(GAME_MAP_ENTER_TAG))
-                waitFor(hasText("Take the job"))
                 seconds(2.5)
                 tap(hasText("Take the job"))
                 seconds(0.5)
@@ -193,21 +328,22 @@ class DemoVideoRecordTest {
                 seconds(0.5)
                 test()
                 waitFor(hasTestTag(LESSON_GOT_IT_TAG), maxSeconds = 40.0)
-                seconds(3.0)
-                tap(hasTestTag(LESSON_GOT_IT_TAG))
-                seconds(3.0)
-                // The finished room with its client: the whole of it, turned a little.
+                // The finished room with its client, while the lesson is told beside it: the whole of it, turned
+                // a little, before the result card comes over it.
+                seconds(1.5)
                 tap(hasContentDescription("Show the whole building"))
                 seconds(1.0)
                 val view = bounds(hasTestTag(GAME_VIEW_3D_TAG))
-                val from = Offset(view.width * 0.3f, view.height * 0.6f)
-                dragIn(hasTestTag(GAME_VIEW_3D_TAG), from, from + Offset(view.width * 0.08f, 0f), seconds = 1.4)
-                seconds(2.5)
+                val from = Offset(view.width * 0.25f, view.height * 0.65f)
+                dragIn(hasTestTag(GAME_VIEW_3D_TAG), from, from - Offset(view.width * 0.06f, 0f), seconds = 1.4)
+                seconds(2.0)
+                tap(hasTestTag(LESSON_GOT_IT_TAG))
+                seconds(3.5)
             }
             if (!anyAfter(4)) return@shoot
             scene(5) {
                 // On to level 2 through the town: the room just passed builds up, the engineer walks on.
-                tap(hasText("Next level"))
+                tap(hasText("Next level") and hasClickAction())
                 waitFor(hasText("Take the job"), maxSeconds = 30.0)
                 seconds(2.0)
                 tap(hasText("Take the job"))
@@ -216,7 +352,7 @@ class DemoVideoRecordTest {
                 seconds(3.5)
                 tap(hasTestTag(HELP_CLOSE_TAG))
                 seconds(0.5)
-                tap(hasContentDescription("Back"))
+                tap(hasContentDescription("Back") and hasClickAction())
                 waitFor(hasTestTag(GAME_MAP_ENTER_TAG))
                 // The experience earned, in the header.
                 seconds(2.0)
@@ -235,7 +371,7 @@ class DemoVideoRecordTest {
                 while (!exists(hasTestTag(GAME_MAP_WALK_SIDE_TAG))) walk(GAME_MAP_WALK_BACK_TAG, Pause.QUICK)
                 walk(GAME_MAP_WALK_SIDE_TAG, Pause.FULL)
                 while (!exists(hasText("Enter: Your real home", substring = true))) {
-                    walk(GAME_MAP_WALK_FORWARD_TAG, Pause.QUICK)
+                    walk(GAME_MAP_WALK_SIDE_TAG, Pause.QUICK)
                 }
                 seconds(1.5)
                 tap(hasText("Enter: Your real home", substring = true))
@@ -502,6 +638,8 @@ class DemoVideoRecordTest {
 
     private companion object {
         const val FINISHED_LEVELS = 3
+        const val SAID_CHARS = 32
+        const val TRAINING_QUESTION = "Your first day! Want to learn the basics on the training site?"
         const val WIDE_W = 1680
         const val WIDE_H = 1050
         const val WINDOW_W = 1180
