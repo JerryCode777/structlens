@@ -209,12 +209,6 @@ internal fun GameMapDestination(shown: Shown) {
         .collectAsState()
     val language = shown.language.content
     GameMapScreen(
-        // The levels drawn as one elevation have left the map: the campaign is whole buildings only.
-        levels = emptyList(),
-        titleOf = { null },
-        starsOf = { 0 },
-        isOpen = { false },
-        onOpen = {},
         buildings =
             BuildingLevels.all.map { level ->
                 MapBuilding(

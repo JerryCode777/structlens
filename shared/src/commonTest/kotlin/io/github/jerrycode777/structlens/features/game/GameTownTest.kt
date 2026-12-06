@@ -14,6 +14,8 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.v2.runComposeUiTest
 import io.github.jerrycode777.structlens.core.game.BuildingLevels
+import io.github.jerrycode777.structlens.core.game.Chapter
+import io.github.jerrycode777.structlens.core.game.StoryCard
 import io.github.jerrycode777.structlens.designsystem.StructLensTheme
 import io.github.jerrycode777.structlens.features.settings.AppLanguage
 import io.github.jerrycode777.structlens.ui.setContentIn
@@ -174,6 +176,25 @@ class GameTownTest {
         }
 
     @Test
+    fun aFreshTownOpensAtTheStartOfTheRoadWithTheHomeTheFreeSiteAndTheFirstLevelInView() =
+        runComposeUiTest {
+            showTown(passed = 0, mutableListOf(), places = true, starsMissing = 3, chapters = true)
+            val window = onNodeWithTag(GAME_MAP_TAG).fetchSemanticsNode().boundsInRoot
+            for (tag in listOf(
+                GAME_MAP_PLACE_TAG + "own-home",
+                GAME_MAP_PLACE_TAG + "free-site",
+                GAME_LEVEL_CARD_TAG + BuildingLevels.all.first().id,
+            )) {
+                val bounds = onNodeWithTag(tag).fetchSemanticsNode().boundsInRoot
+                // Whole: a place scrolled out of view has no width left on the screen.
+                assertTrue(
+                    bounds.width >= PLOT_SHOWN && bounds.left >= window.left && bounds.right <= window.right,
+                    "$tag: $bounds in $window",
+                )
+            }
+        }
+
+    @Test
     fun anOpenFreeSiteOpensAndOnlyPassedPlotsSayTheirLesson() =
         runComposeUiTest {
             val opened = mutableListOf<String>()
@@ -209,6 +230,7 @@ class GameTownTest {
         reducedMotion: Boolean = false,
         places: Boolean = false,
         starsMissing: Int = 0,
+        chapters: Boolean = false,
     ) {
         // The test's window lies down: the first plots stand side by side in view, so the animated tests tap them
         // without scrolling.
@@ -216,11 +238,6 @@ class GameTownTest {
             StructLensTheme {
                 Box(Modifier.fillMaxSize()) {
                     GameMapScreen(
-                        levels = emptyList(),
-                        titleOf = { null },
-                        starsOf = { 0 },
-                        isOpen = { false },
-                        onOpen = {},
                         onBack = null,
                         wide = true,
                         buildings =
@@ -240,6 +257,11 @@ class GameTownTest {
                         onOwnHome = if (places) ({ opened += "own-home" }) else null,
                         onFreeSite = if (places) ({ opened += "free-site" }) else null,
                         freeSiteStarsMissing = starsMissing,
+                        buildingChapterOf = { level ->
+                            Chapter.entries
+                                .firstOrNull { chapters && it.levels.first == level.number }
+                                ?.let { StoryCard("Chapter ${it.name}", "Its line.") }
+                        },
                     )
                 }
             }
@@ -249,5 +271,6 @@ class GameTownTest {
     private companion object {
         const val FRAME = 16L
         const val WALK = 3_000L
+        const val PLOT_SHOWN = 160f
     }
 }

@@ -33,11 +33,6 @@ class GameTownRenderTest {
             for ((name, size) in listOf("tablet" to (800 to 1280), "wide" to (1280 to 800))) {
                 write(folder, "town-$stage-$name.png", size, frames = if (walking) WALK_FRAMES else 4) {
                     GameMapScreen(
-                        levels = emptyList(),
-                        titleOf = { null },
-                        starsOf = { 0 },
-                        isOpen = { false },
-                        onOpen = {},
                         onBack = {},
                         wide = size.first >= 800,
                         buildings =

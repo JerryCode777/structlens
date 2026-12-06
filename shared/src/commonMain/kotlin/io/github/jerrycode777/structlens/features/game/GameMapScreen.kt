@@ -40,7 +40,6 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -59,10 +58,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.jerrycode777.structlens.core.game.BuildingLevel
-import io.github.jerrycode777.structlens.core.game.GameLevel
 import io.github.jerrycode777.structlens.core.game.StoryCard
 import io.github.jerrycode777.structlens.designsystem.Spacing
-import io.github.jerrycode777.structlens.features.game.scene3d.DEFAULT_LOOK
 import io.github.jerrycode777.structlens.features.game.scene3d.FinishedLook
 import io.github.jerrycode777.structlens.features.game.scene3d.finishedLookOf
 import io.github.jerrycode777.structlens.resources.Res
@@ -83,8 +80,8 @@ internal const val GAME_MAP_LESSON_TAG = "game-map-lesson-"
 internal const val GAME_MAP_PLACE_TAG = "game-map-place-"
 
 /**
- * The levels of the game as a place: plots along a path, each a small building site drawn from its
- * level, with a sign that carries its number and its stars. A plot that is not open yet stands behind
+ * The levels of the game as a town: plots along its road, each a building site with its client, then
+ * the building finished once passed, with a sign that carries its number and its stars. A plot that is not open yet stands behind
  * a fence and says which level opens it; the one the player has reached hops a little and is marked.
  * A level opens with one star in the one before it.
  *
@@ -92,12 +89,7 @@ internal const val GAME_MAP_PLACE_TAG = "game-map-place-"
  * a track that climbs, with the first level at the bottom. Either way it scrolls, and it opens with
  * the plot the player has reached in view.
  *
- * @param titleOf the name of a level, or null while it has none.
- * @param starsOf the most stars a level was ever passed with; zero when it never was.
- * @param isOpen whether a level can be played.
- * @param chapterOf the card of the chapter that [GameLevel] opens, or null for a level inside a chapter:
- *   the card stands on the path before that level's plot, so the map reads as the story's chapters.
- * @param buildings the whole buildings, after the levels, each chapter's card before the first of it by [buildingChapterOf].
+ * @param buildings the levels, whole buildings, each chapter's sign before the first of it by [buildingChapterOf].
  * @param onSkipAhead called when the title is held: opens the whole buildings for testing. Nothing shows it.
  * @param onBack the way back to the title of the game; null hides it.
  * @param animated false to draw the map still, for tests and still pictures.
@@ -112,16 +104,10 @@ internal const val GAME_MAP_PLACE_TAG = "game-map-place-"
  */
 @Composable
 fun GameMapScreen(
-    levels: List<GameLevel>,
-    titleOf: (GameLevel) -> String?,
-    starsOf: (GameLevel) -> Int,
-    isOpen: (GameLevel) -> Boolean,
-    onOpen: (GameLevel) -> Unit,
+    buildings: List<MapBuilding>,
     onBack: (() -> Unit)?,
     wide: Boolean,
     modifier: Modifier = Modifier,
-    chapterOf: (GameLevel) -> StoryCard? = { null },
-    buildings: List<MapBuilding> = emptyList(),
     buildingChapterOf: (BuildingLevel) -> StoryCard? = { null },
     onSkipAhead: (() -> Unit)? = null,
     animated: Boolean = true,
@@ -133,16 +119,13 @@ fun GameMapScreen(
     freeSiteStarsMissing: Int = 0,
 ) {
     val colors = gameColors()
-    // What stands along the path, in order: a chapter's card, then the plots of its levels, and after
-    // the levels drawn as one frame, the whole buildings with their own chapter.
+    // What stands along the road, in order: the town's own places, then each chapter's sign and the plots
+    // of its levels.
     val slots =
         listOfNotNull(
             onOwnHome?.let { MapSlot.Place(TownPlace.OWN_HOME, it) },
             onFreeSite?.let { MapSlot.Place(TownPlace.FREE_SITE, it, locked = freeSiteStarsMissing > 0) },
         ) +
-            levels.flatMap { level ->
-                listOfNotNull(chapterOf(level)?.let { MapSlot.Chapter(it, level.number) }, MapSlot.Plot(level))
-            } +
             buildings.flatMap { building ->
                 listOfNotNull(
                     buildingChapterOf(building.level)?.let { MapSlot.Chapter(it, building.level.number) },
@@ -150,7 +133,7 @@ fun GameMapScreen(
                 )
             }
     // The plot the player has reached: the last one that is open.
-    val reached = (levels.filter(isOpen).map { it.id } + buildings.filter { it.open }.map { it.level.id }).lastOrNull()
+    val reached = buildings.lastOrNull { it.open }?.level?.id
     val reachedAt = slots.indexOfFirst { it.id == reached }
     val moves = animated && !reducedMotion
     // Where the engineer stands: where they were left, when they can walk on from there.
@@ -229,9 +212,7 @@ fun GameMapScreen(
             )
             Box(Modifier.weight(1f))
             Text(
-                text = "★ ${levels.sumOf(
-                    starsOf,
-                ) + buildings.sumOf { it.stars }} / ${(levels.size + buildings.size) * STARS_A_LEVEL}",
+                text = "★ ${buildings.sumOf { it.stars }} / ${buildings.size * STARS_A_LEVEL}",
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
                 color = colors.signText,
@@ -256,10 +237,18 @@ fun GameMapScreen(
                 return (if (lying) forward else along - forward) to side
             }
             val window = if (lying) maxWidth else maxHeight
-            // The map opens with the plot the player has reached in the middle of the window.
+            // The map opens with the plot the player has reached in the middle of the window; when that plot
+            // is in view from the start of the road, it opens at the start, the home and the free site with it.
             LaunchedEffect(lying, reached) {
                 val index = slots.indexOfFirst { it.id == reached }.coerceAtLeast(0)
-                val target = place(index).first - window / 2
+                val at = place(index).first
+                val end = along - window
+                val target =
+                    when {
+                        lying && at + PLOT_WIDTH / 2 + START_MARGIN <= window -> 0.dp
+                        !lying && at - PLOT_HEIGHT / 2 - START_MARGIN >= end -> end
+                        else -> at - window / 2
+                    }
                 scroll.scrollTo(with(density) { target.roundToPx() }.coerceAtLeast(0))
             }
             var seconds by remember { mutableStateOf(0f) }
@@ -319,30 +308,6 @@ fun GameMapScreen(
                             }
                         val placed = Modifier.offset(x, y).graphicsLayer { translationY = hop * density.density }
                         when (slot) {
-                            is MapSlot.Plot -> {
-                                val level = slot.level
-                                Plot(
-                                    id = level.id,
-                                    number = level.number,
-                                    title = titleOf(level),
-                                    stars = starsOf(level),
-                                    open = isOpen(level),
-                                    reached = isReached,
-                                    onOpen = { walkTo(index) { onOpen(level) } },
-                                    picture = { m ->
-                                        TownPlotPicture(
-                                            plotStateOf(isOpen(level), starsOf(level)),
-                                            level.id,
-                                            bays = 2,
-                                            storeys = 1,
-                                            look = DEFAULT_LOOK,
-                                            modifier = m,
-                                        ) { LevelPicture(level, it) }
-                                    },
-                                    modifier = placed,
-                                )
-                            }
-
                             is MapSlot.Building -> {
                                 val building = slot.building
                                 Plot(
@@ -458,12 +423,6 @@ private sealed interface MapSlot {
         override val id: String get() = "chapter-$opens"
     }
 
-    data class Plot(
-        val level: GameLevel,
-    ) : MapSlot {
-        override val id: String get() = level.id
-    }
-
     /** One of the town's own places, which are not levels: the player's home, or the free site. */
     data class Place(
         val place: TownPlace,
@@ -560,7 +519,7 @@ private fun TownPlotPicture(
     }
 }
 
-/** The card of a chapter of the story: a wide sign on the path, with its title and one line. */
+/** The card of a chapter of the story: a wide sign by the road, with its title and its line, as tall as they need. */
 @Composable
 private fun ChapterSign(
     card: StoryCard,
@@ -583,8 +542,6 @@ private fun ChapterSign(
             style = GameType.body(),
             color = colors.signTextSoft,
             textAlign = TextAlign.Center,
-            maxLines = 4,
-            overflow = TextOverflow.Ellipsis,
         )
     }
 }
@@ -786,25 +743,6 @@ private fun DrawScope.drawFence(colors: GameColors) {
     }
 }
 
-/**
- * The site of [level] as the player first finds it: its ground, what it asks to be carried, and the parts it gives.
- */
-@Composable
-internal fun LevelPicture(
-    level: GameLevel,
-    modifier: Modifier = Modifier,
-) {
-    val colors = gameColors()
-    val path = remember { Path() }
-    // A picture of what the plot already says in words.
-    Canvas(modifier.clearAndSetSemantics { }) {
-        val view = fitView(level, size.width, size.height)
-        drawSite(level, view, colors)
-        drawTask(level, view, colors, emptySet(), emptySet())
-        for (part in level.given) drawPartAtRest(part, view, path, colors.given, colors)
-    }
-}
-
 private const val NANOS_IN_A_SECOND = 1_000_000_000f
 private const val STARS_A_LEVEL = 3
 private const val LOCKED_ALPHA = 0.45f
@@ -833,6 +771,7 @@ private val STAR_SIZE = 18.dp
 private val FENCE_POST = 5.dp
 private val ENGINEER_WIDTH = 48.dp
 private val ROAD_FEET = 10.dp
+private val START_MARGIN = 16.dp
 private val ENGINEER_HEIGHT = 88.dp
 private const val STEP_LENGTH = 26f
 private const val BOB = 3f
