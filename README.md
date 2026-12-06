@@ -20,15 +20,20 @@ plus a professional mode where an AI reads a hand-drawn home plan and a rule eng
 
 </div>
 
-| The title | A level being built | The free site, finished |
+| The story | The title | The town |
 | --- | --- | --- |
-| ![The title of the game, with Play, its three modes and the player's name](docs/images/game-title.png) | ![A two-storey corner shop in plan beside the frame of one of its lines](docs/images/game-3d.png) | ![A two-storey library on the free site that stood, finished in 3D](docs/images/game-free-finished.png) |
-| One big Play; the levels, the free site and professional mode. | Parts placed in plan and in the frame of one line. | Choose a use, a size and a test; a library that stood, finished. |
+| ![Picture four of the opening story: the young engineer in a hard hat beside Doña Petronila with her books](docs/images/game-story.png) | ![The title of the game, with Play, its three modes and the player's name](docs/images/game-title.png) | ![The town mid-campaign: finished buildings on the passed plots, the engineer by the plot reached](docs/images/game-map.png) |
+| Five pictures open the game, one line each. | One big Play; the levels, the free site, professional mode. | Levels are plots on a road; the engineer walks to the next. |
 
-| A collapse, and "Why?" | The finished room and its client | Professional mode |
+| A level being built | A collapse, and "Why?" | The lesson first |
 | --- | --- | --- |
-| ![A building fallen, with its result beside it](docs/images/game-fallen.png) | ![Doña Petronila reading in her finished room of books over her garden, with the result](docs/images/game-result.png) | ![The summary of a built-in example, with its steps](docs/images/summary.png) |
-| A part breaks, the frame falls; "Why?" tells what broke first, with no AI. | Level 1 stands: Doña Petronila's reading room, finished in 3D, only for show. | A synthetic example, labelled so, walked from drawing to report. |
+| ![A two-storey corner shop in plan beside the frame of one of its lines](docs/images/game-3d.png) | ![The corner shop fallen in 3D, with its result: It fell, Keep building and Why?](docs/images/game-fall.png) | ![The lesson card of level 1 over the finished reading room](docs/images/game-lesson.png) |
+| Parts placed in plan and in the frame of one line. | A part breaks, it falls; "Why?" tells what broke first, with no AI. | A level passed says what it taught before the stars. |
+
+| The finished room and its client | The free site, finished | Professional mode |
+| --- | --- | --- |
+| ![Doña Petronila reading in her finished room of books over her garden, with the result](docs/images/game-result.png) | ![A two-storey library on the free site that stood, finished in 3D](docs/images/game-free-finished.png) | ![The summary of a built-in example, with its steps](docs/images/summary.png) |
+| Level 1 stands: her reading room, finished in 3D, only for show. | Choose a use, a size and a test; a library that stood. | A synthetic example, labelled so, walked from drawing to report. |
 
 These are headless renders of the shared UI, not device captures; see [Screens](#screens).
 
@@ -79,12 +84,13 @@ No AI key is needed until the last step. Button names are the app's English ones
    test's own record, with a hint from the game. No AI is involved. Press **Keep building**.
 5. **Make it stand.** Pick **Remove** and tap the two long beams, on lines A and B. Pick **Heavy beam** and
    build them again. Press **Test it**: it stands. The firm's senior first says what the level taught
-   ("What you learned"); press **Got it**, and the result gives three stars. Tap **3D**, next to the frame's name
-   (**Frame A** or the like): the room is finished as the reading room she
-   asked for, over her garden, with her inside. Drag to turn it. The finish is only for show.
+   ("What you learned"); press **Got it**, and the result gives three stars. Tap **3D**, next to the
+   frame's name (**Frame 1** or the like): the room is finished as the reading room she asked for, over
+   her garden, with her inside. Drag to turn it. The finish is only for show.
 6. **The free site: choose what to build.** Three stars open it. Press Back to reach the town and tap
-   the free site beside your home at the start of the road (or tap **Free site** on the title). Under "What is it for?" pick a use, such as **Home**. Under "How big?" press **−** until
-   **Bays across: 1** and **Storeys: 1**. Press **Next: the test**.
+   the free site beside your home at the start of the road (or tap **Free site** on the title). Under
+   "What is it for?" pick a use, such as **Home**. Under "How big?" press **−** until **Bays across: 1**
+   and **Storeys: 1**. Press **Next: the test**.
 7. **The free site: choose the test.** Under "What will the test bring?", slide **Ground shaking** all the
    way to **very strong**, and read "What this test asks of your building". Press **Start building**.
 8. **Build, test, see it finished.** Build the same light frame as in level 1 (four light columns, four
@@ -92,14 +98,16 @@ No AI key is needed until the last step. Button names are the app's English ones
    falls. Press **Keep building**, rebuild with **Heavy column** and **Heavy beam**, and test again: it
    stands, and the 3D view shows it finished as the use you chose. The free site gives no stars and
    counts no coins.
-9. **Professional mode, without a key.** Go back to the title and tap **Professional mode**. The first
+9. **Professional mode, without a key.** Go back to the title and tap **Professional mode** (or tap your
+   real home at the start of the town's road). The first
    time, a short guide told by the firm's senior opens (**Next**, or **Skip**). On the board that says
    "Draw your house", tap **See examples** and open **Two-storey family home (synthetic demo)**. Walk its
    steps: **Your drawing** (with **See how this plan was read**, a recorded and labelled replay of the
    questions), **Your model** (drag to turn it), **Findings** (a review priority, never a safety score,
    each finding with its source) and **Report**.
-10. **Live AI, with your own key.** Open **Settings**, paste an [OpenRouter](https://openrouter.ai) key
-    under "Your AI provider key" and press **Save key**. Then draw a house on the board and tap
+10. **Live AI, with your own key.** Open **Settings** (the round button at the top right of the title),
+    paste an [OpenRouter](https://openrouter.ai) key under "Your AI provider key" and press **Save key**.
+    Then, in professional mode, draw a house on the board and tap
     **Have the AI read my drawing**: the AI asks about what the drawing does not show, and only your answers
     count. A photo is sent only when you tap **Send this photo for analysis**. Live readings were seen
     only on earlier builds; see [What was verified, and what was not](#what-was-verified-and-what-was-not).
@@ -160,10 +168,18 @@ sounds.
 ## Screens
 
 These are headless renders of the shared Compose UI, drawn by the JVM test harness at 1280 x 800 dp
-(three at 800 x 1280 dp, a tablet held upright), in English and in the game's day look. They are not
+(six at 800 x 1280 dp, a tablet held upright), in English and in the game's day look. They are not
 captures from a phone or a tablet: no device, emulator or simulator was used to make them, and nothing
 in them was seen moving: the frames of a test and of a fall were stepped by a test clock. The same code
-draws these screens on Android, Desktop and iOS.
+draws these screens on Android, Desktop and iOS. All of these pictures are drawn by
+`ReadmePicturesRenderTest`, which runs only when it is given a folder to write them to:
+
+```
+STRUCTLENS_RENDER_DIR=/path/to/folder ./gradlew :shared:jvmTest --tests '*ReadmePicturesRenderTest*' --rerun-tasks
+```
+
+It writes full-colour PNG files under the names used here; they are reduced to 256 colours before they
+are committed. Every AI answer in them is the scripted, synthetic one of the test harness.
 
 ### The game: build it, test it
 
@@ -171,10 +187,15 @@ The app opens on the game. **It is a game with simplified physics and says nothi
 building**; every screen of it says so, it reads no assessment and no assessment reads it. The
 campaign is whole buildings, given their structure in plan, in the frame of each line and in 3D.
 
-| The title (an earlier build) | The levels (an earlier build, before the town) |
+| The opening story | The title |
 | --- | --- |
-| ![The title of the game, with Play, its three modes and the player's name](docs/images/game-title.png) | ![The map of the campaign's building sites with their stars](docs/images/game-map.png) |
-| One big Play, and the three modes: the levels, the free site, and professional mode for a real home. The player's name and rank are the game's own. Drawn before the opening story and its **Watch the intro** button, and before some of its words changed. | The levels as a path of sites, before they became plots along the road of a town with the engineer walking it (see "The town" under "The game"). A site opens once the one before it is passed. The stars here were written by the render harness, not earned by playing. |
+| ![Picture four of the opening story: the young engineer in a hard hat beside Doña Petronila with her books, and the dashed outline of her room over the garden](docs/images/game-story.png) | ![The title of the game, with Play, its three modes, Watch the intro, Replay the tutorial and the player's name](docs/images/game-title.png) |
+| Picture four of five: "Doña Petronila waits with her books. Every building is a promise to someone." A tap shows the next picture, and Skip is always there. It plays by itself the first time; Watch the intro tells it again. | One big Play, with where the player has got to, and the three modes: the levels, the free site, and professional mode for a real home. Below, Watch the intro and Replay the tutorial. The player's name and rank are the game's own. |
+
+| The town, the first time | The town, further on |
+| --- | --- |
+| ![The town at the start, in a tall window: the player's home and the locked free site at the foot of the road, the chapter sign, and the engineer by level 1](docs/images/game-town-start.png) | ![The town mid-campaign: finished buildings with their stars and lessons on the passed plots, the engineer by level 4, the plots after it fenced](docs/images/game-map.png) |
+| The road climbs from the player's real home, which opens professional mode, and the free site, locked until three stars. Past the sign of the first chapter the engineer stands by level 1, its client waiting; the plots after it are fenced, each saying which level opens it. | Passed plots are finished buildings with their use, their stars and the lesson in a few words. The engineer stands by the plot reached. Tapping a plot walks them there, and its level opens on arrival. The stars here were written by the render harness, not earned by playing. |
 
 | A building in plan and in the frame of one line | The same building in 3D |
 | --- | --- |
@@ -186,10 +207,15 @@ campaign is whole buildings, given their structure in plan, in the frame of each
 | ![A test under way, with its loads as a strip of pictures](docs/images/game-test.png) | ![A narrow tower in the wind, seen in 3D while the test plays](docs/images/game-wind.png) |
 | The engine loads the building in phases, shown as a strip of pictures: its furniture, then people, then the wind or the ground shaking, as the level has them, with the one under way in words. Here the ground shakes. Movement is drawn larger than solved, and the screen says by how much. | The wind grows step by step, from one side; the 3D view moves with it, and the strip and its words say which step is playing. |
 
-| A finished space and its client | A building coming down | What is left |
-| --- | --- | --- |
-| ![Doña Petronila reading in her finished room of books over her garden, with the result](docs/images/game-result.png) | ![The corner shop's plain frame, fallen in 3D](docs/images/game-fall.png) | ![The same building fallen, with the result beside it](docs/images/game-fallen.png) |
-| A building that stands is shown finished, for show only: on level 1, Doña Petronila reads among her books over her garden. Her reaction, the stars and what the level taught are on the result. | **The fall is decoration.** The test ends at the last state it solved; what is drawn after "it cannot stand" is a small deterministic animation and decides nothing, and the screen says so. | The client's reaction and the result. "Why?" opens the firm's senior with the game's own reading of the test, which works without any AI. |
+| A building coming down | What is left |
+| --- | --- |
+| ![The corner shop's plain frame, fallen in 3D, with its result](docs/images/game-fall.png) | ![The same building fallen in the frame of one line, with the result beside it](docs/images/game-fallen.png) |
+| **The fall is decoration.** The test ends at the last state it solved; what is drawn after "it cannot stand" is a small deterministic animation and decides nothing, and the screen says so. | The client's reaction and the result: Keep building, and "Why?", which opens the firm's senior with the game's own reading of the test and works without any AI. |
+
+| The lesson, first | A finished space and its client |
+| --- | --- |
+| ![The lesson card of level 1, "What you learned", over the finished reading room](docs/images/game-lesson.png) | ![Doña Petronila reading in her finished room of books over her garden, with the result](docs/images/game-result.png) |
+| A level that stands first says what it taught, told by the firm's senior; Got it leads on to the result. | The building is shown finished, for show only: on level 1, Doña Petronila reads among her books over her garden. Her reaction, the stars and what the level taught are on the result. |
 
 | The free site: what to build, and the test | A free building that stood |
 | --- | --- |
@@ -688,11 +714,12 @@ Later builds are much faster.
 ./gradlew :shared:jvmTest
 ```
 
-Runs the shared test suite on the JVM: 1701 tests at commit `a0c3777`, 357 of them in the game's packages
+Runs the shared test suite on the JVM: 1719 tests at commit `c797ab2`, 361 of them in the game's packages
 (its engine, its coach and its screens). The
-`ui` test package holds 157 of
-them: user-interface tests that drive the real app or one of its components without a window, so they
-also run on a machine with no display. More tests of single screens, such as the whiteboard, the plan
+`ui` test package holds 171 of
+them: 158 user-interface tests that drive the real app or one of its components without a window, so
+they also run on a machine with no display, and the 13 of `ReadmePicturesRenderTest`, which do nothing
+unless asked to draw the pictures. More tests of single screens, such as the whiteboard, the plan
 questions and the report, sit beside their features. Some of them run with an analysis in progress, using a scripted
 agent in place of the provider.
 
@@ -777,8 +804,8 @@ assessment named "Untitled building" in the simulator app.
 Three kinds of evidence are kept apart here: what the automated tests check on every change, what was
 done by hand once on an earlier build and not repeated, and what has never been run.
 
-**Checked on every change, last at commit `a0c3777`:** `spotlessCheck`, the whole test suite on the JVM
-(1701 tests, none failing), the desktop compilation, the Android debug build and the iOS simulator
+**Checked on every change, last at commit `c797ab2`:** `spotlessCheck`, the whole test suite on the JVM
+(1719 tests, none failing), the desktop compilation, the Android debug build and the iOS simulator
 compilation of the shared code; at that commit the iOS app and its UI tests were also built with
 `xcodebuild build-for-testing`. These
 run on a Mac; the tests, the formatting check and the desktop and Android builds also run in CI on
@@ -881,27 +908,27 @@ cat iosApp/iosApp/*.swift | wc -l          # the iOS launcher
 cat iosApp/iosAppUITests/*.swift | wc -l   # the iOS UI tests
 ```
 
-Result at commit `a0c3777` (lines include blank lines and comments):
+Result at commit `c797ab2` (lines include blank lines and comments):
 
 | Source set | Kotlin lines | Files | What it contains |
 | --- | ---: | ---: | --- |
-| `shared/src/commonMain` | 80,046 | 301 | Domain, rule engine, agent, provider client, storage, evidence, the 3D model, the game and its solver, all UI |
+| `shared/src/commonMain` | 80,292 | 301 | Domain, rule engine, agent, provider client, storage, evidence, the 3D model, the game and its solver, all UI |
 | `shared/src/androidMain` | 415 | 7 | Camera launcher, locale switch, key storage in the Android Keystore, voice, the game's 3D triangles with a check of them on the GPU, the game's sound player |
 | `shared/src/jvmMain` | 211 | 7 | Camera launcher (none on desktop), locale switch, key storage in a user-only file, voice (unavailable), the game's 3D triangles, the game's sound player |
 | `shared/src/iosMain` | 225 | 8 | Camera launcher, locale switch, in-memory key storage, read-aloud, `MainViewController`, the game's 3D triangles, the game's sound player |
 | `androidApp` | 33 | 1 | `MainActivity` |
 | `desktopApp` | 92 | 2 | `main()`, the window and its icon |
-| **Production Kotlin** | **81,022** | **326** | |
-| `shared/src/commonTest` | 44,172 | 182 | Shared tests, including the UI tests |
-| `shared/src/jvmTest` | 3,048 | 23 | JVM-only tests |
+| **Production Kotlin** | **81,268** | **326** | |
+| `shared/src/commonTest` | 44,304 | 183 | Shared tests, including the UI tests |
+| `shared/src/jvmTest` | 3,676 | 24 | JVM-only tests |
 
-`commonMain` holds 80,046 of the 81,022 production Kotlin lines: **98.8%**. The iOS launcher adds 30 lines
-of Swift, and its UI tests 162 more. Of the 47,220 lines of Kotlin tests, 44,172 (93.5%) are in `commonTest`
+`commonMain` holds 80,292 of the 81,268 production Kotlin lines: **98.8%**. The iOS launcher adds 30 lines
+of Swift, and its UI tests 162 more. Of the 47,980 lines of Kotlin tests, 44,304 (92.3%) are in `commonTest`
 and run against the same shared code.
 
 The code was also scanned for the Kotlin coding conventions (public declarations without KDoc, constant
 naming, wildcard imports, non-null assertions, over-long lines, leftover TODOs, files over 450 lines): at
-the last full scan, across 176 Kotlin files, it reported nothing. The code has grown to 531 files since
+the last full scan, across 176 Kotlin files, it reported nothing. The code has grown to 533 files since
 then and the scan has not been repeated in full; by line count alone, 49 production files are now over
 450 lines (`AnnotatedPhoto.kt`, `AppScaffold.kt`, `AssessmentDestinations.kt`, `BuildingModel3d.kt`,
 `BuildingPlanScreen.kt`, `BuildingSimulation.kt`, `BuildingWords.kt`, `Components.kt`, `DemoHomes.kt`,
