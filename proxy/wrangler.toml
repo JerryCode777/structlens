@@ -1,0 +1,18 @@
+name = "structlens-demo"
+main = "worker.js"
+compatibility_date = "2026-11-01"
+
+[vars]
+# "false" closes the demo access at once.
+DEMO_OPEN = "true"
+
+# At most 20 requests a minute from one address. The real limit is the spending limit of the key.
+[[ratelimits]]
+name = "PER_IP"
+namespace_id = "1001"
+
+  [ratelimits.simple]
+  limit = 20
+  period = 60
+
+# The key is a secret, set with `npx wrangler secret put OPENROUTER_KEY`; it is never written here.
