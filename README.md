@@ -64,7 +64,9 @@ under [iOS simulator](#ios-simulator).
 
 ## Judge's walkthrough (about 5 minutes)
 
-No AI key is needed until the last step. Button names are the app's English ones.
+No AI key is needed at any step: the live AI of the last step runs through the
+[contest demo access](#contest-demo-access), open during the judging. Button names are the app's English
+ones.
 
 1. **The story.** On a fresh install a short story plays by itself over the title: five pictures of a
    town on the hills, the ground shaking, the firm and Mrs. Petronila. Tap to go on and press **Start** on
@@ -104,27 +106,53 @@ No AI key is needed until the last step. Button names are the app's English ones
 9. **Professional mode, without a key.** In the town, walk the engineer back along the main road with
    the arrows to the crossroads at its start, then down the side street (the arrow that points into it)
    to **Your real home**, the house with the **AI Vision** tag, and press **Enter** (or tap the house).
-   With no key saved, a card, "Your AI key", asks for one first: inside, a vision model reads the plan you
-   draw and your photos with your own key. Without a key, tap **See a labelled example without a key**:
+   With no AI set up, a card, "How AI Vision reads", asks first: inside, a vision model reads the plan you
+   draw and your photos. To look before any AI, tap **See a labelled example without a key**:
    the drawing of **Two-storey home over a shop (synthetic demo)** opens, labelled as synthetic. Tap
    **Summary** to see all of its steps: **Your drawing** (with **See how this plan was read**, a recorded and labelled replay of the
    questions), **Your model** (drag to turn it), **Findings** (a review priority, never a safety score,
    each finding with its source) and **Report**.
-10. **Live AI, with your own key.** At the door of **Your real home**, paste an
-    [OpenRouter](https://openrouter.ai) key into the "Your AI key" card and press **Save and enter** (or
-    save it in **Settings**, the round button at the top right of the title, with **Save key**). The key is
-    kept only on this device; with it saved, the home opens at once. The first time, a short guide told by
+10. **Live AI, no key needed.** At the door of **Your real home**, press **Use the contest demo access**
+    on the "How AI Vision reads" card: no key is needed, and it is open during the judging. The card says
+    where the data goes: your drawing and photos pass through the author's server to the AI, and nothing
+    is kept. (With an [OpenRouter](https://openrouter.ai) key of your own, paste it into the same card and
+    press **Save and enter** instead, or save it in **Settings**, the round button at the top right of the
+    title; an own key always wins over the demo access, and **Settings** turns the demo access off.) From
+    then on the home opens at once. The first time, a short guide told by
     the firm's senior opens (**Next**, or **Skip**). Then draw a house on the board that says "Draw your
     house" and tap
     **Have the AI read my drawing**: the AI asks about what the drawing does not show, and only your answers
     count. A photo is sent only when you tap **Send this photo for analysis**. Live readings were seen
     only on earlier builds; see [What was verified, and what was not](#what-was-verified-and-what-was-not).
 
+If the demo access says it is closed, the judging is over or its spending limit is spent; your own key
+in **Settings** still works.
+
 What steps 3, 5 and 8 say the engine does is held by tests. In `DemoScriptTest`, level 1's light frame
 falls at the beam on line A under its own weight and furniture, and heavy beams on lines A and B stand
 with three stars. In `FreeSiteTest`, for every use, the one-bay, one-storey light frame falls in the
 shaking anywhere in the slider's "very strong" third, and the same frame in heavy parts stands. Nobody
 has yet played these steps by hand from start to finish.
+
+## Contest demo access
+
+So that judges can try the live AI without an account, the app offers a third way besides a key of
+your own and the labelled examples: **Use the contest demo access**, on the card at the door of the real
+home and as a switch in **Settings**. With it, the app sends its requests, in OpenRouter's format, to a
+small Cloudflare Worker of the author's instead of to OpenRouter, without any key; the Worker adds the
+key and forwards them. The Worker is in [`proxy/`](proxy/README.md).
+
+- The key is never in the app or in this repository. It is a Worker secret, made for this purpose on
+  OpenRouter with a spending limit.
+- Nothing is stored or logged by the Worker: no request, drawing or photo. It accepts only the app's own
+  model (`anthropic/claude-haiku-5.5`, which the app then always sends), caps the answer length,
+  excludes providers that keep data, and lets one address send at most 20 requests a minute.
+- It is open during the judging and closed afterwards; the app then says so and points to Settings,
+  where an own key still works. An own key always wins over the demo access.
+- The choice is kept where the key would be kept, so on iOS it lasts until the app restarts.
+- `proxy/` is about 70 lines of JavaScript and is not counted in the shared-code figures below.
+- No live run through the demo access is recorded in this repository; the tests replace the network with
+  a mock, as for an own key.
 
 ## Where it comes from
 
@@ -597,7 +625,8 @@ In the app:
   photo is stored. JPEG, PNG and WebP are accepted.
 - The inspection plan shows which photographs are still needed and which need a retake.
 - A safety interrupt screen that replaces the inspection when immediate danger was reported.
-- Settings for the AI provider key, the model and a privacy option, plus deleting all saved assessments.
+- Settings for the AI provider key, the contest demo access, the model and a privacy option, plus
+  deleting all saved assessments.
 - Ten built-in examples, each labelled as synthetic data, that show the whole flow without a key: from
   a one-storey adobe home and a timber home on posts to a five-storey building over shops, including one
   where the rules find nothing to report and one where almost nothing is known. Nine have a drawn plan
@@ -621,11 +650,13 @@ In the app:
 
 AI analysis:
 
-- The agent talks to OpenRouter and is reachable once a key is entered in Settings. A photo is sent only
-  after the owner agrees for that photo, and the interview only after the owner agrees to share answers.
+- The agent talks to OpenRouter and is reachable once a key is entered in Settings, or, without a key,
+  through the [contest demo access](#contest-demo-access), which passes the same requests through the
+  author's Worker and keeps nothing. A photo is sent only after the owner agrees for that photo, and the
+  interview only after the owner agrees to share answers.
 - The model can only propose typed tool calls. Every call is validated; a call that tries to set a
   priority or declare the building safe is rejected. Details are in [docs/AI_AGENT.md](docs/AI_AGENT.md).
-- Without a key, photos are stored unreviewed, no questions are asked, and the app says so. The rule
+- Without a key or the demo access, photos are stored unreviewed, no questions are asked, and the app says so. The rule
   engine then reports that the photographs have not been reviewed.
 - **Live analysis has been run a few times, in a limited way, and not for the drawing.** The automated
   tests replace the network with a mock or a scripted agent. The runs against the real OpenRouter API
@@ -895,7 +926,9 @@ are stored without being reviewed.
 
 StructLens never ships a key. To enable AI analysis, open **Settings**, paste your own
 [OpenRouter](https://openrouter.ai) key under "Your AI provider key" and save it. The key stays on the
-device and is never written to this repository.
+device and is never written to this repository. During the judging, the **Contest demo access** switch
+above it does the same without a key (see [Contest demo access](#contest-demo-access)); a key saved here
+wins over it.
 
 - **Model.** Leave the model field empty to use the default (`anthropic/claude-haiku-5.5`), or enter any
   OpenRouter model id that accepts images and tool calls.

@@ -79,6 +79,8 @@ import io.github.jerrycode777.structlens.resources.ask_no
 import io.github.jerrycode777.structlens.resources.ask_yes
 import io.github.jerrycode777.structlens.resources.draw_start_example_read
 import io.github.jerrycode777.structlens.resources.failure_consent_required
+import io.github.jerrycode777.structlens.resources.failure_demo_busy
+import io.github.jerrycode777.structlens.resources.failure_demo_closed
 import io.github.jerrycode777.structlens.resources.failure_network
 import io.github.jerrycode777.structlens.resources.failure_not_configured
 import io.github.jerrycode777.structlens.resources.failure_provider_unavailable
@@ -1301,6 +1303,8 @@ private fun PlanReadProblem.message(): StringResource =
         PlanReadProblem.GAVE_UP_AFTER_RETRIES -> Res.string.free_problem_retries
         PlanReadProblem.ANSWER_CUT_OFF -> Res.string.free_problem_cut_off
         PlanReadProblem.UNUSABLE_REPLY -> Res.string.free_problem_reply
+        PlanReadProblem.DEMO_CLOSED -> Res.string.failure_demo_closed
+        PlanReadProblem.DEMO_BUSY -> Res.string.failure_demo_busy
     }
 
 /** YES or NO as it is stored, said in the screen's language. */

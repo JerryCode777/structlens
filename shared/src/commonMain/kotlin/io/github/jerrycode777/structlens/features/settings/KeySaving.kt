@@ -29,10 +29,24 @@ internal suspend fun AgentSettingsRepository.saveTypedKey(draft: String): KeySav
     }
 
 /**
- * Whether a key is stored right now, read from storage rather than from what was loaded at start-up.
- * Storage that cannot be read counts as no key.
+ * Turns the contest demo access on: the one way it is chosen, from Settings and from the card at the
+ * door of the player's real home. Returns false, with nothing changed, when this device cannot store it.
  */
-internal suspend fun AgentSettingsRepository.hasStoredKey(): Boolean =
+internal suspend fun AgentSettingsRepository.chooseDemoAccess(on: Boolean = true): Boolean =
+    try {
+        saveDemoAccess(on)
+        true
+    } catch (cancellation: CancellationException) {
+        throw cancellation
+    } catch (_: Exception) {
+        false
+    }
+
+/**
+ * Whether the AI can be asked right now, with a stored key or through the contest demo access, read
+ * from storage rather than from what was loaded at start-up. Storage that cannot be read counts as neither.
+ */
+internal suspend fun AgentSettingsRepository.hasStoredAccess(): Boolean =
     try {
         current() != null
     } catch (cancellation: CancellationException) {

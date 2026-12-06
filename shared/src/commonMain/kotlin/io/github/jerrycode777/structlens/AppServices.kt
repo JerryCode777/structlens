@@ -2,6 +2,7 @@ package io.github.jerrycode777.structlens
 
 import io.github.jerrycode777.structlens.core.agent.VisionAgent
 import io.github.jerrycode777.structlens.core.agent.openrouter.OpenRouterAgent
+import io.github.jerrycode777.structlens.core.agent.openrouter.OpenRouterSettings
 import io.github.jerrycode777.structlens.core.agent.settings.AgentSettingsRepository
 import io.github.jerrycode777.structlens.core.agent.settings.createSecretStore
 import io.github.jerrycode777.structlens.core.bundle.AssessmentTransfer
@@ -83,7 +84,7 @@ internal class AppServices(
             createSecretStore(Path(assessmentsDirectory.parent ?: assessmentsDirectory, SECRETS_FOLDER).toString()),
         )
 
-    // Created on first use, so no HTTP client exists until the user has set a key.
+    // Created on first use, so no HTTP client exists until the user has set a key or chosen the demo access.
     private val liveAgent by lazy {
         OpenRouterAgent(OpenRouterAgent.createHttpClient(), ownerLanguage) { agentSettings.current() }
     }
@@ -92,41 +93,46 @@ internal class AppServices(
      * The inspection use cases for the current configuration. Without a key there is no agent:
      * photos are stored unreviewed and the screen says so, instead of showing canned analysis.
      */
-    fun inspectionController(hasKey: Boolean): InspectionController =
+    fun inspectionController(aiAvailable: Boolean): InspectionController =
         InspectionController(
-            agent = agentOverride ?: if (hasKey) liveAgent else null,
+            agent = agentOverride ?: if (aiAvailable) liveAgent else null,
             photoStore = photoStore,
             update = store::update,
         )
 
     /** The freehand plan use cases for the current configuration. Without a key the drawing is kept and not read. */
-    fun planInterpreter(hasKey: Boolean): PlanInterpreter =
+    fun planInterpreter(aiAvailable: Boolean): PlanInterpreter =
         PlanInterpreter(
-            agent = agentOverride ?: if (hasKey) liveAgent else null,
+            agent = agentOverride ?: if (aiAvailable) liveAgent else null,
             update = store::update,
-            // For the details of a reading that failed: which model was asked. Never the key.
+            // For the details of a reading that failed: which model was asked, and how. Never the key.
             modelName = {
-                agentSettings.configuration.value.model
-                    .takeIf { agentOverride == null }
+                val configuration = agentSettings.configuration.value
+                when {
+                    agentOverride != null -> null
+                    configuration.usesDemoAccess -> "${OpenRouterSettings.DEFAULT_MODEL} (contest demo access)"
+                    else -> configuration.model
+                }
             },
         )
 
     /**
-     * Whether an AI model can be asked: a key is saved, or a test put its own agent in. Entering the
-     * player's real home from the town asks for the key while this is false.
+     * Whether an AI model can be asked: a key is saved, the contest demo access is on, or a test put its
+     * own agent in. Entering the player's real home from the town asks for a way to the AI while this is false.
      */
-    fun hasAssistant(hasKey: Boolean): Boolean = agentOverride != null || hasKey
+    fun hasAssistant(aiAvailable: Boolean): Boolean = agentOverride != null || aiAvailable
 
     /**
      * The coach of the building game for the current configuration, or null without a key: the game
      * then reads a test by itself, with no AI. It shares nothing with an assessment.
      */
-    fun gameCoach(hasKey: Boolean): GameCoach? = (agentOverride ?: if (hasKey) liveAgent else null)?.let(::GameCoach)
+    fun gameCoach(aiAvailable: Boolean): GameCoach? =
+        (agentOverride ?: if (aiAvailable) liveAgent else null)?.let(::GameCoach)
 
     /** The drawings use cases for the current configuration. Without a key, sheets are kept without an AI reading. */
-    fun drawingsController(hasKey: Boolean): DrawingsController =
+    fun drawingsController(aiAvailable: Boolean): DrawingsController =
         DrawingsController(
-            agent = agentOverride ?: if (hasKey) liveAgent else null,
+            agent = agentOverride ?: if (aiAvailable) liveAgent else null,
             photoStore = photoStore,
             update = store::update,
         )

@@ -169,7 +169,8 @@ class InspectionActionsUiTest {
                     quickCard = "Tell us two things to complete this",
                     askNext = "Ask me the next question",
                     askAboutFinding = "Ask about this finding",
-                    needsKey = "This needs an AI provider key. Add one in Settings to use it.",
+                    needsKey =
+                        "This needs an AI provider key or the contest demo access. Set one up in Settings to use it.",
                     openSettings = "Open settings",
                     settingsTitle = "Your AI provider key",
                     report = "Report",
@@ -192,7 +193,9 @@ class InspectionActionsUiTest {
                     quickCard = "",
                     askNext = "Hazme la siguiente pregunta",
                     askAboutFinding = "Preguntar sobre este hallazgo",
-                    needsKey = "Esto necesita una clave de proveedor de IA. Agrega una en Ajustes para usarlo.",
+                    needsKey =
+                        "Esto necesita una clave de proveedor de IA o el acceso de demostración del concurso. " +
+                            "Configura uno en Ajustes para usarlo.",
                     openSettings = "Abrir ajustes",
                     settingsTitle = "Tu clave del proveedor de IA",
                     report = "Informe",

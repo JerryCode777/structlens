@@ -56,6 +56,8 @@ import io.github.jerrycode777.structlens.resources.consent_photo_body
 import io.github.jerrycode777.structlens.resources.consent_photo_send
 import io.github.jerrycode777.structlens.resources.consent_photo_title
 import io.github.jerrycode777.structlens.resources.failure_consent_required
+import io.github.jerrycode777.structlens.resources.failure_demo_busy
+import io.github.jerrycode777.structlens.resources.failure_demo_closed
 import io.github.jerrycode777.structlens.resources.failure_invalid_response
 import io.github.jerrycode777.structlens.resources.failure_network
 import io.github.jerrycode777.structlens.resources.failure_not_configured
@@ -634,6 +636,8 @@ internal fun InspectionNotice.text(): String =
                     AgentFailure.PROVIDER_UNAVAILABLE -> Res.string.failure_provider_unavailable
                     AgentFailure.NETWORK -> Res.string.failure_network
                     AgentFailure.INVALID_RESPONSE -> Res.string.failure_invalid_response
+                    AgentFailure.DEMO_CLOSED -> Res.string.failure_demo_closed
+                    AgentFailure.DEMO_BUSY -> Res.string.failure_demo_busy
                 }
             }
         },

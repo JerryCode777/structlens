@@ -34,6 +34,7 @@ Each guarantee is enforced in shared Kotlin and proved by tests in
 | Turns that can change the assessment never see findings or priorities | `InspectionToolboxTest` (status test) |
 | Explaining a finding is read-only, receives no priority and has no tools | `FindingExplanationTest` |
 | The provider key never appears in a request body, a failure message or a settings text | `openrouter/OpenRouterAgentTest` |
+| The contest demo access goes to the Worker with no `Authorization` header and the default model, an own key always wins over it, and its "closed" and "too many requests" answers are told apart | `openrouter/OpenRouterAgentTest`, `settings/AgentSettingsRepositoryTest` |
 | A failing or runaway model leaves a valid assessment and the turn is cut off | `InspectionAssistantTest` |
 | History answers (new damage, removed supports, the site, added loads) are recorded only from what the owner just said; a follow-up or a note needs a "yes" to its main question; a note cannot carry a verdict or something that looks like a key | `HistoryAnswersTest` |
 | A place in a photo is stored only when it is a valid point or box inside the image, only for the photo being analysed, and always in the frame the owner sees; pointing creates no observation and no finding by itself | `PhotoLocationTest`, `PhotoFrameTest`, `FramedPhotoTest` (JVM) |
@@ -646,6 +647,8 @@ Nothing leaves the device without the owner's agreement, and this is enforced in
   one photo does not cover another.
 - `continueInterview` with a live agent needs `ownerAgreedToShare = true`.
 - Scripted agents send nothing anywhere and need no consent.
+- With the contest demo access (see "Provider"), what the owner agrees to send passes through the
+  author's Worker on its way to OpenRouter; the Worker keeps nothing. The consent texts say so.
 
 Create a `PhotoConsent` only in response to an explicit action of the owner for that photo.
 
@@ -760,11 +763,35 @@ installed. It is stored by a `SecretStore`:
 | Desktop | A file readable only by the current user; not encrypted; saved by write-then-rename |
 | iOS | In memory only; it has to be entered again after the app restarts |
 
+**The contest demo access** is a third way, for the judges of the Kotlin Student Coding Competition:
+without a key of their own, the user may turn it on, on the card at the door of the real home ("Use the
+contest demo access") or with a switch in Settings. `AgentSettingsRepository` keeps the choice in the
+same `SecretStore` as the key (so on iOS it too lasts only until the app restarts), and
+`AgentConfiguration.aiAvailable` is true with a key or with the demo access. While it is on and no key
+is saved, `OpenRouterSettings.usesDemoAccess` is true and `OpenRouterAgent`:
+
+- posts to `OpenRouterSettings.DEMO_ENDPOINT`, a Cloudflare Worker of the author's (`proxy/`, with
+  its own [README](../proxy/README.md)), instead of to OpenRouter, in the same request format;
+- sends no `Authorization` header: the app has no key to send. The Worker adds the author's key, a
+  Worker secret made for this purpose with a spending limit on OpenRouter, and forwards the request;
+- always asks for `DEFAULT_MODEL`, the only model the Worker accepts, whatever model id is set, and
+  always asks for providers that keep no data (the Worker forces this too, and caps `max_tokens` at
+  4000).
+
+The Worker stores and logs nothing: no request, drawing or photo. The consent rules above apply
+unchanged; what is sent is the same, and it passes through the Worker on its way to OpenRouter. An
+own key always wins over the demo access. The Worker is open during the judging and closed afterwards.
+No live request through it is on record here; the tests use a mock HTTP engine, as for an own key.
+
 **Failures** are typed (`AgentFailure`): `NOT_CONFIGURED`, `CONSENT_REQUIRED`, `PHOTO_UNAVAILABLE`,
 `UNAUTHORIZED`, `PAYMENT_REQUIRED`, `RATE_LIMITED`, `REQUEST_REJECTED`, `PROVIDER_UNAVAILABLE`,
-`NETWORK`, `INVALID_RESPONSE`. Errors that OpenRouter reports inside a successful response are
-mapped the same way. A reply with no text and no tool calls ends the turn when tools were already
-answered in it; as the first reply of a turn it is reported as `INVALID_RESPONSE`.
+`NETWORK`, `INVALID_RESPONSE`, and for the demo access `DEMO_CLOSED` and `DEMO_BUSY`. Errors that
+OpenRouter reports inside a successful response are mapped the same way. A reply with no text and no
+tool calls ends the turn when tools were already answered in it; as the first reply of a turn it is
+reported as `INVALID_RESPONSE`. Through the demo access, the Worker's 503 "The demo access is closed."
+and a 401 or 402 (the author's key refused or its limit spent) become `DEMO_CLOSED`, which the screens
+word as "The contest demo access is closed. Use your own key in Settings."; a 429 becomes `DEMO_BUSY`,
+"Too many requests on the demo access; wait a minute."
 
 ## Voice
 

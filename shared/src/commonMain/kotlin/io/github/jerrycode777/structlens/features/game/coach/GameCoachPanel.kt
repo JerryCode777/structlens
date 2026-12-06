@@ -42,6 +42,7 @@ import io.github.jerrycode777.structlens.features.game.GameType
 import io.github.jerrycode777.structlens.features.game.SignShape
 import io.github.jerrycode777.structlens.features.game.gameColors
 import io.github.jerrycode777.structlens.features.settings.LocalAppLanguage
+import io.github.jerrycode777.structlens.features.settings.demoAccessMessage
 import io.github.jerrycode777.structlens.resources.Res
 import io.github.jerrycode777.structlens.resources.free_open_settings
 import io.github.jerrycode777.structlens.resources.game_coach_ask
@@ -213,9 +214,11 @@ private fun CoachPanel(
                 }
             }
         }
-        if (outcome is GameCoachOutcome.Failed && !busy) {
+        val failure = (outcome as? GameCoachOutcome.Failed)?.kind
+        if (failure != null && !busy) {
             Text(
-                text = stringResource(Res.string.game_coach_failed),
+                // A closed or busy demo access is said as such; any other failure leaves the test's own reading.
+                text = stringResource(failure.demoAccessMessage() ?: Res.string.game_coach_failed),
                 style = GameType.body(),
                 color = gameColors().refused,
             )

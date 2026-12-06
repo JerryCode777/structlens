@@ -22,8 +22,8 @@ internal class Shown(
     /** True when the window has room for multi-pane layouts. */
     val wide: Boolean,
     val language: AppLanguage,
-    /** True when a provider key is saved, so live analysis is possible. */
-    val hasKey: Boolean,
+    /** True when live analysis is possible: a provider key is saved, or the contest demo access is on. */
+    val aiAvailable: Boolean,
     val fileTransfer: AssessmentFileTransfer,
     val photoStart: PhotoStart,
 )
