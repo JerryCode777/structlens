@@ -1008,7 +1008,8 @@
     <string name="game_suggestion">Dashed and crossed: the change the coach suggests. Make it or not; the next test decides.</string>
     <string name="game_suggestion_make">Make this change</string>
     <string name="game_suggestion_dismiss">Dismiss</string>
-    <string name="game_lesson_title">What this level showed</string>
+    <string name="game_lesson_title">What you learned</string>
+    <string name="game_lesson_got_it">Got it</string>
     <string name="game_hint_title">A hint from the game</string>
     <string name="game_hint_show">Show a hint</string>
     <string name="game_tutorial_skip">Skip</string>
