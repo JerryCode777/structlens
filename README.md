@@ -369,7 +369,9 @@ the crossroads. With reduced motion the
 engineer does not walk, and the level opens at once.
 
 **The lesson card.** When a test stands, the firm's senior first says what the level taught, under
-"What you learned"; **Got it** leads on to the client's reaction and the stars.
+"What you learned"; **Got it** leads on to the client's reaction and the stars. **Hide** folds the card
+into a small "What you learned" pill at the bottom right, so the finished building can be seen whole; a tap on
+the pill opens it again.
 
 **Hints, and the studio's solution.** After a failed test the result offers **Want a hint?**, and each
 press gives a more concrete one, as a puzzle game does: the level's lesson, without saying where; then

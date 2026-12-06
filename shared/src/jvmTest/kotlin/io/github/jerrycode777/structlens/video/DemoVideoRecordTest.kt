@@ -35,12 +35,17 @@ import io.github.jerrycode777.structlens.core.game.simulateBuilding
 import io.github.jerrycode777.structlens.core.sound.SilentSoundPlayer
 import io.github.jerrycode777.structlens.features.game.GAME_MAP_ENGINEER_TAG
 import io.github.jerrycode777.structlens.features.game.GAME_MAP_ENTER_TAG
+import io.github.jerrycode777.structlens.features.game.GAME_MAP_GO_TO_CHOICE_TAG
+import io.github.jerrycode777.structlens.features.game.GAME_MAP_GO_TO_MENU_TAG
+import io.github.jerrycode777.structlens.features.game.GAME_MAP_GO_TO_TAG
 import io.github.jerrycode777.structlens.features.game.GAME_MAP_LOCKED_TAG
 import io.github.jerrycode777.structlens.features.game.GAME_MAP_WALK_BACK_TAG
 import io.github.jerrycode777.structlens.features.game.GAME_MAP_WALK_FORWARD_TAG
-import io.github.jerrycode777.structlens.features.game.GAME_MAP_WALK_SIDE_TAG
 import io.github.jerrycode777.structlens.features.game.GAME_TEST_TAG
 import io.github.jerrycode777.structlens.features.game.LESSON_GOT_IT_TAG
+import io.github.jerrycode777.structlens.features.game.LESSON_HIDE_TAG
+import io.github.jerrycode777.structlens.features.game.LESSON_PILL_TAG
+import io.github.jerrycode777.structlens.features.game.NEXT_PROJECT_CHOICE
 import io.github.jerrycode777.structlens.features.game.building.BUILDING_LINE_TAG
 import io.github.jerrycode777.structlens.features.game.building.BUILDING_TAB_3D_TAG
 import io.github.jerrycode777.structlens.features.game.building.BuildingGuide
@@ -142,10 +147,10 @@ class DemoVideoRecordTest {
         shoot(1..3, seed = { markStorySeen() }) {
             scene(1) {
                 waitFor(hasTestTag("game-title-play"))
-                seconds(9.0)
+                seconds(12.0)
                 tap(hasTestTag("game-title-story"))
                 waitFor(hasTestTag("game-story"))
-                seconds(10.0)
+                seconds(17.0)
             }
             if (!anyAfter(1)) return@shoot
             scene(2) {
@@ -328,17 +333,21 @@ class DemoVideoRecordTest {
                 seconds(0.5)
                 test()
                 waitFor(hasTestTag(LESSON_GOT_IT_TAG), maxSeconds = 40.0)
-                // The finished room with its client, while the lesson is told beside it: the whole of it, turned
-                // a little, before the result card comes over it.
-                seconds(1.5)
+                // The lesson read, then folded away: the finished room with its client, the whole of it, turned
+                // a little, before the lesson is opened again and the result card comes.
+                seconds(3.0)
+                tap(hasTestTag(LESSON_HIDE_TAG))
+                seconds(1.0)
                 tap(hasContentDescription("Show the whole building"))
                 seconds(1.0)
                 val view = bounds(hasTestTag(GAME_VIEW_3D_TAG))
                 val from = Offset(view.width * 0.25f, view.height * 0.65f)
-                dragIn(hasTestTag(GAME_VIEW_3D_TAG), from, from - Offset(view.width * 0.06f, 0f), seconds = 1.4)
-                seconds(2.0)
+                dragIn(hasTestTag(GAME_VIEW_3D_TAG), from, from - Offset(view.width * 0.08f, 0f), seconds = 1.8)
+                seconds(3.0)
+                tap(hasTestTag(LESSON_PILL_TAG))
+                seconds(1.0)
                 tap(hasTestTag(LESSON_GOT_IT_TAG))
-                seconds(3.5)
+                seconds(2.5)
             }
             if (!anyAfter(4)) return@shoot
             scene(5) {
@@ -360,19 +369,17 @@ class DemoVideoRecordTest {
                 while (!exists(hasTestTag(GAME_MAP_LOCKED_TAG))) {
                     walk(GAME_MAP_WALK_FORWARD_TAG, Pause.QUICK)
                 }
-                seconds(3.5)
+                seconds(2.5)
+                // And back to the next project in a moment, with Go to.
+                goTo(hasTestTag(GAME_MAP_GO_TO_CHOICE_TAG + NEXT_PROJECT_CHOICE))
+                seconds(2.0)
             }
             if (!anyAfter(5)) return@shoot
-            // Between the clips: back along the road to the first plot.
-            while (!atFirstPlot()) walk(GAME_MAP_WALK_BACK_TAG, Pause.NONE)
             scene(6) {
                 seconds(1.0)
-                // To the crossroads, into the neighbourhood, and in at the player's real home.
-                while (!exists(hasTestTag(GAME_MAP_WALK_SIDE_TAG))) walk(GAME_MAP_WALK_BACK_TAG, Pause.QUICK)
-                walk(GAME_MAP_WALK_SIDE_TAG, Pause.FULL)
-                while (!exists(hasText("Enter: Your real home", substring = true))) {
-                    walk(GAME_MAP_WALK_SIDE_TAG, Pause.QUICK)
-                }
+                // To the player's real home with Go to, and in.
+                goTo(hasText("Your real home · AI Vision") and hasClickAction())
+                waitFor(hasText("Enter: Your real home", substring = true))
                 seconds(1.5)
                 tap(hasText("Enter: Your real home", substring = true))
                 seconds(2.0)
@@ -520,7 +527,10 @@ class DemoVideoRecordTest {
                 waitFor(hasTestTag(GAME_MAP_ENTER_TAG))
                 seconds(1.5)
                 repeat(2) { walk(GAME_MAP_WALK_BACK_TAG, Pause.FULL) }
-                seconds(2.0)
+                seconds(1.5)
+                // And to the real home with Go to, as on the phones.
+                goTo(hasText("Your real home · AI Vision") and hasClickAction())
+                seconds(4.0)
             }
         }
 
@@ -573,12 +583,25 @@ class DemoVideoRecordTest {
         return out
     }
 
+    /** Opens Go to in the town's header, picks [choice] on its board, and waits until the engineer stands there. */
+    private fun DemoFilm.goTo(choice: SemanticsMatcher) {
+        tap(hasTestTag(GAME_MAP_GO_TO_TAG))
+        waitFor(hasTestTag(GAME_MAP_GO_TO_MENU_TAG))
+        seconds(1.5)
+        tap(choice)
+        waitUntilStill()
+    }
+
     /** Walks the engineer one stop the way [tag] points, and waits until they stand. */
     private fun DemoFilm.walk(
         tag: String,
         pause: Pause,
     ) {
         tap(hasTestTag(tag), pause)
+        waitUntilStill()
+    }
+
+    private fun DemoFilm.waitUntilStill() {
         // A walk is over when the engineer has stood still for a few frames.
         seconds(0.3)
         var last = bounds(hasTestTag(GAME_MAP_ENGINEER_TAG))
@@ -590,8 +613,6 @@ class DemoVideoRecordTest {
             still >= 4
         }
     }
-
-    private fun DemoFilm.atFirstPlot(): Boolean = exists(hasText("Enter: A long room", substring = true))
 
     /** A simple house of two rooms on the drawing board: its outline, a wall between, a door and a window. */
     private fun DemoFilm.drawTwoRooms() {

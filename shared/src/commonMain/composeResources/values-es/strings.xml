@@ -1013,6 +1013,9 @@
     <string name="game_next">Siguiente nivel</string>
     <string name="game_lesson_title">Lo que aprendiste</string>
     <string name="game_lesson_got_it">Entendido</string>
+    <string name="game_lesson_hide">Ocultar</string>
+    <string name="game_lesson_hide_label">Ocultar lo que aprendiste y ver el edificio</string>
+    <string name="game_lesson_show_label">Mostrar otra vez lo que aprendiste</string>
     <string name="game_hint_title">Una pista del juego</string>
     <string name="game_hint_offer">¿Una pista?</string>
     <string name="game_hint_more">Otra pista</string>

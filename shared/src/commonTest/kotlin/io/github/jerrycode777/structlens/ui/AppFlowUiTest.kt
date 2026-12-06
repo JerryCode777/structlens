@@ -1915,6 +1915,12 @@ class AppFlowUiTest {
             awaitText("What you learned")
             onNode(hasText(buildingLevelText(rooms, Language.ENGLISH).lesson)).assertExists()
             assertEquals(0, count(hasText("Next level")))
+            // Hide folds the lesson into a small pill so the building shows; a tap on it brings the lesson back.
+            onNode(hasText("Hide") and hasClickAction()).performClick()
+            waitForIdle()
+            assertEquals(0, count(hasText(buildingLevelText(rooms, Language.ENGLISH).lesson)))
+            onNode(hasText("What you learned") and hasClickAction()).performClick()
+            awaitText(buildingLevelText(rooms, Language.ENGLISH).lesson)
             onNode(hasText("Got it") and hasClickAction()).performClick()
             awaitText("Next level")
             // A pass may be compared with a 3-star solution from the studio.

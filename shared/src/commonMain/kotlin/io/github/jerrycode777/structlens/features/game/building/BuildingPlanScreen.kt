@@ -852,7 +852,6 @@ internal fun BuildingPlanScreen(
                                     LessonCard(
                                         lesson = lesson,
                                         onGotIt = { learnedOn = unread },
-                                        modifier = Modifier.align(Alignment.TopEnd).padding(Spacing.Sm),
                                     )
                                 }
                                 told?.takeIf { unread == null && !helpOpen }?.let { done ->

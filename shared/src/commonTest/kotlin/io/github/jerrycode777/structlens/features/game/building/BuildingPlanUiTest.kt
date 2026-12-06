@@ -51,6 +51,8 @@ import io.github.jerrycode777.structlens.features.game.GAME_TEST_TAG
 import io.github.jerrycode777.structlens.features.game.GAME_WHY_TAG
 import io.github.jerrycode777.structlens.features.game.LESSON_CARD_TAG
 import io.github.jerrycode777.structlens.features.game.LESSON_GOT_IT_TAG
+import io.github.jerrycode777.structlens.features.game.LESSON_HIDE_TAG
+import io.github.jerrycode777.structlens.features.game.LESSON_PILL_TAG
 import io.github.jerrycode777.structlens.features.game.cell
 import io.github.jerrycode777.structlens.features.settings.AppLanguage
 import io.github.jerrycode777.structlens.ui.setContentIn
@@ -718,6 +720,47 @@ class BuildingPlanUiTest {
             onNode(hasText("Keep building")).performClick()
             waitForIdle()
             onNode(hasTestTag(GAME_TEST_TAG)).performClick()
+            waitForIdle()
+            onNode(hasTestTag(LESSON_CARD_TAG)).assertExists()
+        }
+
+    @Test
+    fun theLessonFoldsIntoAPillToShowTheBuildingAndOpensAgain() =
+        runComposeUiTest {
+            show(shopThatStands())
+            onNode(hasTestTag(GAME_TEST_TAG)).performClick()
+            waitForIdle()
+            onNode(hasTestTag(LESSON_HIDE_TAG) and hasClickAction()).performClick()
+            waitForIdle()
+            // Folded: the lesson's words make way for the building, and the result still waits for Got it.
+            onNode(hasTestTag(LESSON_CARD_TAG)).assertDoesNotExist()
+            assertEquals(0, count(LESSON))
+            onNode(hasTestTag(BUILDING_RESULT_TAG)).assertDoesNotExist()
+            onNode(hasTestTag(LESSON_PILL_TAG) and hasClickAction()).assertExists()
+            assertEquals(1, count("What you learned"))
+            onNode(hasTestTag(LESSON_PILL_TAG)).performClick()
+            waitForIdle()
+            // Open again, as it was, and Got it leads on to the result.
+            onNode(hasTestTag(LESSON_PILL_TAG)).assertDoesNotExist()
+            onNode(hasTestTag(LESSON_CARD_TAG)).assertExists()
+            assertEquals(1, count(LESSON))
+            onNode(hasTestTag(LESSON_GOT_IT_TAG)).performClick()
+            waitForIdle()
+            onNode(hasTestTag(LESSON_CARD_TAG)).assertDoesNotExist()
+            onNode(hasTestTag(BUILDING_RESULT_TAG)).assertExists()
+        }
+
+    @Test
+    fun theLessonFoldsAndOpensInSpanishToo() =
+        runComposeUiTest {
+            show(shopThatStands(), AppLanguage.SPANISH)
+            onNode(hasTestTag(GAME_TEST_TAG)).performClick()
+            waitForIdle()
+            assertEquals(1, count("Ocultar"))
+            onNode(hasTestTag(LESSON_HIDE_TAG)).performClick()
+            waitForIdle()
+            assertEquals(1, count("Lo que aprendiste"))
+            onNode(hasTestTag(LESSON_PILL_TAG)).performClick()
             waitForIdle()
             onNode(hasTestTag(LESSON_CARD_TAG)).assertExists()
         }
