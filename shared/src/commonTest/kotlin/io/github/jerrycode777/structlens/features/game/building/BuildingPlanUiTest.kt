@@ -567,6 +567,30 @@ class BuildingPlanUiTest {
         }
 
     @Test
+    fun whileATestPlaysTheScreenIsComposedOnceAStepNotEveryFrame() =
+        runComposeUiTest {
+            var composed = 0
+            show(
+                complete(),
+                still = false,
+                // As the app's 3D view does, it uses the part chosen and the way to choose one.
+                view3d = { _, _, selected, onSelect, m, _, _ ->
+                    composed++
+                    QuietButton("Pick in 3D ${selected.orEmpty()}", { onSelect(null) }, m)
+                },
+            )
+            onNode(hasTestTag(BUILDING_TAB_3D_TAG)).performClick()
+            waitForIdle()
+            mainClock.autoAdvance = false
+            onNode(hasTestTag(GAME_TEST_TAG)).performClick()
+            mainClock.advanceTimeBy(STEP / 2)
+            val before = composed
+            // Two steps of the test, some fifty frames: the 3D view is composed again when the step changes.
+            mainClock.advanceTimeBy(STEP * 2)
+            assertTrue(composed - before <= 4, "the 3D view was composed ${composed - before} times in two steps")
+        }
+
+    @Test
     fun aTestDrawnAsSolvedDoesNotSayItIsDrawnLarger() =
         runComposeUiTest {
             // A plain frame that sways too far: it moves enough to be drawn as solved.
@@ -788,5 +812,6 @@ class BuildingPlanUiTest {
 
     private companion object {
         const val LESSON = "Walls at one side only make a building twist."
+        const val STEP = BuildingPlayback.STEP_MILLIS.toLong()
     }
 }
