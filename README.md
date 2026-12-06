@@ -22,7 +22,7 @@ plus a professional mode where an AI reads a hand-drawn home plan and a rule eng
 
 | The story | The title | The town |
 | --- | --- | --- |
-| ![Picture four of the opening story: the young engineer in a hard hat beside Mrs. Petronila with her books](docs/images/game-story.png) | ![The title of the game, with Play, its three modes and the player's name](docs/images/game-title.png) | ![The town mid-campaign: finished buildings on the passed plots, the engineer by the plot reached](docs/images/game-map.png) |
+| ![Picture four of the opening story: the young engineer in a hard hat beside Mrs. Petronila with her books](docs/images/game-story.png) | ![The title of the game, with one big Play into the town and the player's name](docs/images/game-title.png) | ![The town mid-campaign: finished buildings on the passed plots, the engineer by the plot reached](docs/images/game-map.png) |
 | Five pictures open the game, one line each. | One big Play; the levels, the free site, professional mode. | Levels are plots on a road; the engineer walks to the next. |
 
 | A level being built | A collapse, and "Why?" | The lesson first |
@@ -198,13 +198,13 @@ campaign is whole buildings, given their structure in plan, in the frame of each
 
 | The opening story | The title |
 | --- | --- |
-| ![Picture four of the opening story: the young engineer in a hard hat beside Mrs. Petronila with her books, and the dashed outline of her room over the garden](docs/images/game-story.png) | ![The title of the game, with Play, its three modes, Watch the intro, Replay the tutorial and the player's name](docs/images/game-title.png) |
-| Picture four of five: "Mrs. Petronila waits with her books. Every building is a promise to someone." A tap shows the next picture, and Skip is always there. It plays by itself the first time; Watch the intro tells it again. | One big Play, with where the player has got to, and the three modes: the levels, the free site, and professional mode for a real home. Below, Watch the intro and Replay the tutorial. The player's name and rank are the game's own. |
+| ![Picture four of the opening story: the young engineer in a hard hat beside Mrs. Petronila with her books, and the dashed outline of her room over the garden](docs/images/game-story.png) | ![The title of the game, with one big Play into the town, Watch the intro, Replay the tutorial and the player's name](docs/images/game-title.png) |
+| Picture four of five: "Mrs. Petronila waits with her books. Every building is a promise to someone." A tap shows the next picture, and Skip is always there. It plays by itself the first time; Watch the intro tells it again. | One big Play, with where the player has got to; it leads into the town, where the levels, the free site and the real home all stand. Below, Watch the intro and Replay the tutorial. The player's name and rank are the game's own. |
 
 | The town, the first time | The town, further on |
 | --- | --- |
 | ![The town at the start, in a tall window: the player's home and the locked free site at the foot of the road, the chapter sign, and the engineer by level 1](docs/images/game-town-start.png) | ![The town mid-campaign: finished buildings with their stars and lessons on the passed plots, the engineer by level 4, the plots after it fenced](docs/images/game-map.png) |
-| The road climbs from the player's real home, which opens professional mode, and the free site, locked until three stars. Past the sign of the first chapter the engineer stands by level 1, its client waiting; the plots after it are fenced, each saying which level opens it. | Passed plots are finished buildings with their use, their stars and the lesson in a few words. The engineer stands by the plot reached. Tapping a plot walks them there, and its level opens on arrival. The stars here were written by the render harness, not earned by playing. |
+| The road climbs from the player's real home, which opens professional mode, and the free site, locked until 30 XP. Past the sign of the first chapter the engineer stands by level 1, its client waiting; the plots after it are fenced, each saying that more experience is needed and how much XP it needs against what the player has. | Passed plots are finished buildings with their use, their stars and the lesson in a few words. The engineer stands by the plot reached. The arrows or the keyboard walk them along the road and Enter goes in; tapping a plot walks them there too. The stars here were written by the render harness, not earned by playing. |
 
 | A building in plan and in the frame of one line | The same building in 3D |
 | --- | --- |
@@ -285,7 +285,7 @@ to someone"); and "Let's build!". A tap shows the next picture, **Skip** is alwa
 **Watch the intro** on the title tells it again. With reduced motion every picture is drawn still.
 
 **The town.** The levels are plots along the road of a small town, under the chapter signs of the
-story: an empty lot behind a fence while a level is closed, with a sign saying which level opens it;
+story: an empty lot behind a fence while a level is closed, with a sign saying that more experience is needed and how much;
 the building site with its client waiting once it opens; and the building finished once it is passed,
 with its number, its stars and the lesson in a few words. The road runs to the right in a wide window
 and climbs in a tall one. The engineer stands by the plot the player has reached, which hops a little.
