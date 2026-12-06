@@ -177,7 +177,7 @@ class InspectionActionsUiTest {
                     needsKey =
                         "This needs an AI provider key or the contest demo access. Set one up in Settings to use it.",
                     openSettings = "Open settings",
-                    settingsTitle = "Your AI provider key",
+                    settingsTitle = "Advanced: use your own AI key",
                     report = "Report",
                     overallPriority = "OVERALL REVIEW PRIORITY",
                     newAssessment = "New assessment",
@@ -202,7 +202,7 @@ class InspectionActionsUiTest {
                         "Esto necesita una clave de proveedor de IA o el acceso de demostración del concurso. " +
                             "Configura uno en Ajustes para usarlo.",
                     openSettings = "Abrir ajustes",
-                    settingsTitle = "Tu clave del proveedor de IA",
+                    settingsTitle = "Avanzado: usar tu propia clave de IA",
                     report = "Informe",
                     overallPriority = "PRIORIDAD GENERAL DE REVISIÓN",
                     newAssessment = "",

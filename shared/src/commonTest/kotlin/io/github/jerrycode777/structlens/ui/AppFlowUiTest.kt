@@ -109,6 +109,7 @@ import io.github.jerrycode777.structlens.features.game.cell
 import io.github.jerrycode777.structlens.features.plan.freehand.PlanFixtures
 import io.github.jerrycode777.structlens.features.settings.AppLanguage
 import io.github.jerrycode777.structlens.features.settings.AppSettings
+import io.github.jerrycode777.structlens.features.settings.SETTINGS_ADVANCED_TAG
 import io.github.jerrycode777.structlens.features.settings.SETTINGS_DEMO_ACCESS_TAG
 import io.github.jerrycode777.structlens.features.shell.BACK_TO_TOWN_TAG
 import io.github.jerrycode777.structlens.features.welcome.DEMO_ACCESS_NOTE_TAG
@@ -572,7 +573,7 @@ class AppFlowUiTest {
 
             onAllNodes(hasContentDescription("Settings")).onFirst().performClick()
 
-            awaitText("Your AI provider key")
+            awaitText("Advanced: use your own AI key")
         }
 
     @Test
@@ -603,7 +604,7 @@ class AppFlowUiTest {
             click("Your drawing")
             awaitText("Do you have the building's drawings on paper?")
             onAllNodes(hasContentDescription("Settings")).onFirst().performClick()
-            awaitText("Your AI provider key")
+            awaitText("Advanced: use your own AI key")
         }
 
     @Test
@@ -985,7 +986,7 @@ class AppFlowUiTest {
             assertEquals(0, count(hasText("Tidy my drawing")))
             assertEquals(0, count(hasText("Interpret my drawing")))
             click("Open Settings")
-            awaitText("Your AI provider key")
+            awaitText("Advanced: use your own AI key")
             assertEquals(drawing, runSavedAssessments().single().planDrawing)
         }
 
@@ -2471,6 +2472,13 @@ class AppFlowUiTest {
 
             click("Settings")
 
+            // Without a key only the demo access and one status line show; the own key waits behind Advanced.
+            awaitText("AI Vision: off · examples only")
+            awaitText("Advanced: use your own AI key")
+            assertEquals(0, count(hasText("Your AI provider key")))
+            assertEquals(0, count(hasText("Model")))
+
+            onNodeWithTag(SETTINGS_ADVANCED_TAG).performScrollTo().performClick()
             awaitText("Your AI provider key")
             awaitText("No key saved · examples only")
             awaitText("Model")
@@ -2491,19 +2499,21 @@ class AppFlowUiTest {
             awaitText("Your drawing and photos go through the author's server to the AI; nothing is kept.")
 
             onNodeWithTag(SETTINGS_DEMO_ACCESS_TAG).performScrollTo().assertIsOff().performClick()
-            awaitText("Demo access on · live analysis available, no key needed")
-            awaitText("No key saved · the contest demo access is used")
+            awaitText("AI Vision: contest demo access")
             onNodeWithTag(SETTINGS_DEMO_ACCESS_TAG).assertIsOn()
 
             // A key of the owner's own is used instead, and Settings says so.
+            onNodeWithTag(SETTINGS_ADVANCED_TAG).performScrollTo().performClick()
+            awaitText("No key saved · the contest demo access is used")
             onAllNodes(hasSetTextAction()).onFirst().performTextInput("sk-test-not-a-real-key")
             click("Save key")
-            awaitText("Your own key is used; the demo access is not.")
-            awaitNoText("Demo access on")
+            awaitText("AI Vision: your own key")
+            awaitNoText("AI Vision: contest demo access")
             click("Remove key")
-            awaitText("Demo access on · live analysis available, no key needed")
+            awaitText("AI Vision: contest demo access")
 
             onNodeWithTag(SETTINGS_DEMO_ACCESS_TAG).performScrollTo().performClick()
+            awaitText("AI Vision: off · examples only")
             awaitText("No key saved · examples only")
             onNodeWithTag(SETTINGS_DEMO_ACCESS_TAG).assertIsOff()
         }
@@ -2763,6 +2773,7 @@ class AppFlowUiTest {
             awaitText(WELCOME_TITLE)
             click("My assessments")
             click("Settings")
+            onNodeWithTag(SETTINGS_ADVANCED_TAG).performScrollTo().performClick()
             awaitText("Your AI provider key")
 
             onAllNodes(hasSetTextAction()).onFirst().performTextInput("sk-test-not-a-real-key")
@@ -2790,9 +2801,11 @@ class AppFlowUiTest {
             // Settings says the demo access is on, and no key was saved.
             click("My assessments")
             click("Settings")
-            awaitText("Demo access on · live analysis available, no key needed")
-            awaitText("No key saved · the contest demo access is used")
+            awaitText("AI Vision: contest demo access")
             onNodeWithTag(SETTINGS_DEMO_ACCESS_TAG).performScrollTo().assertIsOn()
+            // A judge needs nothing about an own key: it waits, closed, behind Advanced.
+            awaitText("Advanced: use your own AI key")
+            assertEquals(0, count(hasText("Your AI provider key")))
         }
 
     @Test
@@ -2948,7 +2961,7 @@ class AppFlowUiTest {
             assertEquals(0, count(hasText("Ask me the next question")))
 
             click("Open settings")
-            awaitText("Your AI provider key")
+            awaitText("Advanced: use your own AI key")
             onAllNodes(hasContentDescription("Back")).onFirst().performClick()
 
             awaitPhotosStep()

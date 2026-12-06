@@ -386,7 +386,7 @@ owner's answers. The notice and its actions sit in a strip below the board, neve
 
 Which model: the default is `OpenRouterSettings.DEFAULT_MODEL`; the recorded live run below used it for
 a photo turn and an interview turn, so it takes pictures and calls tools. The owner can type any model
-id in Settings. The wording by which a model without pictures or tools is recognised is matched on key
+id in Settings → Advanced. The wording by which a model without pictures or tools is recognised is matched on key
 words and has not been checked against the live provider.
 
 **The example walkthrough.** Nine built-in examples carry a confirmed plan with a synthetic interview.
@@ -742,6 +742,11 @@ accepts images and tool calls can be used instead. By default requests ask OpenR
 to providers that do not keep or train on the data (`provider.data_collection = "deny"`); a model
 with no such provider then fails with `PROVIDER_UNAVAILABLE`.
 
+On the Settings screen the AI section shows only the demo access switch, its note and one line on
+what AI Vision uses (the demo access, your own key, or nothing). The key field, its notes, Save and
+Remove, and the model wait under **Advanced: use your own AI key**, closed until opened, and open
+while a key is saved so that it can be seen and removed. The privacy switch stays visible.
+
 **The key** is supplied by the user at runtime. It is sent only in the `Authorization` header, is
 never part of a request body, a log, a failure detail or a `toString`, and no HTTP logging is
 installed. It is stored by a `SecretStore`:
@@ -787,7 +792,7 @@ OpenRouter reports inside a successful response are mapped the same way. A reply
 tool calls ends the turn when tools were already answered in it; as the first reply of a turn it is
 reported as `INVALID_RESPONSE`. Through the demo access, the Worker's 503 "The demo access is closed."
 and a 401 or 402 (the author's key refused or its limit spent) become `DEMO_CLOSED`, which the screens
-word as "The contest demo access is closed. Use your own key in Settings."; a 429 becomes `DEMO_BUSY`,
+word as "The contest demo access is closed. Use your own key in Settings, under Advanced."; a 429 becomes `DEMO_BUSY`,
 "Too many requests on the demo access; wait a minute."
 
 ## Voice

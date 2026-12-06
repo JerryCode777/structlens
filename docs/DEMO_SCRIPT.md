@@ -21,7 +21,7 @@ of the town's road. Its picture carries an **AI Vision** tag: inside, a vision m
 owner draws and the photos they send. Entering the home goes straight in, with no card: the contest demo
 access is on by default, so AI Vision works with no key, and a small line on the drawing start says so
 ("AI Vision reads your drawing through the contest demo access; nothing is kept."). An own key is
-optional, in Settings, which also turns the demo access off.
+optional, in Settings → Advanced; Settings also turns the demo access off.
 
 Each step lists the screen, the action and one line of narration. The **Status** column says how far that
 step has been verified, in these words only:
@@ -49,7 +49,7 @@ examples.
 ## Before you record
 
 - Part B needs a live AI. The simplest is the contest demo access, which is on by default while it is
-  open: no key to hide. With your own OpenRouter key instead, save it in Settings and keep it out of the
+  open: no key to hide. With your own OpenRouter key instead, save it in Settings → Advanced and keep it out of the
   recording: type it before recording, and record Part A first, then save the key.
 - Step B4 needs a photo of a real wall or column that you are allowed to show, in the device's photo
   library.
@@ -140,7 +140,7 @@ firm's senior's short guide opens over it (**Skip**).
 
 - **No key or no network, or the demo access is closed:** record Part A only, through **See examples**
   on the drawing start, and close with B8 and B9. A closed demo access says "The contest demo access is
-  closed. Use your own key in Settings."
+  closed. Use your own key in Settings, under Advanced."
 - **No live request through the demo access is on record.** Rehearse Part B with it before recording.
 - **The model's questions or proposal do not work in rehearsal:** drop B2 and B3 and let the example's
   replay (A4) carry that part. Do not re-enact a live reading with the example.

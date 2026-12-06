@@ -133,13 +133,13 @@ ones.
     is kept." Draw a house and tap **Have the AI read my drawing**: the AI asks about what the drawing
     does not show, and only your answers count. A photo is sent only when you tap **Send this photo for
     analysis**, under a line that says it goes through the contest demo access. (A key of your own, from
-    [OpenRouter](https://openrouter.ai), is optional: save it in **Settings**, the round button at the
-    top right of the board; an own key always wins over the demo access, and **Settings** also turns the
-    demo access off.) Live readings were seen only on earlier builds; see
+    [OpenRouter](https://openrouter.ai), is optional: save it in **Settings → Advanced**, behind the
+    round button at the top right of the board; an own key always wins over the demo access, and
+    **Settings** also turns the demo access off.) Live readings were seen only on earlier builds; see
     [What was verified, and what was not](#what-was-verified-and-what-was-not).
 
 If the demo access says it is closed, the judging is over or its spending limit is spent; your own key
-in **Settings** still works.
+in **Settings → Advanced** still works.
 
 What steps 3, 5 and 8 say the engine does is held by tests. In `DemoScriptTest`, level 1's light frame
 falls at the beam on line A under its own weight and furniture, and heavy beams on lines A and B stand
@@ -152,7 +152,8 @@ has yet played these steps by hand from start to finish.
 So that judges can try the live AI without an account, the app offers a third way besides a key of
 your own and the labelled examples: the contest demo access. It is on by default, so the real home
 opens straight into a board whose drawing AI Vision can read; **Settings** has its switch, to turn it
-off, and the entry for an own key. With it, the app sends its requests, in OpenRouter's format, to a
+off, and one line that says what AI Vision uses; the entry for an own key waits, closed, under
+**Advanced**. With it, the app sends its requests, in OpenRouter's format, to a
 small Cloudflare Worker of the author's instead of to OpenRouter, without any key; the Worker adds the
 key and forwards them. The Worker is in [`proxy/`](proxy/README.md).
 
@@ -162,7 +163,7 @@ key and forwards them. The Worker is in [`proxy/`](proxy/README.md).
   model (`anthropic/claude-haiku-5.5`, which the app then always sends), caps the answer length,
   excludes providers that keep data, and lets one address send at most 20 requests a minute.
 - It is open during the judging and closed afterwards; the app then says so and points to Settings,
-  where an own key still works. An own key always wins over the demo access.
+  where an own key, under **Advanced**, still works. An own key always wins over the demo access.
 - Where the data goes is said where it is sent: a small line on the drawing board, the consent lines
   for photos and the interview, and the privacy note in **Settings**, which names the author's server.
 - Turning it off is kept where the key would be kept, so on iOS it lasts until the app restarts, and
@@ -676,8 +677,9 @@ In the app:
   photo is stored. JPEG, PNG and WebP are accepted.
 - The inspection plan shows which photographs are still needed and which need a retake.
 - A safety interrupt screen that replaces the inspection when immediate danger was reported.
-- Settings for the AI provider key, the contest demo access, the model and a privacy option, plus
-  deleting all saved assessments.
+- Settings for the contest demo access with one line on what AI Vision uses, a privacy option, and,
+  closed under **Advanced** until opened (open while a key is saved), the own AI provider key and the
+  model, plus deleting all saved assessments.
 - Ten built-in examples, each labelled as synthetic data, that show the whole flow without a key: from
   a one-storey adobe home and a timber home on posts to a five-storey building over shops, including one
   where the rules find nothing to report and one where almost nothing is known. Nine have a drawn plan
@@ -701,7 +703,7 @@ In the app:
 
 AI analysis:
 
-- The agent talks to OpenRouter and is reachable once a key is entered in Settings, or, without a key,
+- The agent talks to OpenRouter and is reachable once a key is entered in Settings → Advanced, or, without a key,
   through the [contest demo access](#contest-demo-access), which passes the same requests through the
   author's Worker and keeps nothing. A photo is sent only after the owner agrees for that photo, and the
   interview only after the owner agrees to share answers.
@@ -977,11 +979,11 @@ are stored without being reviewed.
 
 StructLens never ships a key. During the judging no key is needed: the **Contest demo access** is on
 by default (see [Contest demo access](#contest-demo-access)), and its switch in **Settings** turns it
-off. A key of your own is optional: open **Settings**, paste your [OpenRouter](https://openrouter.ai)
-key under "Your AI provider key" and save it. The key stays on the device and is never written to this
+off. A key of your own is optional: open **Settings**, open **Advanced: use your own AI key**, paste
+your [OpenRouter](https://openrouter.ai) key under "Your AI provider key" and save it. The key stays on the device and is never written to this
 repository; a key saved here wins over the demo access.
 
-- **Model.** Leave the model field empty to use the default (`anthropic/claude-haiku-5.5`), or enter any
+- **Model.** Also under **Advanced**. Leave the model field empty to use the default (`anthropic/claude-haiku-5.5`), or enter any
   OpenRouter model id that accepts images and tool calls.
 - **Privacy.** "Only use providers that do not keep my data" is on by default. With it, a model that has
   no such provider fails instead of being routed elsewhere.
