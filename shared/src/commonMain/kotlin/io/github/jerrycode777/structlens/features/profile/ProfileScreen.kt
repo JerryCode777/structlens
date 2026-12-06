@@ -190,7 +190,7 @@ fun ProfileScreen(
                     ScreenHeader(
                         overline = stringResource(Res.string.step_profile),
                         backDescription = stringResource(Res.string.back),
-                        onBack = onBack.takeUnless { wide },
+                        onBack = onBack,
                     )
                 }
                 Column(verticalArrangement = Arrangement.spacedBy(Spacing.Xs)) {

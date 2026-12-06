@@ -19,7 +19,7 @@ internal class Shown(
     /** The stored assessment the current screen belongs to, if it has one and it still exists. */
     val assessment: BuildingAssessment?,
     val assessments: List<BuildingAssessment>,
-    /** True when the window has room for the navigation rail and multi-pane layouts. */
+    /** True when the window has room for multi-pane layouts. */
     val wide: Boolean,
     val language: AppLanguage,
     /** True when a provider key is saved, so live analysis is possible. */

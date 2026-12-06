@@ -244,7 +244,7 @@ private fun DrawScope.chevron(
  * summary, so the screen below needs neither a title nor a back button of its own.
  *
  * @param title the name of the assessment.
- * @param onOpenSettings shown where no rail offers the settings; null hides it.
+ * @param onOpenSettings opens the settings; null hides it.
  * @param showNext true to offer the step that follows here, for a screen that has no room for it below.
  */
 @Composable

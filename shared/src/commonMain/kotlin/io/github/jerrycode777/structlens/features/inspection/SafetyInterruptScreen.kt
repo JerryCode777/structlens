@@ -58,7 +58,7 @@ import org.jetbrains.compose.resources.stringResource
  * for nothing: no photos, no answers. The guidance is the conservative one from the methodology
  * document, and [finding] (the engine's own finding) is quoted as the reason.
  *
- * @param showBack true where no navigation rail offers the way back.
+ * @param showBack true to show its own way back.
  */
 @Composable
 fun SafetyInterruptScreen(

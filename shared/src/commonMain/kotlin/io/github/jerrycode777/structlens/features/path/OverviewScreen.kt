@@ -37,7 +37,7 @@ import org.jetbrains.compose.resources.stringResource
  * stands, and one button to the step to do now. From here every step is one tap away, and every
  * step leads back here.
  *
- * @param showBack false when a navigation rail already offers the way back to the list.
+ * @param showBack false to leave out the way back to the list.
  */
 @Composable
 fun OverviewScreen(

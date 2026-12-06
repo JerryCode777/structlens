@@ -37,7 +37,7 @@ object StructLensColors {
     /** The game's coral, deepened so white words on it stay readable: the one thing to press next. */
     val Coral = Color(0xFFC2452A)
 
-    // Text and lines on the ink surfaces (welcome screen, navigation rail, overall priority card).
+    // Text and lines on the ink surfaces (welcome screen, overall priority card).
     val OnInk = Color.White
     val OnInkMuted = Color(0xFFDDE0E7)
     val OnInkSubtle = Color(0xFFBCC1CC)

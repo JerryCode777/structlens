@@ -28,7 +28,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.jerrycode777.structlens.core.domain.InspectionPriority
 
-/** Windows at least this wide get the navigation rail and multi-pane layouts, on any platform. */
+/** Windows at least this wide get multi-pane layouts, on any platform. */
 val WideLayoutMinWidth = 840.dp
 
 /**
@@ -121,7 +121,7 @@ fun BrandLockup(
 
 /**
  * Top row of a screen: optional back button, a mono overline with a title under it, and an optional
- * trailing action. Wide layouts pass a null [onBack] because the navigation rail takes that role.
+ * trailing action. A null [onBack] leaves the way back out.
  */
 @Composable
 fun ScreenHeader(

@@ -97,6 +97,7 @@ import io.github.jerrycode777.structlens.core.game.buildingLevelText
 import io.github.jerrycode777.structlens.core.sound.SoundCue
 import io.github.jerrycode777.structlens.core.sound.SoundPlayer
 import io.github.jerrycode777.structlens.core.storage.FileAssessmentRepository
+import io.github.jerrycode777.structlens.features.game.GAME_MAP_TAG
 import io.github.jerrycode777.structlens.features.game.building.BuildingGuide
 import io.github.jerrycode777.structlens.features.game.building.PlanViewKey
 import io.github.jerrycode777.structlens.features.game.building.playTheTutorial
@@ -104,6 +105,7 @@ import io.github.jerrycode777.structlens.features.game.cell
 import io.github.jerrycode777.structlens.features.plan.freehand.PlanFixtures
 import io.github.jerrycode777.structlens.features.settings.AppLanguage
 import io.github.jerrycode777.structlens.features.settings.AppSettings
+import io.github.jerrycode777.structlens.features.shell.BACK_TO_TOWN_TAG
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.test.runTest
 import kotlinx.io.buffered
@@ -286,6 +288,16 @@ class AppFlowUiTest {
         val node = onAllNodes(matcher)[index]
         runCatching { node.performScrollTo() }
         node.performClick()
+    }
+
+    /** From a step of an assessment back to the list: to its summary, then back from there. */
+    private fun ComposeUiTest.backToTheList(
+        summary: String = "Summary",
+        back: String = "Back",
+    ) {
+        click(summary)
+        waitUntil("the way back from the summary", TIMEOUT_MILLIS) { count(hasContentDescription(back)) > 0 }
+        onAllNodes(hasContentDescription(back)).onFirst().performClick()
     }
 
     private fun ComposeUiTest.openDemoFromWelcome(width: Dp = WIDE_WIDTH) {
@@ -1021,7 +1033,7 @@ class AppFlowUiTest {
             awaitText("PDF files cannot be added yet.")
 
             // A house with one sheet: it is counted on the profile, shown on its screen and listed in the report.
-            click("Assessments")
+            backToTheList()
             click("Drawn house")
             // The summary already says so on the optional third step.
             awaitText("No floor plan sketch yet · 1 sheet of drawings")
@@ -1579,9 +1591,9 @@ class AppFlowUiTest {
             skipTheGuide()
             click("My assessments")
             awaitText("Draw a new house")
-            // On a wide window its rail offers the way back to the game, which starts at its title.
-            click("Game")
-            awaitText("Give a building its frame. Then shake the ground.")
+            // At any width the list has the way back to the town, where the player's real home stands.
+            onNodeWithTag(BACK_TO_TOWN_TAG).performClick()
+            waitUntil("the town", TIMEOUT_MILLIS) { count(hasTestTag(GAME_MAP_TAG)) > 0 }
         }
 
     @Test
@@ -2223,7 +2235,7 @@ class AppFlowUiTest {
             awaitNoText("Shows the overall shape of the building")
             awaitNoText("Take it from a safe, accessible place")
 
-            click("Evaluaciones")
+            backToTheList(summary = "Resumen", back = "Atrás")
             // With an assessment of their own, the examples come after it.
             scrollToText("EVALUACIONES DE EJEMPLO")
             // The heading can be on screen with its cards still under the edge: the page is slid up to them.
@@ -2333,14 +2345,12 @@ class AppFlowUiTest {
         }
 
     @Test
-    fun wideLayoutShowsTheNavigationRail() =
+    fun wideLayoutHasNoRailAndTheListLeadsBackToTheTown() =
         runComposeUiTest {
             openDemoFromWelcome(WIDE_WIDTH)
 
-            // The rail offers the steps of the open case, and settings. The read-only demo has no profile step.
-            // The rail keeps the list and the settings; the steps of the assessment are in the step bar.
+            // No rail of another app: the steps of the assessment are in its step bar, with the settings.
             for (destination in listOf(
-                "Assessments",
                 "Settings",
                 "Summary",
                 "Your drawing",
@@ -2352,8 +2362,15 @@ class AppFlowUiTest {
             )) {
                 assertTrue(count(hasText(destination) and hasClickAction()) > 0, destination)
             }
-            assertTrue(count(hasText("Your drawing")) > 0)
-            assertEquals(0, count(hasContentDescription("Back")))
+            assertEquals(0, count(hasText("Assessments") and hasClickAction()))
+            assertEquals(0, count(hasText("Game") and hasClickAction()))
+
+            // The summary has its own way back to the list, and the list its way back to the town.
+            backToTheList()
+            awaitText("Back to the town")
+            awaitText("Your real home · professional mode")
+            onNodeWithTag(BACK_TO_TOWN_TAG).performClick()
+            waitUntil("the town", TIMEOUT_MILLIS) { count(hasTestTag(GAME_MAP_TAG)) > 0 }
         }
 
     @Test
@@ -2946,7 +2963,7 @@ class AppFlowUiTest {
             awaitText("What to verify with a professional")
             assertEquals(0, count(hasText(UNCLEAR_PHOTO_MARKER)))
 
-            click("Assessments")
+            backToTheList()
             scrollToText("Unclear photo house")
             click("Unclear photo house")
             click("Findings")
