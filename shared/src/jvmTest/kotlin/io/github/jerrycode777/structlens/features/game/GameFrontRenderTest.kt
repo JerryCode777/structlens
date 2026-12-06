@@ -3,11 +3,12 @@ package io.github.jerrycode777.structlens.features.game
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.unit.Density
+import io.github.jerrycode777.structlens.core.game.BuildingLevels
 import io.github.jerrycode777.structlens.core.game.Chapter
 import io.github.jerrycode777.structlens.core.game.GameLevels
 import io.github.jerrycode777.structlens.core.game.GameStory
 import io.github.jerrycode777.structlens.core.game.Rank
-import io.github.jerrycode777.structlens.core.game.levelText
+import io.github.jerrycode777.structlens.core.game.buildingLevelText
 import io.github.jerrycode777.structlens.designsystem.StructLensTheme
 import io.github.jerrycode777.structlens.features.settings.AppLanguage
 import io.github.jerrycode777.structlens.features.settings.LocalizedContent
@@ -58,14 +59,18 @@ class GameFrontRenderTest {
                 }
                 write(folder, "map-$tag.png", size, language, dark) {
                     GameMapScreen(
-                        levels = GameLevels.all,
-                        titleOf = { levelText(it, language.content).title },
-                        starsOf = { stars[it.number - 1] ?: 0 },
-                        isOpen = { it.number <= 4 },
-                        onOpen = {},
+                        buildings =
+                            BuildingLevels.all.map { level ->
+                                MapBuilding(
+                                    level = level,
+                                    title = buildingLevelText(level, language.content).title,
+                                    stars = stars[level.number - 1] ?: 0,
+                                    open = level.number <= 4,
+                                ) {}
+                            },
                         onBack = {},
                         wide = size.first >= 800,
-                        chapterOf = { level ->
+                        buildingChapterOf = { level ->
                             Chapter.entries
                                 .firstOrNull { it.levels.first == level.number }
                                 ?.let { GameStory.chapterCard(it, language.content) }

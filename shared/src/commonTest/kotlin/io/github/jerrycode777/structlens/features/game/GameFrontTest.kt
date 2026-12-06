@@ -28,11 +28,10 @@ import androidx.compose.ui.unit.dp
 import io.github.jerrycode777.structlens.core.domain.Language
 import io.github.jerrycode777.structlens.core.game.BuildingLevels
 import io.github.jerrycode777.structlens.core.game.Chapter
-import io.github.jerrycode777.structlens.core.game.GameLevel
 import io.github.jerrycode777.structlens.core.game.GameLevels
 import io.github.jerrycode777.structlens.core.game.GameStory
 import io.github.jerrycode777.structlens.core.game.StoryCard
-import io.github.jerrycode777.structlens.core.game.levelText
+import io.github.jerrycode777.structlens.core.game.buildingLevelText
 import io.github.jerrycode777.structlens.designsystem.StructLensTheme
 import io.github.jerrycode777.structlens.features.settings.AppLanguage
 import io.github.jerrycode777.structlens.ui.setContentIn
@@ -45,7 +44,7 @@ import kotlin.test.assertTrue
 @OptIn(ExperimentalTestApi::class)
 class GameFrontTest {
     private val pressed = mutableListOf<String>()
-    private val opened = mutableListOf<GameLevel>()
+    private val opened = mutableListOf<String>()
 
     private fun standing(
         next: Int = 1,
@@ -94,11 +93,15 @@ class GameFrontTest {
             StructLensTheme {
                 Box(Modifier.requiredSize(width.dp, height.dp)) {
                     GameMapScreen(
-                        levels = GameLevels.all,
-                        titleOf = { levelText(it, shownIn.content).title },
-                        starsOf = { stars[it.number] ?: 0 },
-                        isOpen = { it.number <= open },
-                        onOpen = { opened += it },
+                        buildings =
+                            BuildingLevels.all.map { level ->
+                                MapBuilding(
+                                    level = level,
+                                    title = buildingLevelText(level, shownIn.content).title,
+                                    stars = stars[level.number] ?: 0,
+                                    open = level.number <= open,
+                                ) { opened += level.id }
+                            },
                         onBack = { pressed += "back" },
                         wide = width >= 800,
                         animated = false,
@@ -208,7 +211,7 @@ class GameFrontTest {
     @Test
     fun theMapIsAPathOfPlotsWithStarsOnSignsFencedOnesAndTheOneThePlayerReached() =
         runComposeUiTest {
-            val levels = GameLevels.all
+            val levels = BuildingLevels.all
             showMap(open = 3, stars = mapOf(1 to 3, 2 to 1))
 
             assertTrue(shown("The building sites"))
@@ -223,7 +226,7 @@ class GameFrontTest {
 
             // An open plot is entered with a tap; a fenced one says what opens it and does nothing.
             onNodeWithTag(GAME_LEVEL_CARD_TAG + levels[2].id).performClick()
-            assertEquals(listOf(levels[2]), opened)
+            assertEquals(listOf(levels[2].id), opened)
             val fenced = GAME_LEVEL_CARD_TAG + levels[3].id
             assertTrue("Locked: earn a star in level 3 first" in words(fenced), words(fenced))
             assertEquals(0, onAllNodes(hasTestTag(fenced) and hasClickAction()).fetchSemanticsNodes().size)
@@ -236,12 +239,12 @@ class GameFrontTest {
     @Test
     fun theMapIsAStreetInAWindowThatLiesDownAndSpeaksSpanish() =
         runComposeUiTest {
-            val levels = GameLevels.all
+            val levels = BuildingLevels.all
             showMap(open = 1, width = 1000, height = 700, shownIn = AppLanguage.SPANISH)
 
             assertTrue(shown("Las obras"))
             onNodeWithTag(GAME_LEVEL_CARD_TAG + levels[0].id).assertIsDisplayed().performClick()
-            assertEquals(listOf(levels[0]), opened)
+            assertEquals(listOf(levels[0].id), opened)
             assertTrue("Estás aquí" in words(GAME_LEVEL_CARD_TAG + levels[0].id))
             assertTrue("Bloqueado" in words(GAME_LEVEL_CARD_TAG + levels[1].id))
             onNode(hasContentDescription("Atrás")).performClick()
@@ -344,19 +347,23 @@ class GameFrontTest {
     @Test
     fun theMapReadsAsTheChaptersOfTheStory() =
         runComposeUiTest {
-            val levels = GameLevels.all
+            val levels = BuildingLevels.all
             setContentIn(AppLanguage.ENGLISH) {
                 StructLensTheme {
                     Box(Modifier.requiredSize(400.dp, 760.dp)) {
                         GameMapScreen(
-                            levels = levels,
-                            titleOf = { levelText(it, Language.ENGLISH).title },
-                            starsOf = { 0 },
-                            isOpen = { it.number == 1 },
-                            onOpen = {},
+                            buildings =
+                                levels.map { level ->
+                                    MapBuilding(
+                                        level,
+                                        buildingLevelText(level, Language.ENGLISH).title,
+                                        0,
+                                        level.number == 1,
+                                    ) {}
+                                },
                             onBack = {},
                             wide = false,
-                            chapterOf = { level ->
+                            buildingChapterOf = { level ->
                                 Chapter.entries
                                     .firstOrNull { it.levels.first == level.number }
                                     ?.let { GameStory.chapterCard(it, Language.ENGLISH) }
@@ -367,8 +374,7 @@ class GameFrontTest {
                 }
             }
 
-            // Every chapter on the map has its card, before the plot of its first level. The campaign is
-            // longer than this map of elevation levels, so only the chapters that open on one of them show.
+            // Every chapter on the map has its card, before the plot of its first level.
             val onMap = Chapter.entries.filter { chapter -> levels.any { it.number == chapter.levels.first } }
             assertTrue(onMap.size >= 2, "$onMap")
             for (chapter in onMap) onNodeWithTag(GAME_CHAPTER_TAG + chapter.levels.first).assertExists()
@@ -394,11 +400,6 @@ class GameFrontTest {
                 StructLensTheme {
                     Box(Modifier.requiredSize(400.dp, 760.dp)) {
                         GameMapScreen(
-                            levels = emptyList(),
-                            titleOf = { null },
-                            starsOf = { 0 },
-                            isOpen = { false },
-                            onOpen = {},
                             onBack = {},
                             wide = false,
                             buildings =
