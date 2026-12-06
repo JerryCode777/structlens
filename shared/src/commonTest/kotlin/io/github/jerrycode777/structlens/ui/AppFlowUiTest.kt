@@ -1415,7 +1415,7 @@ class AppFlowUiTest {
             awaitText("Sometimes the ground shakes, and some houses crack.")
             onNodeWithTag("game-story-skip").performClick()
             waitUntil("the story to close", TIMEOUT_MILLIS) { count(hasTestTag("game-story")) == 0 }
-            awaitText("First: the training site")
+            awaitText("First: your first day")
             val store = GameProgressStore(Path(dataDirectory.parent ?: dataDirectory, GameProgressStore.FILE_NAME))
             waitUntil("the story to be kept as seen", TIMEOUT_MILLIS) {
                 runTest { store.load() }
