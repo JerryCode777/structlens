@@ -55,8 +55,8 @@ class GameStoryIntroUiTest {
                 listOf(
                     "In a town on the hills, families build their homes one storey at a time.",
                     "Sometimes the ground shakes, and some houses crack.",
-                    "You join Viga & Vaivén. The firm's senior hands you a hard hat.",
-                    "Doña Petronila waits with her books. Every building is a promise to someone.",
+                    "You join Beam & Sway. The firm's senior hands you a hard hat.",
+                    "Mrs. Petronila waits with her books. Every building is a promise to someone.",
                     "Let's build!",
                 )
             lines.forEachIndexed { i, line ->

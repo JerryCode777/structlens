@@ -60,13 +60,14 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import io.github.jerrycode777.structlens.core.game.FIRM_NAME
 import io.github.jerrycode777.structlens.core.game.MAX_PLAYER_NAME
+import io.github.jerrycode777.structlens.core.game.firmName
 import io.github.jerrycode777.structlens.core.game.playerNameOf
 import io.github.jerrycode777.structlens.designsystem.SettingsButton
 import io.github.jerrycode777.structlens.designsystem.Spacing
 import io.github.jerrycode777.structlens.designsystem.StructLensTheme
 import io.github.jerrycode777.structlens.features.settings.AppLanguage
+import io.github.jerrycode777.structlens.features.settings.LocalAppLanguage
 import io.github.jerrycode777.structlens.features.shell.LanguageToggle
 import io.github.jerrycode777.structlens.resources.Res
 import io.github.jerrycode777.structlens.resources.app_name
@@ -587,7 +588,7 @@ internal fun GameNameCard(
                 textAlign = TextAlign.Center,
             )
             Text(
-                text = stringResource(Res.string.game_name_line, FIRM_NAME),
+                text = stringResource(Res.string.game_name_line, firmName(LocalAppLanguage.current.content)),
                 style = GameType.body(),
                 color = colors.signTextSoft,
                 textAlign = TextAlign.Center,

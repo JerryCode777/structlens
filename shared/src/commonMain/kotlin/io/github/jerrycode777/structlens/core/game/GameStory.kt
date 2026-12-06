@@ -11,8 +11,8 @@ import io.github.jerrycode777.structlens.core.domain.text
  * test holds each to that.
  */
 
-/** The made-up firm the player works for. The same name in both languages. */
-const val FIRM_NAME = "Viga & Vaivén"
+/** The name of the made-up firm the player works for, in [language]: a beam and the sway it holds back. */
+fun firmName(language: Language): String = language.text(english = "Beam & Sway", spanish = "Viga & Vaivén")
 
 /** The part of the story a level belongs to. */
 enum class Chapter(
@@ -234,10 +234,14 @@ object GameStory {
                 named(
                     language.text(
                         english =
-                            "Welcome to $FIRM_NAME, {name}! Before any client walks in, let's see you hold up " +
+                            "Welcome to ${firmName(
+                                language,
+                            )}, {name}! Before any client walks in, let's see you hold up " +
                                 "one floor. Just the one.",
                         spanish =
-                            "¡Te damos la bienvenida a $FIRM_NAME, {name}! Antes de que llegue algún cliente, " +
+                            "¡Te damos la bienvenida a ${firmName(
+                                language,
+                            )}, {name}! Antes de que llegue algún cliente, " +
                                 "veamos cómo sostienes un piso. Solo uno.",
                     ),
                     language,
@@ -323,7 +327,7 @@ object GameStory {
                 Chapter.FIRST_JOBS,
                 setOf(ClientDemand.WEIGHT_ONLY),
                 CommissionWords(
-                    client = "Doña Petronila" to "Doña Petronila",
+                    client = "Mrs. Petronila" to "Doña Petronila",
                     clientNote =
                         "Retired librarian. Owns too many books." to "Bibliotecaria jubilada. Tiene demasiados libros.",
                     request =
@@ -370,7 +374,7 @@ object GameStory {
                 Chapter.FIRST_JOBS,
                 setOf(ClientDemand.WEIGHT_ONLY),
                 CommissionWords(
-                    client = "Señora Ccori and her son" to "La señora Ccori y su hijo",
+                    client = "Mrs. Ccori and her son" to "La señora Ccori y su hijo",
                     clientNote =
                         "She runs a café; he teaches salsa. They share everything except the music." to
                             "Ella tiene un café; él enseña salsa. Comparten todo menos la música.",
@@ -416,7 +420,7 @@ object GameStory {
                 Chapter.FIRST_JOBS,
                 setOf(ClientDemand.WEIGHT_ONLY),
                 CommissionWords(
-                    client = "Profesor Ugarte" to "El profesor Ugarte",
+                    client = "Professor Ugarte" to "El profesor Ugarte",
                     clientNote =
                         "Runs the chess club. Thinks twelve moves ahead, and about the roof too." to
                             "Dirige el club de ajedrez. Piensa doce jugadas adelante, y también en el techo.",
@@ -442,7 +446,7 @@ object GameStory {
                 Chapter.FIRST_JOBS,
                 setOf(ClientDemand.WINDY),
                 CommissionWords(
-                    client = "Don Anselmo" to "Don Anselmo",
+                    client = "Mr. Anselmo" to "Don Anselmo",
                     clientNote =
                         "Sells newspapers and opinions, both at full volume." to
                             "Vende periódicos y opiniones, las dos cosas a todo volumen.",
@@ -486,7 +490,7 @@ object GameStory {
                 Chapter.FIRST_JOBS,
                 setOf(ClientDemand.WINDY),
                 CommissionWords(
-                    client = "Doña Eulalia" to "Doña Eulalia",
+                    client = "Mrs. Eulalia" to "Doña Eulalia",
                     clientNote =
                         "Grows potatoes of every colour. Has names for most of them." to
                             "Cultiva papas de todos los colores. A casi todas les tiene nombre.",
@@ -509,7 +513,7 @@ object GameStory {
                 Chapter.TALLER_BUILDINGS,
                 setOf(ClientDemand.SHAKING, ClientDemand.KEEP_OPEN),
                 CommissionWords(
-                    client = "Señora Migas" to "Señora Migas",
+                    client = "Mrs. Migas" to "Señora Migas",
                     clientNote =
                         "Bakes before dawn. Never stops smiling, never stops kneading." to
                             "Hornea antes del amanecer. Nunca deja de sonreír ni de amasar.",
@@ -578,7 +582,7 @@ object GameStory {
                 Chapter.TALLER_BUILDINGS,
                 setOf(ClientDemand.WINDY, ClientDemand.LITTLE_SWAY),
                 CommissionWords(
-                    client = "Señorita Celeste" to "La señorita Celeste",
+                    client = "Miss Celeste" to "La señorita Celeste",
                     clientNote =
                         "Watches the stars every clear night. Sleeps through the mornings." to
                             "Mira las estrellas cada noche despejada. Duerme todas las mañanas.",
@@ -601,7 +605,7 @@ object GameStory {
                 Chapter.WALLS,
                 setOf(ClientDemand.SHAKING, ClientDemand.NO_HEAVY_COLUMNS),
                 CommissionWords(
-                    client = "Maestra Loto" to "Maestra Loto",
+                    client = "Teacher Loto" to "Maestra Loto",
                     clientNote =
                         "Teaches yoga. Breathes very calmly about everything." to
                             "Enseña yoga. Respira con mucha calma ante todo.",
@@ -647,7 +651,7 @@ object GameStory {
                 Chapter.WALLS,
                 setOf(ClientDemand.SHAKING, ClientDemand.KEEP_OPEN, ClientDemand.HEAVY_ON_TOP),
                 CommissionWords(
-                    client = "Maestro Telón" to "Maestro Telón",
+                    client = "Master Telon" to "Maestro Telón",
                     clientNote =
                         "Runs a puppet theatre. Dramatic about everything." to
                             "Dirige un teatro de títeres. Dramático con todo.",
@@ -670,7 +674,7 @@ object GameStory {
                 Chapter.WHOLE_BUILDINGS,
                 setOf(ClientDemand.WINDY, ClientDemand.LITTLE_SWAY),
                 CommissionWords(
-                    client = "Don Faustino" to "Don Faustino",
+                    client = "Mr. Faustino" to "Don Faustino",
                     clientNote =
                         "Watches birds. Has strong views on binoculars." to
                             "Observa aves. Tiene opiniones firmes sobre los binoculares.",
@@ -696,7 +700,7 @@ object GameStory {
                 Chapter.WHOLE_BUILDINGS,
                 setOf(ClientDemand.SHAKING, ClientDemand.KEEP_OPEN),
                 CommissionWords(
-                    client = "Ferretería El Tornillo Feliz" to "Ferretería El Tornillo Feliz",
+                    client = "The Happy Screw hardware shop" to "Ferretería El Tornillo Feliz",
                     clientNote =
                         "A hardware shop that sells everything, run by three cousins." to
                             "Una ferretería que vende de todo, atendida por tres primos.",
@@ -742,7 +746,7 @@ object GameStory {
                 Chapter.WHOLE_BUILDINGS,
                 setOf(ClientDemand.SHAKING, ClientDemand.KEEP_OPEN, ClientDemand.TIGHT_BUDGET),
                 CommissionWords(
-                    client = "Cooperativa Ahorro Feliz" to "Cooperativa Ahorro Feliz",
+                    client = "The Happy Savings co-op" to "Cooperativa Ahorro Feliz",
                     clientNote =
                         "Twelve neighbours, one bank account, many opinions." to
                             "Doce vecinos, una cuenta, muchas opiniones.",

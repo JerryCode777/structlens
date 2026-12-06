@@ -39,7 +39,7 @@ class FinishedSpaceTest {
         }
 
     @Test
-    fun doñaPetronilaReadsInHerRoomOfBooksOverHerGarden() {
+    fun mrsPetronilaReadsInHerRoomOfBooksOverHerGarden() {
         val space = finished("first-beam")
         val solids = space.pieces.map { it.solid }
         // She is there, sitting: her head below a standing person's.

@@ -84,7 +84,7 @@ class GameStoryTest {
             val nameless = texts(language, null).flatMap { it.lines() } + GameStory.firstDay(language, null).line
             assertTrue(nameless.none { GameStory.NAME in it })
             assertTrue(GameStory.firstDay(language, "Ada").line.contains("Ada"))
-            assertTrue(FIRM_NAME in GameStory.firstDay(language, "Ada").line)
+            assertTrue(firmName(language) in GameStory.firstDay(language, "Ada").line)
             for (chapter in Chapter.entries) {
                 val card = GameStory.chapterCard(chapter, language)
                 assertTrue(card.title.isNotBlank() && card.line.length <= MAX_BEAT)
@@ -96,6 +96,30 @@ class GameStoryTest {
                     es.request
             },
         )
+    }
+
+    @Test
+    fun theEnglishStoryNeverMixesInSpanish() {
+        assertEquals("Beam & Sway", firmName(Language.ENGLISH))
+        assertEquals("Viga & Vaivén", firmName(Language.SPANISH))
+        val english =
+            texts(Language.ENGLISH, "Ada").flatMap { it.lines() } +
+                Chapter.entries.flatMap {
+                    GameStory.chapterCard(it, Language.ENGLISH).let { c ->
+                        listOf(c.title, c.line)
+                    }
+                } +
+                GameStory.firstDay(Language.ENGLISH, "Ada").let { listOf(it.title, it.line) } +
+                Rank.entries.map { GameStory.rankTitle(it, Language.ENGLISH) } +
+                BuildingLevels.all.flatMap { level ->
+                    buildingLevelText(level, Language.ENGLISH).let { listOf(it.title, it.goal, it.lesson, it.hint) } +
+                        listOfNotNull(levelLessonShort(level.id, Language.ENGLISH))
+                }
+        // "Café" is an English word too; Spanish honorifics and letters are not.
+        for (line in english) assertFalse(SPANISH_IN_ENGLISH.containsMatchIn(line.replace("café", "cafe")), line)
+        // And the Spanish clients keep their honorifics.
+        val spanishClients = texts(Language.SPANISH, "Ada").map { it.client }
+        assertTrue("Doña Petronila" in spanishClients && "Don Faustino" in spanishClients)
     }
 
     @Test
@@ -170,5 +194,11 @@ class GameStoryTest {
 
     private companion object {
         const val MAX_BEAT = 140
+
+        /** Spanish letters, marks and honorifics, none of which belongs in an English line. */
+        val SPANISH_IN_ENGLISH =
+            Regex(
+                "[áéíóúñÁÉÍÓÚÑ¿¡]|\\b(Doña|Señora|Señorita|Señor|Profesor|Maestra|Maestro|Ferretería|Cooperativa)\\b|\\bDon [A-Z]",
+            )
     }
 }

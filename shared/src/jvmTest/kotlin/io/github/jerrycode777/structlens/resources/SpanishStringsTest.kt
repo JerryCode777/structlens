@@ -39,6 +39,16 @@ class SpanishStringsTest {
     }
 
     @Test
+    fun `an English entry has no Spanish letters or honorifics in it`() {
+        assertEquals(emptySet(), english.filterValues { SPANISH_MARKS.containsMatchIn(it) }.keys, "Spanish in values")
+    }
+
+    @Test
+    fun `a Spanish entry says IA, never AI`() {
+        assertEquals(emptySet(), spanish.filterValues { ENGLISH_AI.containsMatchIn(it) }.keys, "AI in values-es")
+    }
+
+    @Test
     fun `a Spanish entry takes the same arguments as the English one`() {
         val different =
             english.keys.filter { key ->
@@ -104,5 +114,11 @@ class SpanishStringsTest {
         val PLURALS = Regex("""<plurals name="([^"]+)">(.*?)</plurals>""", RegexOption.DOT_MATCHES_ALL)
         val ITEM = Regex("""<item quantity="(\w+)">(.*?)</item>""", RegexOption.DOT_MATCHES_ALL)
         val PLACEHOLDER = Regex("""%\d+\$[sd]""")
+
+        /** Spanish letters, marks and honorifics, which never belong in the English interface. */
+        val SPANISH_MARKS = Regex("""[áéíóúñÁÉÍÓÚÑ¿¡]|\b(Doña|Señora|Señorita|Señor)\b|\bDon [A-Z]""")
+
+        /** "AI" as a word: in Spanish it is "IA". */
+        val ENGLISH_AI = Regex("""\bAI\b""")
     }
 }

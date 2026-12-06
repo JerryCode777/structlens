@@ -321,7 +321,7 @@ class GameFrontTest {
             showNameCard(firstTime = true)
 
             assertTrue(shown("What's your name?"))
-            assertTrue(shown("You start today at Viga & Vaivén."))
+            assertTrue(shown("You start today at Beam & Sway."))
             assertTrue(shown("Kept on this device only. It is never sent anywhere, not even to the AI coach."))
             onNode(hasText("Skip") and hasClickAction()).performClick()
             // Spaces and line breaks are tidied as the game keeps names.

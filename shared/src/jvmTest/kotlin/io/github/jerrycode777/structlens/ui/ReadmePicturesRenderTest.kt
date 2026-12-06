@@ -255,7 +255,7 @@ class ReadmePicturesRenderTest {
         }
     }
 
-    /** Level 1 passed, upright: what it taught first, then Doña Petronila's finished room and the result. */
+    /** Level 1 passed, upright: what it taught first, then Mrs. Petronila's finished room and the result. */
     @Test
     fun pass() {
         if (folder == null) return
@@ -282,7 +282,7 @@ class ReadmePicturesRenderTest {
 
     // ---- The opening story ----
 
-    /** Its fourth picture: Doña Petronila with her books, and the reading room she wants over her garden. */
+    /** Its fourth picture: Mrs. Petronila with her books, and the reading room she wants over her garden. */
     @Test
     fun story() {
         if (folder == null) return
