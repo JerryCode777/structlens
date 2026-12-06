@@ -901,6 +901,10 @@
     <string name="game_map_walk_side">Caminar hacia tu barrio</string>
     <string name="game_map_walk_side_back">Volver al cruce</string>
     <string name="game_map_neighbourhood">Tu barrio</string>
+    <string name="game_map_go_to">Ir a…</string>
+    <string name="game_map_go_to_where">¿A dónde vamos?</string>
+    <string name="game_map_go_to_stay">Quedarme aquí</string>
+    <string name="game_map_go_next">Siguiente proyecto</string>
     <string name="game_mode_free">Obra libre</string>
     <string name="game_mode_free_line">Elige un edificio y una prueba, y construye</string>
     <string name="game_town_free_site_picture">Un terreno de obra abierto con una grúa pequeña, una pila de vigas y un letrero</string>

@@ -118,10 +118,11 @@ ones.
    falls. Press **Keep building**, rebuild with **Heavy column** and **Heavy beam**, and test again: it
    stands, and the 3D view shows it finished as the use you chose. The free site gives no stars and
    counts no coins.
-9. **Professional mode: a labelled example.** In the town, walk the engineer back along the main road
-   with the arrows to the crossroads at its start, then down the side street (the arrow that points into
-   it) to **Your real home**, the house with the **AI Vision** tag, and press **Enter** (or tap the
-   house). It opens at once, with no key to type. The first time, a short guide told by the firm's
+9. **Professional mode: a labelled example.** In the town, press **Go to…** at the top and choose
+   **Your real home · AI Vision**: the engineer runs there in under a second, however far along the road
+   they stood (H does the same on a keyboard). Or walk them back along the main road with the arrows to
+   the crossroads at its start, then down the side street (the arrow that points into it). At **Your
+   real home**, the house with the **AI Vision** tag, press **Enter** (or tap the house). It opens at once, with no key to type. The first time, a short guide told by the firm's
    senior opens (**Next**, or **Skip**). To look before any AI, tap **See examples** and open **Two-storey
    home over a shop (synthetic demo)**, labelled as synthetic. Its **Summary** shows all of its steps:
    **Your drawing** (with **See how this plan was read**, a recorded and labelled replay of the
@@ -215,7 +216,9 @@ needs some before it opens: level 1 none, each later level 10 XP for every level
 in each earlier level is always enough and more stars open later plots sooner. A locked plot says how
 much it needs against what the player has, and that more experience is needed to build it. The title
 has one big Play, and Play leads into the town, where everything is: the player walks the engineer along
-the road with the arrows or the keyboard and goes in with Enter, or taps a place. The town goes two ways: the
+the road with the arrows or the keyboard and goes in with Enter, or taps a place; no walk takes more than
+two and a half seconds. **Go to…** in the header sends the engineer in under a second to the real home,
+the next project, the free site or the training site, where Enter waits to be pressed. The town goes two ways: the
 main road carries the chapters and the levels, and at its start a crossroads, where a side street
 branches off to the player's own neighbourhood. The free site opens with 30 XP, from its place on that
 side street; professional mode is reached from the player's own home, the first house on it. What has and has not

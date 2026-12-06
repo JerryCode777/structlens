@@ -94,6 +94,41 @@ class GameTownRenderTest {
         }
     }
 
+    /** The header's Go to board open over the town: at level 18, and early on with the free site still locked. */
+    @Test
+    fun drawTheGoToBoard() {
+        val folder = System.getenv("STRUCTLENS_RENDER_DIR")?.takeIf { it.isNotBlank() }?.let(::File) ?: return
+        folder.mkdirs()
+        for ((stage, passed) in listOf("go-to" to 17, "go-to-early" to 1)) {
+            for ((name, size) in listOf("phone" to (360 to 760), "wide" to (1280 to 800))) {
+                write(folder, "town-$stage-$name.png", size) {
+                    GameMapScreen(
+                        onBack = {},
+                        wide = size.first >= 800,
+                        buildings =
+                            BuildingLevels.all.mapIndexed { index, level ->
+                                MapBuilding(
+                                    level = level,
+                                    title = buildingLevelText(level, AppLanguage.ENGLISH.content).title,
+                                    stars = if (index < passed) 1 + index % 3 else 0,
+                                    open = index <= passed,
+                                    xpNeeded = 10 * index,
+                                    onOpen = {},
+                                    lesson = levelLessonShort(level.id, AppLanguage.ENGLISH.content),
+                                )
+                            },
+                        animated = false,
+                        onOwnHome = {},
+                        onFreeSite = {},
+                        onTrainingSite = {},
+                        freeSiteXpNeeded = 30,
+                        goToOpen = true,
+                    )
+                }
+            }
+        }
+    }
+
     @Test
     fun drawEveryFinishedFrontAndEveryUseSign() {
         val folder = System.getenv("STRUCTLENS_RENDER_DIR")?.takeIf { it.isNotBlank() }?.let(::File) ?: return

@@ -1447,6 +1447,22 @@ class AppFlowUiTest {
         }
 
     @Test
+    fun goToInTheTownTakesTheEngineerToTheRealHomeAndOnlyEnterGoesIn() =
+        runComposeUiTest {
+            passed(0)
+            launchApp(width = NARROW_WIDTH, intoTheScreening = false)
+            playIntoTheTown()
+            onNodeWithTag("game-map-go-to").performClick()
+            awaitText("Where to?")
+            click("Your real home · AI Vision")
+            // The engineer is there, and the way in waits to be pressed.
+            awaitText("Enter: Your real home")
+            assertEquals(0, count(hasText(WELCOME_TITLE)))
+            click("Enter: Your real home")
+            awaitText("This is professional mode")
+        }
+
+    @Test
     fun aNewPlayerMeetsTheOpeningStoryWhichGoesOnToTheirFirstDayAndIsNotShownAgainUnasked() =
         runComposeUiTest {
             launchApp(width = NARROW_WIDTH, intoTheScreening = false, skipTheStory = false)

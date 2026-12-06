@@ -642,6 +642,107 @@ class GameTownTest {
             assertTrue(engineer.left >= window.left && engineer.right <= window.right, "$engineer in $window")
         }
 
+    @Test
+    fun goToListsThePlacesAndALockedFreeSiteSaysWhatItNeeds() =
+        runComposeUiTest {
+            // Seventeen levels passed with two stars each: level 18 is reached, with 340 XP.
+            showTown(passed = 17, mutableListOf(), places = true, training = true, freeSiteXp = 500)
+            onNodeWithTag(GAME_MAP_GO_TO_TAG).performClick()
+            for (words in listOf(
+                "Your real home · AI Vision",
+                "Next project",
+                "Level 18: Building 18 · You are here",
+                "Free site",
+                "Needs 500 XP · you have 340",
+                "Training site",
+            )) {
+                val onBoard =
+                    onAllNodes(
+                        hasText(words) and hasAnyAncestor(hasTestTag(GAME_MAP_GO_TO_MENU_TAG)),
+                        useUnmergedTree = true,
+                    ).fetchSemanticsNodes()
+                assertEquals(1, onBoard.size, words)
+            }
+            // Staying puts the board away and sends nobody anywhere.
+            onNodeWithText("Stay here").performClick()
+            onNodeWithTag(GAME_MAP_GO_TO_MENU_TAG).assertDoesNotExist()
+        }
+
+    @Test
+    fun goingHomeFromLevel18TakesUnderASecondAndOnlyShowsTheWayIn() =
+        runComposeUiTest {
+            val opened = mutableListOf<String>()
+            val left = mutableListOf<TownWalker>()
+            val reached = BuildingLevels.all[17].id
+            mainClock.autoAdvance = false
+            showTown(passed = 17, opened, animated = true, onWalker = { left += it }, places = true)
+            mainClock.advanceTimeBy(FRAME * 4)
+            assertEquals(reached, left.last().at)
+            val before = townDrawn
+            onNodeWithTag(GAME_MAP_GO_TO_TAG).performClick()
+            mainClock.advanceTimeBy(FRAME * 2)
+            onNodeWithTag(GAME_MAP_GO_TO_CHOICE_TAG + TownPlace.OWN_HOME.id).performClick()
+            mainClock.advanceTimeBy(FRAME * 10)
+            assertEquals(reached, left.last().at, "still on the way")
+            mainClock.advanceTimeBy(1_000 - FRAME * 10)
+            assertEquals(TownWalker(TownPlace.OWN_HOME.id, reached), left.last())
+            // There, and in view; nothing went in.
+            onNodeWithText("Enter: Your real home").assertExists()
+            assertEquals(emptyList(), opened)
+            mainClock.advanceTimeBy(FRAME * 20)
+            val engineer = onNodeWithTag(GAME_MAP_ENGINEER_TAG).fetchSemanticsNode().boundsInRoot
+            val window = onNodeWithTag(GAME_MAP_TAG).fetchSemanticsNode().boundsInRoot
+            assertTrue(engineer.top >= window.top && engineer.bottom <= window.bottom, "$engineer in $window")
+            assertTrue(engineer.left >= window.left && engineer.right <= window.right, "$engineer in $window")
+            assertTrue(townDrawn - before <= 3, "drawn ${townDrawn - before} times on the way home")
+            // The way in is the player's to press.
+            onNodeWithTag(GAME_MAP_ENTER_TAG).performClick()
+            mainClock.advanceTimeBy(FRAME * 2)
+            assertEquals(listOf("own-home"), opened)
+        }
+
+    @Test
+    fun withLessMotionGoToIsAtOnceAndHGoesHomeFromTheKeyboard() =
+        runComposeUiTest {
+            val opened = mutableListOf<String>()
+            val left = mutableListOf<TownWalker>()
+            val reached = BuildingLevels.all[17].id
+            showTown(passed = 17, opened, onWalker = { left += it }, places = true, reducedMotion = true)
+            onNodeWithTag(GAME_MAP_GO_TO_TAG).performClick()
+            onNodeWithTag(GAME_MAP_GO_TO_CHOICE_TAG + TownPlace.FREE_SITE.id).performClick()
+            assertEquals(TownWalker(TownPlace.FREE_SITE.id, reached), left.last())
+            onNodeWithText("Enter: Free site").assertExists()
+            // Back to the next project, then home with H.
+            onNodeWithTag(GAME_MAP_GO_TO_TAG).performClick()
+            onNodeWithTag(GAME_MAP_GO_TO_CHOICE_TAG + NEXT_PROJECT_CHOICE).performClick()
+            assertEquals(reached, left.last().at)
+            onNodeWithTag(GAME_MAP_TAG).performKeyInput { pressKey(Key.H) }
+            assertEquals(TownPlace.OWN_HOME.id, left.last().at)
+            onNodeWithText("Enter: Your real home").assertExists()
+            assertEquals(emptyList(), opened)
+        }
+
+    @Test
+    fun theLongestWalkFromTheHomeToLevel18EndsWithinTheCap() =
+        runComposeUiTest {
+            val opened = mutableListOf<String>()
+            val reached = BuildingLevels.all[17].id
+            mainClock.autoAdvance = false
+            // Left at the home, sent to level 18: up the side street, through the crossroads and all the way along.
+            showTown(
+                passed = 17,
+                opened,
+                animated = true,
+                walker = TownWalker(TownPlace.OWN_HOME.id, reached),
+                places = true,
+                opensOnArrival = reached,
+            )
+            mainClock.advanceTimeBy(FRAME * 2)
+            assertEquals(emptyList(), opened, "still walking")
+            mainClock.advanceTimeBy(LONGEST - FRAME * 2)
+            assertEquals(listOf(reached), opened)
+        }
+
     /**
      * The engineer stands by the plot of [id]: on the street, just before it, and between its sign and the
      * plot across the road from it.
@@ -679,6 +780,7 @@ class GameTownTest {
         onWalker: (TownWalker) -> Unit = {},
         reducedMotion: Boolean = false,
         places: Boolean = false,
+        training: Boolean = false,
         freeSiteXp: Int = 0,
         chapters: Boolean = false,
         opensOnArrival: String? = null,
@@ -710,6 +812,7 @@ class GameTownTest {
                         reducedMotion = reducedMotion,
                         onOwnHome = if (places) ({ opened += "own-home" }) else null,
                         onFreeSite = if (places) ({ opened += "free-site" }) else null,
+                        onTrainingSite = if (training) ({ opened += "training-site" }) else null,
                         freeSiteXpNeeded = freeSiteXp,
                         opensOnArrival = opensOnArrival,
                         onArrived = onArrived,
@@ -727,6 +830,9 @@ class GameTownTest {
     private companion object {
         const val FRAME = 16L
         const val WALK = 3_000L
+
+        /** No walk takes longer, however far it goes. */
+        const val LONGEST = 2_500L
         const val BUILD_UP = 900L
         const val PLOT_SHOWN = 160f
         const val SIGN_SHOWN = 140f
