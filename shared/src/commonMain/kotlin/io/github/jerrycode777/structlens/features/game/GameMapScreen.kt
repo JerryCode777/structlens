@@ -101,6 +101,7 @@ import io.github.jerrycode777.structlens.resources.game_map_here
 import io.github.jerrycode777.structlens.resources.game_map_level
 import io.github.jerrycode777.structlens.resources.game_map_neighbourhood
 import io.github.jerrycode777.structlens.resources.game_map_plot
+import io.github.jerrycode777.structlens.resources.game_map_sites
 import io.github.jerrycode777.structlens.resources.game_map_title
 import io.github.jerrycode777.structlens.resources.game_map_walk_back
 import io.github.jerrycode777.structlens.resources.game_map_walk_forward
@@ -962,7 +963,7 @@ private fun CrossroadsSign(
     lying: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    val sites = stringResource(Res.string.game_map_title)
+    val sites = stringResource(Res.string.game_map_sites)
     val home = stringResource(Res.string.game_map_neighbourhood)
     Column(
         verticalArrangement = Arrangement.spacedBy(Spacing.Xs),
