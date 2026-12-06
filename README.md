@@ -823,10 +823,10 @@ Later builds are much faster.
 ./gradlew :shared:jvmTest
 ```
 
-Runs the shared test suite on the JVM: 1748 tests at commit `59bb03e7`, 363 of them in the game's packages
+Runs the shared test suite on the JVM: 1772 tests at commit `4d177840`, 379 of them in the game's packages
 (its engine, its coach and its screens). The
-`ui` test package holds 177 of
-them: 163 user-interface tests that drive the real app or one of its components without a window, so
+`ui` test package holds 179 of
+them: 165 user-interface tests that drive the real app or one of its components without a window, so
 they also run on a machine with no display, and the 14 of `ReadmePicturesRenderTest`, which do nothing
 unless asked to draw the pictures. More tests of single screens, such as the whiteboard, the plan
 questions and the report, sit beside their features. Some of them run with an analysis in progress, using a scripted
@@ -913,8 +913,8 @@ assessment named "Untitled building" in the simulator app.
 Three kinds of evidence are kept apart here: what the automated tests check on every change, what was
 done by hand once on an earlier build and not repeated, and what has never been run.
 
-**Checked on every change, last at commit `59bb03e7`:** `spotlessCheck`, the whole test suite on the JVM
-(1748 tests, none failing), the desktop compilation, the Android debug build and the iOS simulator
+**Checked on every change, last at commit `4d177840`:** `spotlessCheck`, the whole test suite on the JVM
+(1772 tests, none failing), the desktop compilation, the Android debug build and the iOS simulator
 compilation of the shared code; at that commit the iOS app and its UI tests were also built with
 `xcodebuild build-for-testing`. These
 run on a Mac; the tests, the formatting check and the desktop and Android builds also run in CI on
