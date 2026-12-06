@@ -23,7 +23,6 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
@@ -40,7 +39,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -55,7 +53,6 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -72,14 +69,6 @@ import io.github.jerrycode777.structlens.features.shell.LanguageToggle
 import io.github.jerrycode777.structlens.resources.Res
 import io.github.jerrycode777.structlens.resources.app_name
 import io.github.jerrycode777.structlens.resources.game_back
-import io.github.jerrycode777.structlens.resources.game_mode_free
-import io.github.jerrycode777.structlens.resources.game_mode_free_line
-import io.github.jerrycode777.structlens.resources.game_mode_free_locked
-import io.github.jerrycode777.structlens.resources.game_mode_levels
-import io.github.jerrycode777.structlens.resources.game_mode_levels_line
-import io.github.jerrycode777.structlens.resources.game_mode_pro
-import io.github.jerrycode777.structlens.resources.game_mode_pro_line
-import io.github.jerrycode777.structlens.resources.game_mode_pro_note
 import io.github.jerrycode777.structlens.resources.game_name
 import io.github.jerrycode777.structlens.resources.game_name_cancel
 import io.github.jerrycode777.structlens.resources.game_name_change
@@ -108,9 +97,6 @@ import kotlin.math.sin
 
 internal const val GAME_TITLE_TAG = "game-title"
 internal const val GAME_TITLE_PLAY_TAG = "game-title-play"
-internal const val GAME_MODE_LEVELS_TAG = "game-mode-levels"
-internal const val GAME_MODE_FREE_TAG = "game-mode-free"
-internal const val GAME_MODE_PRO_TAG = "game-mode-pro"
 internal const val GAME_TITLE_STORY_TAG = "game-title-story"
 
 /** Who the player is in the story: the name they gave, or null, and their rank at the firm, in words. */
@@ -119,31 +105,26 @@ internal data class GamePlayer(
     val rank: String,
 )
 
-/** Where the player has got to, as the title says it. */
+/** Where the player has got to, as the line under Play says it. */
 internal data class GameStanding(
-    /** The level Play leads to: the first open one not passed yet, or the last open one. */
+    /** The next level to pass: the first open one not passed yet, or the last open one. */
     val nextLevel: Int,
     /** Every star earned so far. */
     val stars: Int,
-    /** How many levels the game has. */
-    val levels: Int,
-    /** Stars still needed before the free site opens; zero once it is open. */
-    val starsToFreeSite: Int,
     /** True while the tutorial has not been played: Play then leads to the training site. */
     val training: Boolean = false,
 )
 
 /**
  * The title of the game and the start of the app, as a game starts: a little site with a frame on it
- * that sways when the ground shakes and settles, the name, one big Play, and the game's modes, each a
- * sign with a picture: the levels, the free site, and the professional mode, which is the screening of
- * a real house, shown as another way to play.
+ * that sways when the ground shakes and settles, the name, and one big Play, with where the player has
+ * got to under it.
  *
- * Play goes on where the player left off ([GameStanding.nextLevel]). Everything the player meets
- * first needs no reading: pictures, and one verb on the button.
+ * Play leads into the town, where everything else is too: the level plots, the free site, and the
+ * player's real home, where the professional mode begins. The player walks the engineer there. Nothing
+ * the player meets first needs reading: a picture, and one verb on the button.
  *
- * Nothing on this screen judges a real building. The professional mode is the screening as it is,
- * with its own disclaimer; its sign says that it gives no stars and runs no test.
+ * Nothing on this screen judges a real building.
  *
  * @param player who the player is: shown at the top, and tapped to change the name with [onChangeName].
  * @param onReplayTutorial plays the tutorial again; null where there is none to replay.
@@ -155,9 +136,6 @@ internal data class GameStanding(
 internal fun GameTitleScreen(
     standing: GameStanding,
     onPlay: () -> Unit,
-    onLevels: () -> Unit,
-    onFreeSite: () -> Unit,
-    onProfessional: () -> Unit,
     language: AppLanguage,
     onLanguageChange: (AppLanguage) -> Unit,
     onOpenSettings: () -> Unit,
@@ -182,16 +160,13 @@ internal fun GameTitleScreen(
         // Upright, the frame stands above the words; lying down, beside them.
         val upright = maxHeight >= maxWidth
         val roomy = maxWidth >= ROOMY
-        val horizon = if (upright) UPRIGHT_HORIZON else LYING_HORIZON
-        // On a phone held upright everything must fit one screen, the professional mode included.
-        val compact = upright && !roomy
-        val skyOverWords = maxHeight * (if (compact) COMPACT_SKY else UPRIGHT_HORIZON - SKY_OVER_WORDS)
+        val skyOverWords = maxHeight * (UPRIGHT_HORIZON - SKY_OVER_WORDS)
         // A picture of what the words already say.
         Canvas(Modifier.fillMaxSize().clearAndSetSemantics { }) {
             drawTitleScene(
                 colors = colors,
                 seconds = seconds,
-                horizon = if (compact) COMPACT_HORIZON else horizon,
+                horizon = if (upright) UPRIGHT_HORIZON else LYING_HORIZON,
                 frameAt = if (upright) CENTRE else LYING_FRAME,
                 sunAt = if (upright) UPRIGHT_SUN else LYING_SUN,
             )
@@ -218,11 +193,8 @@ internal fun GameTitleScreen(
             }
             Column(
                 horizontalAlignment = if (upright) Alignment.CenterHorizontally else Alignment.Start,
-                verticalArrangement =
-                    Arrangement.spacedBy(
-                        if (compact) Spacing.Sm else Spacing.Md,
-                        if (upright) Alignment.Bottom else Alignment.CenterVertically,
-                    ),
+                // The name, Play and the two small buttons stand together in the middle of the room left.
+                verticalArrangement = Arrangement.spacedBy(Spacing.Lg, Alignment.CenterVertically),
                 modifier =
                     Modifier
                         .weight(1f)
@@ -235,95 +207,15 @@ internal fun GameTitleScreen(
                         ).verticalScroll(rememberScrollState())
                         .padding(
                             horizontal = if (upright) Spacing.Lg else Spacing.Section,
-                            vertical = if (compact) Spacing.Xs else Spacing.Md,
+                            vertical = Spacing.Md,
                         ),
             ) {
                 if (upright) {
                     // Room for the frame and its sky above the name.
                     Box(Modifier.size(1.dp, skyOverWords))
                 }
-                NameSign(upright, roomy, withTagline = !compact)
-                PlayButton(standing, upright, onPlay)
-                val locked = standing.starsToFreeSite > 0
-                val levelsLine = stringResource(Res.string.game_mode_levels_line, standing.levels)
-                val freeLine =
-                    if (locked) {
-                        pluralStringResource(
-                            Res.plurals.game_mode_free_locked,
-                            standing.starsToFreeSite,
-                            standing.starsToFreeSite,
-                        )
-                    } else {
-                        stringResource(Res.string.game_mode_free_line)
-                    }
-                val levels = stringResource(Res.string.game_mode_levels)
-                val free = stringResource(Res.string.game_mode_free)
-                val pro = stringResource(Res.string.game_mode_pro)
-                val proLine = stringResource(Res.string.game_mode_pro_line)
-                val proNote = stringResource(Res.string.game_mode_pro_note)
-                if (compact) {
-                    // Two small signs side by side, and the professional mode across under them.
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(Spacing.Sm),
-                        modifier = Modifier.fillMaxWidth().padding(top = Spacing.Xs),
-                    ) {
-                        ModeSign(
-                            GAME_MODE_LEVELS_TAG,
-                            levels,
-                            levelsLine,
-                            ModePicture.LEVELS,
-                            onLevels,
-                            Modifier.weight(1f),
-                            small = true,
-                        )
-                        ModeSign(
-                            GAME_MODE_FREE_TAG,
-                            free,
-                            freeLine,
-                            ModePicture.FREE_SITE,
-                            onFreeSite.takeUnless { locked },
-                            Modifier.weight(1f),
-                            small = true,
-                        )
-                    }
-                    WideModeSign(GAME_MODE_PRO_TAG, pro, proLine, proNote, ModePicture.PROFESSIONAL, onProfessional)
-                } else {
-                    FlowRow(
-                        horizontalArrangement =
-                            Arrangement.spacedBy(
-                                Spacing.Md,
-                                if (upright) Alignment.CenterHorizontally else Alignment.Start,
-                            ),
-                        verticalArrangement = Arrangement.spacedBy(Spacing.Md),
-                        modifier = Modifier.fillMaxWidth().padding(top = Spacing.Sm),
-                    ) {
-                        ModeSign(
-                            GAME_MODE_LEVELS_TAG,
-                            levels,
-                            levelsLine,
-                            ModePicture.LEVELS,
-                            onLevels,
-                            Modifier.width(MODE_WIDTH),
-                        )
-                        ModeSign(
-                            GAME_MODE_FREE_TAG,
-                            free,
-                            freeLine,
-                            ModePicture.FREE_SITE,
-                            onFreeSite.takeUnless { locked },
-                            Modifier.width(MODE_WIDTH),
-                        )
-                        ModeSign(
-                            GAME_MODE_PRO_TAG,
-                            pro,
-                            proLine,
-                            ModePicture.PROFESSIONAL,
-                            onProfessional,
-                            Modifier.width(MODE_WIDTH),
-                            note = proNote,
-                        )
-                    }
-                }
+                NameSign(upright, roomy)
+                PlayButton(standing, upright, roomy, onPlay)
                 if (onReplayTutorial != null || onWatchStory != null) {
                     // Small, side by side: the opening story and the tutorial, to see again.
                     FlowRow(
@@ -357,7 +249,6 @@ internal fun GameTitleScreen(
 private fun NameSign(
     centred: Boolean,
     roomy: Boolean,
-    withTagline: Boolean = true,
 ) {
     val colors = gameColors()
     val align = if (centred) TextAlign.Center else TextAlign.Start
@@ -366,7 +257,7 @@ private fun NameSign(
         modifier =
             Modifier.signboard().padding(
                 horizontal = Spacing.Xl,
-                vertical = if (withTagline) Spacing.Md else Spacing.Sm,
+                vertical = Spacing.Md,
             ),
     ) {
         Text(
@@ -385,22 +276,24 @@ private fun NameSign(
             color = colors.signText,
             textAlign = align,
         )
-        if (withTagline) {
-            Text(
-                text = stringResource(Res.string.game_title_tagline),
-                style = GameType.body(),
-                color = colors.signTextSoft,
-                textAlign = align,
-            )
-        }
+        Text(
+            text = stringResource(Res.string.game_title_tagline),
+            style = GameType.body(),
+            color = colors.signTextSoft,
+            textAlign = align,
+        )
     }
 }
 
-/** The one big button, and where it leads, under it. */
+/**
+ * The one big button, and under it where the player has got to: the first day while the tutorial is
+ * ahead, else the next level to pass and the stars earned. Play itself leads into the town.
+ */
 @Composable
 private fun PlayButton(
     standing: GameStanding,
     centred: Boolean,
+    roomy: Boolean,
     onPlay: () -> Unit,
 ) {
     val colors = gameColors()
@@ -408,7 +301,7 @@ private fun PlayButton(
         horizontalAlignment = if (centred) Alignment.CenterHorizontally else Alignment.Start,
         verticalArrangement = Arrangement.spacedBy(Spacing.Xs),
     ) {
-        BigPlay(stringResource(Res.string.game_title_play), onPlay)
+        BigPlay(stringResource(Res.string.game_title_play), roomy, onPlay)
         Text(
             text =
                 if (standing.training) {
@@ -437,6 +330,7 @@ private fun PlayButton(
 @Composable
 private fun BigPlay(
     label: String,
+    roomy: Boolean,
     onClick: () -> Unit,
 ) {
     val colors = gameColors()
@@ -455,8 +349,10 @@ private fun BigPlay(
             modifier =
                 Modifier
                     .offset(y = if (pressed) 0.dp else -PLAY_DEPTH)
-                    .defaultMinSize(minWidth = PLAY_WIDTH, minHeight = PLAY_HEIGHT)
-                    .clip(shape)
+                    .defaultMinSize(
+                        minWidth = if (roomy) PLAY_WIDTH_ROOMY else PLAY_WIDTH,
+                        minHeight = if (roomy) PLAY_HEIGHT_ROOMY else PLAY_HEIGHT,
+                    ).clip(shape)
                     .background(colors.action)
                     .border(PLAY_EDGE, colors.ink, shape)
                     .clickable(interaction, indication = null, role = Role.Button, onClick = onClick)
@@ -465,50 +361,8 @@ private fun BigPlay(
         ) {
             Text(
                 text = label,
-                style = GameType.title().copy(fontSize = PLAY_TYPE),
+                style = GameType.title().copy(fontSize = if (roomy) PLAY_TYPE_ROOMY else PLAY_TYPE),
                 color = colors.actionText,
-            )
-        }
-    }
-}
-
-/**
- * A mode on a sign across the screen: its picture on the left, its words beside it. On a phone the
- * professional mode stands like this, so that what it says about itself is read whole.
- */
-@Composable
-private fun WideModeSign(
-    tag: String,
-    title: String,
-    line: String,
-    note: String,
-    picture: ModePicture,
-    onClick: () -> Unit,
-) {
-    val colors = gameColors()
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(Spacing.Md),
-        verticalAlignment = Alignment.CenterVertically,
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .testTag(tag)
-                .signboard()
-                .clickable(onClick = onClick)
-                .semantics(mergeDescendants = true) {
-                    contentDescription = listOf(title, line, note).joinToString(". ")
-                    role = Role.Button
-                }.padding(Spacing.Sm),
-    ) {
-        Box(Modifier.size(SMALL_PICTURE)) {
-            Canvas(Modifier.matchParentSize()) { drawModePicture(picture, colors) }
-        }
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.Xxs), modifier = Modifier.weight(1f)) {
-            Text("$title · $line", style = GameType.button(), color = colors.signText)
-            Text(
-                text = note,
-                style = GameType.label().copy(fontWeight = FontWeight.Medium, fontSize = 11.sp, lineHeight = 14.sp),
-                color = colors.signTextSoft,
             )
         }
     }
@@ -628,145 +482,6 @@ internal const val GAME_PLAYER_TAG = "game-player"
 internal const val GAME_NAME_CARD_TAG = "game-name-card"
 internal const val GAME_NAME_FIELD_TAG = "game-name-field"
 
-/** The pictures on the signs of the modes. */
-internal enum class ModePicture { LEVELS, FREE_SITE, PROFESSIONAL }
-
-/**
- * One mode of the game: a sign with a picture, its name and one short line. A mode that is not open
- * yet is faded, with a padlock over its picture, and does nothing when pressed.
- */
-@Composable
-private fun ModeSign(
-    tag: String,
-    title: String,
-    line: String,
-    picture: ModePicture,
-    onClick: (() -> Unit)?,
-    modifier: Modifier,
-    note: String? = null,
-    small: Boolean = false,
-) {
-    val colors = gameColors()
-    val words = listOfNotNull(title, line, note).joinToString(". ")
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(Spacing.Xs),
-        modifier =
-            modifier
-                .testTag(tag)
-                .signboard()
-                .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
-                .semantics(mergeDescendants = true) {
-                    contentDescription = words
-                    if (onClick != null) role = Role.Button
-                }.padding(Spacing.Md),
-    ) {
-        Box(Modifier.size(if (small) SMALL_PICTURE else MODE_PICTURE).alpha(if (onClick == null) LOCKED else 1f)) {
-            Canvas(Modifier.matchParentSize()) { drawModePicture(picture, colors) }
-        }
-        if (onClick == null && !small) {
-            Canvas(Modifier.size(PADLOCK).clearAndSetSemantics { }) { drawPadlock(colors) }
-        }
-        Text(title, style = GameType.button(), color = colors.signText, textAlign = TextAlign.Center)
-        Text(line, style = GameType.label(), color = colors.signTextSoft, textAlign = TextAlign.Center)
-        if (note != null) {
-            Text(
-                text = note,
-                style = GameType.label().copy(fontWeight = FontWeight.Medium, fontSize = 11.sp, lineHeight = 14.sp),
-                color = colors.signTextSoft,
-                textAlign = TextAlign.Center,
-            )
-        }
-    }
-}
-
-/**
- * The picture of a mode, drawn in the game's materials: a path of three plots for the levels, a heap
- * of parts and crates for the free site, and a house with a plan and a magnifying glass for the
- * professional mode.
- */
-private fun DrawScope.drawModePicture(
-    picture: ModePicture,
-    colors: GameColors,
-) {
-    val w = size.width
-    val h = size.height
-    val line = w * PICTURE_LINE
-    drawRoundRect(
-        colors.skyBottom,
-        size = size,
-        cornerRadius =
-            androidx.compose.ui.geometry
-                .CornerRadius(w * 0.12f),
-    )
-    val ground = h * PICTURE_GROUND
-    drawRect(colors.grass, Offset(0f, ground), Size(w, h * GRASS))
-    drawRect(colors.ground, Offset(0f, ground + h * GRASS), Size(w, h - ground - h * GRASS))
-    when (picture) {
-        ModePicture.LEVELS -> {
-            // A path that winds past three small plots, the last with a flag.
-            val path = Path()
-            path.moveTo(w * 0.08f, h * 0.92f)
-            path.quadraticTo(w * 0.5f, h * 0.7f, w * 0.92f, h * 0.86f)
-            drawPath(path, colors.pebble, style = Stroke(w * 0.1f, cap = StrokeCap.Round))
-            for ((x, flag) in listOf(0.22f to false, 0.5f to false, 0.78f to true)) {
-                val top = ground - h * 0.16f
-                drawRect(colors.part, Offset(w * (x - 0.09f), top), Size(w * 0.18f, h * 0.16f))
-                drawRect(colors.ink, Offset(w * (x - 0.09f), top), Size(w * 0.18f, h * 0.16f), style = Stroke(line))
-                if (flag) {
-                    drawLine(colors.ink, Offset(w * x, top), Offset(w * x, top - h * 0.24f), line, StrokeCap.Round)
-                    val pennant = Path()
-                    pennant.moveTo(w * x, top - h * 0.24f)
-                    pennant.lineTo(w * (x + 0.14f), top - h * 0.19f)
-                    pennant.lineTo(w * x, top - h * 0.14f)
-                    pennant.close()
-                    drawPath(pennant, colors.action)
-                }
-            }
-        }
-
-        ModePicture.FREE_SITE -> {
-            // Two columns and a beam, a slanted brace, and crates waiting beside them.
-            val left = w * 0.18f
-            val right = w * 0.56f
-            val top = h * 0.28f
-            for (x in listOf(left, right)) part(Offset(x, ground), Offset(x, top), colors, line * 2.2f)
-            part(Offset(left, top), Offset(right, top), colors, line * 2.2f)
-            drawLine(colors.steel, Offset(left, ground), Offset(right, top), line * 1.4f, StrokeCap.Round)
-            for ((x, y) in listOf(0.7f to 0f, 0.84f to 0f, 0.77f to 1f)) {
-                val side = w * 0.13f
-                val origin = Offset(w * x, ground - side * (y + 1))
-                drawRect(colors.load, origin, Size(side, side))
-                drawRect(colors.loadBand, origin, Size(side, side), style = Stroke(line))
-            }
-        }
-
-        ModePicture.PROFESSIONAL -> {
-            // A house drawn as a plan on paper, and a magnifying glass over it.
-            val paper = Offset(w * 0.12f, h * 0.16f)
-            val sheet = Size(w * 0.6f, h * 0.62f)
-            drawRect(colors.joint, paper, sheet)
-            drawRect(colors.ink, paper, sheet, style = Stroke(line))
-            val house = Path()
-            val baseY = paper.y + sheet.height * 0.82f
-            val leftX = paper.x + sheet.width * 0.18f
-            val rightX = paper.x + sheet.width * 0.82f
-            house.moveTo(leftX, baseY)
-            house.lineTo(leftX, paper.y + sheet.height * 0.45f)
-            house.lineTo(paper.x + sheet.width / 2, paper.y + sheet.height * 0.18f)
-            house.lineTo(rightX, paper.y + sheet.height * 0.45f)
-            house.lineTo(rightX, baseY)
-            house.close()
-            drawPath(house, colors.steel, style = Stroke(line * 1.3f))
-            val lens = Offset(w * 0.7f, h * 0.58f)
-            drawCircle(colors.skyTop.copy(alpha = 0.45f), w * 0.15f, lens)
-            drawCircle(colors.ink, w * 0.15f, lens, style = Stroke(line * 1.6f))
-            val handle = Offset(w * 0.11f, w * 0.11f)
-            drawLine(colors.ink, lens + handle, lens + handle * 2.2f, line * 2.4f, StrokeCap.Round)
-        }
-    }
-}
-
 /** A concrete part from [a] to [b]: outlined in ink, as the game draws its parts. */
 private fun DrawScope.part(
     a: Offset,
@@ -776,37 +491,6 @@ private fun DrawScope.part(
 ) {
     drawLine(colors.ink, a, b, width + width * 0.5f, StrokeCap.Round)
     drawLine(colors.part, a, b, width, StrokeCap.Round)
-}
-
-/** A padlock: a shackle over a body. */
-private fun DrawScope.drawPadlock(colors: GameColors) {
-    val w = size.width
-    val h = size.height
-    val line = w * 0.12f
-    drawArc(
-        colors.ink,
-        startAngle = 180f,
-        sweepAngle = 180f,
-        useCenter = false,
-        topLeft = Offset(w * 0.25f, h * 0.08f),
-        size = Size(w * 0.5f, h * 0.5f),
-        style = Stroke(line),
-    )
-    drawRoundRect(
-        colors.coin,
-        Offset(w * 0.12f, h * 0.4f),
-        Size(w * 0.76f, h * 0.55f),
-        androidx.compose.ui.geometry
-            .CornerRadius(w * 0.1f),
-    )
-    drawRoundRect(
-        colors.ink,
-        Offset(w * 0.12f, h * 0.4f),
-        Size(w * 0.76f, h * 0.55f),
-        androidx.compose.ui.geometry
-            .CornerRadius(w * 0.1f),
-        style = Stroke(line * 0.8f),
-    )
 }
 
 /**
@@ -940,7 +624,7 @@ internal fun GameBackButton(
 
 private const val NANOS_IN_A_SECOND = 1_000_000_000f
 private const val STILL_MOMENT = 0.35f
-private const val UPRIGHT_HORIZON = 0.36f
+private const val UPRIGHT_HORIZON = 0.46f
 private const val LYING_HORIZON = 0.72f
 private const val SKY_OVER_WORDS = 0.1f
 private const val CENTRE = 0.5f
@@ -970,29 +654,22 @@ private const val FRAME_HEIGHT = 0.6f
 private const val FRAME_WIDTH = 0.44f
 private const val PART_WIDTH = 0.1f
 private const val JOINT = 0.55f
-private const val PICTURE_LINE = 0.03f
-private const val PICTURE_GROUND = 0.74f
-private const val GRASS = 0.05f
-private const val LOCKED = 0.4f
 private val ROOMY = 600.dp
 private val NAME_LARGE = 40.sp
 private val NAME_LARGE_LINE = 44.sp
 private val NAME_SMALL = 30.sp
 private val NAME_SMALL_LINE = 34.sp
-private val MODE_WIDTH = 164.dp
-private val MODE_PICTURE = 88.dp
-private val SMALL_PICTURE = 60.dp
 private val MASCOT = 34.dp
 private val NAME_MASCOT = 64.dp
 private val NAME_CARD_WIDTH = 440.dp
 private const val SCRIM = 0.45f
-private const val COMPACT_SKY = 0.17f
-private const val COMPACT_HORIZON = 0.27f
-private val PADLOCK = 22.dp
 private val BACK_SIZE: Dp = 44.dp
 private val PLAY_CORNER = 20.dp
 private val PLAY_DEPTH = 7.dp
 private val PLAY_EDGE = 3.dp
-private val PLAY_WIDTH = 220.dp
-private val PLAY_HEIGHT = 72.dp
-private val PLAY_TYPE = 34.sp
+private val PLAY_WIDTH = 240.dp
+private val PLAY_HEIGHT = 80.dp
+private val PLAY_TYPE = 38.sp
+private val PLAY_WIDTH_ROOMY = 300.dp
+private val PLAY_HEIGHT_ROOMY = 96.dp
+private val PLAY_TYPE_ROOMY = 46.sp

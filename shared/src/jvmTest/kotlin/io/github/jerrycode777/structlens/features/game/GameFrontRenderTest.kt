@@ -5,7 +5,6 @@ import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.unit.Density
 import io.github.jerrycode777.structlens.core.game.BuildingLevels
 import io.github.jerrycode777.structlens.core.game.Chapter
-import io.github.jerrycode777.structlens.core.game.GameLevels
 import io.github.jerrycode777.structlens.core.game.GameStory
 import io.github.jerrycode777.structlens.core.game.Rank
 import io.github.jerrycode777.structlens.core.game.buildingLevelText
@@ -36,16 +35,8 @@ class GameFrontRenderTest {
                 write(folder, "title-$tag.png", size, language, dark) {
                     GameTitleScreen(
                         standing =
-                            GameStanding(
-                                nextLevel = 4,
-                                stars = 6,
-                                levels = GameLevels.all.size,
-                                starsToFreeSite = 0,
-                            ),
+                            GameStanding(nextLevel = 4, stars = 6),
                         onPlay = {},
-                        onLevels = {},
-                        onFreeSite = {},
-                        onProfessional = {},
                         language = language,
                         onLanguageChange = {},
                         onOpenSettings = {},
@@ -82,11 +73,8 @@ class GameFrontRenderTest {
         }
         write(folder, "title-phone-day-new.png", sizes.first().second, AppLanguage.ENGLISH, dark = false) {
             GameTitleScreen(
-                standing = GameStanding(nextLevel = 1, stars = 0, levels = GameLevels.all.size, starsToFreeSite = 3),
+                standing = GameStanding(nextLevel = 1, stars = 0, training = true),
                 onPlay = {},
-                onLevels = {},
-                onFreeSite = {},
-                onProfessional = {},
                 language = AppLanguage.ENGLISH,
                 onLanguageChange = {},
                 onOpenSettings = {},

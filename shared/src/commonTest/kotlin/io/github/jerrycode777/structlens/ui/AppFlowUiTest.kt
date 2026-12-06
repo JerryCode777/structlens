@@ -143,6 +143,9 @@ class AppFlowUiTest {
         sounds: SoundPlayer? = null,
         settings: AppSettings = AppSettings(AppLanguage.ENGLISH),
     ) {
+        // A flow of the screening starts as a returning player's would: the tutorial behind them, so Play
+        // leads into the town. Progress a test wrote itself is kept.
+        if (intoTheScreening && !SystemFileSystem.exists(progressFile())) passed(0)
         setContent {
             Box(Modifier.requiredSize(width, HEIGHT)) {
                 App(
@@ -154,7 +157,7 @@ class AppFlowUiTest {
             }
         }
         if (skipTheStory) skipTheStory()
-        if (intoTheScreening) enterProfessionalModeFromTheTitle()
+        if (intoTheScreening) enterProfessionalModeThroughTheTown()
     }
 
     /**
@@ -171,14 +174,37 @@ class AppFlowUiTest {
 
     /**
      * The app opens on the title of the game. The screening of a real house is its professional
-     * mode, one tap from there, and this is that tap: every flow of the screening starts with it, as
-     * an owner's would.
+     * mode, which begins at the player's real home in the town: Play, and then the home. Every flow of
+     * the screening starts with this walk, as an owner's would. The tutorial must be behind the player.
      */
-    private fun ComposeUiTest.enterProfessionalModeFromTheTitle() {
-        awaitText(GAME_TITLE)
-        onNodeWithTag("game-mode-pro").performScrollTo().performClick()
-        awaitText(WELCOME_TITLE)
+    private fun ComposeUiTest.enterProfessionalModeThroughTheTown() {
+        playIntoTheTown()
+        enterTheRealHome()
         skipTheGuide()
+    }
+
+    /** Play, on the title of a player who has had the tutorial: it leads into the town, not into a level. */
+    private fun ComposeUiTest.playIntoTheTown() {
+        awaitText(GAME_TITLE)
+        onNodeWithTag("game-title-play").performClick()
+        waitUntil("the town", TIMEOUT_MILLIS) { count(hasTestTag(GAME_MAP_TAG)) > 0 }
+        assertEquals(0, count(hasTestTag("building-plan")), "Play leads into the town, not into a level")
+    }
+
+    /** In the town, the player's real home: the engineer walks there, and professional mode begins. */
+    private fun ComposeUiTest.enterTheRealHome() {
+        onNodeWithTag("game-map-place-own-home").performScrollTo().performClick()
+        awaitText(WELCOME_TITLE)
+    }
+
+    /** A new player's first Play: the name skipped, the tutorial left at once, which lands in the town. */
+    private fun ComposeUiTest.skipTheFirstDayIntoTheTown() {
+        onNodeWithTag("game-title-play").performClick()
+        awaitText("What's your name?")
+        click("Skip")
+        waitUntil("the tutorial to open", TIMEOUT_MILLIS) { count(hasTestTag("building-plan")) > 0 }
+        onNode(hasContentDescription("Back")).performClick()
+        waitUntil("the town", TIMEOUT_MILLIS) { count(hasTestTag(GAME_MAP_TAG)) > 0 }
     }
 
     /**
@@ -1332,10 +1358,10 @@ class AppFlowUiTest {
     fun theFirstVisitToProfessionalModeOpensOnTheSeniorsGuideWhichCanBeSeenAgain() =
         runComposeUiTest {
             // On a phone, where the settings have their own way back to the board.
+            passed(0)
             launchApp(width = NARROW_WIDTH, intoTheScreening = false)
-            awaitText(GAME_TITLE)
-            onNodeWithTag("game-mode-pro").performScrollTo().performClick()
-            awaitText(WELCOME_TITLE)
+            playIntoTheTown()
+            enterTheRealHome()
 
             // The guide is told by the firm's senior, a card at a time, and says first what this mode is.
             awaitText("This is professional mode")
@@ -1496,8 +1522,10 @@ class AppFlowUiTest {
             assertEquals(true, settings.sounds.value)
             onNode(hasContentDescription("Back")).performClick()
             awaitText(GAME_TITLE)
-            onNodeWithTag("game-mode-pro").performScrollTo().performClick()
-            awaitText(WELCOME_TITLE)
+            // Into the town, heard as the game is, and in at the real home: from there on, nothing is heard.
+            skipTheFirstDayIntoTheTown()
+            enterTheRealHome()
+            heard.cues.clear()
             waitUntil("the guide", TIMEOUT_MILLIS) { count(hasTestTag("pro-guide-next")) > 0 }
             onNodeWithTag("pro-guide-next").performClick()
             onNodeWithTag("pro-guide-next").performClick()
@@ -1545,49 +1573,43 @@ class AppFlowUiTest {
         }
 
     @Test
-    fun theAppOpensOnTheTitleOfTheGameWithItsModesAndPlayGoesStraightIntoALevel() =
+    fun theAppOpensOnTheTitleOfTheGameWithNoModesAndPlayLeadsIntoTheTownWhereEverythingIs() =
         runComposeUiTest {
             launchApp(intoTheScreening = false)
 
-            // The app starts as a game starts: its name, one big Play, its modes, and that it is a game.
+            // The app starts as a game starts: its name, one big Play, and that it is a game.
             awaitText("Build it, test it")
             // A new player starts with the tutorial, on the training site.
             awaitText("First: your first day")
             assertEquals(0, count(hasText("Replay the tutorial")))
             awaitText("A game with simplified physics. It says nothing about a real building.")
-            onNodeWithTag("game-mode-levels").assertExists()
-            onNodeWithTag("game-mode-free").assertExists()
-            onNodeWithTag("game-mode-pro").assertExists()
+            // No signs of modes: the levels, the free site and the real home are places in the town.
+            assertEquals(0, count(hasTestTag("game-mode-levels")))
+            assertEquals(0, count(hasTestTag("game-mode-free")))
+            assertEquals(0, count(hasTestTag("game-mode-pro")))
+            assertEquals(0, count(hasText("Professional mode")))
             // Nothing of the screening on the title, and no rail of it.
             assertEquals(0, count(hasText("Draw your house")))
             assertEquals(0, count(hasText("My assessments")))
             assertEquals(0, count(hasText("Assessments")))
 
             // Play asks a new player's name first, which can be skipped, and then goes into the tutorial, with
-            // the map under it. Leaving it early counts as done: the title then offers to replay it, and Play
-            // leads to level 1.
-            onNodeWithTag("game-title-play").performClick()
-            awaitText("What's your name?")
-            click("Skip")
-            waitUntil("the tutorial to open", TIMEOUT_MILLIS) { count(hasTestTag("building-plan")) > 0 }
-            onNode(hasContentDescription("Back")).performClick()
+            // the town under it. Leaving it early counts as done: the title then offers to replay it.
+            skipTheFirstDayIntoTheTown()
             awaitText("The building sites")
-            assertEquals(0, count(hasText("Assessments")), "The map has no rail of the screening")
+            assertEquals(0, count(hasText("Assessments")), "The town has no rail of the screening")
             onNode(hasContentDescription("Back")).performClick()
             awaitText("Next: level 1")
             onNode(hasText("Replay the tutorial") and hasClickAction()).assertExists()
 
-            // The free site waits for a few stars, and says how many.
+            // After the tutorial Play leads into the town, where the player walks to where they want to go.
+            playIntoTheTown()
+            // The free site waits there for a few stars, and says how many.
             awaitText("Opens with 3 more stars")
-            onNodeWithTag("game-mode-free").performScrollTo().performClick()
-            awaitText("Give a building its frame. Then shake the ground.")
-            assertEquals(0, count(hasTestTag("game-stage")))
 
-            // The professional mode is the screening as it was, and it says it runs no test and gives no stars.
-            onNodeWithTag("game-mode-pro").performScrollTo()
-            awaitText("No stars and no test here.")
-            onNodeWithTag("game-mode-pro").performClick()
-            awaitText(WELCOME_TITLE)
+            // The real home is the professional mode: the screening as it was, with no test and no stars.
+            awaitText("Draw it, an AI reads it, and you see what an engineer should check. No stars, no test.")
+            enterTheRealHome()
             skipTheGuide()
             click("My assessments")
             awaitText("Draw a new house")
@@ -1608,7 +1630,8 @@ class AppFlowUiTest {
             // A player who already earned stars is not sent to the tutorial, and can replay it.
             assertEquals(0, count(hasText("First: your first day")))
             onNode(hasText("Replay the tutorial") and hasClickAction()).assertExists()
-            onNodeWithTag("game-mode-free").performScrollTo().performClick()
+            playIntoTheTown()
+            onNodeWithTag("game-map-place-free-site").performScrollTo().performClick()
             // The free site first asks what to build, then what the test brings, and then the whole building is
             // built on that site, with a way back to change either.
             waitUntil("the free site to open", TIMEOUT_MILLIS) { count(hasTestTag("free-setup")) > 0 }
@@ -1622,17 +1645,18 @@ class AppFlowUiTest {
             onNodeWithTag("building-change-setup").performClick()
             awaitText("What do you want to build?")
             onNode(hasContentDescription("Back")).performClick()
+            awaitText("The building sites")
+            onNode(hasContentDescription("Back")).performClick()
             awaitText("Build it, test it")
 
             // The language is changed on the title itself; the settings open on their own, with a way back.
             click("ES")
-            awaitText("Modo profesional")
             awaitText("Un juego con física simplificada. No dice nada sobre un edificio real.")
             onNode(hasContentDescription("Ajustes")).performClick()
             awaitText("La app y el asistente usan este idioma.")
             onNode(hasContentDescription("Atrás")).performClick()
             awaitText("Jugar")
-            onNodeWithTag("game-mode-levels").performScrollTo().performClick()
+            onNodeWithTag("game-title-play").performClick()
             awaitText("Las obras")
         }
 
@@ -1667,6 +1691,9 @@ class AppFlowUiTest {
             assertEquals(0, count(hasText("What's your name?")))
         }
 
+    /** Where the app keeps the game's progress: beside the assessments folder. */
+    private fun progressFile() = Path(dataDirectory.parent ?: dataDirectory, GameProgressStore.FILE_NAME)
+
     /** Writes the game's progress before the app starts: the first [count] levels passed with two stars. */
     private fun passed(
         count: Int,
@@ -1677,10 +1704,9 @@ class AppFlowUiTest {
                 levels = BuildingLevels.all.take(count).associate { it.id to LevelRecord(stars = 2, bestCost = 100) },
                 tutorialDone = tutorialDone,
             )
-        val folder = dataDirectory.parent ?: dataDirectory
-        SystemFileSystem.createDirectories(folder)
+        SystemFileSystem.createDirectories(dataDirectory.parent ?: dataDirectory)
         SystemFileSystem
-            .sink(Path(folder, GameProgressStore.FILE_NAME))
+            .sink(progressFile())
             .buffered()
             .use { it.writeString(Json.encodeToString(GameProgress.serializer(), progress)) }
     }
@@ -1688,9 +1714,9 @@ class AppFlowUiTest {
     @Test
     fun theCampaignWaitsOnTheMapUnderItsChaptersAndHoldingItsTitleOpensItForTesting() =
         runComposeUiTest {
+            passed(0)
             launchApp(intoTheScreening = false)
-            awaitText(GAME_TITLE)
-            onNodeWithTag("game-mode-levels").performScrollTo().performClick()
+            playIntoTheTown()
             awaitText("The building sites")
             val second = BuildingLevels.all[1]
             val title = buildingLevelText(second, Language.ENGLISH).title
@@ -1712,15 +1738,16 @@ class AppFlowUiTest {
         }
 
     @Test
-    fun playGoesOnIntoTheFirstLevelNotPassedYet() =
+    fun playLeadsIntoTheTownAndThePlayerWalksToTheFirstLevelNotPassedYet() =
         runComposeUiTest {
             passed(4)
             launchApp(intoTheScreening = false)
             val next = BuildingLevels.all[4]
             awaitText("Level ${next.number} · ")
-            onNodeWithTag("game-title-play").performClick()
+            playIntoTheTown()
+            onNodeWithTag("game-level-${next.id}").performScrollTo().performClick()
             awaitText(buildingLevelText(next, Language.ENGLISH).title)
-            // Back from it is the map, as from any level Play opens.
+            // Back from it is the town, as from any level.
             onNode(hasContentDescription("Back")).performClick()
             awaitText("The building sites")
         }
@@ -1733,7 +1760,8 @@ class AppFlowUiTest {
             passed(rooms.number - 1)
             launchApp(intoTheScreening = false)
             awaitText("Level ${rooms.number} · ")
-            onNodeWithTag("game-title-play").performClick()
+            playIntoTheTown()
+            onNodeWithTag("game-level-${rooms.id}").performScrollTo().performClick()
             awaitText(buildingLevelText(rooms, Language.ENGLISH).title)
             onNode(hasText("Take the job")).performClick()
             waitForIdle()
@@ -1890,12 +1918,13 @@ class AppFlowUiTest {
             assertEquals(0, count(hasTestTag("game-stage")))
             assertEquals(0, count(hasText("Assessments")), "No rail of the screening on it")
 
-            // Leaving it early counts it as done: Play then leads to level 1, and the tutorial can be replayed.
+            // Leaving it early counts it as done: Play then leads into the town, where level 1 is entered.
             onNode(hasContentDescription("Back")).performClick()
             awaitText("The building sites")
             onNode(hasContentDescription("Back")).performClick()
             awaitText("Next: level 1")
-            onNodeWithTag("game-title-play").performClick()
+            playIntoTheTown()
+            onNodeWithTag("game-level-${BuildingLevels.all.first().id}").performScrollTo().performClick()
             awaitText(buildingLevelText(BuildingLevels.all.first(), Language.ENGLISH).title)
         }
 

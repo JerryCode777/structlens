@@ -35,6 +35,15 @@ class GameTownPlacesTest {
         }
 
     @Test
+    fun oneStarMoreIsSaidInTheSingular() =
+        runComposeUiTest {
+            showPlaces(AppLanguage.ENGLISH, locked = true, starsMissing = 1)
+            val words = descriptionOf(GAME_TOWN_FREE_SITE_TAG)
+            assertTrue("Opens with 1 more star" in words, "$words")
+            onNodeWithText("1 more stars", substring = true).assertDoesNotExist()
+        }
+
+    @Test
     fun anOpenFreeSiteHasNoPadlock() =
         runComposeUiTest {
             showPlaces(AppLanguage.ENGLISH, locked = false, starsMissing = 0)

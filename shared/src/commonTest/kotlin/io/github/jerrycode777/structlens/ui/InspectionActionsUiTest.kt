@@ -58,6 +58,7 @@ class InspectionActionsUiTest {
         width: Dp,
         language: AppLanguage = AppLanguage.ENGLISH,
     ) {
+        tutorialBehind(dataDirectory)
         setContentIn(language) {
             Box(Modifier.requiredSize(width, HEIGHT)) {
                 App(dataDirectory = dataDirectory.toString(), settings = AppSettings(language))
@@ -66,14 +67,12 @@ class InspectionActionsUiTest {
         enterProfessionalMode()
     }
 
-    /** The app opens on the title of the game; the screening is its professional mode, one tap away. */
+    /**
+     * The app opens on the title of the game; the screening is its professional mode, which begins at
+     * the player's real home in the town: Play, and then the home.
+     */
     private fun ComposeUiTest.enterProfessionalMode() {
-        waitUntil("the title of the game", TIMEOUT_MILLIS) { count(hasTestTag("game-mode-pro")) > 0 }
-        waitForIdle()
-        // A new player's first launch opens on the opening story, over the title; these tests skip it.
-        if (count(hasTestTag("game-story-skip")) > 0) onNodeWithTag("game-story-skip").performClick()
-        waitForIdle()
-        onNodeWithTag("game-mode-pro").performScrollTo().performClick()
+        walkIntoTheRealHome(TIMEOUT_MILLIS)
         // The first visit opens on the guide to professional mode; these tests skip it. The folder is
         // shared by the tests of this class, so only the first one to get here sees it.
         runCatching { waitUntil("the guide", GUIDE_MILLIS) { count(hasTestTag("pro-guide-skip")) > 0 } }

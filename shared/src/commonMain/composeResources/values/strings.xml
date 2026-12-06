@@ -912,17 +912,12 @@
     <string name="game_map_level">Level %1$d</string>
     <string name="game_map_walk_back">Walk back</string>
     <string name="game_map_walk_forward">Walk forward</string>
-    <string name="game_mode_levels">Levels</string>
-    <string name="game_mode_levels_line">%1$d sites, one after another</string>
     <string name="game_mode_free">Free site</string>
     <string name="game_mode_free_line">Choose a building and a test, then build</string>
     <plurals name="game_mode_free_locked">
         <item quantity="one">Opens with %1$d more star</item>
         <item quantity="other">Opens with %1$d more stars</item>
     </plurals>
-    <string name="game_mode_pro">Professional mode</string>
-    <string name="game_mode_pro_line">Prepare a review of your real home</string>
-    <string name="game_mode_pro_note">Draw your own home: an AI reads the plan and a checklist says what an engineer should look at. No stars and no test here.</string>
     <string name="game_town_free_site_picture">An open building lot with a small crane, a stack of beams and a sign</string>
     <string name="game_town_padlock">Locked</string>
     <string name="game_town_own_home">Your real home</string>
