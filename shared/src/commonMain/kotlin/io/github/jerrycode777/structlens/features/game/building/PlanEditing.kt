@@ -297,14 +297,29 @@ internal fun applyAll(
 }
 
 /**
- * How many coins [edits] would take beyond [level]'s budget if they were all made on [build]; zero
- * when they fit. A part that takes another's place counts only the difference.
+ * What a change would cost, [price], against the coins [left] before it: the two numbers a player
+ * compares, the second the one the coin counter shows. [short] is how many more it needs.
  */
-internal fun coinsShort(
+internal data class CoinCheck(
+    val price: Int,
+    val left: Int,
+) {
+    val short: Int get() = (price - left).coerceAtLeast(0)
+}
+
+/**
+ * What [edits] would cost if they were all made on [build], and the coins of [level]'s budget left
+ * before them. A part that takes another's place costs only the difference.
+ */
+internal fun coinCheck(
     level: BuildingLevel,
     build: BuildingBuild,
     edits: List<BuildingEdit>,
-): Int = (edits.fold(build) { now, edit -> now.applying(edit) }.costIn(level.grid) - level.budget).coerceAtLeast(0)
+): CoinCheck {
+    val now = build.costIn(level.grid)
+    val after = edits.fold(build) { built, edit -> built.applying(edit) }.costIn(level.grid)
+    return CoinCheck(price = after - now, left = level.budget - now)
+}
 
 /**
  * The nodes a beam of [type] started at [start] could reach on the plan of [storey]: along both

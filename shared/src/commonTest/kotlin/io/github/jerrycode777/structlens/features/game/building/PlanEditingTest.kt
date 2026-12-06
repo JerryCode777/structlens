@@ -5,16 +5,19 @@ import io.github.jerrycode777.structlens.core.game.BuildingBuild
 import io.github.jerrycode777.structlens.core.game.BuildingEdit
 import io.github.jerrycode777.structlens.core.game.BuildingGrid
 import io.github.jerrycode777.structlens.core.game.BuildingLevel
+import io.github.jerrycode777.structlens.core.game.BuildingLevels
 import io.github.jerrycode777.structlens.core.game.BuildingPart
 import io.github.jerrycode777.structlens.core.game.EditRefusal
 import io.github.jerrycode777.structlens.core.game.FrameLine
 import io.github.jerrycode777.structlens.core.game.PartType
 import io.github.jerrycode777.structlens.core.game.PlanBay
 import io.github.jerrycode777.structlens.core.game.PlanNode
+import io.github.jerrycode777.structlens.core.game.RunOutcome
 import io.github.jerrycode777.structlens.core.game.SlabType
 import io.github.jerrycode777.structlens.core.game.StarRule
 import io.github.jerrycode777.structlens.core.game.buildingGapsOf
 import io.github.jerrycode777.structlens.core.game.costIn
+import io.github.jerrycode777.structlens.core.game.simulateBuilding
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -164,10 +167,68 @@ class PlanEditingTest {
         assertTrue(after > placed.costIn(grid), "A heavy column costs more than a light one")
         // With coins to spare, nothing is short.
         val heavier = level.copy(allowed = level.allowed + PartType.HEAVY_COLUMN)
-        assertEquals(0, coinsShort(heavier.copy(budget = after), placed, swap))
-        // With exactly what is built now, the swap is short by the difference only.
+        assertEquals(0, coinCheck(heavier.copy(budget = after), placed, swap).short)
+        // With exactly what is built now, the swap costs the difference only, and nothing is left.
         val tight = heavier.copy(budget = placed.costIn(grid))
-        assertEquals(after - tight.budget, coinsShort(tight, placed, swap))
+        assertEquals(CoinCheck(price = after - placed.costIn(grid), left = 0), coinCheck(tight, placed, swap))
+        assertEquals(after - tight.budget, coinCheck(tight, placed, swap).short)
         assertEquals(EditRefusal.OVER_BUDGET, applyAll(tight, placed, swap).second)
+    }
+
+    /** "Floors on floors" built through the plan as a player would: every column, every beam dragged, the slabs of [slabLevels]. */
+    private fun floorsOnFloors(
+        heavyColumnStoreys: Set<Int>,
+        slabLevels: List<Int>,
+    ): Pair<BuildingLevel, BuildingBuild> {
+        val level = assertNotNull(BuildingLevels.byId("two-storeys"))
+        val g = level.grid
+        val columns =
+            g.storeys.indices.flatMap { storey ->
+                val type = if (storey in heavyColumnStoreys) PartType.HEAVY_COLUMN else PartType.LIGHT_COLUMN
+                g.xs.indices.flatMap { i ->
+                    g.ys.indices.map { j ->
+                        partFor(BuildingTool.Column(type), PlanTarget.Node(PlanNode(i, j)), storey)!!
+                    }
+                }
+            }
+        val corners = listOf(PlanNode(0, 0), PlanNode(1, 0), PlanNode(1, 1), PlanNode(0, 1), PlanNode(0, 0))
+        val beams =
+            g.storeys.indices.flatMap { storey ->
+                corners.zipWithNext().flatMap { (a, b) -> beamsBetween(a, b, ceilingOf(storey), PartType.LIGHT_BEAM) }
+            }
+        val slabs =
+            slabLevels.map {
+                partFor(BuildingTool.Slab(SlabType.THIN_SLAB), PlanTarget.Bay(PlanBay(0, 0)), it - 1)!!
+            }
+        val (build, refusal) = applyAll(level, BuildingBuild(), (columns + beams + slabs).map { BuildingEdit.Add(it) })
+        return level to assertNotNull(build, "refused: $refusal")
+    }
+
+    @Test
+    fun aSlabTheCoinsDoNotReachOnFloorsOnFloorsSaysItsPriceAndTheCoinsLeftAsTheCounterDoes() {
+        // As the owner saw it: 1224 coins of 1250 spent, every frame up, the first floor still without its slab.
+        val (level, build) = floorsOnFloors(heavyColumnStoreys = setOf(0, 1), slabLevels = listOf(2, 3))
+        assertEquals(1_224, build.costIn(level.grid))
+        val slab = partFor(BuildingTool.Slab(SlabType.THIN_SLAB), PlanTarget.Bay(PlanBay(0, 0)), 0)!!
+        val edits = listOf(BuildingEdit.Add(slab))
+        assertEquals(EditRefusal.OVER_BUDGET, applyAll(level, build, edits).second)
+        // The 4 by 4 slab is 16 cells at 3 coins: 48. 26 are left, so it is 22 short.
+        val check = coinCheck(level, build, edits)
+        assertEquals(CoinCheck(price = 48, left = 26), check)
+        assertEquals(22, check.short)
+        assertEquals(
+            level.budget - build.costIn(level.grid),
+            check.left,
+            "The coins left are the ones the counter shows",
+        )
+    }
+
+    @Test
+    fun floorsOnFloorsCanBeWonThroughThePlanWithinItsBudget() {
+        // The lesson's answer: the plain frame with heavy columns in the ground storey, every floor laid.
+        val (level, build) = floorsOnFloors(heavyColumnStoreys = setOf(0), slabLevels = listOf(1, 2, 3))
+        assertEquals(emptyList(), buildingGapsOf(level, build))
+        assertTrue(build.costIn(level.grid) <= level.stars.thriftyCost, "cost ${build.costIn(level.grid)}")
+        assertEquals(RunOutcome.STANDS, simulateBuilding(level, build).outcome)
     }
 }

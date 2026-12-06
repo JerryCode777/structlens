@@ -976,7 +976,9 @@
     <string name="game_xp">XP %1$d</string>
     <string name="game_xp_description">Experience: %1$d XP</string>
     <string name="game_stars">%1$d of 3 stars</string>
-    <string name="game_budget">Coins spent: %1$d of %2$d</string>
+    <string name="game_budget">Coins left: %1$d of %2$d</string>
+    <string name="game_coins_left">%1$d left</string>
+    <string name="game_built_for">Built for %1$d of %2$d coins</string>
     <string name="game_part_light_column">Light column</string>
     <string name="game_part_heavy_column">Heavy column</string>
     <string name="game_part_light_beam">Light beam</string>
@@ -1027,7 +1029,7 @@
     <string name="game_story_take_job">Take the job</string>
     <string name="game_story_mentor">The firm's senior</string>
     <string name="game_story_start">Start</string>
-    <string name="game_refusal_coins_short">That needs %1$d coins more than you have left.</string>
+    <string name="game_refusal_coins_short">That costs %1$d coins, and you have %2$d left.</string>
     <string name="game_goal">What it must take: %1$s</string>
     <string name="game_goal_furniture">its furniture</string>
     <string name="game_goal_people">people</string>
