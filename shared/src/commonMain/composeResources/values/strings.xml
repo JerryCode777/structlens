@@ -921,6 +921,11 @@
     <string name="game_mode_pro">Professional mode</string>
     <string name="game_mode_pro_line">Structure a real house</string>
     <string name="game_mode_pro_note">Draw your own home: an AI reads the plan and a checklist says what an engineer should look at. No stars and no test here.</string>
+    <string name="game_town_free_site_picture">An open building lot with a small crane, a stack of beams and a sign</string>
+    <string name="game_town_padlock">Locked</string>
+    <string name="game_town_own_home">Your real home</string>
+    <string name="game_town_own_home_line">Draw it, an AI reads it, an engineer checks it. No stars, no test.</string>
+    <string name="game_town_own_home_picture">A small family house with a light on and a drawing board by the door</string>
     <string name="game_title_tutorial">Replay the tutorial</string>
     <string name="game_title_play_next">Next: level %1$d</string>
     <string name="game_title_play_training">First: the training site</string>
