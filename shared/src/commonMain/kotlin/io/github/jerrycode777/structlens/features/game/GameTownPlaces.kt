@@ -171,7 +171,8 @@ private fun PlaceCaption(
             style = GameType.label().copy(fontWeight = FontWeight.Medium),
             color = colors.signTextSoft,
             textAlign = TextAlign.Center,
-            maxLines = 3,
+            // Room for the whole line under the picture: the home's says what happens there in full.
+            maxLines = 5,
             overflow = TextOverflow.Ellipsis,
         )
     }

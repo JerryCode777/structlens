@@ -91,11 +91,11 @@ internal fun FinishedPicture(
 @Composable
 internal fun Engineer(
     modifier: Modifier = Modifier,
-    stride: Float = 0f,
+    stride: () -> Float = { 0f },
 ) {
     val colors = gameColors()
     Canvas(modifier.clearAndSetSemantics { }) {
-        drawEngineer(Offset(size.width / 2, size.height), size.height, colors, stride)
+        drawEngineer(Offset(size.width / 2, size.height), size.height, colors, stride())
     }
 }
 
@@ -435,6 +435,10 @@ internal fun walkPoint(
     return points.last()
 }
 
+/** How many times the town has been drawn in this run: for tests that check a hop or a walk does not redraw it. */
+internal var townDrawn = 0
+    private set
+
 /**
  * The town the map's road runs through, drawn under its plots. [lying] for a street that runs to the
  * right, else a road that climbs. [road] is where the middle of the road is across the screen. For each
@@ -451,6 +455,7 @@ internal fun DrawScope.drawTown(
     drive: List<Boolean>,
     step: Float,
 ) {
+    townDrawn++
     val length = if (lying) size.width else size.height
     val width = if (lying) size.height else size.width
 

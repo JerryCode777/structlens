@@ -56,6 +56,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import io.github.jerrycode777.structlens.core.game.BuildingLevel
 import io.github.jerrycode777.structlens.core.game.StoryCard
@@ -298,15 +299,21 @@ fun GameMapScreen(
                         val x = (if (lying) forward else side) - PLOT_WIDTH / 2
                         val y = (if (lying) side else forward) - PLOT_HEIGHT / 2
                         val isReached = slot.id == reached
-                        // The plot the player has reached hops: up quickly, down, and a short rest.
-                        val hop =
-                            if (isReached && animated) {
-                                val beat = seconds % HOP_EVERY
-                                if (beat < HOP_TIME) -HOP * abs(sin(PI.toFloat() * beat / HOP_TIME)) else 0f
-                            } else {
-                                0f
-                            }
-                        val placed = Modifier.offset(x, y).graphicsLayer { translationY = hop * density.density }
+                        // The plot the player has reached hops: up quickly, down, and a short rest. The clock is
+                        // read in the plot's own layer, so a hop moves it and redraws nothing else.
+                        val hops = isReached && animated
+                        val placed =
+                            Modifier.offset(x, y).then(
+                                if (hops) {
+                                    Modifier.graphicsLayer {
+                                        translationY = hopAt(
+                                            seconds,
+                                        ) * density.density
+                                    }
+                                } else {
+                                    Modifier
+                                },
+                            )
                         when (slot) {
                             is MapSlot.Building -> {
                                 val building = slot.building
@@ -364,7 +371,8 @@ fun GameMapScreen(
                             Offset(x.value, (forward - PLOT_HEIGHT / 2 + FLAG_HEIGHT + SITE_HEIGHT).value)
                         }
                     }
-                    // The engineer the player is, by the plot they stand at, or on the way between two.
+                    // The engineer the player is, by the plot they stand at, or on the way between two. Where
+                    // they are is read while placing and drawing them, so a walk moves them and redraws nothing else.
                     val walking = walk
                     if (standing >= 0 || walking != null) {
                         val stops =
@@ -373,27 +381,33 @@ fun GameMapScreen(
                                 walking.to >= walking.from -> (walking.from..walking.to).toList()
                                 else -> (walking.from downTo walking.to).toList()
                             }
-                        val t = going.value
                         val points = stops.map { spot(it) }
-                        val here = walkPoint(points, t)
-                        val x = here.x.dp - ENGINEER_WIDTH / 2
-                        val y = here.y.dp - ENGINEER_HEIGHT
-                        // A step every so far along the way: the legs swing, the body bobs.
-                        val gone = points.zipWithNext { a, b -> (b - a).getDistance() }.sum() * t
-                        val stride = if (walking == null) 0f else sin(gone / STEP_LENGTH * PI.toFloat())
-                        val bob = if (walking == null) 0f else -abs(stride) * BOB
-                        // Facing the way they go across the screen.
-                        val ahead = walkPoint(points, (t + LOOK_AHEAD).coerceAtMost(1f))
-                        val faceLeft = walking != null && ahead.x < here.x
+                        val length = points.zipWithNext { a, b -> (b - a).getDistance() }.sum()
+
+                        fun pose(): EngineerPose {
+                            val t = going.value
+                            val here = walkPoint(points, t)
+                            // A step every so far along the way: the legs swing, the body bobs.
+                            val stride = if (walking == null) 0f else sin(length * t / STEP_LENGTH * PI.toFloat())
+                            // Facing the way they go across the screen.
+                            val ahead = walkPoint(points, (t + LOOK_AHEAD).coerceAtMost(1f))
+                            return EngineerPose(here, stride, walking != null && ahead.x < here.x)
+                        }
                         Engineer(
                             Modifier
-                                .offset(x, y)
-                                .size(ENGINEER_WIDTH, ENGINEER_HEIGHT)
+                                .offset {
+                                    val at = pose().feet
+                                    IntOffset(
+                                        (at.x.dp - ENGINEER_WIDTH / 2).roundToPx(),
+                                        (at.y.dp - ENGINEER_HEIGHT).roundToPx(),
+                                    )
+                                }.size(ENGINEER_WIDTH, ENGINEER_HEIGHT)
                                 .graphicsLayer {
-                                    translationY = bob * density.density
-                                    scaleX = if (faceLeft) -1f else 1f
+                                    val now = pose()
+                                    translationY = -abs(now.stride) * BOB * density.density
+                                    scaleX = if (now.facesLeft) -1f else 1f
                                 }.testTag(GAME_MAP_ENGINEER_TAG),
-                            stride = stride,
+                            stride = { pose().stride },
                         )
                     }
                 }
@@ -401,6 +415,19 @@ fun GameMapScreen(
         }
         GameNoticeLine()
     }
+}
+
+/** How the engineer stands at one moment: their feet on the map in dp, their [stride], and which way they face. */
+private class EngineerPose(
+    val feet: Offset,
+    val stride: Float,
+    val facesLeft: Boolean,
+)
+
+/** How high the plot reached is lifted [seconds] into its hopping: up quickly, down, and a short rest. */
+private fun hopAt(seconds: Float): Float {
+    val beat = seconds % HOP_EVERY
+    return if (beat < HOP_TIME) -HOP * abs(sin(PI.toFloat() * beat / HOP_TIME)) else 0f
 }
 
 /** A walk of the engineer from the slot at [from] to the slot at [to], and what to do on arriving. */
