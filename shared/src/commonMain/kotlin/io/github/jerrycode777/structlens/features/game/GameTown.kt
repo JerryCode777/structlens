@@ -11,6 +11,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import io.github.jerrycode777.structlens.features.game.scene3d.FinishedLook
 import io.github.jerrycode777.structlens.features.game.scene3d.GroundFloor
@@ -432,3 +433,177 @@ internal fun walkPoint(
     }
     return points.last()
 }
+
+/**
+ * The town the map's road runs through, drawn under its plots. [lying] for a street that runs to the
+ * right, else a road that climbs. [road] is where the middle of the road is across the screen. For each
+ * place along it: [along], how far along the screen it stands; [side], how far across; [hood], which
+ * neighbourhood it is in, one for each chapter; [drive], whether a driveway runs from it to the road.
+ */
+internal fun DrawScope.drawTown(
+    lying: Boolean,
+    colors: GameColors,
+    road: Float,
+    along: List<Float>,
+    side: List<Float>,
+    hood: List<Int>,
+    drive: List<Boolean>,
+    step: Float,
+) {
+    val length = if (lying) size.width else size.height
+    val width = if (lying) size.height else size.width
+
+    /** A point [a] along the road and [c] across it, on the screen. */
+    fun at(
+        a: Float,
+        c: Float,
+    ) = if (lying) Offset(a, c) else Offset(c, a)
+
+    fun rect(
+        a0: Float,
+        c0: Float,
+        a1: Float,
+        c1: Float,
+        colour: Color,
+    ) {
+        val p = at(minOf(a0, a1), minOf(c0, c1))
+        val q = at(maxOf(a0, a1), maxOf(c0, c1))
+        drawRect(colour, p, Size(q.x - p.x, q.y - p.y))
+    }
+    // Where each neighbourhood runs along the road: from halfway before its first place to halfway past its last.
+    val spans = mutableListOf<Triple<Float, Float, Int>>()
+    var start = 0
+    for (index in 1..along.size) {
+        if (index == along.size || hood[index] != hood[start]) {
+            val from = if (start == 0) (if (lying) 0f else length) else (along[start - 1] + along[start]) / 2
+            val to = if (index == along.size) (if (lying) length else 0f) else (along[index - 1] + along[index]) / 2
+            spans += Triple(from, to, hood[start])
+            start = index
+        }
+    }
+    val horizon = if (lying) width * STREET_SKY else 0f
+    if (lying) {
+        drawRect(
+            androidx.compose.ui.graphics.Brush
+                .verticalGradient(listOf(colors.skyTop, colors.skyBottom), endY = horizon),
+        )
+    }
+    if (lying) {
+        // Hills far behind the houses.
+        val hills = Path()
+        hills.moveTo(0f, horizon)
+        val hillSteps = (size.width / (step / 4)).toInt().coerceAtLeast(2)
+        for (s in 0..hillSteps) {
+            val wave = (kotlin.math.sin(s * 0.9f) + 1) / 2
+            hills.lineTo(size.width * s / hillSteps, horizon - width * 0.06f * (0.4f + wave) - step * 0.22f)
+        }
+        hills.lineTo(size.width, horizon)
+        hills.close()
+        drawPath(hills, colors.hillNear.copy(alpha = 0.55f))
+        drawRect(colors.grass, Offset(0f, horizon), Size(size.width, width * 0.012f))
+    }
+    for ((from, to, k) in spans) {
+        val tint = neighbourhood(k, colors)
+        rect(from, horizon, to, width, tint)
+        // The neighbourhood's houses: in a row on the skyline of a street, or along the edges of a climb.
+        val houses = ((kotlin.math.abs(to - from)) / (step * HOUSE_EVERY)).toInt().coerceAtLeast(1)
+        for (h in 0 until houses) {
+            val a = from + (to - from) * (h + 0.5f) / houses
+            val roofColour = HOUSE_ROOFS[(k + h) % HOUSE_ROOFS.size]
+            val wallColour = HOUSE_WALLS[(k * 2 + h) % HOUSE_WALLS.size]
+            if (lying) {
+                drawHouse(
+                    Offset(a, horizon),
+                    step * 0.28f,
+                    step * (0.2f + 0.06f * (h % 3)),
+                    wallColour,
+                    roofColour,
+                    colors,
+                )
+            } else {
+                val edge = if (h % 2 == 0) width * 0.07f else width * 0.93f
+                drawHouse(Offset(edge, a + step * 0.12f), step * 0.2f, step * 0.18f, wallColour, roofColour, colors)
+            }
+        }
+    }
+    val half = step * ROAD_HALF
+    // A driveway from the road to every plot.
+    for (index in along.indices) {
+        if (!drive[index]) continue
+        rect(along[index] - step * DRIVE_HALF, road, along[index] + step * DRIVE_HALF, side[index], colors.pebble)
+    }
+    // The pavements, the road, and the dashes down its middle.
+    rect(0f, road - half - step * KERB, length, road + half + step * KERB, KERB_STONE)
+    rect(0f, road - half, length, road + half, ASPHALT)
+    var dash = 0f
+    while (dash < length) {
+        rect(dash, road - step * 0.012f, dash + step * 0.12f, road + step * 0.012f, ROAD_DASH)
+        dash += step * 0.24f
+    }
+    // Trees along both sides, between the places.
+    for (index in 0 until along.size - 1) {
+        val a = (along[index] + along[index + 1]) / 2
+        for (s in listOf(-1f, 1f)) {
+            val c = road + s * (half + step * 0.16f)
+            val r = step * 0.07f
+            val trunk = at(a, c)
+            drawLine(TRUNK, trunk, trunk - Offset(0f, r * 1.4f), r * 0.35f)
+            drawCircle(lerp(LEAVES, colors.ground, HOOD_BLEND), r, trunk - Offset(0f, r * 1.8f))
+            drawCircle(colors.ink.copy(alpha = 0.5f), r, trunk - Offset(0f, r * 1.8f), style = Stroke(r * 0.12f))
+        }
+    }
+}
+
+/** A little house of the town: its front [wide] across and [tall] high, standing on [base]. */
+private fun DrawScope.drawHouse(
+    base: Offset,
+    wide: Float,
+    tall: Float,
+    walls: Color,
+    roof: Color,
+    colors: GameColors,
+) {
+    val line = (wide * 0.03f).coerceAtLeast(1f)
+    drawRect(walls, Offset(base.x - wide / 2, base.y - tall), Size(wide, tall))
+    drawRect(colors.ink, Offset(base.x - wide / 2, base.y - tall), Size(wide, tall), style = Stroke(line))
+    val top = Path()
+    top.moveTo(base.x - wide * 0.6f, base.y - tall)
+    top.lineTo(base.x, base.y - tall - wide * 0.4f)
+    top.lineTo(base.x + wide * 0.6f, base.y - tall)
+    top.close()
+    drawPath(top, roof)
+    drawPath(top, colors.ink, style = Stroke(line))
+    drawRect(GLASS, Offset(base.x - wide * 0.3f, base.y - tall * 0.75f), Size(wide * 0.22f, tall * 0.3f))
+    drawRect(GLASS, Offset(base.x + wide * 0.08f, base.y - tall * 0.75f), Size(wide * 0.22f, tall * 0.3f))
+}
+
+/** The ground of neighbourhood [k]: each chapter of the story its own, a little dimmed at dusk with the rest. */
+internal fun neighbourhood(
+    k: Int,
+    colors: GameColors,
+): Color =
+    androidx.compose.ui.graphics
+        .lerp(NEIGHBOURHOODS[k.mod(NEIGHBOURHOODS.size)], colors.ground, HOOD_BLEND)
+
+private const val STREET_SKY = 0.22f
+private const val HOUSE_EVERY = 0.75f
+private const val ROAD_HALF = 0.1f
+private const val KERB = 0.035f
+private const val DRIVE_HALF = 0.07f
+private const val HOOD_BLEND = 0.18f
+private val ASPHALT = Color(0xFF6E737C)
+private val KERB_STONE = Color(0xFFD9D3C5)
+private val ROAD_DASH = Color(0xFFF2EFE6)
+private val TRUNK = Color(0xFF7A5236)
+private val LEAVES = Color(0xFF6FAF5B)
+private val NEIGHBOURHOODS =
+    listOf(
+        Color(0xFFB9D88F),
+        Color(0xFFE6CF98),
+        Color(0xFFDDB197),
+        Color(0xFFBCCBDC),
+        Color(0xFFCDBFDD),
+    )
+private val HOUSE_WALLS =
+    listOf(Color(0xFFF1E2C4), Color(0xFFE2A27E), Color(0xFFC9D8B6), Color(0xFFC4DCEB), Color(0xFFF0C9C4))
+private val HOUSE_ROOFS = listOf(Color(0xFFB8573A), Color(0xFF6E5A48), Color(0xFF5F6F80), Color(0xFF9A5049))

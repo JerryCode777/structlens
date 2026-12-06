@@ -139,12 +139,19 @@ class GameTownTest {
             assertEquals(listOf(first.id), opened)
         }
 
-    /** The engineer stands by the plot of [id]: beside it on the left, feet on its ground. */
+    /**
+     * The engineer stands by the plot of [id]: on the street, just before it, and between its sign and the
+     * plot across the road from it.
+     */
     private fun ComposeUiTest.assertNear(id: String) {
         val plot = onNodeWithTag(GAME_LEVEL_CARD_TAG + id).fetchSemanticsNode().boundsInRoot
         val engineer = onNodeWithTag(GAME_MAP_ENGINEER_TAG).fetchSemanticsNode().boundsInRoot
-        assertTrue(engineer.right > plot.left - 4 && engineer.left < plot.left, "$id: $engineer $plot")
-        assertTrue(engineer.bottom > plot.top && engineer.bottom < plot.bottom, "$id: $engineer $plot")
+        val middle = (engineer.left + engineer.right) / 2
+        assertTrue(middle < plot.left && middle > plot.left - 60, "$id: $engineer $plot")
+        // Feet on the road, which runs between the plots: below a plot above it, above a plot below it.
+        val road = onNodeWithTag(GAME_MAP_TAG).fetchSemanticsNode().boundsInRoot
+        assertTrue(engineer.bottom > road.top && engineer.bottom < road.bottom, "$id: $engineer $road")
+        assertTrue(engineer.bottom > plot.bottom || engineer.bottom < plot.top + 140, "$id: $engineer $plot")
     }
 
     private fun ComposeUiTest.showTown(

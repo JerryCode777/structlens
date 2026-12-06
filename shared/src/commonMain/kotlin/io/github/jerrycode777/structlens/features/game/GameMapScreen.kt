@@ -40,10 +40,8 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
@@ -239,9 +237,8 @@ fun GameMapScreen(
             /** Where the middle of what stands at [index] along the path is: along it, and across it. */
             fun place(index: Int): Pair<Dp, Dp> {
                 val forward = WORLD_MARGIN + PLOT_STEP * index + PLOT_STEP / 2
-                // A chapter's card stands on the path itself; the plots to either side of it, in turn.
-                val offPath = if (slots[index] is MapSlot.Chapter) 0.dp else lane
-                val side = across / 2 + offPath * (if (index % 2 == 0) 1 else -1) * (if (lying) 1 else -1)
+                // The plots, and the chapters' signs, stand to either side of the road in turn.
+                val side = across / 2 + lane * (if (index % 2 == 0) 1 else -1) * (if (lying) 1 else -1)
                 // A track that climbs starts at the bottom of the window.
                 return (if (lying) forward else along - forward) to side
             }
@@ -267,14 +264,19 @@ fun GameMapScreen(
             ) {
                 Box(if (lying) Modifier.size(along, across) else Modifier.size(across, along)) {
                     val centres = slots.indices.map(::place)
+                    // Each chapter of the story is a neighbourhood of the town, from its sign on.
+                    val hoods = slots.indices.map { index -> slots.take(index + 1).count { it is MapSlot.Chapter } }
                     // The land and the path: a picture of what the plots already say.
                     Canvas(Modifier.matchParentSize().clearAndSetSemantics { }) {
-                        drawLand(lying, colors)
-                        drawTrack(
-                            colors,
-                            centres.map { (forward, side) ->
-                                if (lying) Offset(forward.toPx(), side.toPx()) else Offset(side.toPx(), forward.toPx())
-                            },
+                        drawTown(
+                            lying = lying,
+                            colors = colors,
+                            road = (across / 2).toPx(),
+                            along = centres.map { it.first.toPx() },
+                            side = centres.map { it.second.toPx() },
+                            hood = hoods,
+                            drive = slots.map { it !is MapSlot.Chapter },
+                            step = PLOT_STEP.toPx(),
                         )
                     }
                     slots.forEachIndexed { index, slot ->
@@ -358,6 +360,21 @@ fun GameMapScreen(
                             }
                         }
                     }
+
+                    /**
+                     * Where the engineer's feet are by the place at [index], on the screen in dp: on the road
+                     * just before it along a street; on a climb, at the side of its site nearer the road.
+                     */
+                    fun spot(index: Int): Offset {
+                        val (forward, side) = centres[index]
+                        return if (lying) {
+                            Offset((forward - PLOT_STEP / 2).value, (across / 2 + ROAD_FEET).value)
+                        } else {
+                            val toRoad = if (side > across / 2) -1 else 1
+                            val x = side + (PLOT_WIDTH / 2 + ENGINEER_WIDTH * 0.2f) * toRoad
+                            Offset(x.value, (forward - PLOT_HEIGHT / 2 + FLAG_HEIGHT + SITE_HEIGHT).value)
+                        }
+                    }
                     // The engineer the player is, by the plot they stand at, or on the way between two.
                     val walking = walk
                     if (standing >= 0 || walking != null) {
@@ -368,20 +385,17 @@ fun GameMapScreen(
                                 else -> (walking.from downTo walking.to).toList()
                             }
                         val t = going.value
-                        val points = stops.map { centres[it].let { (a, b) -> Offset(a.value, b.value) } }
+                        val points = stops.map { spot(it) }
                         val here = walkPoint(points, t)
-                        val x = (if (lying) here.x.dp else here.y.dp) - PLOT_WIDTH / 2 - ENGINEER_WIDTH * 0.7f
-                        val y =
-                            (if (lying) here.y.dp else here.x.dp) - PLOT_HEIGHT / 2 + FLAG_HEIGHT + SITE_HEIGHT -
-                                ENGINEER_HEIGHT
+                        val x = here.x.dp - ENGINEER_WIDTH / 2
+                        val y = here.y.dp - ENGINEER_HEIGHT
                         // A step every so far along the way: the legs swing, the body bobs.
                         val gone = points.zipWithNext { a, b -> (b - a).getDistance() }.sum() * t
                         val stride = if (walking == null) 0f else sin(gone / STEP_LENGTH * PI.toFloat())
                         val bob = if (walking == null) 0f else -abs(stride) * BOB
                         // Facing the way they go across the screen.
                         val ahead = walkPoint(points, (t + LOOK_AHEAD).coerceAtMost(1f))
-                        val across = if (lying) ahead.x - here.x else ahead.y - here.y
-                        val faceLeft = walking != null && across < 0f
+                        val faceLeft = walking != null && ahead.x < here.x
                         Engineer(
                             Modifier
                                 .offset(x, y)
@@ -656,66 +670,6 @@ private fun Plot(
     }
 }
 
-/** The land the path crosses: sky and hills behind a street, or terraces under a track that climbs. */
-private fun DrawScope.drawLand(
-    lying: Boolean,
-    colors: GameColors,
-) {
-    if (lying) {
-        val horizon = size.height * STREET_HORIZON
-        drawRect(Brush.verticalGradient(listOf(colors.skyTop, colors.skyBottom), endY = horizon))
-        val hills = Path()
-        hills.moveTo(0f, horizon)
-        val steps = (size.width / HILL_STEP.toPx()).toInt().coerceAtLeast(2)
-        for (step in 0..steps) {
-            val wave = (sin(step * HILL_TURN) + 1) / 2
-            hills.lineTo(size.width * step / steps, horizon - size.height * HILL_RISE * (HILL_FLOOR + wave))
-        }
-        hills.lineTo(size.width, horizon)
-        hills.close()
-        drawPath(hills, colors.hillNear)
-        drawRect(colors.grass, Offset(0f, horizon), Size(size.width, GRASS_STRIP.toPx()))
-        drawRect(colors.ground, Offset(0f, horizon + GRASS_STRIP.toPx()), Size(size.width, size.height - horizon))
-    } else {
-        // Terraces: one band of ground for each stretch of the climb, darker and lighter in turn.
-        val band = PLOT_STEP.toPx()
-        var top = 0f
-        var dark = false
-        while (top < size.height) {
-            drawRect(
-                if (dark) colors.groundDeep else colors.ground,
-                Offset(0f, top),
-                Size(size.width, band),
-            )
-            top += band
-            dark = !dark
-        }
-    }
-}
-
-/** The path, from plot to plot through [points], as a soft line with a darker edge. */
-private fun DrawScope.drawTrack(
-    colors: GameColors,
-    points: List<Offset>,
-) {
-    if (points.size < 2) return
-    val track = Path()
-    track.moveTo(points.first().x, points.first().y)
-    for ((from, to) in points.zipWithNext()) {
-        // A bend between two plots, so the path winds instead of zigzagging.
-        val middle = Offset((from.x + to.x) / 2, (from.y + to.y) / 2)
-        track.quadraticTo(from.x, from.y, middle.x, middle.y)
-        track.quadraticTo(middle.x, middle.y, to.x, to.y)
-    }
-    val edge = Stroke(TRACK_WIDTH.toPx() + TRACK_EDGE.toPx() * 2, cap = StrokeCap.Round, join = StrokeJoin.Round)
-    drawPath(track, colors.ink, style = edge)
-    drawPath(
-        track,
-        colors.pebble,
-        style = Stroke(TRACK_WIDTH.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round),
-    )
-}
-
 /** A fence across the front of a plot: posts and two rails. */
 private fun DrawScope.drawFence(colors: GameColors) {
     val post = FENCE_POST.toPx()
@@ -753,10 +707,6 @@ internal fun LevelPicture(
 private const val NANOS_IN_A_SECOND = 1_000_000_000f
 private const val STARS_A_LEVEL = 3
 private const val LOCKED_ALPHA = 0.45f
-private const val STREET_HORIZON = 0.3f
-private const val HILL_TURN = 0.9f
-private const val HILL_RISE = 0.09f
-private const val HILL_FLOOR = 0.4f
 private const val HOP = 10f
 private const val HOP_EVERY = 2.2f
 private const val HOP_TIME = 0.7f
@@ -764,8 +714,6 @@ private const val FENCE_TOP = 0.45f
 private const val FENCE_HIGH_RAIL = 0.3f
 private const val FENCE_LOW_RAIL = 0.7f
 private const val FENCE_POSTS = 6
-private val HILL_STEP = 40.dp
-private val GRASS_STRIP = 10.dp
 private val PLOT_STEP = 204.dp
 private val WORLD_MARGIN = 48.dp
 private val PLOT_WIDTH = 168.dp
@@ -781,10 +729,9 @@ private val SIGN_CORNER = 8.dp
 private val SIGN_WIDTH = 156.dp
 private val POST_WIDTH = 8.dp
 private val STAR_SIZE = 18.dp
-private val TRACK_WIDTH = 22.dp
-private val TRACK_EDGE = 3.dp
 private val FENCE_POST = 5.dp
 private val ENGINEER_WIDTH = 48.dp
+private val ROAD_FEET = 10.dp
 private val ENGINEER_HEIGHT = 88.dp
 private const val STEP_LENGTH = 26f
 private const val BOB = 3f
