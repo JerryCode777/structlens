@@ -117,6 +117,9 @@ internal fun PlanStage(
     // A test being played back, and its step: parts take the colour of their use, and the load's direction is drawn.
     playback: BuildingPlayback? = null,
     step: Int = 0,
+    // The studio's solution, drawn faint over the build, and the line the senior's hint points at.
+    ghost: List<BuildingPart> = emptyList(),
+    marked: FrameLine? = null,
 ) {
     val grid = level.grid
     val measurer = rememberTextMeasurer()
@@ -319,6 +322,8 @@ internal fun PlanStage(
                 )
             }
         }
+        // The line the senior's hint points at, over the floor and under the parts on it.
+        marked?.let { drawMarkedLine(grid, it, view, colors) }
         for (part in mine.filterIsInstance<BuildingPart.Beam>()) {
             val (a, b) = edgeEnds(grid, part.line, part.bay, view)
             val state = tested(part.id, if (part.id in given) colors.given else colors.part)
@@ -354,6 +359,8 @@ internal fun PlanStage(
                 face = tested(part.id, if (part.id in given) colors.given else colors.part),
             )
         }
+
+        if (ghost.isNotEmpty()) drawGhostPlan(grid, ghost, storey, view, colors)
 
         // In a test: where the sideways load comes from, and a warning outline where core says the storey would twist.
         val along = playback?.directionAt(step)

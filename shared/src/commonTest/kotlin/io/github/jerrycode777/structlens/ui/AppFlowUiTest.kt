@@ -1864,6 +1864,8 @@ class AppFlowUiTest {
             assertEquals(0, count(hasText("Next level")))
             onNode(hasText("Got it") and hasClickAction()).performClick()
             awaitText("Next level")
+            // A pass may be compared with a 3-star solution from the studio.
+            onNode(hasText("See the studio's solution") and hasClickAction()).assertExists()
             // The building in 3D takes the frame's place: it passed, so it stands finished, the clients in their
             // rooms, and says it is only for show; its test's exaggerated shape is no longer drawn.
             onNodeWithTag("building-tab-3d").performClick()

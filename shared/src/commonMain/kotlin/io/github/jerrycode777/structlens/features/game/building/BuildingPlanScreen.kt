@@ -77,12 +77,16 @@ import io.github.jerrycode777.structlens.core.game.RunOutcome
 import io.github.jerrycode777.structlens.core.game.RunOutcome.STANDS
 import io.github.jerrycode777.structlens.core.game.RunPhase
 import io.github.jerrycode777.structlens.core.game.SlabType
+import io.github.jerrycode777.structlens.core.game.StudioSolutions
 import io.github.jerrycode777.structlens.core.game.buildingGapSentence
 import io.github.jerrycode777.structlens.core.game.buildingGapsOf
 import io.github.jerrycode777.structlens.core.game.buildingRunSentence
+import io.github.jerrycode777.structlens.core.game.cappedAfterStudioHint
 import io.github.jerrycode777.structlens.core.game.costIn
 import io.github.jerrycode777.structlens.core.game.lineLabel
+import io.github.jerrycode777.structlens.core.game.offersHints
 import io.github.jerrycode777.structlens.core.game.partsOn
+import io.github.jerrycode777.structlens.core.game.placeHintOf
 import io.github.jerrycode777.structlens.core.game.simulateBuilding
 import io.github.jerrycode777.structlens.core.game.twistSentence
 import io.github.jerrycode777.structlens.core.sound.SoundCue
@@ -171,6 +175,8 @@ import io.github.jerrycode777.structlens.resources.game_result_stands
 import io.github.jerrycode777.structlens.resources.game_result_sways
 import io.github.jerrycode777.structlens.resources.game_skip
 import io.github.jerrycode777.structlens.resources.game_story_start
+import io.github.jerrycode777.structlens.resources.game_studio_ghost_hide
+import io.github.jerrycode777.structlens.resources.game_studio_ghost_show
 import io.github.jerrycode777.structlens.resources.game_test
 import io.github.jerrycode777.structlens.resources.game_tool_build
 import io.github.jerrycode777.structlens.resources.game_tool_remove
@@ -268,6 +274,18 @@ internal fun BuildingPlanScreen(
     var run by remember(level.id) { mutableStateOf<BuildingRun?>(null) }
     // The pass whose lesson the player has read: each pass tells its lesson once, before its result.
     var learnedOn by remember(level.id) { mutableStateOf<BuildingRun?>(null) }
+    // The senior's hints on this visit, for a level of the campaign (see HintPanel): how many were given, the
+    // studio's solution once shown after a pass, whether it is drawn faint, and the line hint 2 points at.
+    // Once the studio's solution was seen, a test on this visit gives at most one star.
+    val helps = guide == null && level.offersHints()
+    val studio = remember(level.id) { StudioSolutions.of(level.id) }?.takeIf { helps }
+    var hints by remember(level.id) { mutableStateOf(0) }
+    var studioOpen by remember(level.id) { mutableStateOf(false) }
+    var ghostOn by remember(level.id) { mutableStateOf(false) }
+    var marked by remember(level.id) { mutableStateOf<FrameLine?>(null) }
+    val studioSeen = studio != null && (hints >= STUDIO_HINT || studioOpen)
+    // The test that was capped so, to say why on its result.
+    var cappedRun by remember(level.id) { mutableStateOf<BuildingRun?>(null) }
     // A test is played back step by step before its result is told; with less motion it is told at once.
     var playing by remember(level.id) { mutableStateOf(false) }
     val clock = remember(level.id) { Animatable(0f) }
@@ -412,6 +430,7 @@ internal fun BuildingPlanScreen(
         fall = null
         fleeing = 0f
         lit = emptySet()
+        marked = null
     }
 
     fun tryEdits(edits: List<BuildingEdit>) {
@@ -433,6 +452,20 @@ internal fun BuildingPlanScreen(
             line = l
         }
     }
+
+    // Hint 2, once given, follows every failed test told after it: the part that broke first is lit, its
+    // line marked on the plan, and the plan and the frame turn to them.
+    val failed = run?.takeIf { !playing && it.outcome != STANDS && it.outcome != RunOutcome.NOT_READY }
+    val place = remember(failed, build) { failed?.takeIf { helps }?.let { placeHintOf(level, build, it) } }
+    LaunchedEffect(place, hints) {
+        if (place != null && hints >= PLACE_HINT) {
+            lit = setOfNotNull(place.partId)
+            marked = place.line
+            place.storey?.let { storey = it }
+            place.line?.let { line = it }
+        }
+    }
+    val ghost = if (ghostOn && studio != null) studio.parts else emptyList()
 
     val parts = level.given + build.parts
     val gaps = if (asked) remember(level, build) { buildingGapsOf(level, build) } else emptyList()
@@ -580,7 +613,7 @@ internal fun BuildingPlanScreen(
                                     Res.string.game_building_plan_description,
                                     storeyName(storey),
                                     parts.count { it.isOnStorey(storey) },
-                                ),
+                                ) + ghostWords(ghost.isNotEmpty()),
                             still = reducedMotion,
                             onTap = onPlanTap,
                             onBeam = { a, b ->
@@ -599,6 +632,8 @@ internal fun BuildingPlanScreen(
                             colors = colors,
                             playback = playback,
                             step = step,
+                            ghost = ghost,
+                            marked = marked,
                         )
                         StoreyPicker(
                             storeys = grid.levels,
@@ -628,7 +663,7 @@ internal fun BuildingPlanScreen(
                                     Res.string.game_building_frame_description,
                                     lineLabel(shownLine),
                                     parts.partsOn(shownLine, grid).size,
-                                ),
+                                ) + ghostWords(ghost.isNotEmpty() && !playing),
                             onTap = onFrameTap,
                             onMissed = { if (tool is BuildingTool.Slab) wrongView = tool },
                             still = reducedMotion,
@@ -642,6 +677,7 @@ internal fun BuildingPlanScreen(
                             fallFrame = fallFrame,
                             fallSeconds = fallSeconds,
                             seconds = clock.value * BuildingPlayback.STEP_MILLIS / MILLIS,
+                            ghost = if (playing) emptyList() else ghost,
                         )
                     }
                 }
@@ -772,6 +808,32 @@ internal fun BuildingPlanScreen(
                                         onNext = if (guide == null) onNext else guideNext(done),
                                         pop = !reducedMotion,
                                         coach = coach?.let { slot -> { slot(build, done) { lit = it } } },
+                                        help =
+                                            studio?.let { solution ->
+                                                {
+                                                    BuildingHelp(
+                                                        level = level,
+                                                        build = build,
+                                                        run = done,
+                                                        solution = solution,
+                                                        hints = hints,
+                                                        studioOpen = studioOpen,
+                                                        capped = cappedRun === done,
+                                                        onMore = {
+                                                            hints++
+                                                            if (hints >= STUDIO_HINT) ghostOn = true
+                                                        },
+                                                        onCopy = {
+                                                            commit(solution)
+                                                            ghostOn = false
+                                                        },
+                                                        onSee = {
+                                                            studioOpen = true
+                                                            ghostOn = true
+                                                        },
+                                                    )
+                                                }
+                                            },
                                         onKeepBuilding = {
                                             if (guideStep is BuildingGuideStep.KeepBuilding) guideAt++
                                             run = null
@@ -930,6 +992,20 @@ internal fun BuildingPlanScreen(
                                             )
                                         }
                                     } else {
+                                        // Once the studio's solution was seen, it can be drawn faint or put away.
+                                        if (studioSeen) {
+                                            GameButton(
+                                                stringResource(
+                                                    if (ghostOn) {
+                                                        Res.string.game_studio_ghost_hide
+                                                    } else {
+                                                        Res.string.game_studio_ghost_show
+                                                    },
+                                                ),
+                                                { ghostOn = !ghostOn },
+                                                Modifier.testTag(STUDIO_GHOST_TAG),
+                                            )
+                                        }
                                         BuildingToolRow(level, tool, cost, narrow) {
                                             tool = it
                                             anchor = null
@@ -945,7 +1021,8 @@ internal fun BuildingPlanScreen(
                                         asked = true
                                         refusal = null
                                         // Core's solver runs here, on the press, never while building.
-                                        val tested = simulateBuilding(level, build)
+                                        val tested = simulateBuilding(level, build).cappedAfterStudioHint(studioSeen)
+                                        cappedRun = tested.takeIf { studioSeen }
                                         run = tested
                                         if (tested.outcome != RunOutcome.NOT_READY) {
                                             feedback(SoundCue.TEST_START)
@@ -1283,6 +1360,8 @@ private fun ResultCard(
     coach: (@Composable () -> Unit)?,
     onKeepBuilding: () -> Unit,
     modifier: Modifier = Modifier,
+    // The senior's hints after a failure, or the studio's solution after a pass (see BuildingHelp).
+    help: (@Composable () -> Unit)? = null,
 ) {
     val colors = gameColors()
     val won = run.outcome == RunOutcome.STANDS
@@ -1350,6 +1429,7 @@ private fun ResultCard(
                 GameButtonKind.ACTION,
             )
         }
+        help?.invoke()
         Row(horizontalArrangement = Arrangement.spacedBy(Spacing.Sm)) {
             GameButton(
                 stringResource(if (why) Res.string.game_why_close else Res.string.game_why),
