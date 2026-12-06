@@ -788,11 +788,11 @@ Later builds are much faster.
 ./gradlew :shared:jvmTest
 ```
 
-Runs the shared test suite on the JVM: 1719 tests at commit `c797ab2`, 361 of them in the game's packages
+Runs the shared test suite on the JVM: 1796 tests at commit `b234fd1e`, 411 of them in the game's packages
 (its engine, its coach and its screens). The
-`ui` test package holds 171 of
-them: 158 user-interface tests that drive the real app or one of its components without a window, so
-they also run on a machine with no display, and the 13 of `ReadmePicturesRenderTest`, which do nothing
+`ui` test package holds 177 of
+them: 163 user-interface tests that drive the real app or one of its components without a window, so
+they also run on a machine with no display, and the 14 of `ReadmePicturesRenderTest`, which do nothing
 unless asked to draw the pictures. More tests of single screens, such as the whiteboard, the plan
 questions and the report, sit beside their features. Some of them run with an analysis in progress, using a scripted
 agent in place of the provider.
@@ -878,8 +878,8 @@ assessment named "Untitled building" in the simulator app.
 Three kinds of evidence are kept apart here: what the automated tests check on every change, what was
 done by hand once on an earlier build and not repeated, and what has never been run.
 
-**Checked on every change, last at commit `c797ab2`:** `spotlessCheck`, the whole test suite on the JVM
-(1719 tests, none failing), the desktop compilation, the Android debug build and the iOS simulator
+**Checked on every change, last at commit `b234fd1e`:** `spotlessCheck`, the whole test suite on the JVM
+(1796 tests, none failing), the desktop compilation, the Android debug build and the iOS simulator
 compilation of the shared code; at that commit the iOS app and its UI tests were also built with
 `xcodebuild build-for-testing`. These
 run on a Mac; the tests, the formatting check and the desktop and Android builds also run in CI on
@@ -921,7 +921,7 @@ run on a Mac; the tests, the formatting check and the desktop and Android builds
 | iOS device | Not verified. No signing team is configured in the Xcode project. |
 | Windows and Linux | Not verified, apart from the tests passing in CI on Linux. |
 
-**On hardware:** the current build installs and launches on a Galaxy Tab S6 Lite. Seen there, in the
+**On hardware:** an earlier build installs and launches on a Galaxy Tab S6 Lite; the current one was not installed there. Seen there, in the
 game's look and the dark theme: the title, a building level in plan, frame and 3D, a collapse in the
 frame on level 5, the result card, the wind in 3D, a finished space with its client, the 3D view turned
 at about 60 frames a second, and the free building site set up as a two-storey library, tested until it
@@ -941,7 +941,7 @@ recorded answers, one at a time; it is labelled as synthetic and calls no model.
 read-only and labelled as synthetic data on every screen that shows it; none describes a real building or
 a live AI analysis.
 
-You can also create your own assessment without a key: the drawing, the place and details, the photo
+With no key and the demo access turned off, you can still create your own assessment: the drawing, the place and details, the photo
 import, the findings and the report all work. The drawing is then kept without being read, and photos
 are stored without being reviewed.
 
@@ -984,31 +984,31 @@ cat iosApp/iosApp/*.swift | wc -l          # the iOS launcher
 cat iosApp/iosAppUITests/*.swift | wc -l   # the iOS UI tests
 ```
 
-Result at commit `c797ab2` (lines include blank lines and comments):
+Result at commit `b234fd1e` (lines include blank lines and comments):
 
 | Source set | Kotlin lines | Files | What it contains |
 | --- | ---: | ---: | --- |
-| `shared/src/commonMain` | 80,292 | 301 | Domain, rule engine, agent, provider client, storage, evidence, the 3D model, the game and its solver, all UI |
+| `shared/src/commonMain` | 82,542 | 310 | Domain, rule engine, agent, provider client, storage, evidence, the 3D model, the game and its solver, all UI |
 | `shared/src/androidMain` | 415 | 7 | Camera launcher, locale switch, key storage in the Android Keystore, voice, the game's 3D triangles with a check of them on the GPU, the game's sound player |
 | `shared/src/jvmMain` | 211 | 7 | Camera launcher (none on desktop), locale switch, key storage in a user-only file, voice (unavailable), the game's 3D triangles, the game's sound player |
 | `shared/src/iosMain` | 225 | 8 | Camera launcher, locale switch, in-memory key storage, read-aloud, `MainViewController`, the game's 3D triangles, the game's sound player |
 | `androidApp` | 33 | 1 | `MainActivity` |
 | `desktopApp` | 92 | 2 | `main()`, the window and its icon |
-| **Production Kotlin** | **81,268** | **326** | |
-| `shared/src/commonTest` | 44,304 | 183 | Shared tests, including the UI tests |
-| `shared/src/jvmTest` | 3,676 | 24 | JVM-only tests |
+| **Production Kotlin** | **83,518** | **335** | |
+| `shared/src/commonTest` | 45,940 | 189 | Shared tests, including the UI tests |
+| `shared/src/jvmTest` | 4,386 | 27 | JVM-only tests |
 
-`commonMain` holds 80,292 of the 81,268 production Kotlin lines: **98.8%**. The iOS launcher adds 30 lines
-of Swift, and its UI tests 162 more. Of the 47,980 lines of Kotlin tests, 44,304 (92.3%) are in `commonTest`
+`commonMain` holds 82,542 of the 83,518 production Kotlin lines: **98.8%**. The iOS launcher adds 30 lines
+of Swift, and its UI tests 162 more. Of the 50,326 lines of Kotlin tests, 45,940 (91.3%) are in `commonTest`
 and run against the same shared code.
 
 The code was also scanned for the Kotlin coding conventions (public declarations without KDoc, constant
 naming, wildcard imports, non-null assertions, over-long lines, leftover TODOs, files over 450 lines): at
-the last full scan, across 176 Kotlin files, it reported nothing. The code has grown to 533 files since
-then and the scan has not been repeated in full; by line count alone, 49 production files are now over
+the last full scan, across 176 Kotlin files, it reported nothing. The code has grown to 551 files since
+then and the scan has not been repeated in full; by line count alone, 50 production files are now over
 450 lines (`AnnotatedPhoto.kt`, `AppScaffold.kt`, `AssessmentDestinations.kt`, `BuildingModel3d.kt`,
 `BuildingPlanScreen.kt`, `BuildingSimulation.kt`, `BuildingWords.kt`, `Components.kt`, `DemoHomes.kt`,
-`ElevationStage.kt`, `FindingsScreen.kt`, `FinishedSpace.kt`, `FreeBuildingSetup.kt`, `FreehandPlan.kt`,
+`DrawingsScreen.kt`, `ElevationStage.kt`, `FindingsScreen.kt`, `FinishedSpace.kt`, `FreeBuildingSetup.kt`, `FreehandPlan.kt`,
 `GameBuilding.kt`, `GameCoachTools.kt`, `GameFall.kt`, `GameHud.kt`, `GameKit.kt`, `GameMapScreen.kt`,
 `GamePaint.kt`, `GamePlayback.kt`, `GameRun.kt`, `GameStory.kt`, `GameStoryIntro.kt`,
 `GameTitleScreen.kt`, `GameTown.kt`, `GameTownPlaces.kt`, `GameView3D.kt`, `GameWords.kt`,
