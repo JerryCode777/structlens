@@ -34,7 +34,7 @@ class LessonGistsTest {
     fun theFreeSiteAndAnUnknownIdHaveNone() {
         assertNull(levelLessonShort(BuildingLevels.FREE_SITE_ID, Language.ENGLISH))
         assertNull(levelLessonShort("no-such-level", Language.SPANISH))
-        assertEquals("Beams carry the slab", levelLessonShort(BuildingLevels.TRAINING_ID, Language.ENGLISH))
-        assertEquals("Las vigas cargan la losa", levelLessonShort(BuildingLevels.TRAINING_ID, Language.SPANISH))
+        assertEquals("Beams, braces and walls", levelLessonShort(BuildingLevels.TRAINING_ID, Language.ENGLISH))
+        assertEquals("Vigas, diagonales y muros", levelLessonShort(BuildingLevels.TRAINING_ID, Language.SPANISH))
     }
 }

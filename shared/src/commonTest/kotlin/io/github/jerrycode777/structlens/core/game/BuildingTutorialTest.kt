@@ -39,32 +39,132 @@ class BuildingTutorialTest {
                     assertFalse(step.isDoneBy(build), "${step.id}: a test step is done by a test, not a build")
                     val run = simulateBuilding(level, build)
                     assertEquals(step.outcome, run.outcome, "${step.id}: ${run.gaps} ${run.firstBreak}")
+                    assertEquals(step.breaksIn, run.firstBreak?.phase, step.id)
                 }
             }
             assertEquals(build.parts.toSet(), BuildingTutorial.buildAfter(index).parts.toSet(), step.id)
         }
         assertEquals(RunOutcome.STANDS, steps.last().outcome)
         assertEquals(RunOutcome.COLLAPSES, steps.first { it.action == TutorialAction.TEST }.outcome)
+        // Short: a dozen steps at most, four of them tests.
+        assertTrue(steps.size <= 11, "${steps.size} steps")
+        assertEquals(4, steps.count { it.action == TutorialAction.TEST })
+    }
+
+    private fun runAt(id: String): BuildingRun =
+        simulateBuilding(level, BuildingTutorial.buildAfter(BuildingTutorial.steps.indexOfFirst { it.id == id }))
+
+    private fun idsOf(stepId: String) =
+        BuildingTutorial.steps
+            .single { it.id == stepId }
+            .parts
+            .map { it.id }
+
+    @Test
+    fun theTrainingBuildingMeetsItsWeightThePeopleTheWindAlongYAndAnEarthquakeAlongX() {
+        assertEquals(listOf(Axis.Y), level.windAlong)
+        assertTrue(level.wind > 0.0)
+        assertEquals(listOf(Axis.X), level.shakeAlong)
+        assertTrue(level.shake > 0.0)
+        assertTrue(level.loads.all { it.dead > 0.0 && it.people > 0.0 })
+        assertEquals(null, level.swayLimit, "every test ends in a break or stands, never in a sway limit")
+        // The last test goes through every phase, the wind along Y and the shaking along X.
+        val last = runAt("last-test")
+        assertEquals(
+            listOf(RunPhase.DEAD to null, RunPhase.LIVE to null, RunPhase.WIND to Axis.Y, RunPhase.QUAKE to Axis.X),
+            last.steps.map { it.phase to it.direction }.distinct(),
+        )
+        assertEquals(emptyList(), last.twist, "both frames of each direction are braced alike, so no twist")
     }
 
     @Test
-    fun theFirstTestBreaksTheBeamsTheFixMakesHeavy() {
-        val fell =
-            simulateBuilding(
-                level,
-                BuildingTutorial.buildAfter(
-                    BuildingTutorial.steps.indexOfFirst {
-                        it.id ==
-                            "first-test"
-                    },
-                ),
-            )
-        val fixed =
+    fun theFirstTestBreaksALongBeamWhenThePeopleComeInAndTheFixMakesThemHeavy() {
+        val fell = runAt("first-test")
+        val broke = fell.firstBreak!!
+        assertEquals(RunPhase.LIVE, broke.phase)
+        assertEquals(BreakMode.BENDING, broke.mode)
+        assertTrue(broke.partId in idsOf("heavier-beams"), "$broke")
+        assertEquals(CollapseKind.FLOOR_FELL, fell.collapse)
+        // The weight alone it held: nothing broke before the people.
+        assertTrue(fell.steps.filter { it.phase == RunPhase.DEAD }.all { it.broke == null })
+    }
+
+    @Test
+    fun theWindTestBreaksASideBeamAfterTheFloorHeldAndTheBracesGoInTheFramesAlongTheWind() {
+        val run = runAt("wind-test")
+        val broke = run.firstBreak!!
+        assertEquals(RunPhase.WIND, broke.phase)
+        assertEquals(Axis.Y, broke.direction)
+        assertTrue(broke.partId in idsOf("frame-beams"), "a side beam: $broke")
+        // The weight and the people it carried.
+        assertTrue(
+            run.steps.filter { it.phase != RunPhase.WIND }.all {
+                it.broke == null &&
+                    it.use.values.all { u -> u <= 1.0 }
+            },
+        )
+        // The braces stand in the frames along the wind.
+        val braces = BuildingTutorial.steps.single { it.id == "braces" }.parts
+        assertTrue(braces.all { it is BuildingPart.Brace && it.line.axis == Axis.Y }, "$braces")
+    }
+
+    @Test
+    fun theQuakeTestShakesTheOtherWayTheBracesDoNotHelpAndTheWallsGoInTheFramesAlongTheShaking() {
+        val run = runAt("quake-test")
+        val broke = run.firstBreak!!
+        assertEquals(RunPhase.QUAKE, broke.phase)
+        assertEquals(Axis.X, broke.direction)
+        assertTrue(broke.partId in idsOf("heavier-beams"), "a front or back beam: $broke")
+        // The wind it held, with the braces.
+        assertTrue(run.steps.filter { it.phase == RunPhase.WIND }.all { it.broke == null })
+        // What broke stands in a frame along X, where no brace is.
+        val brokeOn =
             BuildingTutorial.steps
-                .first { it.id == "heavier-beams" }
+                .single { it.id == "heavier-beams" }
                 .parts
-                .map { it.id }
-        assertTrue(fell.firstBreak!!.partId in fixed, "${fell.firstBreak}")
+                .single { it.id == broke.partId }
+        assertEquals(Axis.X, (brokeOn as BuildingPart.Beam).line.axis)
+        assertTrue(idsOf("braces").none { id -> run.breaks.any { it.partId == id } }, "${run.breaks}")
+        val walls = BuildingTutorial.steps.single { it.id == "walls" }.parts
+        assertTrue(walls.all { it is BuildingPart.Wall && it.line.axis == Axis.X }, "$walls")
+    }
+
+    @Test
+    fun eachDirectionNeedsItsOwnTheLastBuildFallsWithoutEitherTheBracesOrTheWalls() {
+        val last = BuildingTutorial.buildAfter(BuildingTutorial.steps.lastIndex)
+        val stands = simulateBuilding(level, last)
+        assertEquals(RunOutcome.STANDS, stands.outcome)
+        assertTrue(stands.hardestUse < 0.8, "it stands with room to spare: ${stands.hardestUse}")
+        val noBraces = simulateBuilding(level, last.copy(parts = last.parts.filterNot { it.id in idsOf("braces") }))
+        assertEquals(RunPhase.WIND, noBraces.firstBreak?.phase, "the walls do nothing against the wind along Y")
+        val noWalls = simulateBuilding(level, last.copy(parts = last.parts.filterNot { it.id in idsOf("walls") }))
+        assertEquals(RunPhase.QUAKE, noWalls.firstBreak?.phase, "the braces do nothing against the shaking along X")
+    }
+
+    @Test
+    fun aBraceCountsWhicheverDiagonalItTakesAndTheBuildingStandsEitherWay() {
+        val braces = BuildingTutorial.steps.single { it.id == "braces" }
+        val other = braces.parts.map { (it as BuildingPart.Brace).copy(id = "tapped", rising = false) }
+        assertTrue(other.all { braces.matches(it) })
+        val last = BuildingTutorial.buildAfter(BuildingTutorial.steps.lastIndex)
+        val flipped =
+            last.copy(
+                parts =
+                    last.parts.filterNot { it is BuildingPart.Brace } +
+                        other.mapIndexed { i, b -> b.copy(id = "tapped-$i") },
+            )
+        assertEquals(RunOutcome.STANDS, simulateBuilding(level, flipped).outcome)
+        val noWalls = flipped.copy(parts = flipped.parts.filterNot { it is BuildingPart.Wall })
+        assertEquals(RunOutcome.COLLAPSES, simulateBuilding(level, noWalls).outcome)
+    }
+
+    @Test
+    fun eachFailingTestBreaksTheBeamItsWordsName() {
+        // The front beam (line 1) when the people come in; the side beam on line A in the wind along Y; the
+        // front beam again in the earthquake along X.
+        assertEquals("beam-1", runAt("first-test").firstBreak?.partId)
+        assertEquals("beam-A", runAt("wind-test").firstBreak?.partId)
+        assertEquals("beam-1", runAt("quake-test").firstBreak?.partId)
     }
 
     @Test
@@ -91,7 +191,7 @@ class BuildingTutorialTest {
         val columns = BuildingTutorial.steps.first()
         val wanted = columns.parts.first() as BuildingPart.Column
         assertTrue(columns.matches(wanted.copy(id = "my-own-id")))
-        assertFalse(columns.matches(wanted.copy(type = PartType.HEAVY_COLUMN)), "the type counts")
+        assertFalse(columns.matches(wanted.copy(type = PartType.LIGHT_COLUMN)), "the type counts")
         assertFalse(
             columns.matches(wanted.copy(at = PlanNode(1, 1), storey = 0).copy(at = PlanNode(5, 5))),
             "the place counts",
