@@ -912,6 +912,9 @@
     <string name="game_map_level">Level %1$d</string>
     <string name="game_map_walk_back">Walk back</string>
     <string name="game_map_walk_forward">Walk forward</string>
+    <string name="game_map_walk_side">Walk into your neighbourhood</string>
+    <string name="game_map_walk_side_back">Walk back to the crossroads</string>
+    <string name="game_map_neighbourhood">Your neighbourhood</string>
     <string name="game_mode_free">Free site</string>
     <string name="game_mode_free_line">Choose a building and a test, then build</string>
     <string name="game_town_free_site_picture">An open building lot with a small crane, a stack of beams and a sign</string>

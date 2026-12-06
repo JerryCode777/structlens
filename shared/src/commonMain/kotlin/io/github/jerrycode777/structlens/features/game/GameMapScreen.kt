@@ -10,7 +10,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
+import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.scrollable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -19,6 +21,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -69,15 +72,20 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.ScrollAxisRange
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.horizontalScrollAxisRange
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.scrollBy
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.verticalScrollAxisRange
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import io.github.jerrycode777.structlens.core.game.BuildingLevel
@@ -91,10 +99,13 @@ import io.github.jerrycode777.structlens.resources.Res
 import io.github.jerrycode777.structlens.resources.game_map_enter
 import io.github.jerrycode777.structlens.resources.game_map_here
 import io.github.jerrycode777.structlens.resources.game_map_level
+import io.github.jerrycode777.structlens.resources.game_map_neighbourhood
 import io.github.jerrycode777.structlens.resources.game_map_plot
 import io.github.jerrycode777.structlens.resources.game_map_title
 import io.github.jerrycode777.structlens.resources.game_map_walk_back
 import io.github.jerrycode777.structlens.resources.game_map_walk_forward
+import io.github.jerrycode777.structlens.resources.game_map_walk_side
+import io.github.jerrycode777.structlens.resources.game_map_walk_side_back
 import io.github.jerrycode777.structlens.resources.game_mode_free
 import io.github.jerrycode777.structlens.resources.game_stars
 import io.github.jerrycode777.structlens.resources.game_town_own_home
@@ -102,6 +113,8 @@ import io.github.jerrycode777.structlens.resources.game_xp
 import io.github.jerrycode777.structlens.resources.game_xp_description
 import io.github.jerrycode777.structlens.resources.game_xp_more
 import io.github.jerrycode777.structlens.resources.game_xp_needs
+import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.PI
 import kotlin.math.abs
@@ -115,6 +128,9 @@ internal const val GAME_MAP_BUILDING_UP_TAG = "game-map-building-up-"
 internal const val GAME_MAP_PLACE_TAG = "game-map-place-"
 internal const val GAME_MAP_WALK_BACK_TAG = "game-map-walk-back"
 internal const val GAME_MAP_WALK_FORWARD_TAG = "game-map-walk-forward"
+internal const val GAME_MAP_WALK_SIDE_TAG = "game-map-walk-side"
+internal const val GAME_MAP_WALK_SIDE_BACK_TAG = "game-map-walk-side-back"
+internal const val GAME_MAP_CROSSROADS_TAG = "game-map-crossroads"
 internal const val GAME_MAP_ENTER_TAG = "game-map-enter"
 internal const val GAME_MAP_LOCKED_TAG = "game-map-locked"
 internal const val GAME_MAP_XP_TAG = "game-map-xp"
@@ -130,6 +146,11 @@ internal const val GAME_MAP_XP_TAG = "game-map-xp"
  * a track that climbs, with the first level at the bottom. Either way it scrolls, and it opens with
  * the plot the player has reached in view.
  *
+ * The town goes two ways. At the start of the main road is a crossroads, where a side street branches
+ * off to the player's own neighbourhood: their real home and the free site, which are not levels. Along a
+ * street that runs to the right the side street goes down, under it; up a track that climbs it goes to
+ * the right. The engineer walks along the roads, from one to the other through the crossroads.
+ *
  * @param buildings the levels, whole buildings, each chapter's sign before the first of it by [buildingChapterOf].
  * @param onSkipAhead called when the title is held: opens the whole buildings for testing. Nothing shows it.
  * @param onBack the way back to the title of the game; null hides it.
@@ -138,9 +159,10 @@ internal const val GAME_MAP_XP_TAG = "game-map-xp"
  *   the plot reached. When a level was passed since, they walk on from there to the plot reached now.
  * @param onWalker where the engineer is left now: kept by the caller and given back as [walker].
  * @param reducedMotion true to move the engineer at once, with no walk.
- * @param onOwnHome opens the professional mode, from the player's own home at the start of the road;
- *   null leaves the home off the map. It is a real home: no stars and no test.
- * @param onFreeSite opens the free site, beside the home; null leaves it off the map.
+ * @param onOwnHome opens the professional mode, from the player's own home on the side street; null
+ *   leaves the home off the map. It is a real home: no stars and no test.
+ * @param onFreeSite opens the free site, past the home on the side street; null leaves it off the map.
+ *   With neither, there is no side street and no crossroads.
  * @param experience the player's experience; by default what the stars of [buildings] earn.
  * @param freeSiteXpNeeded the experience the free site needs: while [experience] is less it is locked.
  * @param opensOnArrival the id of a level to open as the map is shown: the engineer walks to it, and it
@@ -167,19 +189,30 @@ fun GameMapScreen(
     onArrived: () -> Unit = {},
 ) {
     val colors = gameColors()
-    // What stands along the road, in order: the town's own places, then each chapter's sign and the plots
-    // of its levels.
-    val slots =
+    // What stands in the town: the town's own places along the side street, the crossroads, then along the
+    // main road each chapter's sign and the plots of its levels.
+    val sidePlaces =
         listOfNotNull(
             onOwnHome?.let { MapSlot.Place(TownPlace.OWN_HOME, it) },
             onFreeSite?.let { MapSlot.Place(TownPlace.FREE_SITE, it, locked = experience < freeSiteXpNeeded) },
-        ) +
-            buildings.flatMap { building ->
-                listOfNotNull(
-                    buildingChapterOf(building.level)?.let { MapSlot.Chapter(it, building.level.number) },
-                    MapSlot.Building(building),
-                )
-            }
+        )
+    val mainSlots =
+        buildings.flatMap { building ->
+            listOfNotNull(
+                buildingChapterOf(building.level)?.let { MapSlot.Chapter(it, building.level.number) },
+                MapSlot.Building(building),
+            )
+        }
+    val crossroadsAt = sidePlaces.size.takeIf { sidePlaces.isNotEmpty() }
+    val slots = sidePlaces + listOfNotNull(MapSlot.Crossroads.takeIf { crossroadsAt != null }) + mainSlots
+    val mainStart = slots.size - mainSlots.size
+    val roads =
+        TownRoads(
+            main = (mainStart until slots.size).toList(),
+            side = sidePlaces.indices.toList(),
+            crossroads = crossroadsAt,
+            signs = slots.indices.filter { slots[it] is MapSlot.Chapter }.toSet(),
+        )
     // The plot the player has reached: the last one that is open.
     val reached = buildings.lastOrNull { it.open }?.level?.id
     val reachedAt = slots.indexOfFirst { it.id == reached }
@@ -240,7 +273,8 @@ fun GameMapScreen(
     LaunchedEffect(walk) {
         val w = walk ?: return@LaunchedEffect
         going.snapTo(0f)
-        val millis = (abs(w.to - w.from) * WALK_MILLIS_A_STOP).coerceIn(SHORTEST_WALK, LONGEST_WALK)
+        val stops = roads.route(w.from, w.to).size - 1
+        val millis = (stops * WALK_MILLIS_A_STOP).coerceIn(SHORTEST_WALK, LONGEST_WALK)
         going.animateTo(1f, tween(millis, easing = LinearEasing))
         standing = w.to
         going.snapTo(0f)
@@ -248,20 +282,16 @@ fun GameMapScreen(
         currentOnWalker(TownWalker(slots[w.to].id, reached))
         w.then?.invoke()
     }
-    // The player walks the engineer: one stop at a time along the road, past the chapters' signs, and
+    // The player walks the engineer: one stop at a time along a road, past the chapters' signs, and
     // into the place they stand at when it can be entered. Nothing answers while a walk or a build-up runs.
     val idle = walk == null && buildingUp == null
     var stepped by remember { mutableIntStateOf(0) }
+    // Whether the main road runs to the right, for the arrow keys: set as the map is laid out.
+    val lyingNow = remember { BooleanArray(1) { true } }
 
-    /** The next stop from where the engineer stands, [ahead] along the road or back; null at its end. */
-    fun nextStop(ahead: Boolean): Int? {
-        val stops = if (ahead) (standing + 1 until slots.size) else (standing - 1 downTo 0)
-        return stops.firstOrNull { it >= 0 && slots[it] !is MapSlot.Chapter }
-    }
-
-    fun step(ahead: Boolean) {
+    fun step(way: TownWay) {
         if (!idle) return
-        val next = nextStop(ahead) ?: return
+        val next = roads.next(standing, way) ?: return
         stepped++
         walkTo(next) {}
     }
@@ -281,14 +311,9 @@ fun GameMapScreen(
             .fillMaxSize()
             .background(colors.ground)
             .onPreviewKeyEvent { event ->
-                // The arrows walk the engineer even while a plot has the focus.
-                val ahead =
-                    when (event.key) {
-                        Key.DirectionRight, Key.DirectionUp -> true
-                        Key.DirectionLeft, Key.DirectionDown -> false
-                        else -> return@onPreviewKeyEvent false
-                    }
-                if (event.type == KeyEventType.KeyDown) step(ahead)
+                // The arrows walk the engineer the way they point, even while a plot has the focus.
+                val way = townWayOf(event.key, lyingNow[0]) ?: return@onPreviewKeyEvent false
+                if (event.type == KeyEventType.KeyDown) step(way)
                 true
             }.onKeyEvent { event ->
                 // Enter and Space go into the place the engineer stands at, when nothing focused took them.
@@ -366,36 +391,109 @@ fun GameMapScreen(
         }
         BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
             val lying = maxWidth >= maxHeight
+            lyingNow[0] = lying
             val density = LocalDensity.current
-            val along = PLOT_STEP * slots.size + WORLD_MARGIN * 2
+            // The main road runs through a band of the town as wide as the window is across it; the side
+            // street leaves it at the crossroads, at a right angle, into the player's neighbourhood beyond.
             val across = if (lying) maxHeight else maxWidth
+            val road = across / 2
+            val withSide = crossroadsAt != null
             val scroll = rememberScrollState()
+            val sideScroll = rememberScrollState()
             // How far the plots stand to either side of the middle of the path.
             val lane = ((across - PLOT_HEIGHT) / 2 - LANE_EDGE).coerceIn(0.dp, MOST_LANE)
+            // Where the crossroads stands along the main road: up a climb, high enough that its signpost is
+            // not under the arrows at the bottom of the window.
+            val crossForward = if (lying) CROSS_ALONG_STREET else CROSS_UP_CLIMB
 
-            /** Where the middle of what stands at [index] along the path is: along it, and across it. */
-            fun place(index: Int): Pair<Dp, Dp> {
-                val forward = WORLD_MARGIN + PLOT_STEP * index + PLOT_STEP / 2
+            /** How far along the main road the [j]th thing on it stands. */
+            fun mainForward(j: Int): Dp =
+                if (withSide) crossForward + PLOT_STEP * (j + 1) else WORLD_MARGIN + PLOT_STEP * j + PLOT_STEP / 2
+            val along = mainForward(mainSlots.size - 1) + PLOT_STEP / 2 + WORLD_MARGIN
+            // How much room a place takes along the roads and across them.
+            val placeAlong = if (lying) PLOT_WIDTH else PLOT_HEIGHT
+            val placeAcross = if (lying) PLOT_HEIGHT else PLOT_WIDTH
+            // Where the main road's plots and signs end across it, and the neighbourhood begins.
+            val mainEdge = road + lane + placeAcross / 2
+            val streetHalf = PLOT_STEP * (ROAD_HALF + KERB)
+            // The places of the side street stand side by side along it, on the side the levels lie.
+            val sideForward = crossForward + streetHalf + SIDE_GAP + placeAlong / 2
+
+            fun sideAcross(k: Int): Dp = mainEdge + SIDE_GAP + placeAcross / 2 + (placeAcross + SIDE_GAP) * k
+            val streetEnd = if (withSide) sideAcross(sidePlaces.size - 1) + placeAcross / 2 else road
+            val wholeAcross = if (withSide) maxOf(across, streetEnd + PLOT_STEP * TURN + WORLD_MARGIN) else across
+
+            /** A point [forward] along the main road and [side] across it, on the screen. */
+            fun screen(
+                forward: Dp,
+                side: Dp,
+            ): DpOffset = if (lying) DpOffset(forward, side) else DpOffset(side, along - forward)
+
+            /** How far along the main road, on the screen, [point] is; and how far across it. */
+            fun alongOf(point: DpOffset): Dp = if (lying) point.x else point.y
+
+            fun acrossOf(point: DpOffset): Dp = if (lying) point.y else point.x
+
+            /** Where the middle of what stands at [index] is, on the screen. */
+            fun place(index: Int): DpOffset {
+                if (index == crossroadsAt) return screen(crossForward, road)
+                if (roads.onSideStreet(index)) return screen(sideForward, sideAcross(index))
+                val j = index - mainStart
                 // The plots, and the chapters' signs, stand to either side of the road in turn.
-                val side = across / 2 + lane * (if (index % 2 == 0) 1 else -1) * (if (lying) 1 else -1)
-                // A track that climbs starts at the bottom of the window.
-                return (if (lying) forward else along - forward) to side
+                return screen(mainForward(j), road + lane * (if (j % 2 == 0) 1 else -1) * (if (lying) 1 else -1))
+            }
+
+            /**
+             * Where the engineer's feet are by the place at [index], on the screen: on the road just before it
+             * along a street; on a climb, at the side of its site nearer the road. At the crossroads, in the
+             * middle of it.
+             */
+            fun spot(index: Int): DpOffset {
+                val centre = place(index)
+                val crossing = screen(crossForward, road)
+                return when {
+                    index == crossroadsAt -> {
+                        DpOffset(crossing.x, crossing.y + ROAD_FEET)
+                    }
+
+                    // On the side street, which runs down: on it, by the foot of the site.
+                    roads.onSideStreet(index) && lying -> {
+                        DpOffset(crossing.x, centre.y - PLOT_HEIGHT / 2 + FLAG_HEIGHT + SITE_HEIGHT)
+                    }
+
+                    // On the side street, which runs to the right: on it, just before the place.
+                    roads.onSideStreet(index) -> {
+                        DpOffset(centre.x - PLOT_WIDTH / 2 - ENGINEER_WIDTH * 0.3f, crossing.y + ROAD_FEET)
+                    }
+
+                    lying -> {
+                        DpOffset(centre.x - PLOT_STEP / 2, road + ROAD_FEET)
+                    }
+
+                    else -> {
+                        val toRoad = if (centre.x > road) -1 else 1
+                        DpOffset(
+                            centre.x + (PLOT_WIDTH / 2 + ENGINEER_WIDTH * 0.2f) * toRoad,
+                            centre.y - PLOT_HEIGHT / 2 + FLAG_HEIGHT + SITE_HEIGHT,
+                        )
+                    }
+                }
+            }
+
+            /**
+             * Where the scroll across the main road should be with the engineer at [index]: on the main road
+             * none; down the side street, enough to show the whole place and the engineer by it.
+             */
+            fun acrossFor(index: Int): Dp {
+                if (!roads.onSideStreet(index)) return 0.dp
+                val middle = acrossOf(place(index))
+                val feet = acrossOf(spot(index)) - if (lying) ENGINEER_HEIGHT else ENGINEER_WIDTH / 2
+                val near = minOf(middle - placeAcross / 2, feet)
+                return (middle + placeAcross / 2 + START_MARGIN - across)
+                    .coerceAtMost(near - START_MARGIN)
+                    .coerceAtLeast(0.dp)
             }
             val window = if (lying) maxWidth else maxHeight
-            // The map opens with the plot the player has reached in the middle of the window; when that plot
-            // is in view from the start of the road, it opens at the start, the home and the free site with it.
-            LaunchedEffect(lying, reached) {
-                val index = slots.indexOfFirst { it.id == reached }.coerceAtLeast(0)
-                val at = place(index).first
-                val end = along - window
-                val target =
-                    when {
-                        lying && at + PLOT_WIDTH / 2 + START_MARGIN <= window -> 0.dp
-                        !lying && at - PLOT_HEIGHT / 2 - START_MARGIN >= end -> end
-                        else -> at - window / 2
-                    }
-                scroll.scrollTo(with(density) { target.roundToPx() }.coerceAtLeast(0))
-            }
             val edge = minOf(PLOT_STEP, window / 3)
 
             /** Where the scroll should be for [at], along the path, to stand well inside the window. */
@@ -409,20 +507,63 @@ fun GameMapScreen(
                     }
                 return with(density) { target.roundToPx() }.coerceIn(0, scroll.maxValue)
             }
-            // While the engineer walks the map follows them, so they stay in view.
+
+            /** Whether [index] is in the player's own neighbourhood: at the crossroads or down the side street. */
+            fun atHome(index: Int): Boolean = index >= 0 && (index == crossroadsAt || roads.onSideStreet(index))
+            // With the engineer in their own neighbourhood, the map shows the start of the main road, with the
+            // crossroads and its signpost above the arrows, and as far down the side street as they stand.
+            LaunchedEffect(standing, walk == null, lying) {
+                if (walk != null || !atHome(standing)) return@LaunchedEffect
+                val start = with(density) { (if (lying) 0.dp else along - window).roundToPx() }.coerceAtLeast(0)
+                val sideways = with(density) { acrossFor(standing).roundToPx() }
+                if (moves) {
+                    launch { scroll.animateScrollTo(start) }
+                    sideScroll.animateScrollTo(sideways)
+                } else {
+                    scroll.scrollTo(start)
+                    sideScroll.scrollTo(sideways)
+                }
+            }
+            // Elsewhere it opens with the plot the player has reached in the middle of the window; when that
+            // plot is in view from the start of the road, it opens at the start, the crossroads with it.
+            LaunchedEffect(lying, reached) {
+                if (atHome(standing)) return@LaunchedEffect
+                val index = slots.indexOfFirst { it.id == reached }.coerceAtLeast(0)
+                val at = alongOf(place(index))
+                val end = along - window
+                val target =
+                    when {
+                        lying && at + PLOT_WIDTH / 2 + START_MARGIN <= window -> 0.dp
+                        !lying && at - PLOT_HEIGHT / 2 - START_MARGIN >= end -> end
+                        else -> at - window / 2
+                    }
+                scroll.scrollTo(with(density) { target.roundToPx() }.coerceAtLeast(0))
+            }
+            // While the engineer walks the map follows them, along the road and down the side street, so they
+            // stay in view.
             val following = walk
             LaunchedEffect(following, lying) {
                 val w = following ?: return@LaunchedEffect
+                val route = roads.route(w.from, w.to)
+                val points = route.map { spot(it).toOffset() }
+                val sideways = route.map { acrossFor(it).value }
                 snapshotFlow { if (standing == w.to) 1f else going.value }.collect { t ->
-                    val from = place(w.from).first
-                    scroll.scrollTo(scrollFor(from + (place(w.to).first - from) * t))
+                    val at = walkPoint(points, t)
+                    scroll.scrollTo(scrollFor((if (lying) at.x else at.y).dp))
+                    sideScroll.scrollTo(with(density) { walkValue(points, sideways, t).dp.roundToPx() })
                 }
             }
             // A step taken at once, with less motion: the map comes along to where the engineer now stands.
             LaunchedEffect(stepped) {
-                if (stepped > 0 && walk == null && standing >= 0) {
-                    val target = scrollFor(place(standing).first)
-                    if (moves) scroll.animateScrollTo(target) else scroll.scrollTo(target)
+                if (stepped > 0 && walk == null && standing >= 0 && !atHome(standing)) {
+                    val target = scrollFor(alongOf(spot(standing)))
+                    if (moves) {
+                        launch { scroll.animateScrollTo(target) }
+                        sideScroll.animateScrollTo(0)
+                    } else {
+                        scroll.scrollTo(target)
+                        sideScroll.scrollTo(0)
+                    }
                 }
             }
             var seconds by remember { mutableStateOf(0f) }
@@ -433,173 +574,214 @@ fun GameMapScreen(
                     while (true) seconds = withInfiniteAnimationFrameNanos { (it - start) / NANOS_IN_A_SECOND }
                 }
             }
+            // The map scrolls along the main road, and inside that across it, down the side street. The window
+            // onto it is one place that scrolls both ways at once, to drag and for whatever brings a place into
+            // view: each scroll alone would move only its own way.
+            val sideways = if (lying) Orientation.Vertical else Orientation.Horizontal
             Box(
                 Modifier
                     .fillMaxSize()
+                    .semantics {
+                        val alongRange = ScrollAxisRange({ scroll.value.toFloat() }, { scroll.maxValue.toFloat() })
+                        val acrossRange =
+                            ScrollAxisRange({ sideScroll.value.toFloat() }, { sideScroll.maxValue.toFloat() })
+                        horizontalScrollAxisRange = if (lying) alongRange else acrossRange
+                        verticalScrollAxisRange = if (lying) acrossRange else alongRange
+                        scrollBy { x, y ->
+                            val along = scroll.dispatchRawDelta(if (lying) x else y)
+                            val across = sideScroll.dispatchRawDelta(if (lying) y else x)
+                            along != 0f || across != 0f
+                        }
+                    }.scrollable(sideScroll, sideways)
                     .then(if (lying) Modifier.horizontalScroll(scroll) else Modifier.verticalScroll(scroll)),
             ) {
-                Box(if (lying) Modifier.size(along, across) else Modifier.size(across, along)) {
-                    val centres = slots.indices.map(::place)
-                    // Each chapter of the story is a neighbourhood of the town, from its sign on.
-                    val hoods = slots.indices.map { index -> slots.take(index + 1).count { it is MapSlot.Chapter } }
-                    // The land and the path: a picture of what the plots already say.
-                    Canvas(Modifier.matchParentSize().clearAndSetSemantics { }) {
-                        drawTown(
-                            lying = lying,
-                            colors = colors,
-                            road = (across / 2).toPx(),
-                            along = centres.map { it.first.toPx() },
-                            side = centres.map { it.second.toPx() },
-                            hood = hoods,
-                            drive = slots.map { it !is MapSlot.Chapter },
-                            step = PLOT_STEP.toPx(),
-                        )
-                    }
-                    slots.forEachIndexed { index, slot ->
-                        val (forward, side) = centres[index]
-                        if (slot is MapSlot.Chapter) {
-                            ChapterSign(
-                                card = slot.card,
-                                modifier =
-                                    Modifier
-                                        .offset(
-                                            (if (lying) forward else side) - CHAPTER_WIDTH / 2,
-                                            (if (lying) side else forward) - CHAPTER_HEIGHT / 2,
-                                        ).testTag(GAME_CHAPTER_TAG + slot.opens),
-                            )
-                            return@forEachIndexed
-                        }
-                        val x = (if (lying) forward else side) - PLOT_WIDTH / 2
-                        val y = (if (lying) side else forward) - PLOT_HEIGHT / 2
-                        val isReached = slot.id == reached
-                        // The plot the player has reached hops: up quickly, down, and a short rest. The clock is
-                        // read in the plot's own layer, so a hop moves it and redraws nothing else.
-                        val hops = isReached && animated
-                        val placed =
-                            Modifier.offset(x, y).then(
-                                if (hops) {
-                                    Modifier.graphicsLayer {
-                                        translationY = hopAt(
-                                            seconds,
-                                        ) * density.density
-                                    }
-                                } else {
-                                    Modifier
-                                },
-                            )
-                        when (slot) {
-                            is MapSlot.Building -> {
-                                val building = slot.building
-                                Plot(
-                                    id = building.level.id,
-                                    number = building.level.number,
-                                    title = building.title,
-                                    stars = building.stars,
-                                    open = building.open,
-                                    xpNeeded = building.xpNeeded,
-                                    experience = experience,
-                                    reached = isReached,
-                                    onOpen = { walkTo(index, building.onOpen) },
-                                    onLocked = { if (idle) walkTo(index) {} },
-                                    lesson = building.lesson,
-                                    picture = { m ->
-                                        val level = building.level
-                                        TownPlotPicture(
-                                            plotStateOf(building.open, building.stars),
-                                            level.id,
-                                            bays = level.grid.xs.size - 1,
-                                            storeys = level.grid.levels,
-                                            look = finishedLookOf(level.id),
-                                            modifier = m,
-                                            rise = if (buildingUp == level.id) ({ rise.value }) else null,
-                                        ) { BuildingPicture(level, it) }
-                                    },
-                                    modifier = placed,
+                // Across, the scroll only lays the map out: its dragging and its semantics are the window's.
+                Box(
+                    if (lying) {
+                        Modifier.fillMaxHeight().verticalScroll(sideScroll, enabled = false)
+                    } else {
+                        Modifier.fillMaxWidth().horizontalScroll(sideScroll, enabled = false)
+                    },
+                ) {
+                    Box(if (lying) Modifier.size(along, wholeAcross) else Modifier.size(wholeAcross, along)) {
+                        val centres = slots.indices.map(::place)
+                        // Along the main road: the crossroads at its start, then each chapter's sign and plots.
+                        val onMain = listOfNotNull(crossroadsAt) + (mainStart until slots.size)
+                        // Each chapter of the story is a neighbourhood of the town, from its sign on; the player's own
+                        // neighbourhood is the one before the first.
+                        val hoods = onMain.map { index -> slots.take(index + 1).count { it is MapSlot.Chapter } }
+                        val street =
+                            crossroadsAt?.let {
+                                val far = screen(sideForward + placeAlong / 2 + SIDE_GAP, road)
+                                TownSideStreet(
+                                    at = alongOf(centres[it]),
+                                    end = streetEnd,
+                                    edge = mainEdge + SIDE_GAP / 2,
+                                    far = alongOf(far),
+                                    places =
+                                        sidePlaces.indices.map { k ->
+                                            alongOf(centres[k]) to acrossOf(centres[k])
+                                        },
                                 )
                             }
-
-                            is MapSlot.Place -> {
-                                PlaceOnTheRoad(
-                                    place = slot.place,
-                                    locked = slot.locked,
-                                    xpNeeded = freeSiteXpNeeded,
-                                    experience = experience,
-                                    onOpen = {
-                                        if (!slot.locked) {
-                                            walkTo(index, slot.onOpen)
-                                        } else if (idle) {
-                                            walkTo(index) {}
+                        // The land and the roads: a picture of what the plots already say.
+                        Canvas(Modifier.matchParentSize().clearAndSetSemantics { }) {
+                            drawTown(
+                                lying = lying,
+                                colors = colors,
+                                road = road.toPx(),
+                                along = onMain.map { alongOf(centres[it]).toPx() },
+                                side = onMain.map { acrossOf(centres[it]).toPx() },
+                                hood = hoods,
+                                drive = onMain.map { slots[it] is MapSlot.Building },
+                                step = PLOT_STEP.toPx(),
+                                band = across.toPx(),
+                                street = street?.toPx(this),
+                            )
+                        }
+                        slots.forEachIndexed { index, slot ->
+                            val centre = centres[index]
+                            if (slot is MapSlot.Chapter) {
+                                ChapterSign(
+                                    card = slot.card,
+                                    modifier =
+                                        Modifier
+                                            .offset(centre.x - CHAPTER_WIDTH / 2, centre.y - CHAPTER_HEIGHT / 2)
+                                            .testTag(GAME_CHAPTER_TAG + slot.opens),
+                                )
+                                return@forEachIndexed
+                            }
+                            if (slot is MapSlot.Crossroads) {
+                                // At the corner where the side street leaves the main road: a signpost that
+                                // says where each goes.
+                                val corner = streetHalf + SIGNPOST_GAP
+                                CrossroadsSign(
+                                    lying = lying,
+                                    modifier =
+                                        Modifier
+                                            .offset(
+                                                if (lying) centre.x - corner - SIGNPOST_WIDTH else centre.x + corner,
+                                                centre.y + corner,
+                                            ).width(SIGNPOST_WIDTH)
+                                            .testTag(GAME_MAP_CROSSROADS_TAG),
+                                )
+                                return@forEachIndexed
+                            }
+                            val x = centre.x - PLOT_WIDTH / 2
+                            val y = centre.y - PLOT_HEIGHT / 2
+                            val isReached = slot.id == reached
+                            // The plot the player has reached hops: up quickly, down, and a short rest. The clock is
+                            // read in the plot's own layer, so a hop moves it and redraws nothing else.
+                            val hops = isReached && animated
+                            val placed =
+                                Modifier.offset(x, y).then(
+                                    if (hops) {
+                                        Modifier.graphicsLayer {
+                                            translationY = hopAt(
+                                                seconds,
+                                            ) * density.density
                                         }
+                                    } else {
+                                        Modifier
                                     },
-                                    modifier = placed,
                                 )
-                            }
-
-                            is MapSlot.Chapter -> {
-                                Unit
-                            }
-                        }
-                    }
-
-                    /**
-                     * Where the engineer's feet are by the place at [index], on the screen in dp: on the road
-                     * just before it along a street; on a climb, at the side of its site nearer the road.
-                     */
-                    fun spot(index: Int): Offset {
-                        val (forward, side) = centres[index]
-                        return if (lying) {
-                            Offset((forward - PLOT_STEP / 2).value, (across / 2 + ROAD_FEET).value)
-                        } else {
-                            val toRoad = if (side > across / 2) -1 else 1
-                            val x = side + (PLOT_WIDTH / 2 + ENGINEER_WIDTH * 0.2f) * toRoad
-                            Offset(x.value, (forward - PLOT_HEIGHT / 2 + FLAG_HEIGHT + SITE_HEIGHT).value)
-                        }
-                    }
-                    // The engineer the player is, by the plot they stand at, or on the way between two. Where
-                    // they are is read while placing and drawing them, so a walk moves them and redraws nothing else.
-                    val walking = walk
-                    if (standing >= 0 || walking != null) {
-                        val stops =
-                            when {
-                                walking == null -> listOf(standing)
-                                walking.to >= walking.from -> (walking.from..walking.to).toList()
-                                else -> (walking.from downTo walking.to).toList()
-                            }
-                        val points = stops.map { spot(it) }
-                        val length = points.zipWithNext { a, b -> (b - a).getDistance() }.sum()
-
-                        fun pose(): EngineerPose {
-                            val t = going.value
-                            val here = walkPoint(points, t)
-                            // A step every so far along the way: the legs swing, the body bobs.
-                            val stride = if (walking == null) 0f else sin(length * t / STEP_LENGTH * PI.toFloat())
-                            // Facing the way they go across the screen.
-                            val ahead = walkPoint(points, (t + LOOK_AHEAD).coerceAtMost(1f))
-                            return EngineerPose(here, stride, walking != null && ahead.x < here.x)
-                        }
-                        Engineer(
-                            Modifier
-                                .offset {
-                                    val at = pose().feet
-                                    IntOffset(
-                                        (at.x.dp - ENGINEER_WIDTH / 2).roundToPx(),
-                                        (at.y.dp - ENGINEER_HEIGHT).roundToPx(),
+                            when (slot) {
+                                is MapSlot.Building -> {
+                                    val building = slot.building
+                                    Plot(
+                                        id = building.level.id,
+                                        number = building.level.number,
+                                        title = building.title,
+                                        stars = building.stars,
+                                        open = building.open,
+                                        xpNeeded = building.xpNeeded,
+                                        experience = experience,
+                                        reached = isReached,
+                                        onOpen = { walkTo(index, building.onOpen) },
+                                        onLocked = { if (idle) walkTo(index) {} },
+                                        lesson = building.lesson,
+                                        picture = { m ->
+                                            val level = building.level
+                                            TownPlotPicture(
+                                                plotStateOf(building.open, building.stars),
+                                                level.id,
+                                                bays = level.grid.xs.size - 1,
+                                                storeys = level.grid.levels,
+                                                look = finishedLookOf(level.id),
+                                                modifier = m,
+                                                rise = if (buildingUp == level.id) ({ rise.value }) else null,
+                                            ) { BuildingPicture(level, it) }
+                                        },
+                                        modifier = placed,
                                     )
-                                }.size(ENGINEER_WIDTH, ENGINEER_HEIGHT)
-                                .graphicsLayer {
-                                    val now = pose()
-                                    translationY = -abs(now.stride) * BOB * density.density
-                                    scaleX = if (now.facesLeft) -1f else 1f
-                                }.testTag(GAME_MAP_ENGINEER_TAG),
-                            stride = { pose().stride },
-                        )
+                                }
+
+                                is MapSlot.Place -> {
+                                    PlaceOnTheRoad(
+                                        place = slot.place,
+                                        locked = slot.locked,
+                                        xpNeeded = freeSiteXpNeeded,
+                                        experience = experience,
+                                        onOpen = {
+                                            if (!slot.locked) {
+                                                walkTo(index, slot.onOpen)
+                                            } else if (idle) {
+                                                walkTo(index) {}
+                                            }
+                                        },
+                                        modifier = placed,
+                                    )
+                                }
+
+                                is MapSlot.Chapter, MapSlot.Crossroads -> {
+                                    Unit
+                                }
+                            }
+                        }
+                        // The engineer the player is, by the plot they stand at, or on the way between two along the
+                        // roads. Where they are is read while placing and drawing them, so a walk moves them and
+                        // redraws nothing else.
+                        val walking = walk
+                        if (standing >= 0 || walking != null) {
+                            val stops = if (walking == null) listOf(standing) else roads.route(walking.from, walking.to)
+                            val points = stops.map { spot(it).toOffset() }
+                            val length = points.zipWithNext { a, b -> (b - a).getDistance() }.sum()
+
+                            fun pose(): EngineerPose {
+                                val t = going.value
+                                val here = walkPoint(points, t)
+                                // A step every so far along the way: the legs swing, the body bobs.
+                                val stride = if (walking == null) 0f else sin(length * t / STEP_LENGTH * PI.toFloat())
+                                // Facing the way they go across the screen.
+                                val ahead = walkPoint(points, (t + LOOK_AHEAD).coerceAtMost(1f))
+                                return EngineerPose(here, stride, walking != null && ahead.x < here.x)
+                            }
+                            Engineer(
+                                Modifier
+                                    .offset {
+                                        val at = pose().feet
+                                        IntOffset(
+                                            (at.x.dp - ENGINEER_WIDTH / 2).roundToPx(),
+                                            (at.y.dp - ENGINEER_HEIGHT).roundToPx(),
+                                        )
+                                    }.size(ENGINEER_WIDTH, ENGINEER_HEIGHT)
+                                    .graphicsLayer {
+                                        val now = pose()
+                                        translationY = -abs(now.stride) * BOB * density.density
+                                        scaleX = if (now.facesLeft) -1f else 1f
+                                    }.testTag(GAME_MAP_ENGINEER_TAG),
+                                stride = { pose().stride },
+                            )
+                        }
                     }
                 }
             }
             WalkControls(
                 lying = lying,
-                back = { step(false) }.takeIf { nextStop(ahead = false) != null },
-                forward = { step(true) }.takeIf { nextStop(ahead = true) != null },
+                ways =
+                    TownWay.entries
+                        .filter { roads.next(standing, it) != null }
+                        .associateWith { way -> { step(way) } },
                 entering = enterable?.let { slots[standing] },
                 onEnter = ::enter,
                 lockedNeeds = lockedHere,
@@ -622,7 +804,7 @@ private fun xpNeededAt(
     when (slot) {
         is MapSlot.Building -> slot.building.xpNeeded.takeIf { !slot.building.open }
         is MapSlot.Place -> freeSiteXpNeeded.takeIf { slot.locked }
-        is MapSlot.Chapter -> null
+        is MapSlot.Chapter, MapSlot.Crossroads -> null
     }
 
 /** What going into [slot] does: the way into an open level, the home or an open free site; null for the rest. */
@@ -630,51 +812,70 @@ private fun entranceOf(slot: MapSlot): (() -> Unit)? =
     when (slot) {
         is MapSlot.Building -> slot.building.onOpen.takeIf { slot.building.open }
         is MapSlot.Place -> slot.onOpen.takeIf { !slot.locked }
-        is MapSlot.Chapter -> null
+        is MapSlot.Chapter, MapSlot.Crossroads -> null
     }
 
 /**
- * The player's own controls over the map: an arrow at each bottom corner that walks the engineer one stop
- * [back] or [forward] along the road, and between them a button that goes into the place [entering] that
- * they stand at. Along a street the arrows point left and right; up a climb, down and up. An arrow with
- * no stop beyond it is faint and does nothing. At a place still locked, [lockedNeeds] is the experience it
- * needs: in place of the way in, a sign says that more experience is needed, and how much.
+ * The player's own controls over the map: a pad of arrows at the bottom corner that walk the engineer one
+ * stop the way each points, and beside it a button that goes into the place [entering] that they stand at.
+ * Only the arrows of the [ways] open from where they stand show: along the main road back and forward; at
+ * the crossroads forward and into the side street; along the side street back to the crossroads and on.
+ * At a place still locked, [lockedNeeds] is the experience it needs: in place of the way in, a sign says
+ * that more experience is needed, and how much.
  */
 @Composable
 private fun WalkControls(
     lying: Boolean,
-    back: (() -> Unit)?,
-    forward: (() -> Unit)?,
+    ways: Map<TownWay, () -> Unit>,
     entering: MapSlot?,
     onEnter: () -> Unit,
     modifier: Modifier = Modifier,
     lockedNeeds: Int? = null,
     experience: Int = 0,
 ) {
-    Box(modifier.padding(Spacing.Lg)) {
+    BoxWithConstraints(modifier.padding(Spacing.Lg)) {
+        // The way in stands in the middle when there is room for it between the pad and its mirror image.
+        val roomy = maxWidth >= (PAD_WIDTH + Spacing.Md) * 2 + ENTER_ROOM
+        val signAt = if (roomy) Alignment.BottomCenter else Alignment.BottomStart
+        val signPadding =
+            if (roomy) {
+                Modifier.padding(horizontal = PAD_WIDTH + Spacing.Md)
+            } else {
+                Modifier.padding(end = PAD_WIDTH + Spacing.Md)
+            }
         if (lockedNeeds != null) {
             NeedsExperienceSign(
                 needed = lockedNeeds,
                 experience = experience,
                 modifier =
                     Modifier
-                        .align(Alignment.BottomCenter)
-                        .padding(horizontal = WALK_BUTTON + Spacing.Md)
+                        .align(signAt)
+                        .then(signPadding)
                         .testTag(GAME_MAP_LOCKED_TAG),
             )
         }
-        WalkButton(
-            description = stringResource(Res.string.game_map_walk_back),
-            degrees = if (lying) ARROW_LEFT else ARROW_DOWN,
-            onClick = back,
-            modifier = Modifier.align(Alignment.BottomStart).testTag(GAME_MAP_WALK_BACK_TAG),
-        )
-        WalkButton(
-            description = stringResource(Res.string.game_map_walk_forward),
-            degrees = if (lying) ARROW_RIGHT else ARROW_UP,
-            onClick = forward,
-            modifier = Modifier.align(Alignment.BottomEnd).testTag(GAME_MAP_WALK_FORWARD_TAG),
-        )
+        Box(Modifier.align(Alignment.BottomEnd).size(PAD_WIDTH, PAD_HEIGHT)) {
+            for ((way, onClick) in ways) {
+                val degrees = way.degrees(lying)
+                // Each arrow in its place of a plus: the way it points from the middle.
+                val (column, row) =
+                    when (degrees) {
+                        ARROW_RIGHT -> 2 to 1
+                        ARROW_DOWN -> 1 to 2
+                        ARROW_LEFT -> 0 to 1
+                        else -> 1 to 0
+                    }
+                WalkButton(
+                    description = stringResource(walkWords(way)),
+                    degrees = degrees,
+                    onClick = onClick,
+                    modifier =
+                        Modifier
+                            .offset(PAD_CELL_WIDTH * column, PAD_CELL_HEIGHT * row)
+                            .testTag(walkTag(way)),
+                )
+            }
+        }
         if (entering != null) {
             val name =
                 when (entering) {
@@ -693,6 +894,10 @@ private fun WalkControls(
                     is MapSlot.Chapter -> {
                         entering.card.title
                     }
+
+                    MapSlot.Crossroads -> {
+                        stringResource(Res.string.game_map_neighbourhood)
+                    }
                 }
             GameButton(
                 text = stringResource(Res.string.game_map_enter, name),
@@ -700,10 +905,92 @@ private fun WalkControls(
                 kind = GameButtonKind.ACTION,
                 modifier =
                     Modifier
-                        .align(Alignment.BottomCenter)
-                        .padding(horizontal = WALK_BUTTON + Spacing.Md)
+                        .align(signAt)
+                        .then(signPadding)
                         .testTag(GAME_MAP_ENTER_TAG),
             )
+        }
+    }
+}
+
+/** What the arrow of [way] says it does, to whoever cannot see it. */
+private fun walkWords(way: TownWay): StringResource =
+    when (way) {
+        TownWay.MAIN_FORWARD -> Res.string.game_map_walk_forward
+        TownWay.MAIN_BACK -> Res.string.game_map_walk_back
+        TownWay.SIDE_IN -> Res.string.game_map_walk_side
+        TownWay.SIDE_OUT -> Res.string.game_map_walk_side_back
+    }
+
+/** The test tag of the arrow of [way]. */
+private fun walkTag(way: TownWay): String =
+    when (way) {
+        TownWay.MAIN_FORWARD -> GAME_MAP_WALK_FORWARD_TAG
+        TownWay.MAIN_BACK -> GAME_MAP_WALK_BACK_TAG
+        TownWay.SIDE_IN -> GAME_MAP_WALK_SIDE_TAG
+        TownWay.SIDE_OUT -> GAME_MAP_WALK_SIDE_BACK_TAG
+    }
+
+/**
+ * The signpost at the crossroads, by the corner where the side street leaves the main road: one arm that
+ * points along the main road to the building sites, one that points down the side street, or along it up
+ * a climb, to the player's own neighbourhood.
+ */
+@Composable
+private fun CrossroadsSign(
+    lying: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val sites = stringResource(Res.string.game_map_title)
+    val home = stringResource(Res.string.game_map_neighbourhood)
+    Column(
+        verticalArrangement = Arrangement.spacedBy(Spacing.Xs),
+        modifier = modifier.semantics(mergeDescendants = true) { contentDescription = "$home. $sites" },
+    ) {
+        SignpostArm(home, TownWay.SIDE_IN.degrees(lying))
+        SignpostArm(sites, TownWay.MAIN_FORWARD.degrees(lying))
+    }
+}
+
+/** One arm of the signpost: a board with its [words] and an arrow pointing [degrees] clockwise from the right. */
+@Composable
+private fun SignpostArm(
+    words: String,
+    degrees: Float,
+) {
+    val colors = gameColors()
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Spacing.Xs),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .signboard()
+                .padding(horizontal = Spacing.Sm, vertical = Spacing.Xxs),
+    ) {
+        Text(
+            text = words,
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = FontWeight.Bold,
+            color = colors.signText,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
+        Canvas(Modifier.size(SIGNPOST_ARROW).clearAndSetSemantics { }) {
+            rotate(degrees) {
+                val reach = size.minDimension * 0.42f
+                val centre = Offset(size.width / 2, size.height / 2)
+                val arrow =
+                    Path().apply {
+                        moveTo(centre.x + reach, centre.y)
+                        lineTo(centre.x - reach * ARROW_BACK, centre.y - reach)
+                        lineTo(centre.x - reach * ARROW_BACK, centre.y + reach)
+                        close()
+                    }
+                drawPath(arrow, colors.action)
+                drawPath(arrow, colors.ink, style = Stroke(1.5.dp.toPx(), join = StrokeJoin.Round))
+            }
         }
     }
 }
@@ -769,6 +1056,9 @@ private fun WalkButton(
     }
 }
 
+/** The point as dp values, for walking along a line of points. */
+private fun DpOffset.toOffset(): Offset = Offset(x.value, y.value)
+
 /** How the engineer stands at one moment: their feet on the map in dp, their [stride], and which way they face. */
 private class EngineerPose(
     val feet: Offset,
@@ -816,7 +1106,15 @@ private sealed interface MapSlot {
     ) : MapSlot {
         override val id: String get() = building.level.id
     }
+
+    /** The crossroads at the start of the main road, where the side street to the player's places leaves it. */
+    data object Crossroads : MapSlot {
+        override val id: String get() = CROSSROADS_ID
+    }
 }
+
+/** Where the engineer stands when left at the crossroads. */
+internal const val CROSSROADS_ID = "crossroads"
 
 /** A whole building on the map: its level, its name, the stars earned there, whether it is open, and the way in. */
 class MapBuilding(
@@ -1210,16 +1508,30 @@ private const val WALK_MILLIS_A_STOP = 420
 private const val SHORTEST_WALK = 600
 private const val LONGEST_WALK = 2400
 private const val BUILD_UP_MILLIS = 900
-private val WALK_BUTTON = 64.dp
+private val WALK_BUTTON = 54.dp
 private val WALK_DEPTH = 5.dp
-private val WALK_CORNER = 16.dp
+private val WALK_CORNER = 14.dp
 private const val WALK_OFF = 0.4f
 private const val ARROW_REACH = 0.26f
 private const val ARROW_BACK = 0.7f
-private const val ARROW_RIGHT = 0f
-private const val ARROW_DOWN = 90f
-private const val ARROW_LEFT = 180f
-private const val ARROW_UP = 270f
+private val PAD_CELL_WIDTH = WALK_BUTTON + 2.dp
+private val PAD_CELL_HEIGHT = WALK_BUTTON + WALK_DEPTH + 1.dp
+private val PAD_WIDTH = PAD_CELL_WIDTH * 3
+private val PAD_HEIGHT = PAD_CELL_HEIGHT * 3
+private val ENTER_ROOM = 200.dp
+
+/** Where the crossroads stands along the main road, from its start: along a street, and up a climb. */
+private val CROSS_ALONG_STREET = 196.dp
+private val CROSS_UP_CLIMB = 340.dp
+
+/** The room between the side street, the places along it and the main road's plots. */
+private val SIDE_GAP = 16.dp
+
+/** How far the side street runs past its last place, to turn round, in steps of the road. */
+private const val TURN = 0.18f
+private val SIGNPOST_WIDTH = 144.dp
+private val SIGNPOST_GAP = 6.dp
+private val SIGNPOST_ARROW = 14.dp
 
 /**
  * The sign at the bottom of the map while the engineer stands at a place still locked: that more
