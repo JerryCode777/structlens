@@ -30,9 +30,10 @@ data class BuildingTutorialStep(
 }
 
 /**
- * The tutorial on the building model: columns at the four corners, beams on the four sides, a slab
- * on the bay, a test that falls, heavier beams where it broke, and a test that stands. Every step is
- * data, so a screen walks it and a test proves it.
+ * The tutorial on the building model: columns at the four corners, the front and back beams drawn in
+ * the plan, the side beams put on in their frames (the two ways a beam is built), a slab on the bay,
+ * a test that falls, heavier beams where it broke, and a test that stands. Every step is data, so a
+ * screen walks it and a test proves it.
  */
 object BuildingTutorial {
     val level: BuildingLevel get() = BuildingLevels.training
@@ -59,10 +60,16 @@ object BuildingTutorial {
                 parts = listOf(PlanNode(0, 0), PlanNode(1, 0), PlanNode(0, 1), PlanNode(1, 1)).map(::column),
             ),
             BuildingTutorialStep(
-                "beams",
+                "plan-beams",
+                TutorialAction.BUILD,
+                BuildingView.PLAN,
+                parts = listOf(front, back).map { beam(it, PartType.LIGHT_BEAM) },
+            ),
+            BuildingTutorialStep(
+                "frame-beams",
                 TutorialAction.BUILD,
                 BuildingView.ELEVATION,
-                parts = listOf(front, back, left, right).map { beam(it, PartType.LIGHT_BEAM) },
+                parts = listOf(left, right).map { beam(it, PartType.LIGHT_BEAM) },
             ),
             BuildingTutorialStep(
                 "slab",
@@ -114,17 +121,44 @@ object BuildingTutorial {
                 )
             }
 
-            "beams" -> {
+            "plan-beams" -> {
                 TutorialText(
                     ask =
                         language.text(
-                            english = "Open each side as a frame and put a beam on top, from column to column.",
-                            spanish = "Abre cada lado como pórtico y pon una viga arriba, de columna a columna.",
+                            english =
+                                "In the plan, drag from one column to the next: a beam appears along that side. " +
+                                    "Do the front and the back.",
+                            spanish =
+                                "En la planta, arrastra de una columna a la siguiente: aparece una viga a lo largo " +
+                                    "de ese lado. Haz la del frente y la del fondo.",
                         ),
                     shows =
                         language.text(
-                            english = "Every line of the plan is a frame: its columns and the beam between them.",
-                            spanish = "Cada eje de la planta es un pórtico: sus columnas y la viga entre ellas.",
+                            english = "The plan shows where the beams go: along the lines, from column to column.",
+                            spanish = "La planta muestra dónde van las vigas: sobre los ejes, de columna a columna.",
+                        ),
+                )
+            }
+
+            "frame-beams" -> {
+                TutorialText(
+                    ask =
+                        language.text(
+                            english =
+                                "Another way: open the left and right sides as frames and put the beam on top, " +
+                                    "from column to column.",
+                            spanish =
+                                "Otra forma: abre los lados izquierdo y derecho como pórticos y pon la viga arriba, " +
+                                    "de columna a columna.",
+                        ),
+                    shows =
+                        language.text(
+                            english =
+                                "Every line of the plan is a frame: it shows how high the beam sits and the " +
+                                    "columns that hold it.",
+                            spanish =
+                                "Cada eje de la planta es un pórtico: muestra a qué altura va la viga y las " +
+                                    "columnas que la sostienen.",
                         ),
                 )
             }

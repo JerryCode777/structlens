@@ -18,6 +18,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.Dp
@@ -36,6 +38,7 @@ import io.github.jerrycode777.structlens.core.game.TutorialAction
 import io.github.jerrycode777.structlens.core.game.samePartAs
 import io.github.jerrycode777.structlens.designsystem.QuietButton
 import io.github.jerrycode777.structlens.designsystem.Spacing
+import io.github.jerrycode777.structlens.features.game.GameColors
 import io.github.jerrycode777.structlens.features.game.GameType
 import io.github.jerrycode777.structlens.features.game.TUTORIAL_LINE_TAG
 import io.github.jerrycode777.structlens.features.game.TUTORIAL_SKIP_TAG
@@ -156,8 +159,9 @@ internal class BuildingGuide(
     companion object {
         /**
          * Core's tutorial ([BuildingTutorial]) on the training building, step by step for the hand: for each
-         * step that builds, the piece to take, then each part, in the plan or, for a beam, in the frame of its
-         * line once that frame is opened; for each test, Test, then what it showed. A part that takes the place
+         * step that builds, the piece to take, then each part: in the plan (a beam there drawn from column to
+         * column), or, for a beam of a step done in the elevation, in the frame of its line once that frame is
+         * opened; for each test, Test, then what it showed. A part that takes the place
          * of one already there is built over it. Core's own words, all but [look3d].
          */
         fun fromCore(
@@ -247,6 +251,13 @@ internal fun BuildingGrid.beamPoint(
     return Offset(xs[at.i].toFloat(), ys[at.j].toFloat())
 }
 
+/** The two ends of [beam] on the plan, in cells: the hand drags from the first to the second. */
+internal fun BuildingGrid.beamEnds(beam: BuildingPart.Beam): Pair<Offset, Offset> {
+    val a = nodeOn(beam.line, beam.bay)
+    val b = nodeOn(beam.line, beam.bay + 1)
+    return Offset(xs[a.i].toFloat(), ys[a.j].toFloat()) to Offset(xs[b.i].toFloat(), ys[b.j].toFloat())
+}
+
 /** The plan's view on screen, for the hand: where the plan is, and how its cells are shown in it. */
 internal data class PlanPlace(
     val origin: Offset,
@@ -255,7 +266,8 @@ internal data class PlanPlace(
 
 /**
  * The hand and the one line over the building screen. [at] is where the hand taps, in this layer's
- * own pixels, or null when nothing is to be tapped. With [still] the hand stands without moving.
+ * own pixels, or null when nothing is to be tapped; with [from] the hand drags instead, from [from] to
+ * [at], over the path it draws. With [still] the hand stands without moving.
  */
 @Composable
 internal fun BuildingGuideLayer(
@@ -265,6 +277,7 @@ internal fun BuildingGuideLayer(
     onSkip: () -> Unit,
     modifier: Modifier = Modifier,
     top: Dp = 0.dp,
+    from: Offset? = null,
 ) {
     val colors = gameColors()
     val time =
@@ -279,7 +292,10 @@ internal fun BuildingGuideLayer(
             )
         }
     Box(modifier.fillMaxSize()) {
-        if (at != null) {
+        if (at != null && from != null) {
+            val t = time?.value
+            Canvas(Modifier.fillMaxSize().testTag(GUIDE_DRAG_TAG)) { drawDrag(from, at, t, colors) }
+        } else if (at != null) {
             val t = time?.value ?: 1f
             Canvas(Modifier.fillMaxSize()) {
                 // A finger that taps and a ring that spreads from it.
@@ -323,6 +339,47 @@ internal fun BuildingGuideLayer(
     }
 }
 
+/**
+ * A drag shown by the hand: the path from [from] to [to] lit, a ring where it starts, and the hand
+ * pressing at [from], sliding along to [to] and lifting there. At [t] null (less motion) the hand
+ * rests at [from] over the whole path, with a mark at its end.
+ */
+private fun DrawScope.drawDrag(
+    from: Offset,
+    to: Offset,
+    t: Float?,
+    colors: GameColors,
+) {
+    val width = 6.dp.toPx()
+    drawLine(colors.accent.copy(alpha = PATH_ALPHA), from, to, width, StrokeCap.Round)
+    drawCircle(colors.accent, 7.dp.toPx(), from)
+    drawCircle(colors.accent, 7.dp.toPx(), to, style = Stroke(3.dp.toPx()))
+    if (t == null) {
+        drawHand(from, 30.dp.toPx(), colors, lifted = false)
+        return
+    }
+    // Pressed down at the start, sliding along, then lifted at the end before it starts again.
+    val slid = ((t - PRESS_SHARE) / (SLIDE_END - PRESS_SHARE)).coerceIn(0f, 1f)
+    val hand = from + (to - from) * slid
+    if (slid > 0f) drawLine(colors.accent, from, hand, width, StrokeCap.Round)
+    if (t < PRESS_SHARE) {
+        val ring = t / PRESS_SHARE
+        drawCircle(
+            colors.accent.copy(alpha = (1f - ring) * RING_ALPHA),
+            12.dp.toPx() + ring * 20.dp.toPx(),
+            from,
+            style = Stroke(4.dp.toPx()),
+        )
+    }
+    drawHand(hand, 30.dp.toPx(), colors, lifted = t > SLIDE_END)
+}
+
+/** The tag of the hand's drag, while it shows one. */
+internal const val GUIDE_DRAG_TAG = "building-guide-drag"
+
+private const val PRESS_SHARE = 0.2f
+private const val SLIDE_END = 0.8f
+private const val PATH_ALPHA = 0.5f
 private const val HAND_MILLIS = 1_400
 private const val RING_ALPHA = 0.7f
 private const val TAU = 6.2831855f

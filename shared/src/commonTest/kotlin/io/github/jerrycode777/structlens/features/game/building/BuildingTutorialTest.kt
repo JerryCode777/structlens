@@ -5,6 +5,7 @@ import io.github.jerrycode777.structlens.core.game.BuildingBuild
 import io.github.jerrycode777.structlens.core.game.BuildingEdit
 import io.github.jerrycode777.structlens.core.game.BuildingPart
 import io.github.jerrycode777.structlens.core.game.BuildingTutorial
+import io.github.jerrycode777.structlens.core.game.PartType
 import io.github.jerrycode777.structlens.core.game.RunOutcome
 import io.github.jerrycode777.structlens.core.game.TutorialAction
 import io.github.jerrycode777.structlens.core.game.samePartAs
@@ -69,6 +70,27 @@ class BuildingTutorialTest {
         assertEquals(frame.index + 1, guide.advanced(frame.index, start.copy(frame = line)))
         val keep = guide.steps.indexOfFirst { it is BuildingGuideStep.KeepBuilding }
         assertEquals(keep, guide.advanced(keep, start.copy(tested = true)))
+    }
+
+    @Test
+    fun theFrontAndBackBeamsAreDrawnOnThePlanAndTheSideBeamsOnTopInTheirFrames() {
+        val beams = guide.steps.filterIsInstance<BuildingGuideStep.Place>().filter { it.part is BuildingPart.Beam }
+        val light = beams.takeWhile { (it.part as BuildingPart.Beam).type == PartType.LIGHT_BEAM }
+        assertEquals(listOf(false, false, true, true), light.map { it.inFrame })
+        // Each frame is opened before its beam is put on top.
+        for (place in light.filter { it.inFrame }) {
+            val at = guide.steps.indexOf(place)
+            assertEquals(
+                BuildingGuideStep.OpenFrame(place.line, (place.part as BuildingPart.Beam).line),
+                guide.steps[at - 1],
+            )
+        }
+        // The drag's two ends are the beam's two columns.
+        val front = light.first().part as BuildingPart.Beam
+        val grid = guide.level.grid
+        val (a, b) = grid.beamEnds(front)
+        val drawn = beamsBetween(grid.nodeAt(a.x, a.y)!!, grid.nodeAt(b.x, b.y)!!, front.level, front.type)
+        assertTrue(drawn.single().samePartAs(front), "$drawn")
     }
 
     @Test

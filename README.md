@@ -73,8 +73,9 @@ ones.
    the last one. The name card follows: type a name and press **Start**, or press **Skip**. (**Skip** on
    the story leaves you on the title; **Play** then opens the name card. **Watch the intro** shows the
    story again.)
-2. **The tutorial.** The training building opens, and a hand shows each step: four columns, four beams,
-   a slab, **Test it**; the two long beams break, and heavier ones make it stand. Follow it to the end
+2. **The tutorial.** The training building opens, and a hand shows each step: four columns, then the
+   beams both ways (the front and back dragged from column to column in plan, the two sides put on top
+   in their frames), a slab, **Test it**; the two long beams break, and heavier ones make it stand. Follow it to the end
    (about a minute): the town opens, the engineer walks from your home up the side street to the
    crossroads and along the main road to the first plot, and level 1 opens when they arrive. (Back leaves the tutorial early and counts as done: the town,
    then the title, where Play says **Next: level 1**. From then on **Play** leads into the town, and you

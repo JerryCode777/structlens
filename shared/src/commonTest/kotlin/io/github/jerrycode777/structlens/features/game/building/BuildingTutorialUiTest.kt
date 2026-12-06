@@ -12,6 +12,8 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import io.github.jerrycode777.structlens.core.domain.Language
+import io.github.jerrycode777.structlens.core.game.BuildingPart
+import io.github.jerrycode777.structlens.core.game.BuildingTutorial
 import io.github.jerrycode777.structlens.features.game.TUTORIAL_LINE_TAG
 import io.github.jerrycode777.structlens.features.game.TUTORIAL_SKIP_TAG
 import io.github.jerrycode777.structlens.features.settings.AppLanguage
@@ -57,6 +59,34 @@ class BuildingTutorialUiTest {
             )
             assertEquals(1, done)
             assertEquals(0, skipped)
+        }
+
+    @Test
+    fun theBeamsAreDrawnBothWaysFirstByADragOnThePlanThenOnTopInTheirFrames() =
+        runComposeUiTest {
+            show()
+            val core = BuildingTutorial.steps
+            val inPlan = BuildingTutorial.text(core.first { it.id == "plan-beams" }, Language.ENGLISH).ask
+            val inFrames = BuildingTutorial.text(core.first { it.id == "frame-beams" }, Language.ENGLISH).ask
+            val slab = BuildingTutorial.text(core.first { it.id == "slab" }, Language.ENGLISH).ask
+            val firstPlanBeam: (BuildingGuideStep) -> Boolean = {
+                it is BuildingGuideStep.Place && it.part is BuildingPart.Beam && !it.inFrame
+            }
+            // Up to the first beam on the plan: the hand shows a drag, from column to column.
+            playTheTutorial(guide, stopAt = firstPlanBeam)
+            says(inPlan)
+            onNode(hasTestTag(GUIDE_DRAG_TAG)).assertExists()
+            // The two drags draw the front and back beams; then the frames, the other way, are asked for.
+            playTheTutorial(guide, stopAt = { it is BuildingGuideStep.OpenFrame }, skipUntil = firstPlanBeam)
+            says(inFrames)
+            onNode(hasTestTag(GUIDE_DRAG_TAG)).assertDoesNotExist()
+            // A beam on top in the frames of the two sides, and the slab is next.
+            playTheTutorial(
+                guide,
+                stopAt = { it is BuildingGuideStep.Pick && it.tool is BuildingTool.Slab },
+                skipUntil = { it is BuildingGuideStep.OpenFrame },
+            )
+            says(slab)
         }
 
     @Test

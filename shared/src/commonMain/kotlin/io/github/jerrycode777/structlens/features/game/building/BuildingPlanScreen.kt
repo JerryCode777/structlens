@@ -1004,18 +1004,21 @@ internal fun BuildingPlanScreen(
                             pane = BuildingPane.PLAN
                         }
                     }
+                    // A beam on the plan not yet begun is shown as a drag from column to column.
+                    val drag = if (playing) null else guideDrag(guideStep, targets, grid, anchor)
                     val at =
-                        if (playing) {
-                            null
-                        } else {
-                            guidePoint(guideStep, targets, grid, anchor, shownLine)?.minus(rootAt)
-                        }
+                        when {
+                            playing -> null
+                            drag != null -> drag.second
+                            else -> guidePoint(guideStep, targets, grid, anchor, shownLine)
+                        }?.minus(rootAt)
                     BuildingGuideLayer(
                         line = null,
                         at = at,
                         still = reducedMotion,
                         onSkip = onSkipGuide,
                         top = GUIDE_TOP,
+                        from = drag?.first?.minus(rootAt),
                     )
                 }
             }
@@ -1659,6 +1662,33 @@ private fun phaseWords(step: BuildingRunStep): String {
     return if (way == null) phase else "$phase. $way"
 }
 
+/** Where [cell] of the plan is on the screen, or null while the plan is not shown. */
+private fun planPoint(
+    targets: Map<TutorialTarget, Rect>,
+    grid: BuildingGrid,
+    cell: Offset,
+): Offset? {
+    val plan = targets[TutorialTarget.Plan] ?: return null
+    return plan.topLeft + planView(grid, plan.width, plan.height).cell(cell.x, cell.y)
+}
+
+/**
+ * Where the hand of the tutorial drags for [step], on the screen: from one end of a beam to be drawn on
+ * the plan to the other, while neither end is tapped yet. Null for any other step: it taps there.
+ */
+private fun guideDrag(
+    step: BuildingGuideStep?,
+    targets: Map<TutorialTarget, Rect>,
+    grid: BuildingGrid,
+    anchor: PlanNode?,
+): Pair<Offset, Offset>? {
+    val place = step as? BuildingGuideStep.Place ?: return null
+    val beam = place.part as? BuildingPart.Beam ?: return null
+    if (place.inFrame || anchor != null) return null
+    val (a, b) = grid.beamEnds(beam)
+    return (planPoint(targets, grid, a) ?: return null) to (planPoint(targets, grid, b) ?: return null)
+}
+
 /** Where the hand of the tutorial points for [step], on the screen, or null when it points at nothing. */
 private fun guidePoint(
     step: BuildingGuideStep?,
@@ -1667,10 +1697,7 @@ private fun guidePoint(
     anchor: PlanNode?,
     frame: FrameLine,
 ): Offset? {
-    fun onPlan(cell: Offset): Offset? {
-        val plan = targets[TutorialTarget.Plan] ?: return null
-        return plan.topLeft + planView(grid, plan.width, plan.height).cell(cell.x, cell.y)
-    }
+    fun onPlan(cell: Offset): Offset? = planPoint(targets, grid, cell)
 
     // A beam in the frame of its line: the middle of its bay, at its floor.
     fun onFrame(beam: BuildingPart.Beam): Offset? {
