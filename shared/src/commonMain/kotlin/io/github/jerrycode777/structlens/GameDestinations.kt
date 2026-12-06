@@ -1,5 +1,6 @@
 package io.github.jerrycode777.structlens
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
@@ -24,6 +25,7 @@ import io.github.jerrycode777.structlens.features.game.GameMapScreen
 import io.github.jerrycode777.structlens.features.game.GameNameCard
 import io.github.jerrycode777.structlens.features.game.GamePlayer
 import io.github.jerrycode777.structlens.features.game.GameStanding
+import io.github.jerrycode777.structlens.features.game.GameStoryIntro
 import io.github.jerrycode777.structlens.features.game.GameTitleScreen
 import io.github.jerrycode777.structlens.features.game.MapBuilding
 import io.github.jerrycode777.structlens.features.game.building.BuildingPlanScreen
@@ -32,6 +34,7 @@ import io.github.jerrycode777.structlens.features.game.clientLookOf
 import io.github.jerrycode777.structlens.features.game.coach.GameBuildingCoachPanel
 import io.github.jerrycode777.structlens.features.game.coach.GameCoachPanel
 import io.github.jerrycode777.structlens.features.game.free.FreeBuildingScreen
+import io.github.jerrycode777.structlens.features.game.gameColors
 import io.github.jerrycode777.structlens.features.game.scene3d.GameBuilding3D
 import io.github.jerrycode777.structlens.features.game.scene3d.buildingExaggeration
 import io.github.jerrycode777.structlens.features.welcome.GuidedScreen
@@ -107,6 +110,16 @@ internal fun GameTitleDestination(shown: Shown) {
     val tutorial = { state.navigator.jumpTo(Screen.Game, Screen.GameLevel(GameLevels.TRAINING_ID)) }
     // The card that asks the player's name: before the first day at the firm, or to change it.
     var naming by remember { mutableStateOf<Naming?>(null) }
+    var replayStory by rememberSaveable { mutableStateOf(false) }
+    // The progress decides what opens first, the story or the title: until it is read, only the sky.
+    if (!state.gameProgressLoaded) {
+        Box(Modifier.fillMaxSize().background(gameColors().skyBottom))
+        return
+    }
+    // The first day: the name, unless it was given, then the tutorial.
+    val firstDay = { if (progress.playerName == null) naming = Naming.FIRST_DAY else tutorial() }
+    // The opening story: by itself for a new player, who has not seen it; again when asked.
+    val firstStory = !progress.storySeen && needsTutorial
     Box(Modifier.fillMaxSize()) {
         GameTitleScreen(
             standing =
@@ -122,9 +135,7 @@ internal fun GameTitleDestination(shown: Shown) {
             onPlay = {
                 when {
                     // A new player is asked their name first, unless they already gave one.
-                    needsTutorial && progress.playerName == null -> naming = Naming.FIRST_DAY
-
-                    needsTutorial -> tutorial()
+                    needsTutorial -> firstDay()
 
                     else -> state.navigator.jumpTo(Screen.Game, Screen.GameBuilding(next.id))
                 }
@@ -136,6 +147,7 @@ internal fun GameTitleDestination(shown: Shown) {
                 ),
             onChangeName = { naming = Naming.CHANGE },
             onReplayTutorial = tutorial.takeUnless { needsTutorial },
+            onWatchStory = { replayStory = true },
             onLevels = { state.navigator.jumpTo(Screen.Game) },
             onFreeSite = { state.navigator.jumpTo(Screen.GameLevel(GameLevels.SANDBOX_ID)) },
             // The professional mode is the screening as it is: its drawing start, and nothing of the game.
@@ -157,6 +169,24 @@ internal fun GameTitleDestination(shown: Shown) {
                     if (asking == Naming.FIRST_DAY) tutorial()
                 },
                 onCancel = { naming = null },
+            )
+        }
+        if (replayStory || firstStory) {
+            val seen = { state.scope.launch { state.services.gameProgress.markStorySeen() } }
+            GameStoryIntro(
+                // "Let's build": a new player goes on to the first day; a replay ends on the title.
+                onDone = {
+                    seen()
+                    if (replayStory) {
+                        replayStory = false
+                    } else if (needsTutorial) {
+                        firstDay()
+                    }
+                },
+                onSkip = {
+                    seen()
+                    replayStory = false
+                },
             )
         }
     }

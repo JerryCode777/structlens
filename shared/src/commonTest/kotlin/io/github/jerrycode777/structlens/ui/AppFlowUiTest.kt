@@ -133,6 +133,7 @@ class AppFlowUiTest {
         width: Dp = WIDE_WIDTH,
         agent: VisionAgent? = null,
         intoTheScreening: Boolean = true,
+        skipTheStory: Boolean = true,
     ) {
         setContent {
             Box(Modifier.requiredSize(width, HEIGHT)) {
@@ -143,7 +144,20 @@ class AppFlowUiTest {
                 )
             }
         }
+        if (skipTheStory) skipTheStory()
         if (intoTheScreening) enterProfessionalModeFromTheTitle()
+    }
+
+    /**
+     * A new player's first launch opens on the opening story, over the title; a test about something
+     * else skips it. The title and the story come together, once the progress is read, so when the
+     * title is there the story is too, or will not come.
+     */
+    private fun ComposeUiTest.skipTheStory() {
+        awaitText(GAME_TITLE)
+        waitForIdle()
+        if (count(hasTestTag("game-story-skip")) > 0) onNodeWithTag("game-story-skip").performClick()
+        waitUntil("the story to close", TIMEOUT_MILLIS) { count(hasTestTag("game-story")) == 0 }
     }
 
     /**
@@ -1349,6 +1363,64 @@ class AppFlowUiTest {
             awaitText("Step 1 of 6")
             onNodeWithTag("pro-guide-skip").performClick()
             awaitNoText("Step 1 of 6")
+        }
+
+    @Test
+    fun aNewPlayerMeetsTheOpeningStoryWhichGoesOnToTheirFirstDayAndIsNotShownAgainUnasked() =
+        runComposeUiTest {
+            launchApp(width = NARROW_WIDTH, intoTheScreening = false, skipTheStory = false)
+
+            // The first launch opens on the story: a picture and a line at a time, a tap anywhere goes on.
+            waitUntil("the story", TIMEOUT_MILLIS) { count(hasTestTag("game-story")) > 0 }
+            awaitText("In a town on the hills, families build their homes one floor at a time.")
+            onNodeWithTag("game-story-skip").assertExists()
+            awaitText("A game with simplified physics. It says nothing about a real building.")
+            val lines =
+                listOf(
+                    "Sometimes the ground shakes, and some houses crack.",
+                    "You join Viga & Vaivén. The firm's senior hands you a hard hat.",
+                    "Doña Petronila waits with her books. Every building is a promise to someone.",
+                    "Let's build!",
+                )
+            for (line in lines) {
+                onNodeWithTag("game-story-tap").performClick()
+                awaitText(line)
+            }
+            // Its end is the first day: the name, then the tutorial.
+            onNodeWithTag("game-story-begin").performClick()
+            awaitText("What's your name?")
+            assertEquals(0, count(hasTestTag("game-story")))
+            click("Skip")
+            waitUntil("the tutorial to open", TIMEOUT_MILLIS) { count(hasTestTag("building-plan")) > 0 }
+            onNode(hasContentDescription("Back")).performClick()
+            awaitText("The building sites")
+            onNode(hasContentDescription("Back")).performClick()
+
+            // Seen once, it is not shown again by itself; the title offers it, and Skip leaves it there.
+            awaitText("Next: level 1")
+            assertEquals(0, count(hasTestTag("game-story")))
+            onNodeWithTag("game-title-story").performScrollTo().performClick()
+            awaitText("In a town on the hills, families build their homes one floor at a time.")
+            onNodeWithTag("game-story-skip").performClick()
+            waitUntil("the story to close", TIMEOUT_MILLIS) { count(hasTestTag("game-story")) == 0 }
+            awaitText("Next: level 1")
+        }
+
+    @Test
+    fun skippingTheOpeningStoryLeavesANewPlayerOnTheTitleAndItStaysSkipped() =
+        runComposeUiTest {
+            launchApp(intoTheScreening = false, skipTheStory = false)
+            waitUntil("the story", TIMEOUT_MILLIS) { count(hasTestTag("game-story")) > 0 }
+            onNodeWithTag("game-story-tap").performClick()
+            awaitText("Sometimes the ground shakes, and some houses crack.")
+            onNodeWithTag("game-story-skip").performClick()
+            waitUntil("the story to close", TIMEOUT_MILLIS) { count(hasTestTag("game-story")) == 0 }
+            awaitText("First: the training site")
+            val store = GameProgressStore(Path(dataDirectory.parent ?: dataDirectory, GameProgressStore.FILE_NAME))
+            waitUntil("the story to be kept as seen", TIMEOUT_MILLIS) {
+                runTest { store.load() }
+                store.progress.value.storySeen
+            }
         }
 
     @Test

@@ -67,6 +67,10 @@ class InspectionWorkspaceUiTest {
     /** The app opens on the title of the game; the screening is its professional mode, one tap away. */
     private fun ComposeUiTest.enterProfessionalMode() {
         waitUntil("the title of the game", TIMEOUT_MILLIS) { count(hasTestTag("game-mode-pro")) > 0 }
+        waitForIdle()
+        // A new player's first launch opens on the opening story, over the title; these tests skip it.
+        if (count(hasTestTag("game-story-skip")) > 0) onNodeWithTag("game-story-skip").performClick()
+        waitForIdle()
         onNodeWithTag("game-mode-pro").performScrollTo().performClick()
         // The first visit opens on the guide to professional mode; these tests skip it. The folder is
         // shared by the tests of this class, so only the first one to get here sees it.
