@@ -908,6 +908,10 @@
     <string name="game_map_title">The building sites</string>
     <string name="game_map_here">You are here</string>
     <string name="game_map_plot">Level %1$d: %2$s</string>
+    <string name="game_map_enter">Enter: %1$s</string>
+    <string name="game_map_level">Level %1$d</string>
+    <string name="game_map_walk_back">Walk back</string>
+    <string name="game_map_walk_forward">Walk forward</string>
     <string name="game_mode_levels">Levels</string>
     <string name="game_mode_levels_line">%1$d sites, one after another</string>
     <string name="game_mode_free">Free site</string>

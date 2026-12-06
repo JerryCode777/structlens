@@ -9,8 +9,11 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -31,22 +34,35 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
@@ -63,15 +79,22 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import io.github.jerrycode777.structlens.core.game.BuildingLevel
 import io.github.jerrycode777.structlens.core.game.StoryCard
+import io.github.jerrycode777.structlens.core.sound.SoundCue
 import io.github.jerrycode777.structlens.designsystem.Spacing
 import io.github.jerrycode777.structlens.features.game.scene3d.FinishedLook
 import io.github.jerrycode777.structlens.features.game.scene3d.finishedLookOf
 import io.github.jerrycode777.structlens.resources.Res
 import io.github.jerrycode777.structlens.resources.game_level_locked
+import io.github.jerrycode777.structlens.resources.game_map_enter
 import io.github.jerrycode777.structlens.resources.game_map_here
+import io.github.jerrycode777.structlens.resources.game_map_level
 import io.github.jerrycode777.structlens.resources.game_map_plot
 import io.github.jerrycode777.structlens.resources.game_map_title
+import io.github.jerrycode777.structlens.resources.game_map_walk_back
+import io.github.jerrycode777.structlens.resources.game_map_walk_forward
+import io.github.jerrycode777.structlens.resources.game_mode_free
 import io.github.jerrycode777.structlens.resources.game_stars
+import io.github.jerrycode777.structlens.resources.game_town_own_home
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.PI
 import kotlin.math.abs
@@ -83,6 +106,9 @@ internal const val GAME_MAP_ENGINEER_TAG = "game-map-engineer"
 internal const val GAME_MAP_LESSON_TAG = "game-map-lesson-"
 internal const val GAME_MAP_BUILDING_UP_TAG = "game-map-building-up-"
 internal const val GAME_MAP_PLACE_TAG = "game-map-place-"
+internal const val GAME_MAP_WALK_BACK_TAG = "game-map-walk-back"
+internal const val GAME_MAP_WALK_FORWARD_TAG = "game-map-walk-forward"
+internal const val GAME_MAP_ENTER_TAG = "game-map-enter"
 
 /**
  * The levels of the game as a town: plots along its road, each a building site with its client, then
@@ -210,7 +236,54 @@ fun GameMapScreen(
         currentOnWalker(TownWalker(slots[w.to].id, reached))
         w.then?.invoke()
     }
-    Column(modifier.fillMaxSize().background(colors.ground).testTag(GAME_MAP_TAG)) {
+    // The player walks the engineer: one stop at a time along the road, past the chapters' signs, and
+    // into the place they stand at when it can be entered. Nothing answers while a walk or a build-up runs.
+    val idle = walk == null && buildingUp == null
+    var stepped by remember { mutableIntStateOf(0) }
+
+    /** The next stop from where the engineer stands, [ahead] along the road or back; null at its end. */
+    fun nextStop(ahead: Boolean): Int? {
+        val stops = if (ahead) (standing + 1 until slots.size) else (standing - 1 downTo 0)
+        return stops.firstOrNull { it >= 0 && slots[it] !is MapSlot.Chapter }
+    }
+
+    fun step(ahead: Boolean) {
+        if (!idle) return
+        val next = nextStop(ahead) ?: return
+        stepped++
+        walkTo(next) {}
+    }
+    val enterable = slots.getOrNull(standing)?.takeIf { idle }?.let(::entranceOf)
+
+    fun enter() {
+        val entrance = enterable ?: return
+        walkTo(standing, entrance)
+    }
+    val focus = remember { FocusRequester() }
+    LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
+    Column(
+        modifier
+            .fillMaxSize()
+            .background(colors.ground)
+            .onPreviewKeyEvent { event ->
+                // The arrows walk the engineer even while a plot has the focus.
+                val ahead =
+                    when (event.key) {
+                        Key.DirectionRight, Key.DirectionUp -> true
+                        Key.DirectionLeft, Key.DirectionDown -> false
+                        else -> return@onPreviewKeyEvent false
+                    }
+                if (event.type == KeyEventType.KeyDown) step(ahead)
+                true
+            }.onKeyEvent { event ->
+                // Enter and Space go into the place the engineer stands at, when nothing focused took them.
+                val opens = event.key == Key.Enter || event.key == Key.NumPadEnter || event.key == Key.Spacebar
+                if (opens && event.type == KeyEventType.KeyDown) enter()
+                opens
+            }.focusRequester(focus)
+            .focusable()
+            .testTag(GAME_MAP_TAG),
+    ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(Spacing.Md),
@@ -280,6 +353,35 @@ fun GameMapScreen(
                         else -> at - window / 2
                     }
                 scroll.scrollTo(with(density) { target.roundToPx() }.coerceAtLeast(0))
+            }
+            val edge = minOf(PLOT_STEP, window / 3)
+
+            /** Where the scroll should be for [at], along the path, to stand well inside the window. */
+            fun scrollFor(at: Dp): Int {
+                val now = with(density) { scroll.value.toDp() }
+                val target =
+                    when {
+                        at < now + edge -> at - edge
+                        at > now + window - edge -> at - window + edge
+                        else -> now
+                    }
+                return with(density) { target.roundToPx() }.coerceIn(0, scroll.maxValue)
+            }
+            // While the engineer walks the map follows them, so they stay in view.
+            val following = walk
+            LaunchedEffect(following, lying) {
+                val w = following ?: return@LaunchedEffect
+                snapshotFlow { if (standing == w.to) 1f else going.value }.collect { t ->
+                    val from = place(w.from).first
+                    scroll.scrollTo(scrollFor(from + (place(w.to).first - from) * t))
+                }
+            }
+            // A step taken at once, with less motion: the map comes along to where the engineer now stands.
+            LaunchedEffect(stepped) {
+                if (stepped > 0 && walk == null && standing >= 0) {
+                    val target = scrollFor(place(standing).first)
+                    if (moves) scroll.animateScrollTo(target) else scroll.scrollTo(target)
+                }
             }
             var seconds by remember { mutableStateOf(0f) }
             if (animated) {
@@ -442,8 +544,146 @@ fun GameMapScreen(
                     }
                 }
             }
+            WalkControls(
+                lying = lying,
+                back = { step(false) }.takeIf { nextStop(ahead = false) != null },
+                forward = { step(true) }.takeIf { nextStop(ahead = true) != null },
+                entering = enterable?.let { slots[standing] },
+                onEnter = ::enter,
+                modifier = Modifier.matchParentSize(),
+            )
         }
         GameNoticeLine()
+    }
+}
+
+/** What going into [slot] does: the way into an open level, the home or an open free site; null for the rest. */
+private fun entranceOf(slot: MapSlot): (() -> Unit)? =
+    when (slot) {
+        is MapSlot.Building -> slot.building.onOpen.takeIf { slot.building.open }
+        is MapSlot.Place -> slot.onOpen.takeIf { !slot.locked }
+        is MapSlot.Chapter -> null
+    }
+
+/**
+ * The player's own controls over the map: an arrow at each bottom corner that walks the engineer one stop
+ * [back] or [forward] along the road, and between them a button that goes into the place [entering] that
+ * they stand at. Along a street the arrows point left and right; up a climb, down and up. An arrow with
+ * no stop beyond it is faint and does nothing.
+ */
+@Composable
+private fun WalkControls(
+    lying: Boolean,
+    back: (() -> Unit)?,
+    forward: (() -> Unit)?,
+    entering: MapSlot?,
+    onEnter: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Box(modifier.padding(Spacing.Lg)) {
+        WalkButton(
+            description = stringResource(Res.string.game_map_walk_back),
+            degrees = if (lying) ARROW_LEFT else ARROW_DOWN,
+            onClick = back,
+            modifier = Modifier.align(Alignment.BottomStart).testTag(GAME_MAP_WALK_BACK_TAG),
+        )
+        WalkButton(
+            description = stringResource(Res.string.game_map_walk_forward),
+            degrees = if (lying) ARROW_RIGHT else ARROW_UP,
+            onClick = forward,
+            modifier = Modifier.align(Alignment.BottomEnd).testTag(GAME_MAP_WALK_FORWARD_TAG),
+        )
+        if (entering != null) {
+            val name =
+                when (entering) {
+                    is MapSlot.Building -> {
+                        entering.building.title?.takeIf { it.isNotBlank() }
+                            ?: stringResource(Res.string.game_map_level, entering.building.level.number)
+                    }
+
+                    is MapSlot.Place -> {
+                        when (entering.place) {
+                            TownPlace.OWN_HOME -> stringResource(Res.string.game_town_own_home)
+                            TownPlace.FREE_SITE -> stringResource(Res.string.game_mode_free)
+                        }
+                    }
+
+                    is MapSlot.Chapter -> {
+                        entering.card.title
+                    }
+                }
+            GameButton(
+                text = stringResource(Res.string.game_map_enter, name),
+                onClick = onEnter,
+                kind = GameButtonKind.ACTION,
+                modifier =
+                    Modifier
+                        .align(Alignment.BottomCenter)
+                        .padding(horizontal = WALK_BUTTON + Spacing.Md)
+                        .testTag(GAME_MAP_ENTER_TAG),
+            )
+        }
+    }
+}
+
+/**
+ * A big arrow of the game, a slab like its other buttons that sinks while pressed, pointing [degrees]
+ * clockwise from the right. With no [onClick] it is faint and does nothing.
+ */
+@Composable
+private fun WalkButton(
+    description: String,
+    degrees: Float,
+    onClick: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+) {
+    val colors = gameColors()
+    val sounds = LocalGameSounds.current
+    val enabled = onClick != null
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val sunk = if (pressed && enabled) WALK_DEPTH else 0.dp
+    val shape = RoundedCornerShape(WALK_CORNER)
+    val shade = if (enabled) 1f else WALK_OFF
+    Box(
+        modifier
+            .size(WALK_BUTTON, WALK_BUTTON + WALK_DEPTH)
+            .alpha(shade)
+            .semantics { contentDescription = description }
+            .clickable(interaction, indication = null, enabled = enabled, role = Role.Button) {
+                sounds.play(SoundCue.TAP)
+                onClick?.invoke()
+            },
+    ) {
+        Box(
+            Modifier
+                .align(Alignment.BottomCenter)
+                .size(WALK_BUTTON)
+                .background(colors.buttonSide, shape)
+                .border(2.dp, colors.ink, shape),
+        )
+        Canvas(
+            Modifier
+                .offset(y = sunk)
+                .size(WALK_BUTTON)
+                .clip(shape)
+                .background(colors.button)
+                .border(2.dp, colors.ink, shape),
+        ) {
+            rotate(degrees) {
+                val reach = size.minDimension * ARROW_REACH
+                val centre = Offset(size.width / 2, size.height / 2)
+                val arrow =
+                    Path().apply {
+                        moveTo(centre.x + reach, centre.y)
+                        lineTo(centre.x - reach * ARROW_BACK, centre.y - reach)
+                        lineTo(centre.x - reach * ARROW_BACK, centre.y + reach)
+                        close()
+                    }
+                drawPath(arrow, colors.action)
+                drawPath(arrow, colors.ink, style = Stroke(2.dp.toPx(), join = StrokeJoin.Round))
+            }
+        }
     }
 }
 
@@ -863,3 +1103,13 @@ private const val WALK_MILLIS_A_STOP = 420
 private const val SHORTEST_WALK = 600
 private const val LONGEST_WALK = 2400
 private const val BUILD_UP_MILLIS = 900
+private val WALK_BUTTON = 64.dp
+private val WALK_DEPTH = 5.dp
+private val WALK_CORNER = 16.dp
+private const val WALK_OFF = 0.4f
+private const val ARROW_REACH = 0.26f
+private const val ARROW_BACK = 0.7f
+private const val ARROW_RIGHT = 0f
+private const val ARROW_DOWN = 90f
+private const val ARROW_LEFT = 180f
+private const val ARROW_UP = 270f

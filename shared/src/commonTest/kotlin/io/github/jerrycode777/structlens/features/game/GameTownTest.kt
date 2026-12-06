@@ -8,16 +8,22 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import io.github.jerrycode777.structlens.core.game.BuildingLevels
@@ -344,6 +350,93 @@ class GameTownTest {
             onNodeWithTag(GAME_MAP_LESSON_TAG + first.id, useUnmergedTree = true).assertExists()
             onNodeWithTag(GAME_MAP_LESSON_TAG + second.id, useUnmergedTree = true).assertExists()
             onNodeWithTag(GAME_MAP_LESSON_TAG + third.id, useUnmergedTree = true).assertDoesNotExist()
+        }
+
+    @Test
+    fun theArrowsWalkTheEngineerOneStopPastTheChapterSignsAndEnterOpensOnlyWhatIsOpen() =
+        runComposeUiTest {
+            val opened = mutableListOf<String>()
+            val left = mutableListOf<TownWalker>()
+            val first = BuildingLevels.all.first()
+            showTown(
+                passed = 0,
+                opened,
+                onWalker = { left += it },
+                reducedMotion = true,
+                places = true,
+                starsMissing = 3,
+                chapters = true,
+            )
+            assertEquals(first.id, left.last().at)
+            onNodeWithText("Enter: Building 1").assertExists()
+            // Back one stop: the free site, still locked, so there is nothing to enter.
+            onNodeWithTag(GAME_MAP_WALK_BACK_TAG).performClick()
+            assertEquals(TownWalker(TownPlace.FREE_SITE.id, first.id), left.last())
+            onNodeWithTag(GAME_MAP_ENTER_TAG).assertDoesNotExist()
+            // Back again: the real home, the start of the road, which opens.
+            onNodeWithTag(GAME_MAP_WALK_BACK_TAG).performClick()
+            assertEquals(TownPlace.OWN_HOME.id, left.last().at)
+            onNodeWithTag(GAME_MAP_WALK_BACK_TAG).assertIsNotEnabled()
+            onNodeWithText("Enter: Your real home").assertExists()
+            onNodeWithTag(GAME_MAP_ENTER_TAG).performClick()
+            assertEquals(listOf("own-home"), opened)
+            // Forward twice: past the free site and over the chapter's sign, to the first level.
+            onNodeWithTag(GAME_MAP_WALK_FORWARD_TAG).performClick()
+            onNodeWithTag(GAME_MAP_WALK_FORWARD_TAG).performClick()
+            assertEquals(first.id, left.last().at)
+            assertNear(first.id)
+            onNodeWithTag(GAME_MAP_ENTER_TAG).performClick()
+            assertEquals(listOf("own-home", first.id), opened)
+            // A plot not open yet can be walked to, but not entered.
+            onNodeWithTag(GAME_MAP_WALK_FORWARD_TAG).performClick()
+            assertEquals(BuildingLevels.all[1].id, left.last().at)
+            onNodeWithTag(GAME_MAP_ENTER_TAG).assertDoesNotExist()
+        }
+
+    @Test
+    fun theArrowKeysWalkAndEnterOpensWithoutAClickFirst() =
+        runComposeUiTest {
+            val opened = mutableListOf<String>()
+            val left = mutableListOf<TownWalker>()
+            val (first, second, third) = BuildingLevels.all
+            showTown(passed = 2, opened, onWalker = { left += it }, reducedMotion = true)
+            onNodeWithTag(GAME_MAP_TAG).assertIsFocused()
+            onNodeWithTag(GAME_MAP_TAG).performKeyInput { pressKey(Key.DirectionLeft) }
+            assertEquals(second.id, left.last().at)
+            onNodeWithTag(GAME_MAP_TAG).performKeyInput { pressKey(Key.DirectionLeft) }
+            onNodeWithTag(GAME_MAP_TAG).performKeyInput { pressKey(Key.DirectionRight) }
+            assertEquals(second.id, left.last().at)
+            onNodeWithTag(GAME_MAP_TAG).performKeyInput { pressKey(Key.Enter) }
+            assertEquals(listOf(second.id), opened)
+            onNodeWithTag(GAME_MAP_TAG).performKeyInput { pressKey(Key.DirectionUp) }
+            assertEquals(third.id, left.last().at)
+            onNodeWithTag(GAME_MAP_TAG).performKeyInput { pressKey(Key.Spacebar) }
+            assertEquals(listOf(second.id, third.id), opened)
+            assertTrue(first.id !in opened)
+        }
+
+    @Test
+    fun whileTheEngineerWalksTheArrowsDoNothingAndTheMapFollowsThem() =
+        runComposeUiTest {
+            val left = mutableListOf<TownWalker>()
+            val passed = 8
+            mainClock.autoAdvance = false
+            showTown(passed = passed, mutableListOf(), animated = true, onWalker = { left += it })
+            mainClock.advanceTimeBy(FRAME * 2)
+            onNodeWithTag(GAME_MAP_WALK_FORWARD_TAG).performClick()
+            mainClock.advanceTimeBy(FRAME * 4)
+            // Already on the way: a second press is not a second stop.
+            onNodeWithTag(GAME_MAP_WALK_FORWARD_TAG).performClick()
+            mainClock.advanceTimeBy(WALK)
+            assertEquals(BuildingLevels.all[passed + 1].id, left.last().at)
+            repeat(4) {
+                onNodeWithTag(GAME_MAP_WALK_FORWARD_TAG).performClick()
+                mainClock.advanceTimeBy(WALK)
+            }
+            assertEquals(BuildingLevels.all[passed + 5].id, left.last().at)
+            val engineer = onNodeWithTag(GAME_MAP_ENGINEER_TAG).fetchSemanticsNode().boundsInRoot
+            val window = onNodeWithTag(GAME_MAP_TAG).fetchSemanticsNode().boundsInRoot
+            assertTrue(engineer.left >= window.left && engineer.right <= window.right, "$engineer in $window")
         }
 
     /**
