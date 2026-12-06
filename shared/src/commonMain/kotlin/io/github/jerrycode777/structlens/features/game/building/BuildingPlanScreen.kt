@@ -85,6 +85,7 @@ import io.github.jerrycode777.structlens.core.game.lineLabel
 import io.github.jerrycode777.structlens.core.game.partsOn
 import io.github.jerrycode777.structlens.core.game.simulateBuilding
 import io.github.jerrycode777.structlens.core.game.twistSentence
+import io.github.jerrycode777.structlens.core.sound.SoundCue
 import io.github.jerrycode777.structlens.designsystem.QuietButton
 import io.github.jerrycode777.structlens.designsystem.Spacing
 import io.github.jerrycode777.structlens.features.game.ButtonShape
@@ -125,6 +126,7 @@ import io.github.jerrycode777.structlens.features.game.drawHills
 import io.github.jerrycode777.structlens.features.game.gameColors
 import io.github.jerrycode777.structlens.features.game.label
 import io.github.jerrycode777.structlens.features.game.partSign
+import io.github.jerrycode777.structlens.features.game.rememberGameFeedback
 import io.github.jerrycode777.structlens.features.game.sentence
 import io.github.jerrycode777.structlens.features.game.signboard
 import io.github.jerrycode777.structlens.features.game.tutorialTarget
@@ -269,6 +271,9 @@ internal fun BuildingPlanScreen(
     // A test is played back step by step before its result is told; with less motion it is told at once.
     var playing by remember(level.id) { mutableStateOf(false) }
     val clock = remember(level.id) { Animatable(0f) }
+    val feedback = rememberGameFeedback()
+    // Whether this run's ending was already heard: a fall is heard as it starts, a stand when it is told.
+    var ended by remember(run) { mutableStateOf(false) }
     val playback =
         remember(run) {
             run?.takeIf { it.outcome != RunOutcome.NOT_READY && it.steps.isNotEmpty() }?.let { BuildingPlayback(it) }
@@ -325,6 +330,28 @@ internal fun BuildingPlanScreen(
     var fall by remember(level.id) { mutableStateOf<FallSimulation?>(null) }
     var fallFrame by remember(level.id) { mutableStateOf<FrameAsLevel?>(null) }
     var fallSeconds by remember(level.id) { mutableStateOf(0f) }
+    // While a test plays, a gust or a rumble now and then: every other step of the wind and of the shaking.
+    LaunchedEffect(step, playing) {
+        val now = playback?.step(step)
+        if (playing && playback != null && now != null) {
+            val inPhase = playback.steps.take(step).count { it.phase == now.phase }
+            if (inPhase % 2 == 0) {
+                when (now.phase) {
+                    RunPhase.WIND -> feedback(SoundCue.WIND)
+                    RunPhase.QUAKE -> feedback(SoundCue.SHAKE)
+                    else -> Unit
+                }
+            }
+        }
+    }
+    // The ending, heard once: the chime of a building that stood, or the thud of one that did not.
+    LaunchedEffect(run, playing) {
+        val done = run
+        if (!playing && !ended && done != null && done.outcome != RunOutcome.NOT_READY) {
+            ended = true
+            feedback(if (done.outcome == RunOutcome.STANDS) SoundCue.STANDS else SoundCue.COLLAPSE)
+        }
+    }
     LaunchedEffect(run, playing) {
         if (playing && playback != null) {
             fall = null
@@ -348,6 +375,9 @@ internal fun BuildingPlanScreen(
             val frame = FrameAsLevel(level, level.given + build.parts, endLine)
             val falling = frame.fallOf(playback)
             if (falling != null) {
+                // The thud comes as the frame starts to fall.
+                ended = true
+                feedback(SoundCue.COLLAPSE)
                 line = endLine
                 animate(0f, 1f, animationSpec = tween(FLEE_MILLIS)) { value, _ -> fleeing = value }
                 fallFrame = frame
@@ -372,6 +402,8 @@ internal fun BuildingPlanScreen(
     }
 
     fun commit(next: BuildingBuild) {
+        // A part put in place knocks; taking one away only ticks.
+        feedback(if (next.parts.size > build.parts.size) SoundCue.PLACE else SoundCue.TAP)
         undone = undone + build
         redone = emptyList()
         build = next
@@ -916,6 +948,7 @@ internal fun BuildingPlanScreen(
                                         val tested = simulateBuilding(level, build)
                                         run = tested
                                         if (tested.outcome != RunOutcome.NOT_READY) {
+                                            feedback(SoundCue.TEST_START)
                                             onResult(tested)
                                             // The frame that worked hardest is shown, its hardest part chosen.
                                             tested.hardestLines.firstOrNull()?.let { line = it }

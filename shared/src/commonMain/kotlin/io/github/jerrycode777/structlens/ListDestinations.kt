@@ -6,6 +6,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -75,6 +76,11 @@ internal fun SettingsDestination(shown: Shown) {
         deletingBlocked = state.inspectionMemories.isAnyBusy,
         wide = shown.wide,
         onLanguageChange = state.settings::selectLanguage,
+        sounds =
+            state.settings.sounds
+                .collectAsState()
+                .value,
+        onSoundsChange = state.settings::selectSounds,
         onDeleteAll = {
             // One file that cannot be deleted does not stop the others.
             state.scope.launch {

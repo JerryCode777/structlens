@@ -66,6 +66,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.jerrycode777.structlens.core.game.FIRM_NAME
+import io.github.jerrycode777.structlens.core.sound.SoundCue
 import io.github.jerrycode777.structlens.designsystem.Spacing
 import io.github.jerrycode777.structlens.features.building.systemPrefersReducedMotion
 import io.github.jerrycode777.structlens.resources.Res
@@ -145,10 +146,16 @@ internal fun GameStoryIntro(
     // The picture before, and how far it had got, so the new one can come in over it.
     var before by remember { mutableStateOf<StoryScene?>(null) }
     var beforeSeconds by remember { mutableFloatStateOf(0f) }
+    val sounds = LocalGameSounds.current
+    val begin: () -> Unit = {
+        sounds.play(SoundCue.STORY_START)
+        onDone()
+    }
     val goOn: () -> Unit = {
         if (last) {
-            onDone()
+            begin()
         } else {
+            sounds.play(SoundCue.TAP)
             before = scene
             beforeSeconds = seconds
             at++
@@ -209,6 +216,7 @@ internal fun GameStoryIntro(
                     count = scenes.size,
                     shown = if (reducedMotion) 1f else ((seconds - LINE_DELAY) / LINE_FADE).coerceIn(0f, 1f),
                     wide = wide,
+                    // Its button makes the story's last sound itself.
                     onBegin = onDone.takeIf { last },
                 )
                 GameNoticeLine()
@@ -282,6 +290,8 @@ private fun StoryLine(
                     onBegin,
                     Modifier.testTag(STORY_BEGIN_TAG),
                     kind = GameButtonKind.ACTION,
+                    // The story's end has its own sound; the button adds none of its own.
+                    sound = SoundCue.STORY_START,
                 )
             }
         }

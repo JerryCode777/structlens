@@ -85,3 +85,8 @@ compose.resources {
     publicResClass = false
     packageOfResClass = "io.github.jerrycode777.structlens.resources"
 }
+
+// The game's sounds stay silent while the tests run: a test run must make no noise on the machine.
+tasks.withType<Test>().configureEach {
+    systemProperty("structlens.sounds", "off")
+}

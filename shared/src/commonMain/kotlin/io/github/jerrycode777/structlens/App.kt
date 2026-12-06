@@ -1,10 +1,16 @@
 package io.github.jerrycode777.structlens
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import io.github.jerrycode777.structlens.core.agent.VisionAgent
+import io.github.jerrycode777.structlens.core.sound.SoundPlayer
+import io.github.jerrycode777.structlens.core.sound.rememberSoundPlayer
 import io.github.jerrycode777.structlens.designsystem.StructLensTheme
+import io.github.jerrycode777.structlens.features.game.LocalGameSounds
+import io.github.jerrycode777.structlens.features.game.SwitchableGameSounds
 import io.github.jerrycode777.structlens.features.settings.AppSettings
 import io.github.jerrycode777.structlens.features.settings.LocalizedContent
 import io.github.jerrycode777.structlens.features.settings.rememberAppSettings
@@ -21,6 +27,9 @@ import io.github.jerrycode777.structlens.features.shell.SystemBarAppearance
  * [agentOverride] replaces the configured AI provider with another agent. It exists for tests, which
  * pass a scripted agent to drive screens that need a turn in progress; launchers leave it null.
  *
+ * [soundPlayer] replaces the platform's player of the game's sounds; tests pass one that records the
+ * cues instead of playing them. Launchers leave it null.
+ *
  * This function only hosts the app: [rememberAppState] holds what outlives a screen, [AppScaffold]
  * lays out the window, and the destination files wire each screen.
  */
@@ -30,14 +39,21 @@ fun App(
     settings: AppSettings = rememberAppSettings(dataDirectory),
     onSystemBarAppearanceChange: (SystemBarAppearance) -> Unit = {},
     agentOverride: VisionAgent? = null,
+    soundPlayer: SoundPlayer? = null,
 ) {
     val state = rememberAppState(dataDirectory, settings, agentOverride)
     val language by settings.language.collectAsState()
+    val player = soundPlayer ?: rememberSoundPlayer()
+    val sounds = remember(player) { SwitchableGameSounds(player) }
+    val soundsOn by settings.sounds.collectAsState()
+    sounds.enabled = soundsOn
 
     StructLensTheme {
-        LocalizedContent(language) {
-            SystemBackHandler(enabled = state.navigator.canGoBack, onBack = state.navigator::back)
-            AppScaffold(state, language, onSystemBarAppearanceChange)
+        CompositionLocalProvider(LocalGameSounds provides sounds) {
+            LocalizedContent(language) {
+                SystemBackHandler(enabled = state.navigator.canGoBack, onBack = state.navigator::back)
+                AppScaffold(state, language, onSystemBarAppearanceChange)
+            }
         }
     }
 }

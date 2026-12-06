@@ -35,10 +35,20 @@ fun rememberAppSettings(dataDirectory: String): AppSettings {
     val storage = remember(dataDirectory) { AppSettingsStorage.besideAssessments(dataDirectory) }
     // Read synchronously: the file is a few bytes and the first frame must already be in the right language.
     val settings =
-        remember(storage) { AppSettings(storage.loadLanguage() ?: AppLanguage.fromTag(systemLanguageTag())) }
+        remember(storage) {
+            AppSettings(
+                initialLanguage = storage.loadLanguage() ?: AppLanguage.fromTag(systemLanguageTag()),
+                initialSounds = storage.loadSounds() ?: true,
+            )
+        }
     LaunchedEffect(settings, storage) {
         settings.language.drop(1).collect { language ->
             withContext(Dispatchers.Default) { storage.saveLanguage(language) }
+        }
+    }
+    LaunchedEffect(settings, storage) {
+        settings.sounds.drop(1).collect { on ->
+            withContext(Dispatchers.Default) { storage.saveSounds(on) }
         }
     }
     return settings
