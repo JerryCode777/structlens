@@ -159,8 +159,8 @@ internal class BuildingGuide(
         /**
          * Core's tutorial ([BuildingTutorial]) on the training building, step by step for the hand: for each
          * step that builds, the piece to take, then each part: in the plan (a beam there drawn from column to
-         * column), or, for a beam of a step done in the elevation, in the frame of its line once that frame is
-         * opened; for each test, Test, then what it showed. A part that takes the place
+         * column), or, for a beam, a wall or a brace of a step done in the elevation, in the frame of its line
+         * once that frame is opened; for each test, Test, then what it showed. A part that takes the place
          * of one already there is built over it. Core's own words, all but [look3d].
          */
         fun fromCore(
@@ -177,13 +177,9 @@ internal class BuildingGuide(
                         for ((tool, parts) in step.parts.groupBy { toolFor(it) }) {
                             steps += BuildingGuideStep.Pick(words.ask, tool)
                             for (part in parts) {
-                                if (inFrame &&
-                                    part is BuildingPart.Beam
-                                ) {
-                                    steps +=
-                                        BuildingGuideStep.OpenFrame(words.ask, part.line)
-                                }
-                                steps += BuildingGuideStep.Place(words.ask, part, inFrame)
+                                val line = if (inFrame) frameLineOf(part) else null
+                                if (line != null) steps += BuildingGuideStep.OpenFrame(words.ask, line)
+                                steps += BuildingGuideStep.Place(words.ask, part, inFrame = line != null)
                             }
                         }
                     }
@@ -202,6 +198,15 @@ internal class BuildingGuide(
             steps += BuildingGuideStep.Finish(shows ?: look3d)
             return BuildingGuide(BuildingTutorial.level, BuildingBuild(), steps, startTool = BuildingTool.Remove)
         }
+
+        /** The line whose frame shows [part] as its own: a beam's, a wall's or a brace's; null for a column or a slab. */
+        private fun frameLineOf(part: BuildingPart): FrameLine? =
+            when (part) {
+                is BuildingPart.Beam -> part.line
+                is BuildingPart.Wall -> part.line
+                is BuildingPart.Brace -> part.line
+                is BuildingPart.Column, is BuildingPart.Slab -> null
+            }
 
         /** The tool that builds [part]. */
         private fun toolFor(part: BuildingPart): BuildingTool =

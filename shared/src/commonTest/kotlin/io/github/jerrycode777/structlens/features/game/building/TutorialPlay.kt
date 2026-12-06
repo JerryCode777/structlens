@@ -82,6 +82,15 @@ internal fun ComposeUiTest.playTheTutorial(
                 if (part is BuildingPart.Beam && step.inFrame) {
                     val along = grid.along(part.line)
                     frame((along[part.bay] + along[part.bay + 1]) / 2f, grid.heightOf(part.level).toFloat())
+                } else if (step.inFrame && (part is BuildingPart.Wall || part is BuildingPart.Brace)) {
+                    // The middle of the panel: a brace tapped there rises.
+                    val (line, bay, storey) =
+                        when (part) {
+                            is BuildingPart.Wall -> Triple(part.line, part.bay, part.storey)
+                            else -> (part as BuildingPart.Brace).let { Triple(it.line, it.bay, it.storey) }
+                        }
+                    val along = grid.along(line)
+                    frame((along[bay] + along[bay + 1]) / 2f, grid.heightOf(storey) + grid.storeys[storey] / 2f)
                 } else if (part is BuildingPart.Beam) {
                     val (from, to) = grid.beamEnds(part)
                     planDrag(from, to)
@@ -120,5 +129,7 @@ private fun nameOf(tool: BuildingTool): String =
         is BuildingTool.Column -> if (tool.type == PartType.LIGHT_COLUMN) "Light column" else "Heavy column"
         is BuildingTool.Beam -> if (tool.type == PartType.LIGHT_BEAM) "Light beam" else "Heavy beam"
         is BuildingTool.Slab -> if (tool.type == SlabType.THIN_SLAB) "Thin slab" else "Thick slab"
+        BuildingTool.Brace -> "Brace"
+        BuildingTool.Wall -> "Wall"
         else -> error("Not in the tutorial: $tool")
     }
