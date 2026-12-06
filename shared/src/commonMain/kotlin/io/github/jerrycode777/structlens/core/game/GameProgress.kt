@@ -45,6 +45,12 @@ data class GameProgress(
      * the tutorial's own mark; files from before the guide load as false.
      */
     val professionalGuideDone: Boolean = false,
+    /**
+     * True once the opening story has been seen to its end or skipped. A new player meets it before
+     * the title; files from before the story load as false, and a player who has already played is
+     * not shown it unasked (see the title).
+     */
+    val storySeen: Boolean = false,
 ) {
     /** The stars earned in the level with [levelId]; zero while it has not been passed. */
     fun starsOf(levelId: String): Int = levels[levelId]?.stars ?: 0
@@ -185,8 +191,15 @@ class GameProgressStore(
         }
     }
 
+    /** Records that the opening story was seen to its end or skipped, and saves it when that is new. */
+    suspend fun markStorySeen() {
+        writing.withLock {
+            if (!state.value.storySeen) save(state.value.copy(storySeen = true))
+        }
+    }
+
     /**
-     * Forgets all progress, the tutorial included. The guide to professional mode is not the game's
+     * Forgets all progress, the tutorial and the opening story included. The guide to professional mode is not the game's
      * progress, so having seen it is kept.
      */
     suspend fun reset() {
