@@ -52,7 +52,7 @@ internal object BuildingFixtures {
      */
     fun frame(
         level: BuildingLevel,
-        column: PartType = PartType.LIGHT_COLUMN,
+        column: PartType = if (PartType.LIGHT_COLUMN in level.allowed) PartType.LIGHT_COLUMN else PartType.HEAVY_COLUMN,
         beam: PartType = PartType.LIGHT_BEAM,
         slab: SlabType? = null,
     ): BuildingBuild {

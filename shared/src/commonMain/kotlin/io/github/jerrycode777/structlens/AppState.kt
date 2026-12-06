@@ -190,6 +190,12 @@ internal class AppState(
     /** The level the game's map opens once the engineer has walked to it, or null. Never saved. */
     var gameTownOpens by mutableStateOf<String?>(null)
 
+    /**
+     * True once a new player answered the senior's question in the town, whether to learn the basics on
+     * the training site: it is asked once a run of the app. Never saved.
+     */
+    var gameTrainingAsked by mutableStateOf(false)
+
     /** What the player set up and built on the free site, so leaving it for the town loses nothing. Never saved. */
     val freeSite = FreeSiteDraft()
 

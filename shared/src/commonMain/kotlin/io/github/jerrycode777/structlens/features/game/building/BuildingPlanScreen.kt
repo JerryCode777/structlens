@@ -1934,13 +1934,20 @@ private fun guidePoint(
 ): Offset? {
     fun onPlan(cell: Offset): Offset? = planPoint(targets, grid, cell)
 
-    // A beam in the frame of its line: the middle of its bay, at its floor.
-    fun onFrame(beam: BuildingPart.Beam): Offset? {
+    // A part in the frame of its line: a beam at the middle of its bay, at its floor; a wall or a brace
+    // at the middle of its panel, where a tap puts a brace rising.
+    fun onFrame(part: BuildingPart): Offset? {
         val stage = targets[TutorialTarget.Frame] ?: return null
         val along = grid.along(frame)
-        val x = (along[beam.bay] + along[beam.bay + 1]) / 2f
-        return stage.topLeft +
-            elevationView(grid, frame, stage.width, stage.height).cell(x, grid.heightOf(beam.level).toFloat())
+        val (bay, y) =
+            when (part) {
+                is BuildingPart.Beam -> part.bay to grid.heightOf(part.level).toFloat()
+                is BuildingPart.Wall -> part.bay to (grid.heightOf(part.storey) + grid.storeys[part.storey] / 2f)
+                is BuildingPart.Brace -> part.bay to (grid.heightOf(part.storey) + grid.storeys[part.storey] / 2f)
+                else -> return null
+            }
+        val x = (along[bay] + along[bay + 1]) / 2f
+        return stage.topLeft + elevationView(grid, frame, stage.width, stage.height).cell(x, y)
     }
     return when (step) {
         null -> {
@@ -1958,7 +1965,7 @@ private fun guidePoint(
         is BuildingGuideStep.Place -> {
             val beam = step.part as? BuildingPart.Beam
             when {
-                beam != null && step.inFrame -> onFrame(beam)
+                step.inFrame -> onFrame(step.part)
                 beam != null -> onPlan(grid.beamPoint(beam, anchor))
                 else -> onPlan(grid.pointOf(step.part))
             }

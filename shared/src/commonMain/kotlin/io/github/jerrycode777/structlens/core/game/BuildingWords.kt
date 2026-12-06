@@ -306,8 +306,10 @@ private val BUILDING_LEVEL_WORDS: Map<String, List<Pair<String, String>>> =
                     "Tu primer día",
                 "Build your first building and test it." to
                     "Construye tu primer edificio y pruébalo.",
-                "A slab rests on the beams it spans between; those beams carry it to the columns." to
-                    "Una losa se apoya en las vigas entre las que se extiende; esas vigas la llevan a las columnas.",
+                "A slab rests on the beams it spans between; a push from the side needs a brace or a wall " +
+                    "in the frames along it, in each direction." to
+                    "Una losa se apoya en las vigas entre las que se extiende; un empuje de lado necesita una " +
+                    "diagonal o un muro en los pórticos en esa dirección, en cada dirección.",
                 "Look at the plan: which way is the room shorter?" to
                     "Mira la planta: ¿en qué sentido es más corto el ambiente?",
             ),

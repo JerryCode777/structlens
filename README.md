@@ -70,17 +70,23 @@ ones.
 
 1. **The story.** On a fresh install a short story plays by itself over the title: five pictures of a
    town on the hills, the ground shaking, the firm and Mrs. Petronila. Tap to go on and press **Start** on
-   the last one. The name card follows: type a name and press **Start**, or press **Skip**. (**Skip** on
-   the story leaves you on the title; **Play** then opens the name card. **Watch the intro** shows the
-   story again.)
-2. **The tutorial.** The training building opens, and a hand shows each step: four columns, then the
-   beams both ways (the front and back dragged from column to column in plan, the two sides put on top
-   in their frames), a slab, **Test it**; the two long beams break, and heavier ones make it stand. Follow it to the end
-   (about a minute): the town opens, the engineer walks from your home up the side street to the
-   crossroads and along the main road to the first plot, and level 1 opens when they arrive. (Back leaves the tutorial early and counts as done: the town,
-   then the title, where Play says **Next: level 1**. From then on **Play** leads into the town, and you
-   walk the engineer to a place with the arrows, or the arrow keys, and go in with **Enter**, or tap the
-   place.)
+   the last one. The name card follows: type a name and press **Start**, or press **Skip**, and the town
+   opens. (**Skip** on the story leaves you on the title; **Play** then opens the name card, and then the
+   town. **Watch the intro** shows the story again.)
+2. **The first day.** In the town the firm's senior asks: "Your first day! Want to learn the basics on
+   the training site?" Press **Yes, show me**: the engineer walks to the training site, the first place
+   down the side street of your neighbourhood, and the tutorial opens. A hand shows each step on one room
+   with four heavy columns: the beams both ways (the front and back dragged from column to column in plan,
+   the two sides put on top in their frames), a slab, **Test it**. Every test brings the weight, the
+   people, the wind and an earthquake, and each breaks something new: the two long beams break when the
+   people come in, so they are made heavy; the wind against the long side breaks a side beam, so a brace
+   goes in each side frame; the earthquake shakes it the other way and breaks a front beam, which the
+   braces do not help, so a wall goes in the front and back frames; and it stands. Follow it to the end
+   (about two minutes): back in the town, the engineer walks from the training site to the first plot,
+   and level 1 opens when they arrive. (**I'll explore first** closes the question: level 1 is open
+   anyway, and the training site stays in the town, to play the tutorial again at any time. Back leaves
+   the tutorial early and counts as done. From then on **Play** leads into the town, and you walk the
+   engineer to a place with the arrows, or the arrow keys, and go in with **Enter**, or tap the place.)
 3. **Level 1, "A long room".** Read Mrs. Petronila's commission and press **Take the
    job**. In the plan, pick **Light column** and tap the four corners; pick **Light beam** and drag along
    each of the four sides (or tap one end, then the other); pick **Thin slab** and tap the bay. Press
@@ -200,7 +206,8 @@ decides a finding, and nothing in it is a verdict on the building.
 > only its own made-up buildings and never the home being assessed.
 
 The app opens on the title screen of the game. The first time, a short story plays by itself, the
-player gives a name and plays the tutorial (the first day at the firm). From then on the levels are
+player gives a name, and in the town the firm's senior offers the tutorial on the training site (the
+first day at the firm). The levels are
 plots along the road of a small town: after the tutorial and after each level passed, the engineer
 walks to the next plot and its level opens. Every star earns 10 XP of experience, and every project
 needs some before it opens: level 1 none, each later level 10 XP for every level before it, so one star
@@ -316,8 +323,11 @@ the model judges a size.
 
 The game is called "Build it, test it". The player gives a made-up building its structure, in plan,
 in the elevation of each line and in 3D, presses **Test it**, and watches it stand or fall. A tutorial on a
-one-bay training building comes first: four columns, four beams and a slab, a test in which the two
-long beams that carry the slab break, and heavier beams there that make it stand. Then nineteen levels
+one-bay training building comes first, tested under its weight, the people, the wind and an earthquake:
+four heavy columns, four beams and a slab; the two long beams that carry the slab break when the people
+come in, and are made heavy; the wind against the long side breaks a side beam, and a brace goes in each
+side frame; the earthquake, shaking it the other way, breaks a front beam, and a wall goes in the front
+and back frames, because each direction needs its own; then it stands. Then nineteen levels
 teach, in order, how a building is given its structure. The first five are one bay deep, so the plan,
 the frames and the 3D view start nearly empty: a long room whose slab rests on its long sides, floors
 on floors, two rooms that share a line, three long rooms whose slabs span one way, and a room too wide
@@ -327,7 +337,7 @@ walls, that they reach the ground, and how they work with a frame; and last, bui
 and along Y: a tower in the wind from two sides, a corner shop whose glass front cannot take a wall, row
 houses with shop fronts all along the street, and four storeys on few coins.
 
-**The opening story.** The first time the app opens, before the name and the tutorial, five pictures
+**The opening story.** The first time the app opens, before the name and the town, five pictures
 tell in one line each why the game exists: a town on the hills where families build their homes one
 storey at a time; the ground shakes and some houses crack; the player joins Beam & Sway and the
 firm's senior hands them a hard hat; Mrs. Petronila waits with her books ("Every building is a promise
@@ -339,11 +349,15 @@ story: an empty lot behind a fence while a level is closed, with a sign saying t
 the building site with its client waiting once it opens; and the building finished once it is passed,
 with its number, its stars and the lesson in a few words. The road runs to the right in a wide window
 and climbs in a tall one. The engineer stands by the plot the player has reached, which hops a little.
-Tapping a plot walks the engineer there, and the level opens on arrival; after the tutorial they walk
-from the player's home to level 1, and after **Next level** from the plot just finished to the next one.
+Tapping a plot walks the engineer there, and the level opens on arrival; after the tutorial, the first
+time, they walk from the training site to level 1, and after **Next level** from the plot just finished
+to the next one. On a new player's first visit the firm's senior asks whether they want to learn the
+basics on the training site: **Yes, show me** walks the engineer there and opens the tutorial; **I'll
+explore first** closes the question, and level 1 is open either way.
 At the start of the main road is a crossroads, with a signpost: the main road goes on to the levels,
 and a side street, down from it in a wide window and to the right in a tall one, leads to the player's
-own neighbourhood behind a hedge. There stand two places that are not levels: the player's real home,
+own neighbourhood behind a hedge. There stand three places that are not levels: first the training
+site, always open, where the tutorial is played and played again; the player's real home,
 which opens professional mode and carries an **AI Vision** tag, since a vision model reads the plan and the
 photos there through the contest demo access, or with the player's own key; it opens at once), and the free site, locked until three stars are earned. The arrows show
 only the ways open from where the engineer stands, and a walk between the two roads always goes through

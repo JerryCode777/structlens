@@ -320,22 +320,36 @@ object BuildingLevels {
     const val TRAINING_ID = "training"
 
     /**
-     * The training building the tutorial is played on, before level 1: one bay, one storey, its slab
-     * carried front to back. Light columns and beams all round are the obvious first build, and under
-     * the weight alone the two long beams break. Heavy beams there make it stand. It is not one of
-     * [all]: it has no number on the map and opens nothing.
+     * The training building the tutorial is played on, before level 1: one bay twice as wide as it is
+     * deep, one storey, its slab carried front to back, on four heavy columns. A test meets its weight,
+     * the people, the wind against its long side (along Y) and an earthquake shaking it side to side
+     * (along X), and each in turn breaks the build the one before it fixed: light beams all round break
+     * when the people come in; with heavy beams front and back, the wind breaks a side beam; with a brace
+     * in each side frame, the earthquake breaks a front beam; with a wall in the front and back frames
+     * too, it stands. It is not one of [all]: it has no number on the map and opens nothing.
      */
     val training: BuildingLevel =
         BuildingLevel(
             id = TRAINING_ID,
             number = 0,
-            grid = BuildingGrid(xs = listOf(0, 6), ys = listOf(0, 3), storeys = listOf(3)),
+            grid = BuildingGrid(xs = listOf(0, 4), ys = listOf(0, 2), storeys = listOf(3)),
             foundations = nodes(2, 2),
-            loads = listOf(StoreyLoad(level = 1, dead = 2.4, people = 1.6)),
-            allowed = setOf(PartType.LIGHT_COLUMN, PartType.LIGHT_BEAM, PartType.HEAVY_BEAM),
+            loads = listOf(StoreyLoad(level = 1, dead = 13.0, people = 6.5)),
+            allowed =
+                setOf(
+                    PartType.HEAVY_COLUMN,
+                    PartType.LIGHT_BEAM,
+                    PartType.HEAVY_BEAM,
+                    PartType.BRACE,
+                    PartType.WALL,
+                ),
             slabs = THIN,
-            budget = 600,
-            stars = StarRule(thriftyCost = 500, calmUse = 0.85),
+            budget = 900,
+            wind = 15.0,
+            windAlong = listOf(Axis.Y),
+            shake = 0.8,
+            shakeAlong = listOf(Axis.X),
+            stars = StarRule(thriftyCost = 750, calmUse = 0.85),
         )
 
     const val FREE_SITE_ID = "sandbox"

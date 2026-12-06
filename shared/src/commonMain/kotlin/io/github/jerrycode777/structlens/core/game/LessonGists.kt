@@ -17,7 +17,7 @@ fun levelLessonShort(
 /** For each building level, the training one too: its lesson in two to five words, English and Spanish. */
 private val LESSON_GISTS: Map<String, Pair<String, String>> =
     mapOf(
-        BuildingLevels.TRAINING_ID to ("Beams carry the slab" to "Las vigas cargan la losa"),
+        BuildingLevels.TRAINING_ID to ("Beams, braces and walls" to "Vigas, diagonales y muros"),
         "first-beam" to ("Long-side beams carry the slab" to "Vigas laterales cargan la losa"),
         "two-storeys" to ("Weight adds up downwards" to "El peso se acumula abajo"),
         "two-rooms" to ("A shared line carries more" to "El eje compartido carga más"),

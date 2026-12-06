@@ -213,14 +213,27 @@ class AppFlowUiTest {
         waitForIdle()
     }
 
-    /** A new player's first Play: the name skipped, the tutorial left at once, which lands in the town. */
+    /** A new player's first Play: the name skipped, into the town, where the senior's question is put off. */
     private fun ComposeUiTest.skipTheFirstDayIntoTheTown() {
+        firstPlayIntoTheTown()
+        click("I'll explore first")
+        awaitNoText(TRAINING_QUESTION)
+    }
+
+    /** A new player's first Play: the name skipped, and the town, where the firm's senior asks about the training site. */
+    private fun ComposeUiTest.firstPlayIntoTheTown() {
         onNodeWithTag("game-title-play").performClick()
         awaitText("What's your name?")
         click("Skip")
-        waitUntil("the tutorial to open", TIMEOUT_MILLIS) { count(hasTestTag("building-plan")) > 0 }
-        onNode(hasContentDescription("Back")).performClick()
         waitUntil("the town", TIMEOUT_MILLIS) { count(hasTestTag(GAME_MAP_TAG)) > 0 }
+        awaitText(TRAINING_QUESTION)
+        assertEquals(0, count(hasTestTag("building-plan")), "the name leads into the town, not into the tutorial")
+    }
+
+    /** Yes to the senior: the engineer walks to the training site, and the tutorial opens there. */
+    private fun ComposeUiTest.sayYesToTheTrainingSite() {
+        click("Yes, show me")
+        waitUntil("the tutorial to open", TIMEOUT_MILLIS) { count(hasTestTag("building-plan")) > 0 }
     }
 
     /**
@@ -1453,12 +1466,14 @@ class AppFlowUiTest {
                 onNodeWithTag("game-story-tap").performClick()
                 awaitText(line)
             }
-            // Its end is the first day: the name, then the tutorial.
+            // Its end is the first day: the name, then the town, where the senior offers the tutorial.
             onNodeWithTag("game-story-begin").performClick()
             awaitText("What's your name?")
             assertEquals(0, count(hasTestTag("game-story")))
             click("Skip")
-            waitUntil("the tutorial to open", TIMEOUT_MILLIS) { count(hasTestTag("building-plan")) > 0 }
+            waitUntil("the town", TIMEOUT_MILLIS) { count(hasTestTag(GAME_MAP_TAG)) > 0 }
+            awaitText(TRAINING_QUESTION)
+            sayYesToTheTrainingSite()
             onNode(hasContentDescription("Back")).performClick()
             awaitText("The town")
             onNode(hasContentDescription("Back")).performClick()
@@ -1557,36 +1572,37 @@ class AppFlowUiTest {
         }
 
     @Test
-    fun aNewPlayerPlaysTheTutorialToItsEndAndWalksThroughTheTownFromHomeToLevelOne() =
+    fun aNewPlayerSaysYesInTheTownPlaysTheTutorialToItsEndAndWalksFromTheTrainingSiteToLevelOne() =
         runComposeUiTest {
             launchApp(intoTheScreening = false)
             awaitText("First: your first day")
-            onNodeWithTag("game-title-play").performClick()
-            awaitText("What's your name?")
-            click("Skip")
-            waitUntil("the tutorial to open", TIMEOUT_MILLIS) { count(hasTestTag("building-plan")) > 0 }
+            firstPlayIntoTheTown()
+            onNodeWithTag("game-map-place-training-site").assertExists()
+            sayYesToTheTrainingSite()
             click("Start")
             waitForIdle()
             val first = BuildingLevels.all.first()
             playTheTutorial(BuildingGuide.fromCore(Language.ENGLISH, "")) {
-                // Its last Next level leads to the town, where the engineer sets off from the player's home.
+                // Its last Next level leads to the town, where the engineer sets off from the training site.
                 onNode(hasText("Next level") and hasClickAction()).performScrollTo()
                 mainClock.autoAdvance = false
                 onNode(hasText("Next level") and hasClickAction()).performClick()
                 var frames = 0
                 while (count(hasTestTag("game-map")) == 0 && frames++ < TOWN_FRAMES) mainClock.advanceTimeByFrame()
                 assertEquals(0, count(hasTestTag("building-plan")))
-                val home = inTheMap("game-map-place-own-home")
+                val site = inTheMap("game-map-place-training-site")
                 val engineer = inTheMap("game-map-engineer")
                 val plot = inTheMap("game-level-${first.id}")
                 assertTrue(
-                    (engineer.center - home.center).getDistance() < (engineer.center - plot.center).getDistance(),
-                    "the engineer starts by the home: $engineer, home $home, level 1 $plot",
+                    (engineer.center - site.center).getDistance() < (engineer.center - plot.center).getDistance(),
+                    "the engineer starts by the training site: $engineer, site $site, level 1 $plot",
                 )
-                // The home stands down the side street, below the main road of the levels: the engineer
-                // goes up it to the crossroads, then along the main road.
+                // The training site stands down the side street, below the main road of the levels: the
+                // engineer goes up it to the crossroads, then along the main road.
                 val corner = inTheMap("game-map-crossroads")
-                assertTrue(corner.bottom < home.top && plot.bottom < home.top, "$corner $home $plot")
+                assertTrue(corner.bottom < site.top && plot.bottom < site.top, "$corner $site $plot")
+                // The senior asks no more: the tutorial is done.
+                assertEquals(0, count(hasText(TRAINING_QUESTION)))
                 mainClock.autoAdvance = true
             }
             // At the end of the walk level 1 opens by itself.
@@ -1600,9 +1616,10 @@ class AppFlowUiTest {
     @Test
     fun aReplayOfTheTutorialEndsBackInTheTownWithoutSendingThePlayerToLevelOne() =
         runComposeUiTest {
+            // A player who has had the tutorial.
+            passed(0)
             launchApp(intoTheScreening = false)
-            skipTheFirstDayIntoTheTown()
-            onNode(hasContentDescription("Back")).performClick()
+            awaitText(GAME_TITLE)
             onNode(hasText("Replay the tutorial") and hasClickAction()).performClick()
             waitUntil("the tutorial to open", TIMEOUT_MILLIS) { count(hasTestTag("building-plan")) > 0 }
             click("Start")
@@ -1618,6 +1635,12 @@ class AppFlowUiTest {
             waitForIdle()
             assertEquals(0, count(hasTestTag("building-plan")))
             awaitText("The town")
+            // The training site in the town plays it again too, and back from it is the town.
+            assertEquals(0, count(hasText(TRAINING_QUESTION)), "the senior asks only a new player")
+            onNodeWithTag("game-map-place-training-site").performScrollTo().performClick()
+            waitUntil("the tutorial to open", TIMEOUT_MILLIS) { count(hasTestTag("building-plan")) > 0 }
+            onNode(hasContentDescription("Back")).performClick()
+            waitUntil("the town", TIMEOUT_MILLIS) { count(hasTestTag(GAME_MAP_TAG)) > 0 }
         }
 
     @Test
@@ -1641,14 +1664,14 @@ class AppFlowUiTest {
             assertEquals(0, count(hasText("My assessments")))
             assertEquals(0, count(hasText("Assessments")))
 
-            // Play asks a new player's name first, which can be skipped, and then goes into the tutorial, with
-            // the town under it. Leaving it early counts as done: the title then offers to replay it.
+            // Play asks a new player's name first, which can be skipped, and then goes into the town, where the
+            // senior offers the tutorial. Put off, it is still to come: the title offers no replay yet.
             skipTheFirstDayIntoTheTown()
             awaitText("The town")
             assertEquals(0, count(hasText("Assessments")), "The town has no rail of the screening")
             onNode(hasContentDescription("Back")).performClick()
-            awaitText("Next: level 1")
-            onNode(hasText("Replay the tutorial") and hasClickAction()).assertExists()
+            awaitText("First: your first day")
+            assertEquals(0, count(hasText("Replay the tutorial")))
 
             // After the tutorial Play leads into the town, where the player walks to where they want to go.
             playIntoTheTown()
@@ -1719,8 +1742,9 @@ class AppFlowUiTest {
             awaitText("Kept on this device only. It is never sent anywhere, not even to the AI coach.")
             onNodeWithTag("game-name-field").performTextInput("Ana")
             click("Start")
-            // The tutorial is the first day at the firm, and the name is kept for the story.
-            waitUntil("the tutorial to open", TIMEOUT_MILLIS) { count(hasTestTag("building-plan")) > 0 }
+            // The town opens on the first day at the firm, and the name is kept for the story.
+            waitUntil("the town", TIMEOUT_MILLIS) { count(hasTestTag(GAME_MAP_TAG)) > 0 }
+            awaitText(TRAINING_QUESTION)
             val store = GameProgressStore(Path(dataDirectory.parent ?: dataDirectory, GameProgressStore.FILE_NAME))
             waitUntil("the name to be kept", TIMEOUT_MILLIS) {
                 runTest { store.load() }
@@ -1728,7 +1752,6 @@ class AppFlowUiTest {
             }
 
             // Back on the title the name is there, and it is changed from there.
-            onNode(hasContentDescription("Back")).performClick()
             onNode(hasContentDescription("Back")).performClick()
             awaitText("Ana")
             onNodeWithTag("game-player").performClick()
@@ -1959,25 +1982,29 @@ class AppFlowUiTest {
         }
 
     @Test
-    fun theFirstPlayGoesThroughTheTutorialOnAWholeBuilding() =
+    fun theFirstPlayLeadsToTheTownWhereYesOpensTheTutorialOnAWholeBuilding() =
         runComposeUiTest {
             launchApp(intoTheScreening = false)
             awaitText(GAME_TITLE)
-            onNodeWithTag("game-title-play").performClick()
-            awaitText("What's your name?")
-            click("Skip")
+            firstPlayIntoTheTown()
+            // The senior's question, with its two answers, and the training site in the town.
+            onNode(hasText("Yes, show me") and hasClickAction()).assertExists()
+            onNode(hasText("I'll explore first") and hasClickAction()).assertExists()
+            onNodeWithTag("game-map-place-training-site").assertExists()
 
             // The first day at the firm is played on a whole building, not on a frame drawn as one elevation.
-            waitUntil("the tutorial to open", TIMEOUT_MILLIS) { count(hasTestTag("building-plan")) > 0 }
+            sayYesToTheTrainingSite()
             awaitText(GameStory.firstDay(Language.ENGLISH, null).title)
             assertEquals(0, count(hasTestTag("game-stage")))
             assertEquals(0, count(hasText("Assessments")), "No rail of the screening on it")
             // The tutorial guides by itself: the senior's "?" waits for the campaign.
             assertEquals(0, count(hasContentDescription("Ask the senior for a hint")))
 
-            // Leaving it early counts it as done: Play then leads into the town, where level 1 is entered.
+            // Leaving it early counts it as done: the senior asks no more, and Play leads into the town, where
+            // level 1 is entered.
             onNode(hasContentDescription("Back")).performClick()
             awaitText("The town")
+            assertEquals(0, count(hasText(TRAINING_QUESTION)))
             onNode(hasContentDescription("Back")).performClick()
             awaitText("Next: level 1")
             playIntoTheTown()
@@ -1985,6 +2012,26 @@ class AppFlowUiTest {
             awaitText(buildingLevelText(BuildingLevels.all.first(), Language.ENGLISH).title)
             // On a level of the campaign the senior's "?" is there from the start.
             onNode(hasContentDescription("Ask the senior for a hint") and hasClickAction()).assertExists()
+        }
+
+    @Test
+    fun illExploreFirstClosesTheQuestionAndLevelOneIsPlayableWithoutTheTutorial() =
+        runComposeUiTest {
+            launchApp(intoTheScreening = false)
+            awaitText(GAME_TITLE)
+            skipTheFirstDayIntoTheTown()
+            // Level 1 needs no experience and no tutorial: it opens.
+            val first = BuildingLevels.all.first()
+            onNodeWithTag("game-level-${first.id}").performScrollTo().performClick()
+            waitUntil("level 1 to open", TIMEOUT_MILLIS) { count(hasTestTag("building-plan")) > 0 }
+            awaitText(buildingLevelText(first, Language.ENGLISH).title)
+            // Back in the town the senior does not ask again this time, and the training site is there to play.
+            onNode(hasContentDescription("Back")).performClick()
+            waitUntil("the town", TIMEOUT_MILLIS) { count(hasTestTag(GAME_MAP_TAG)) > 0 }
+            assertEquals(0, count(hasText(TRAINING_QUESTION)))
+            onNodeWithTag("game-map-place-training-site").performScrollTo().performClick()
+            waitUntil("the tutorial to open", TIMEOUT_MILLIS) { count(hasTestTag("building-plan")) > 0 }
+            awaitText(GameStory.firstDay(Language.ENGLISH, null).title)
         }
 
     /** The magnification the board shows between its two zoom buttons. */
@@ -3266,6 +3313,9 @@ class AppFlowUiTest {
         // The overline of the inspection screen: the step itself is named by the step bar around it.
         const val WELCOME_TITLE = "Draw your house"
         const val GAME_TITLE = "Build it, test it"
+
+        /** The firm's senior, in the town on a new player's first day. */
+        const val TRAINING_QUESTION = "Your first day! Want to learn the basics on the training site?"
         const val DEMO_TITLE = "Two-storey family home (synthetic demo)"
     }
 }

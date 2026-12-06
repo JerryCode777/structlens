@@ -184,12 +184,12 @@ object GameStory {
                             "Welcome to ${firmName(
                                 language,
                             )}, {name}! Before any client walks in, let's see you hold up " +
-                                "one floor. Just the one.",
+                                "one floor: under its weight, in the wind and in an earthquake.",
                         spanish =
                             "¡Te damos la bienvenida a ${firmName(
                                 language,
                             )}, {name}! Antes de que llegue algún cliente, " +
-                                "veamos cómo sostienes un piso. Solo uno.",
+                                "veamos cómo sostienes un piso: con su peso, con viento y con un sismo.",
                     ),
                     language,
                     playerName,

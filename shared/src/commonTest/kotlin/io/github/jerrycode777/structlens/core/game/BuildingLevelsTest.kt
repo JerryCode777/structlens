@@ -432,10 +432,10 @@ class BuildingLevelsTest {
         val plain = frame(level)
         fails(level, plain, "the plain frame")
         fails(level, plain.heavy(listOf(beamId(x1, 0, 1))), "one heavy beam")
-        assertEquals(
-            RunOutcome.STANDS,
-            simulateBuilding(level, plain.heavy(listOf(beamId(x1, 0, 1), beamId(x2, 0, 1)))).outcome,
-        )
+        // Heavy beams front and back carry the floor and the people; the wind and the earthquake are the
+        // tutorial's later lessons (see BuildingTutorialTest), so it still falls, in the wind.
+        val heavyBeams = fails(level, plain.heavy(listOf(beamId(x1, 0, 1), beamId(x2, 0, 1))), "heavy beams")
+        assertEquals(RunPhase.WIND, heavyBeams.firstBreak?.phase)
     }
 }
 

@@ -90,6 +90,46 @@ class BuildingTutorialUiTest {
         }
 
     @Test
+    fun theWindAndTheEarthquakeAreMetByABraceInEachSideFrameAndAWallInEachEndFrameWithTheHandAndItsNudge() =
+        runComposeUiTest {
+            show()
+            val core = BuildingTutorial.steps
+
+            fun ask(id: String) = BuildingTutorial.text(core.first { it.id == id }, Language.ENGLISH).ask
+
+            fun shows(id: String) = BuildingTutorial.text(core.first { it.id == id }, Language.ENGLISH).shows
+            val firstBrace: (BuildingGuideStep) -> Boolean = {
+                it is BuildingGuideStep.Place &&
+                    it.part is BuildingPart.Brace
+            }
+            val firstWall: (BuildingGuideStep) -> Boolean = {
+                it is BuildingGuideStep.Place &&
+                    it.part is BuildingPart.Wall
+            }
+            // Up to the brace: the wind test fell, as it says, and the braces are asked for in the side frames.
+            playTheTutorial(
+                guide,
+                eachStep = { step ->
+                    if (step is BuildingGuideStep.KeepBuilding && step.line == shows("wind-test")) says(step.line)
+                },
+                stopAt = firstBrace,
+            )
+            says(ask("braces"))
+            onNode(hasTestTag(GUIDE_DRAG_TAG)).assertDoesNotExist()
+            onNode(hasTestTag(BUILDING_LINE_TAG + "Y0")).assertExists()
+            // Left waiting, the step is shown again with the hand ringed.
+            mainClock.advanceTimeBy(TUTORIAL_NUDGE_MILLIS + 1_000)
+            onNode(hasTestTag(GUIDE_NUDGE_TAG)).assertExists()
+            // Both braces, the earthquake test that falls, and the walls in the front and back frames.
+            playTheTutorial(guide, stopAt = firstWall, skipUntil = firstBrace)
+            says(ask("walls"))
+            mainClock.advanceTimeBy(TUTORIAL_NUDGE_MILLIS + 1_000)
+            onNode(hasTestTag(GUIDE_NUDGE_TAG)).assertExists()
+            playTheTutorial(guide, skipUntil = firstWall, finish = { onNode(hasText("Next level")).performClick() })
+            assertEquals(1, done)
+        }
+
+    @Test
     fun theTutorialCanBeLeftAtAnyStep() =
         runComposeUiTest {
             show()
