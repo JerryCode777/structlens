@@ -1,6 +1,7 @@
 package io.github.jerrycode777.structlens.features.game
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.withInfiniteAnimationFrameNanos
@@ -38,11 +39,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
@@ -78,6 +81,7 @@ internal const val GAME_LEVEL_CARD_TAG = "game-level-"
 internal const val GAME_MAP_TAG = "game-map"
 internal const val GAME_MAP_ENGINEER_TAG = "game-map-engineer"
 internal const val GAME_MAP_LESSON_TAG = "game-map-lesson-"
+internal const val GAME_MAP_BUILDING_UP_TAG = "game-map-building-up-"
 internal const val GAME_MAP_PLACE_TAG = "game-map-place-"
 
 /**
@@ -167,12 +171,24 @@ fun GameMapScreen(
     }
     // Back on the map after a level was passed: the engineer walks on to the plot reached now. Sent to
     // a level, from the tutorial's end or a level's Next, they walk to it and it opens.
+    // The plot of a level passed since the map was last shown, which the engineer stood at: it builds up
+    // once, the finished building rising over its site, before the engineer walks on.
+    val justBuilt =
+        walker
+            ?.takeIf { moves && it.reached != reached }
+            ?.let { w -> buildings.firstOrNull { it.level.id == w.at && it.stars > 0 }?.level?.id }
+    var buildingUp by remember { mutableStateOf(justBuilt) }
+    val rise = remember { Animatable(if (justBuilt == null) 1f else 0f) }
     LaunchedEffect(Unit) {
+        if (buildingUp != null) {
+            rise.animateTo(1f, tween(BUILD_UP_MILLIS, easing = FastOutSlowInEasing))
+            buildingUp = null
+        }
         val target = slots.indexOfFirst { it.id == opensOnArrival }
-        val building = (slots.getOrNull(target) as? MapSlot.Building)?.building?.takeIf { it.open }
+        val next = (slots.getOrNull(target) as? MapSlot.Building)?.building?.takeIf { it.open }
         if (opensOnArrival != null) onArrived()
-        if (building != null) {
-            walkTo(target, building.onOpen)
+        if (next != null) {
+            walkTo(target, next.onOpen)
             return@LaunchedEffect
         }
         val passedOn = walker != null && walker.reached != reached
@@ -348,6 +364,7 @@ fun GameMapScreen(
                                             storeys = level.grid.levels,
                                             look = finishedLookOf(level.id),
                                             modifier = m,
+                                            rise = if (buildingUp == level.id) ({ rise.value }) else null,
                                         ) { BuildingPicture(level, it) }
                                     },
                                     modifier = placed,
@@ -539,7 +556,9 @@ internal fun BuildingPicture(
 
 /**
  * What a plot of the town shows as it stands: an empty lot, the site with its client by it, or the
- * building finished as [look] says, [bays] wide on [storeys] slabs. [site] draws the open site.
+ * building finished as [look] says, [bays] wide on [storeys] slabs. [site] draws the open site. While
+ * [rise] is given the plot is building up: the finished building rises over its site from the ground,
+ * as far as [rise] says, read while drawing.
  */
 @Composable
 private fun TownPlotPicture(
@@ -549,13 +568,37 @@ private fun TownPlotPicture(
     storeys: Int,
     look: FinishedLook,
     modifier: Modifier,
+    rise: (() -> Float)? = null,
     site: @Composable (Modifier) -> Unit,
 ) {
     val client = clientLookOf(clientSeed)
-    when (state) {
-        PlotState.LOCKED -> LotPicture(modifier)
-        PlotState.OPEN -> SitePicture(client, modifier, site)
-        PlotState.PASSED -> FinishedPicture(bays, storeys, look, client, modifier)
+    when {
+        state == PlotState.PASSED && rise != null -> {
+            Box(modifier.testTag(GAME_MAP_BUILDING_UP_TAG + clientSeed)) {
+                SitePicture(client, Modifier.matchParentSize(), site)
+                FinishedPicture(
+                    bays,
+                    storeys,
+                    look,
+                    client,
+                    Modifier.matchParentSize().drawWithContent {
+                        clipRect(top = size.height * (1f - rise())) { this@drawWithContent.drawContent() }
+                    },
+                )
+            }
+        }
+
+        state == PlotState.LOCKED -> {
+            LotPicture(modifier)
+        }
+
+        state == PlotState.OPEN -> {
+            SitePicture(client, modifier, site)
+        }
+
+        else -> {
+            FinishedPicture(bays, storeys, look, client, modifier)
+        }
     }
 }
 
@@ -819,3 +862,4 @@ private const val LOOK_AHEAD = 0.02f
 private const val WALK_MILLIS_A_STOP = 420
 private const val SHORTEST_WALK = 600
 private const val LONGEST_WALK = 2400
+private const val BUILD_UP_MILLIS = 900
