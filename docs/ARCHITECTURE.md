@@ -17,8 +17,12 @@ StructLens is a building game first and a professional tool second, and the two 
   It gives no stars and no stand-or-fall verdict, and the game's engine never simulates a drawn or
   assessed home: `core/game` imports nothing of an assessment, and a test reads the sources to hold it.
 
-The app opens on the game's title. Play leads to the tutorial the first time and then to the levels;
-professional mode is reached from the title and starts on its drawing board. Professional mode is drawn
+The app opens on the game's title. A new player first sees the opening story (`GameStoryIntro`), gives
+a name and plays the tutorial. The levels are plots along the road of a town (`GameMapScreen`,
+`GameTown`): after the tutorial and after each level passed the engineer walks to the next plot, and its
+level opens on arrival. A level that stands shows its lesson (`LessonCard`) before the result.
+Professional mode is reached from the title, or from the player's own home in the town
+(`GameTownPlaces`), and starts on its drawing board. Professional mode is drawn
 in the game's look (its palette, signboard cards and game buttons) and keeps its own words, rules and
 data.
 
@@ -334,10 +338,12 @@ Shared user interface:
 - `features/settings` — language, provider key, model, privacy option, delete all.
 - `features/transfer` — the file dialogs for import and export, and the staged export file.
 - `features/shell` — navigation rail, system back and system bar appearance.
-- `features/game` — the game: the title, the map and its chapters, the pieces every building screen
-  shares (the test button, the tray's buttons, the strip of phases, the stars and the result's notes, in
-  `GameHud.kt`; a frame's fall and playback), and the coach's card (`coach`); the free building site's setup in two steps and its building screen
-  (`free`); the whole buildings' screens, the plan and frame editors, their playback and fall and the
+- `features/game` — the game: the title, the opening story (`GameStoryIntro.kt`), the town with its
+  plots, its walking engineer, its chapter signs and its own places (`GameMapScreen.kt`, `GameTown.kt`,
+  `GameTownPlaces.kt`), the lesson card (`LessonCard.kt`), the pieces every building screen shares (the
+  test button, the tray's buttons, the strip of phases, the stars and the result's notes, in
+  `GameHud.kt`; a frame's fall and playback), and the coach's card (`coach`); the free building site's
+  setup in two steps and its building screen (`free`); the whole buildings' screens, the plan and frame editors, their playback and fall and the
   tutorial on the training building (`building`); and the 3D view with its site, wind, fall and finished
   spaces (`scene3d`).
 
@@ -501,6 +507,6 @@ uses `assessment`, `demo` and `domain`; `assessment` uses `knowledge` and `domai
 | 4. Integration | Merge the parallel work, wire inspection with photos and the agent | Done |
 | 5. Draw-first flow | The drawing board as the start, stamps and measure lines, the model's questions about the drawing, the confirmed plan, declared lengths in the report, the six-step path, a drawn plan for nine examples | Done |
 | 6. 3D model view | The model step draws the confirmed plan in 3D: walls with openings, columns, stairs, storeys, a declared roof, the building's colours and painting by the owner, in shared Kotlin with no 3D engine | Done |
-| 7. The game | A building game as the front door: a plane-frame solver, levels first in elevation and then nineteen whole buildings in plan, frame and 3D, a story of a firm and its clients, a tutorial, a free site, an optional coach, the 3D view with its wind, fall and finished spaces, and professional mode in the game's look | Done |
+| 7. The game | A building game as the front door: a plane-frame solver, levels first in elevation and then nineteen whole buildings in plan, frame and 3D, a story of a firm and its clients with an opening story, a town the engineer walks from level to level, a lesson card, a tutorial, a free site, an optional coach, the 3D view with its wind, fall and finished spaces, and professional mode in the game's look | Done |
 | 8. Verification | Acceptance cases, code review, convention review: done on the earlier flow. Still open: the camera and drawing on a device (the game and professional mode's screens were seen on a tablet), a play-through of the campaign by a person, a live model reading a drawing on this build (the owner saw two readings on the desktop app before beams and sizes existed), a run of the iOS UI tests, which were rewritten for the new start and only compiled, a live call to the game's coach, a repeat of the fresh-clone pass | In progress |
 | 9. Delivery | README, essay, screencast, public repository, submission | Pending |
