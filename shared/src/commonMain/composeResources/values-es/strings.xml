@@ -1013,6 +1013,16 @@
     <string name="game_hint_studio_body">Está dibujada en azul tenue en la planta y los pórticos. Ahora que la viste, este nivel da como máximo 1 estrella esta vez; las estrellas que ya ganaste se quedan.</string>
     <string name="game_hint_copy">Cópiala</string>
     <string name="game_hint_capped">Esta vez, 1 estrella como máximo: viste la solución del estudio.</string>
+    <string name="game_hint_first_step">Qué hacer primero</string>
+    <string name="game_help_button">Pídele una pista al sénior del estudio</string>
+    <string name="game_help_title">La ayuda del sénior</string>
+    <string name="game_help_close">Cerrar la ayuda</string>
+    <string name="game_help_ask_why">Pregúntale al sénior por qué</string>
+    <string name="game_help_ask_why_note">El coach de IA explica la última prueba con los datos del propio juego.</string>
+    <string name="game_help_idle">¿Atascado? Te puedo dar una pista.</string>
+    <string name="game_help_idle_open">Muéstrame</string>
+    <string name="game_help_idle_dismiss">Ahora no</string>
+    <string name="game_tutorial_try_this">Prueba esto:</string>
     <string name="game_studio_see">Ver la solución del estudio</string>
     <string name="game_studio_costs">La construcción del estudio cuesta %1$d monedas; la tuya costó %2$d.</string>
     <string name="game_studio_yours_cheaper">La tuya salió más barata que la del estudio. ¡Bien hecho!</string>

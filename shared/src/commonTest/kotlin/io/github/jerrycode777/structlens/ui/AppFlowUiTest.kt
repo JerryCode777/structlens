@@ -1972,6 +1972,8 @@ class AppFlowUiTest {
             awaitText(GameStory.firstDay(Language.ENGLISH, null).title)
             assertEquals(0, count(hasTestTag("game-stage")))
             assertEquals(0, count(hasText("Assessments")), "No rail of the screening on it")
+            // The tutorial guides by itself: the senior's "?" waits for the campaign.
+            assertEquals(0, count(hasContentDescription("Ask the senior for a hint")))
 
             // Leaving it early counts it as done: Play then leads into the town, where level 1 is entered.
             onNode(hasContentDescription("Back")).performClick()
@@ -1981,6 +1983,8 @@ class AppFlowUiTest {
             playIntoTheTown()
             onNodeWithTag("game-level-${BuildingLevels.all.first().id}").performScrollTo().performClick()
             awaitText(buildingLevelText(BuildingLevels.all.first(), Language.ENGLISH).title)
+            // On a level of the campaign the senior's "?" is there from the start.
+            onNode(hasContentDescription("Ask the senior for a hint") and hasClickAction()).assertExists()
         }
 
     /** The magnification the board shows between its two zoom buttons. */

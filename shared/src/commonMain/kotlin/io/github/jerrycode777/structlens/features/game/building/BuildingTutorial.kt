@@ -267,7 +267,8 @@ internal data class PlanPlace(
 /**
  * The hand and the one line over the building screen. [at] is where the hand taps, in this layer's
  * own pixels, or null when nothing is to be tapped; with [from] the hand drags instead, from [from] to
- * [at], over the path it draws. With [still] the hand stands without moving.
+ * [at], over the path it draws. With [still] the hand stands without moving. With [nudge], for a step
+ * that has waited a while, a wide ring of light stands round the place the hand shows.
  */
 @Composable
 internal fun BuildingGuideLayer(
@@ -278,6 +279,7 @@ internal fun BuildingGuideLayer(
     modifier: Modifier = Modifier,
     top: Dp = 0.dp,
     from: Offset? = null,
+    nudge: Boolean = false,
 ) {
     val colors = gameColors()
     val time =
@@ -292,6 +294,21 @@ internal fun BuildingGuideLayer(
             )
         }
     Box(modifier.fillMaxSize()) {
+        if (nudge && at != null) {
+            val t = time?.value
+            Canvas(Modifier.fillMaxSize().testTag(GUIDE_NUDGE_TAG)) {
+                // A halo that breathes in and out round the place to tap; with less motion it stands still.
+                val breath = t?.let { sin(it * TAU) * 0.5f + 0.5f } ?: 1f
+                val centre = from ?: at
+                drawCircle(colors.coin.copy(alpha = NUDGE_FILL), 56.dp.toPx() + breath * 8.dp.toPx(), centre)
+                drawCircle(
+                    colors.coinEdge,
+                    56.dp.toPx() + breath * 8.dp.toPx(),
+                    centre,
+                    style = Stroke(4.dp.toPx()),
+                )
+            }
+        }
         if (at != null && from != null) {
             val t = time?.value
             Canvas(Modifier.fillMaxSize().testTag(GUIDE_DRAG_TAG)) { drawDrag(from, at, t, colors) }
@@ -376,10 +393,12 @@ private fun DrawScope.drawDrag(
 
 /** The tag of the hand's drag, while it shows one. */
 internal const val GUIDE_DRAG_TAG = "building-guide-drag"
+internal const val GUIDE_NUDGE_TAG = "building-guide-nudge"
 
 private const val PRESS_SHARE = 0.2f
 private const val SLIDE_END = 0.8f
 private const val PATH_ALPHA = 0.5f
 private const val HAND_MILLIS = 1_400
+private const val NUDGE_FILL = 0.25f
 private const val RING_ALPHA = 0.7f
 private const val TAU = 6.2831855f
