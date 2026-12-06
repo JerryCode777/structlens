@@ -95,7 +95,9 @@ import io.github.jerrycode777.structlens.core.game.PartType
 import io.github.jerrycode777.structlens.core.game.PlanNode
 import io.github.jerrycode777.structlens.core.game.buildingLevelText
 import io.github.jerrycode777.structlens.core.storage.FileAssessmentRepository
+import io.github.jerrycode777.structlens.features.game.building.BuildingGuide
 import io.github.jerrycode777.structlens.features.game.building.PlanViewKey
+import io.github.jerrycode777.structlens.features.game.building.playTheTutorial
 import io.github.jerrycode777.structlens.features.game.cell
 import io.github.jerrycode777.structlens.features.plan.freehand.PlanFixtures
 import io.github.jerrycode777.structlens.features.settings.AppLanguage
@@ -1421,6 +1423,44 @@ class AppFlowUiTest {
                 runTest { store.load() }
                 store.progress.value.storySeen
             }
+        }
+
+    @Test
+    fun aNewPlayerPlaysTheTutorialToItsEndAndWalksThroughTheTownFromHomeToLevelOne() =
+        runComposeUiTest {
+            launchApp(intoTheScreening = false)
+            awaitText("First: your first day")
+            onNodeWithTag("game-title-play").performClick()
+            awaitText("What's your name?")
+            click("Skip")
+            waitUntil("the tutorial to open", TIMEOUT_MILLIS) { count(hasTestTag("building-plan")) > 0 }
+            click("Start")
+            waitForIdle()
+            val first = BuildingLevels.all.first()
+            playTheTutorial(BuildingGuide.fromCore(Language.ENGLISH, "")) {
+                // Its last Next level leads to the town, where the engineer sets off from the player's home.
+                onNode(hasText("Next level") and hasClickAction()).performScrollTo()
+                mainClock.autoAdvance = false
+                onNode(hasText("Next level") and hasClickAction()).performClick()
+                var frames = 0
+                while (count(hasTestTag("game-map")) == 0 && frames++ < TOWN_FRAMES) mainClock.advanceTimeByFrame()
+                assertEquals(0, count(hasTestTag("building-plan")))
+                val home = onNodeWithTag("game-map-place-own-home").fetchSemanticsNode().boundsInRoot
+                val engineer = onNodeWithTag("game-map-engineer").fetchSemanticsNode().boundsInRoot
+                val plot = onNodeWithTag("game-level-${first.id}").fetchSemanticsNode().boundsInRoot
+                val middle = (engineer.left + engineer.right) / 2
+                assertTrue(
+                    kotlin.math.abs(middle - home.center.x) < kotlin.math.abs(middle - plot.center.x),
+                    "the engineer starts by the home: $engineer, home $home, level 1 $plot",
+                )
+                mainClock.autoAdvance = true
+            }
+            // At the end of the walk level 1 opens by itself.
+            waitUntil("level 1 to open", TIMEOUT_MILLIS) { count(hasTestTag("building-plan")) > 0 }
+            awaitText(buildingLevelText(first, Language.ENGLISH).title)
+            // Back from it is the town.
+            onNode(hasContentDescription("Back")).performClick()
+            awaitText("The building sites")
         }
 
     @Test
