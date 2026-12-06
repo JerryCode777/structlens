@@ -196,7 +196,59 @@ class BuildingPlanUiTest {
             pick("Light column")
             tap(at(PlanNode(1, 0)))
             planSays(1)
-            onNode(hasTestTag(BUILDING_STATUS_TAG) and hasText("$short coins more", substring = true)).assertExists()
+            val price = second.costIn(grid)
+            assertEquals(1 + short, price)
+            onNode(
+                hasTestTag(BUILDING_STATUS_TAG) and
+                    hasText("That costs $price coins, and you have 1 left.", substring = true),
+            ).assertExists()
+        }
+
+    @Test
+    fun onFloorsOnFloorsTheCounterShowsTheCoinsLeftAndATooDearSlabSaysItsPriceAgainstThem() =
+        runComposeUiTest {
+            // As the owner saw it: every frame up, the two lower storeys on heavy columns, the first floor without its slab.
+            val level = assertNotNull(BuildingLevels.byId("two-storeys"))
+            val frame = BuildingFixtures.frame(level)
+            val build =
+                frame.copy(
+                    parts =
+                        frame.parts.mapNotNull { part ->
+                            when {
+                                part is BuildingPart.Slab && part.level == 1 -> {
+                                    null
+                                }
+
+                                part is BuildingPart.Column && part.storey < 2 -> {
+                                    part.copy(
+                                        type = PartType.HEAVY_COLUMN,
+                                    )
+                                }
+
+                                else -> {
+                                    part
+                                }
+                            }
+                        },
+                )
+            assertEquals(1_224, build.costIn(level.grid))
+            show(build, level = level)
+            // 1224 of 1250 spent: the counter shows the 26 that are left, not the 1224.
+            onNode(hasTestTag(BUILDING_BUDGET_TAG) and hasContentDescription("Coins left: 26 of 1250")).assertExists()
+            onNode(hasTestTag(BUILDING_BUDGET_TAG) and hasText("26 left", substring = true)).assertExists()
+            pick("Thin slab")
+            val middle =
+                onNode(hasTestTag(PLAN_STAGE_TAG))
+                    .fetchSemanticsNode()
+                    .config[PlanViewKey]
+                    .cell(2f, 2f)
+            tap(middle)
+            // The 4 by 4 slab is 48 coins: the line says so, and counts the same 26 left as the counter.
+            onNode(
+                hasTestTag(BUILDING_STATUS_TAG) and
+                    hasText("That costs 48 coins, and you have 26 left.", substring = true),
+            ).assertExists()
+            onNode(hasTestTag(BUILDING_BUDGET_TAG) and hasContentDescription("Coins left: 26 of 1250")).assertExists()
         }
 
     @Test
@@ -581,7 +633,8 @@ class BuildingPlanUiTest {
                     hasContentDescription("a quake", substring = true),
             ).assertExists()
             onNode(
-                hasTestTag(BUILDING_BUDGET_TAG) and hasContentDescription("0 of ${site.budget}", substring = true),
+                hasTestTag(BUILDING_BUDGET_TAG) and
+                    hasContentDescription("Coins left: ${site.budget} of ${site.budget}"),
             ).assertExists()
             tap(at(PlanNode(0, 0)))
             mainClock.advanceTimeBy(1_000)
@@ -590,7 +643,8 @@ class BuildingPlanUiTest {
                     listOf(partFor(BuildingTool.Column(PartType.LIGHT_COLUMN), PlanTarget.Node(PlanNode(0, 0)), 0)!!),
                 ).costIn(grid)
             onNode(
-                hasTestTag(BUILDING_BUDGET_TAG) and hasContentDescription("$cost of ${site.budget}", substring = true),
+                hasTestTag(BUILDING_BUDGET_TAG) and
+                    hasContentDescription("Coins left: ${site.budget - cost} of ${site.budget}"),
             ).assertExists()
         }
 

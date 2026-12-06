@@ -971,7 +971,9 @@
     <string name="game_xp">XP %1$d</string>
     <string name="game_xp_description">Experiencia: %1$d XP</string>
     <string name="game_stars">%1$d de 3 estrellas</string>
-    <string name="game_budget">Monedas gastadas: %1$d de %2$d</string>
+    <string name="game_budget">Monedas que te quedan: %1$d de %2$d</string>
+    <string name="game_coins_left">quedan %1$d</string>
+    <string name="game_built_for">Construido con %1$d de %2$d monedas</string>
     <string name="game_part_light_column">Columna ligera</string>
     <string name="game_part_heavy_column">Columna gruesa</string>
     <string name="game_part_light_beam">Viga ligera</string>
@@ -1022,7 +1024,7 @@
     <string name="game_story_take_job">Aceptar el encargo</string>
     <string name="game_story_mentor">Sénior del estudio</string>
     <string name="game_story_start">Empezar</string>
-    <string name="game_refusal_coins_short">Para eso te faltan %1$d monedas.</string>
+    <string name="game_refusal_coins_short">Eso cuesta %1$d monedas y te quedan %2$d.</string>
     <string name="game_goal">Lo que debe aguantar: %1$s</string>
     <string name="game_goal_furniture">sus muebles</string>
     <string name="game_goal_people">gente</string>

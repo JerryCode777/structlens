@@ -155,6 +155,8 @@ import io.github.jerrycode777.structlens.resources.game_building_storeys
 import io.github.jerrycode777.structlens.resources.game_building_view_3d
 import io.github.jerrycode777.structlens.resources.game_building_view_frame
 import io.github.jerrycode777.structlens.resources.game_building_view_plan
+import io.github.jerrycode777.structlens.resources.game_built_for
+import io.github.jerrycode777.structlens.resources.game_coins_left
 import io.github.jerrycode777.structlens.resources.game_exaggerated
 import io.github.jerrycode777.structlens.resources.game_hint_title
 import io.github.jerrycode777.structlens.resources.game_keep_building
@@ -260,8 +262,8 @@ internal fun BuildingPlanScreen(
     var anchor by remember(level.id) { mutableStateOf<PlanNode?>(null) }
     var selected by remember(level.id) { mutableStateOf<String?>(null) }
     var refusal by remember(level.id) { mutableStateOf<EditRefusal?>(null) }
-    // For a part the coins do not reach: how many more it needs.
-    var short by remember(level.id) { mutableStateOf(0) }
+    // For a part the coins do not reach: what it costs against the coins left.
+    var dear by remember(level.id) { mutableStateOf<CoinCheck?>(null) }
     var wrongView by remember(level.id) { mutableStateOf<BuildingTool?>(null) }
     // The marks of what is missing show once the player has asked for a test, and follow the build after.
     var asked by remember(level.id) { mutableStateOf(false) }
@@ -417,7 +419,7 @@ internal fun BuildingPlanScreen(
     fun tryEdits(edits: List<BuildingEdit>) {
         val (next, why) = applyAll(level, build, edits)
         refusal = why
-        short = if (why == EditRefusal.OVER_BUDGET) coinsShort(level, build, edits) else 0
+        dear = if (why == EditRefusal.OVER_BUDGET) coinCheck(level, build, edits).takeIf { it.short > 0 } else null
         wrongView = null
         if (next != null) commit(next)
     }
@@ -833,8 +835,13 @@ internal fun BuildingPlanScreen(
                                                 phaseWords(playedStep)
                                             }
 
-                                            refusal == EditRefusal.OVER_BUDGET && short > 0 -> {
-                                                stringResource(Res.string.game_refusal_coins_short, short)
+                                            refusal == EditRefusal.OVER_BUDGET && dear != null -> {
+                                                val check = dear!!
+                                                stringResource(
+                                                    Res.string.game_refusal_coins_short,
+                                                    check.price,
+                                                    check.left,
+                                                )
                                             }
 
                                             refusal != null -> {
@@ -1048,7 +1055,8 @@ private fun Header(
 ) {
     val colors = gameColors()
     val over = cost > budget
-    val spentWords = stringResource(Res.string.game_budget, cost, budget)
+    // The counter shows the coins left, as the line under the plan counts them when a part costs more.
+    val leftWords = stringResource(Res.string.game_budget, budget - cost, budget)
     Row(
         verticalAlignment = Alignment.Top,
         horizontalArrangement = Arrangement.spacedBy(Spacing.Sm),
@@ -1107,7 +1115,7 @@ private fun Header(
                     )
                 }
             }
-            // The coins spent count up and down to their new number, over a bar of the budget.
+            // The coins left count down and up to their new number, over a purse bar that empties as they go.
             if (level.scored) {
                 Column(
                     horizontalAlignment = Alignment.End,
@@ -1115,30 +1123,30 @@ private fun Header(
                     modifier =
                         Modifier
                             .testTag(BUILDING_BUDGET_TAG)
-                            .semantics(mergeDescendants = true) { contentDescription = spentWords }
+                            .semantics(mergeDescendants = true) { contentDescription = leftWords }
                             .signboard()
                             .padding(horizontal = Spacing.Sm, vertical = Spacing.Xs),
                 ) {
-                    val shown by animateIntAsState(cost, tween(COIN_TICK_MILLIS))
+                    val shown by animateIntAsState(budget - cost, tween(COIN_TICK_MILLIS))
                     PriceTag(
-                        "$shown / $budget",
+                        stringResource(Res.string.game_coins_left, shown),
                         color = if (over) colors.refused else colors.signText,
                         style = GameType.number(),
                         coin = 16.dp,
                     )
-                    val spent = (cost.toFloat() / budget.coerceAtLeast(1)).coerceIn(0f, 1f)
+                    val left = ((budget - cost).toFloat() / budget.coerceAtLeast(1)).coerceIn(0f, 1f)
                     Box(
                         Modifier
                             .width(if (narrow) BUDGET_BAR_NARROW else BUDGET_BAR)
                             .height(6.dp)
                             .clip(RoundShape)
-                            .background(colors.signTextSoft.copy(alpha = BAR_BACK)),
+                            .background(if (over) colors.refused else colors.signTextSoft.copy(alpha = BAR_BACK)),
                     ) {
                         Box(
                             Modifier
-                                .fillMaxWidth(spent)
+                                .fillMaxWidth(left)
                                 .height(6.dp)
-                                .background(if (over) colors.refused else colors.coin),
+                                .background(colors.coin),
                         )
                     }
                 }
@@ -1335,7 +1343,12 @@ private fun ResultCard(
         ) {
             if (won && scored) Stars(run.stars, size = 36.dp, pop = pop)
             // A free site counts no coins.
-            if (scored) PriceTag("${run.cost} / $budget", color = colors.signTextSoft)
+            if (scored) {
+                PriceTag(
+                    stringResource(Res.string.game_built_for, run.cost, budget),
+                    color = colors.signTextSoft,
+                )
+            }
         }
         if (won && lesson != null) LearnedRibbon(lesson)
         if (won && onNext != null) {
