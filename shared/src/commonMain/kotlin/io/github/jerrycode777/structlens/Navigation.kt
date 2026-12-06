@@ -217,6 +217,11 @@ internal class Navigator(
         if (canGoBack) stack.removeAt(stack.lastIndex)
     }
 
+    /** Back to the game's map, the town: under the current screen as a level opens it, or in its place. */
+    fun toTheTown() {
+        if (previous == Screen.Game) back() else replace(Screen.Game)
+    }
+
     /**
      * Replaces everything above the title, as the rail does when it jumps between sections. The
      * screens of the screening get the drawing start underneath them, which is where the screening

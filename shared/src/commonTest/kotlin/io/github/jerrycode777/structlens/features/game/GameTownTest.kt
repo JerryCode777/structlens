@@ -194,6 +194,58 @@ class GameTownTest {
         }
 
     @Test
+    fun afterTheTutorialTheEngineerWalksFromHomeToTheFirstLevelAndItOpens() =
+        runComposeUiTest {
+            val opened = mutableListOf<String>()
+            var arrived = 0
+            val first = BuildingLevels.all.first()
+            mainClock.autoAdvance = false
+            showTown(
+                passed = 0,
+                opened,
+                animated = true,
+                walker = TownWalker(TownPlace.OWN_HOME.id, reached = null),
+                places = true,
+                starsMissing = 3,
+                opensOnArrival = first.id,
+                onArrived = { arrived++ },
+            )
+            mainClock.advanceTimeBy(FRAME * 2)
+            // Taken up at once, so going back to the town does not open it again; the walk is on.
+            assertEquals(1, arrived)
+            assertEquals(emptyList(), opened, "still walking")
+            mainClock.advanceTimeBy(WALK)
+            assertEquals(listOf(first.id), opened)
+            assertNear(first.id)
+        }
+
+    @Test
+    fun nextLevelWalksFromThePassedPlotToTheNextAndOpensItAtOnceWithLessMotion() =
+        runComposeUiTest {
+            val opened = mutableListOf<String>()
+            val (first, second) = BuildingLevels.all
+            mainClock.autoAdvance = false
+            showTown(
+                passed = 1,
+                opened,
+                animated = true,
+                walker = TownWalker(first.id, first.id),
+                reducedMotion = true,
+                opensOnArrival = second.id,
+            )
+            mainClock.advanceTimeBy(FRAME * 2)
+            assertEquals(listOf(second.id), opened)
+        }
+
+    @Test
+    fun aLevelNotOpenIsNotOpenedOnArrival() =
+        runComposeUiTest {
+            val opened = mutableListOf<String>()
+            showTown(passed = 0, opened, opensOnArrival = BuildingLevels.all[3].id)
+            assertEquals(emptyList(), opened)
+        }
+
+    @Test
     fun aFreshTownOpensAtTheStartOfTheRoadWithTheHomeTheFreeSiteAndTheFirstLevelInView() =
         runComposeUiTest {
             showTown(passed = 0, mutableListOf(), places = true, starsMissing = 3, chapters = true)
@@ -249,6 +301,8 @@ class GameTownTest {
         places: Boolean = false,
         starsMissing: Int = 0,
         chapters: Boolean = false,
+        opensOnArrival: String? = null,
+        onArrived: () -> Unit = {},
     ) {
         // The test's window lies down: the first plots stand side by side in view, so the animated tests tap them
         // without scrolling.
@@ -275,6 +329,8 @@ class GameTownTest {
                         onOwnHome = if (places) ({ opened += "own-home" }) else null,
                         onFreeSite = if (places) ({ opened += "free-site" }) else null,
                         freeSiteStarsMissing = starsMissing,
+                        opensOnArrival = opensOnArrival,
+                        onArrived = onArrived,
                         buildingChapterOf = { level ->
                             Chapter.entries
                                 .firstOrNull { chapters && it.levels.first == level.number }

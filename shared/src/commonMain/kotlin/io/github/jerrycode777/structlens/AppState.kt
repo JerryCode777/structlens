@@ -186,6 +186,9 @@ internal class AppState(
     /** Where the engineer was left on the game's map, so they walk on from there after a level is passed. Never saved. */
     var gameTownWalker by mutableStateOf<TownWalker?>(null)
 
+    /** The level the game's map opens once the engineer has walked to it, or null. Never saved. */
+    var gameTownOpens by mutableStateOf<String?>(null)
+
     private val visitedStorage = VisitedStepsStorage.besideAssessments(services.dataDirectory)
     private val visited = mutableStateMapOf<String, Set<PathStepId>>()
 

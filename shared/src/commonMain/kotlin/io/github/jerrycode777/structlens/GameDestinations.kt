@@ -28,6 +28,8 @@ import io.github.jerrycode777.structlens.features.game.GameStanding
 import io.github.jerrycode777.structlens.features.game.GameStoryIntro
 import io.github.jerrycode777.structlens.features.game.GameTitleScreen
 import io.github.jerrycode777.structlens.features.game.MapBuilding
+import io.github.jerrycode777.structlens.features.game.TownPlace
+import io.github.jerrycode777.structlens.features.game.TownWalker
 import io.github.jerrycode777.structlens.features.game.building.BuildingPlanScreen
 import io.github.jerrycode777.structlens.features.game.building.BuildingTutorialScreen
 import io.github.jerrycode777.structlens.features.game.clientLookOf
@@ -235,6 +237,8 @@ internal fun GameMapDestination(shown: Shown) {
         walker = state.gameTownWalker,
         onWalker = { state.gameTownWalker = it },
         reducedMotion = systemPrefersReducedMotion(),
+        opensOnArrival = state.gameTownOpens,
+        onArrived = { state.gameTownOpens = null },
         // The town's own places: the player's real home opens the professional mode, as the title's card
         // does; the free site opens once enough stars are earned.
         onOwnHome = { state.navigator.jumpTo(Screen.Start) },
@@ -273,9 +277,12 @@ internal fun GameLevelDestination(
             BuildingTutorialScreen(
                 playerName = progress.playerName,
                 // Saved on the app's own scope: this screen is left at once, and its scope with it.
+                // On to level 1 through the town: the engineer walks there from home, and it opens.
                 onDone = {
                     state.scope.launch { state.services.gameProgress.markTutorialDone() }
-                    state.navigator.replace(Screen.GameBuilding(BuildingLevels.all.first().id))
+                    state.gameTownWalker = TownWalker(TownPlace.OWN_HOME.id, reached = null)
+                    state.gameTownOpens = BuildingLevels.all.first().id
+                    state.navigator.toTheTown()
                 },
                 onSkip = {
                     state.scope.launch { state.services.gameProgress.markTutorialDone() }
@@ -330,13 +337,19 @@ internal fun GameBuildingDestination(
         playerName = progress.playerName,
         // Saved on the app's own scope: the player may leave the level at once.
         onResult = { run -> state.scope.launch { state.services.gameProgress.record(run) } },
+        // On through the town: the engineer walks from this plot, now finished, to the next, and it opens.
         onNext =
             if (next == null) {
-                { state.navigator.replace(Screen.Game) }
+                { state.navigator.toTheTown() }
             } else {
                 next
                     .takeIf { state.gameSkipAhead || progress.isUnlocked(it) }
-                    ?.let { { state.navigator.replace(Screen.GameBuilding(it.id)) } }
+                    ?.let {
+                        {
+                            state.gameTownOpens = it.id
+                            state.navigator.toTheTown()
+                        }
+                    }
             },
         // The building in 3D, moved by its test as much larger as the frame levels draw it, and saying so.
         view3d = { build, run, selected, onSelect, modifier, windStep, playing ->
