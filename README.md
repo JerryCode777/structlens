@@ -89,6 +89,11 @@ ones.
    test's own record, with a hint from the game. No AI is involved. Stuck? **Want a hint?** gives the
    senior's hints one press at a time: the idea, then where it broke (line A lit in the plan, "try a heavy
    beam there"), then a 3-star solution from the studio drawn faint, which caps this visit at one star.
+   The same help is behind the senior's round **?** beside undo and redo, on every level of the campaign
+   and at any time, before the first test too: there, hint 2 says what to build first, read from the
+   level and the build ("storey 1 still needs columns at A-1, B-1, A-2, B-2"). Left 45 seconds without
+   building or testing, the senior offers it once: "Stuck? I can give you a hint." After a fall, with an
+   AI available, the help also offers **Ask the senior why**, the same coach as behind **Why?**.
    Press **Keep building**.
 5. **Make it stand.** Pick **Remove** and tap the two long beams, on lines A and B. Pick **Heavy beam** and
    build them again. Press **Test it**: it stands. The firm's senior first says what the level taught
@@ -359,6 +364,20 @@ After a pass, **See the studio's solution** shows it beside the player's build w
 whose was cheaper. Every level of the campaign has one (`core/game/StudioSolutions.kt`), and a test holds
 that each passes core's checks, fits its budget and stands with three stars; it is one good way to build
 the level, not the only one. The training building and the free site give no hints.
+
+**The senior's "?".** On every level of the campaign a round **?** beside undo and redo opens the same
+hints at any time, counted together with the ones on the result. Before a failed test there is no "where
+it broke", so hint 2 says what to do first instead, read from the level and the build alone
+(`core/game/FirstStepHints.kt`): the floors the level asks for need a slab on each loaded bay, a slab
+needs beams under the edges that carry it, and a beam a column under each end down to the ground; the
+first of those still missing, storey by storey from the ground, is named by the labels of the drawing,
+and after them whatever core's readiness check still finds, or, with everything there, "press Test".
+After a fall, with an AI available, **Ask the senior why** opens the same coach as **Why?**; without one it
+is not offered. A player who has neither built nor tested for 45 seconds, with no card or test in the
+way, gets the senior's offer once a visit ("Stuck? I can give you a hint."), which opens the help or goes
+with **Not now**; with reduced motion it appears without moving. In the tutorial, which has its own
+guide and no "?", a step that waits 15 seconds is shown again: a ring of light round the hand, and
+"Try this:" before its line.
 
 **Sounds.** The game has a few short cues: a tap, a part put in place, a test starting, gusts of wind, the
 ground rumbling, a chime when a building stands, a star, a soft thud when it falls, and the start of the

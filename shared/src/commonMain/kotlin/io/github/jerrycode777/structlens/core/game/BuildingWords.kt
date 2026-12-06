@@ -83,7 +83,7 @@ internal fun storeyOf(
 ): String = language.text(english = "of storey $number", spanish = "del piso $number")
 
 /** A bay by the lines around it: "between A–B and 1–2". */
-private fun bayLabel(
+internal fun bayLabel(
     bay: PlanBay,
     language: Language,
 ): String {
@@ -98,57 +98,64 @@ fun buildingGapSentence(
     level: BuildingLevel,
     build: BuildingBuild,
     language: Language,
+): String =
+    language.text(english = "Not tested yet: ", spanish = "Aún sin probar: ") +
+        buildingGapWhat(gap, level, build, language).replaceFirstChar(Char::lowercase)
+
+/** What [gap] is, in one sentence of [language] that starts with a capital. */
+internal fun buildingGapWhat(
+    gap: BuildingGap,
+    level: BuildingLevel,
+    build: BuildingBuild,
+    language: Language,
 ): String {
     val part = (level.given + build.parts).firstOrNull { it.id == gap.partId }
     val name =
         (part?.let { buildingPartName(it, level.grid, language) } ?: language.text("a part", "una pieza"))
             .replaceFirstChar(Char::uppercase)
-    val what =
-        when (gap.kind) {
-            BuildingGapKind.PART_REFUSED -> {
-                language.text(
-                    "$name breaks a rule of this level.",
-                    "$name rompe una regla de este nivel.",
-                )
-            }
-
-            BuildingGapKind.COLUMN_HANGS -> {
-                language.text(english = "$name has no column under it.", spanish = "$name no tiene columna debajo.")
-            }
-
-            BuildingGapKind.BEAM_HANGS -> {
-                language.text(
-                    english = "$name has no column under one of its ends.",
-                    spanish = "$name no tiene columna bajo uno de sus extremos.",
-                )
-            }
-
-            BuildingGapKind.BAY_NOT_FRAMED -> {
-                language.text(
-                    "$name needs a column at each side.",
-                    "$name necesita una columna a cada lado.",
-                )
-            }
-
-            BuildingGapKind.SLAB_HANGS -> {
-                val edge = gap.edge?.let { lineLabel(it) } ?: "?"
-                language.text(
-                    english = "$name has no beam under its edge on axis $edge.",
-                    spanish = "$name no tiene viga bajo su borde del eje $edge.",
-                )
-            }
-
-            BuildingGapKind.FLOOR_MISSING -> {
-                val bay = gap.bay?.let { bayLabel(it, language) }.orEmpty()
-                val k = gap.level ?: 0
-                language.text(
-                    english = "Storey $k has no slab on top $bay.",
-                    spanish = "El piso $k no tiene losa de techo $bay.",
-                )
-            }
+    return when (gap.kind) {
+        BuildingGapKind.PART_REFUSED -> {
+            language.text(
+                "$name breaks a rule of this level.",
+                "$name rompe una regla de este nivel.",
+            )
         }
-    return language.text(english = "Not tested yet: ", spanish = "Aún sin probar: ") +
-        what.replaceFirstChar(Char::lowercase)
+
+        BuildingGapKind.COLUMN_HANGS -> {
+            language.text(english = "$name has no column under it.", spanish = "$name no tiene columna debajo.")
+        }
+
+        BuildingGapKind.BEAM_HANGS -> {
+            language.text(
+                english = "$name has no column under one of its ends.",
+                spanish = "$name no tiene columna bajo uno de sus extremos.",
+            )
+        }
+
+        BuildingGapKind.BAY_NOT_FRAMED -> {
+            language.text(
+                "$name needs a column at each side.",
+                "$name necesita una columna a cada lado.",
+            )
+        }
+
+        BuildingGapKind.SLAB_HANGS -> {
+            val edge = gap.edge?.let { lineLabel(it) } ?: "?"
+            language.text(
+                english = "$name has no beam under its edge on axis $edge.",
+                spanish = "$name no tiene viga bajo su borde del eje $edge.",
+            )
+        }
+
+        BuildingGapKind.FLOOR_MISSING -> {
+            val bay = gap.bay?.let { bayLabel(it, language) }.orEmpty()
+            val k = gap.level ?: 0
+            language.text(
+                english = "Storey $k has no slab on top $bay.",
+                spanish = "El piso $k no tiene losa de techo $bay.",
+            )
+        }
+    }
 }
 
 /** One break in a building in plain words of [language]: which part, how, and under what, with its direction. */

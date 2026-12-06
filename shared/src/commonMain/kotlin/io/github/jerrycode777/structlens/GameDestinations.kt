@@ -398,5 +398,7 @@ internal fun GameBuildingDestination(
                 headed = true,
             )
         },
+        // The senior's help offers to ask him why a test failed only when there is an AI model to ask.
+        coachAnswers = coach != null,
     )
 }

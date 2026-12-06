@@ -84,10 +84,14 @@ import io.github.jerrycode777.structlens.core.game.buildingGapsOf
 import io.github.jerrycode777.structlens.core.game.buildingRunSentence
 import io.github.jerrycode777.structlens.core.game.cappedAfterStudioHint
 import io.github.jerrycode777.structlens.core.game.costIn
+import io.github.jerrycode777.structlens.core.game.firstStepHintOf
+import io.github.jerrycode777.structlens.core.game.firstStepHintSentence
+import io.github.jerrycode777.structlens.core.game.ideaHint
 import io.github.jerrycode777.structlens.core.game.lineLabel
 import io.github.jerrycode777.structlens.core.game.offersHints
 import io.github.jerrycode777.structlens.core.game.partsOn
 import io.github.jerrycode777.structlens.core.game.placeHintOf
+import io.github.jerrycode777.structlens.core.game.placeHintSentence
 import io.github.jerrycode777.structlens.core.game.simulateBuilding
 import io.github.jerrycode777.structlens.core.game.twistSentence
 import io.github.jerrycode777.structlens.core.sound.SoundCue
@@ -184,8 +188,10 @@ import io.github.jerrycode777.structlens.resources.game_test
 import io.github.jerrycode777.structlens.resources.game_tool_build
 import io.github.jerrycode777.structlens.resources.game_tool_remove
 import io.github.jerrycode777.structlens.resources.game_tutorial_skip
+import io.github.jerrycode777.structlens.resources.game_tutorial_try_this
 import io.github.jerrycode777.structlens.resources.game_why
 import io.github.jerrycode777.structlens.resources.game_why_close
+import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
 
 internal const val BUILDING_STATUS_TAG = "building-status"
@@ -223,6 +229,8 @@ internal fun BuildingPlanScreen(
     // What the way on after a pass says: "Next level" unless told otherwise, as after the last level.
     nextLabel: String? = null,
     coach: (@Composable (BuildingBuild, BuildingRun, (Set<String>) -> Unit) -> Unit)? = null,
+    // True when [coach] has an AI model to ask: the senior's help then offers to ask him why a test failed.
+    coachAnswers: Boolean = false,
     initialBuild: BuildingBuild = BuildingBuild(),
     reducedMotion: Boolean = false,
     playerName: String? = null,
@@ -291,6 +299,12 @@ internal fun BuildingPlanScreen(
     val studioSeen = studio != null && (hints >= STUDIO_HINT || studioOpen)
     // The test that was capped so, to say why on its result.
     var cappedRun by remember(level.id) { mutableStateOf<BuildingRun?>(null) }
+    // The senior's help behind "?", open at any time; the last failed test and the build it was made on, for its
+    // hint 2 and its "why"; and the senior's offer to a player who has not built or tested for a while, once a visit.
+    var helpOpen by remember(level.id) { mutableStateOf(false) }
+    var lastFailed by remember(level.id) { mutableStateOf<Pair<BuildingBuild, BuildingRun>?>(null) }
+    var idleOffered by remember(level.id) { mutableStateOf(false) }
+    var idleShown by remember(level.id) { mutableStateOf(false) }
     // A test is played back step by step before its result is told; with less motion it is told at once.
     var playing by remember(level.id) { mutableStateOf(false) }
     val clock = remember(level.id) { Animatable(0f) }
@@ -351,6 +365,32 @@ internal fun BuildingPlanScreen(
                         frame = shownLine.takeIf { wideLayout || pane == BuildingPane.FRAME },
                     ),
                 )
+        }
+    }
+    // The senior offers help when nothing was built or tested for a while, and no card or test is in the way.
+    val idleWatch =
+        helps && taken && !idleOffered && !helpOpen && !playing && (run == null || run?.outcome == RunOutcome.NOT_READY)
+    LaunchedEffect(idleWatch, build, run) {
+        if (idleWatch) {
+            delay(IDLE_HELP_MILLIS)
+            idleOffered = true
+            idleShown = true
+        }
+    }
+    // Any change or test puts the offer away.
+    LaunchedEffect(build, run) { idleShown = false }
+    // In the tutorial, a step that waits too long is shown again, the hand ringed and its line marked.
+    var nudged by remember(level.id) { mutableStateOf(false) }
+    val waitsForBuilding =
+        guideStep is BuildingGuideStep.Place ||
+            guideStep is BuildingGuideStep.Pick ||
+            guideStep is BuildingGuideStep.Take ||
+            guideStep is BuildingGuideStep.OpenFrame
+    LaunchedEffect(guideStep, build, tool, pane, line, playing) {
+        nudged = false
+        if (waitsForBuilding && !playing) {
+            delay(TUTORIAL_NUDGE_MILLIS)
+            nudged = true
         }
     }
     // After a test that ends in a collapse: the people leave, then the frame that matters comes down. Decoration.
@@ -717,6 +757,17 @@ internal fun BuildingPlanScreen(
                             refusal = null
                             run = null
                         },
+                        // The senior's "?", on every level of the campaign.
+                        onHelp =
+                            if (studio != null) {
+                                {
+                                    helpOpen = !helpOpen
+                                    idleShown = false
+                                }
+                            } else {
+                                null
+                            },
+                        helpEnabled = !playing && taken,
                     )
                     if (!split) {
                         PaneTabs(
@@ -797,14 +848,14 @@ internal fun BuildingPlanScreen(
                                     told?.takeIf {
                                         it.outcome == RunOutcome.STANDS && lesson != null && learnedOn !== it
                                     }
-                                if (unread != null && lesson != null) {
+                                if (unread != null && lesson != null && !helpOpen) {
                                     LessonCard(
                                         lesson = lesson,
                                         onGotIt = { learnedOn = unread },
                                         modifier = Modifier.align(Alignment.TopEnd).padding(Spacing.Sm),
                                     )
                                 }
-                                told?.takeIf { unread == null }?.let { done ->
+                                told?.takeIf { unread == null && !helpOpen }?.let { done ->
                                     ResultCard(
                                         run = done,
                                         words = buildingRunSentence(level, build, done, language),
@@ -853,6 +904,57 @@ internal fun BuildingPlanScreen(
                                         modifier = Modifier.align(Alignment.TopEnd).padding(Spacing.Sm),
                                     )
                                 }
+                                if (helpOpen && studio != null) {
+                                    val failedNow = lastFailed
+                                    SeniorHelpCard(
+                                        idea = remember(level, language) { ideaHint(level, language) },
+                                        place =
+                                            remember(failedNow, language) {
+                                                failedNow?.let { (tried, test) ->
+                                                    placeHintOf(level, tried, test)?.let {
+                                                        placeHintSentence(it, level, tried, language)
+                                                    }
+                                                }
+                                            },
+                                        firstStep =
+                                            remember(level, build, language) {
+                                                firstStepHintSentence(
+                                                    firstStepHintOf(level, build),
+                                                    level,
+                                                    build,
+                                                    language,
+                                                )
+                                            },
+                                        studio = true,
+                                        shown = hints,
+                                        onMore = {
+                                            hints++
+                                            if (hints >= STUDIO_HINT) ghostOn = true
+                                        },
+                                        onCopy = {
+                                            commit(studio)
+                                            ghostOn = false
+                                            helpOpen = false
+                                        },
+                                        onClose = { helpOpen = false },
+                                        askWhy =
+                                            coach?.takeIf { coachAnswers }?.let { slot ->
+                                                failedNow?.let { (tried, test) -> { slot(tried, test) { lit = it } } }
+                                            },
+                                        modifier = Modifier.align(Alignment.TopEnd).padding(Spacing.Sm),
+                                    )
+                                }
+                                if (idleShown && !helpOpen && !playing) {
+                                    SeniorIdleBubble(
+                                        onOpen = {
+                                            idleShown = false
+                                            helpOpen = true
+                                        },
+                                        onDismiss = { idleShown = false },
+                                        still = reducedMotion,
+                                        modifier = Modifier.align(Alignment.TopEnd).padding(Spacing.Sm),
+                                    )
+                                }
                             }
                             Row(
                                 verticalAlignment = Alignment.Bottom,
@@ -885,6 +987,20 @@ internal fun BuildingPlanScreen(
                                                         bottom = Spacing.Xxs,
                                                     ),
                                         ) {
+                                            // A step that waited too long says so: "Try this:", marked like a coin.
+                                            if (nudged && !playing) {
+                                                Text(
+                                                    stringResource(Res.string.game_tutorial_try_this),
+                                                    style = GameType.button(),
+                                                    color = colors.ink,
+                                                    modifier =
+                                                        Modifier
+                                                            .testTag(TUTORIAL_NUDGE_TAG)
+                                                            .clip(ButtonShape)
+                                                            .background(colors.coin)
+                                                            .padding(horizontal = Spacing.Xs, vertical = Spacing.Xxs),
+                                                )
+                                            }
                                             Text(
                                                 guideLine,
                                                 style = GameType.body(),
@@ -1036,10 +1152,17 @@ internal fun BuildingPlanScreen(
                                     onClick = {
                                         asked = true
                                         refusal = null
+                                        // The result takes the help's place; "?" opens it again.
+                                        helpOpen = false
                                         // Core's solver runs here, on the press, never while building.
                                         val tested = simulateBuilding(level, build).cappedAfterStudioHint(studioSeen)
                                         cappedRun = tested.takeIf { studioSeen }
                                         run = tested
+                                        when (tested.outcome) {
+                                            STANDS -> lastFailed = null
+                                            RunOutcome.NOT_READY -> Unit
+                                            else -> lastFailed = build to tested
+                                        }
                                         if (tested.outcome != RunOutcome.NOT_READY) {
                                             feedback(SoundCue.TEST_START)
                                             onResult(tested)
@@ -1112,6 +1235,7 @@ internal fun BuildingPlanScreen(
                         onSkip = onSkipGuide,
                         top = GUIDE_TOP,
                         from = drag?.first?.minus(rootAt),
+                        nudge = nudged,
                     )
                 }
             }
@@ -1138,6 +1262,8 @@ private fun Header(
     canRedo: Boolean,
     onUndo: () -> Unit,
     onRedo: () -> Unit,
+    onHelp: (() -> Unit)? = null,
+    helpEnabled: Boolean = true,
 ) {
     val colors = gameColors()
     val over = cost > budget
@@ -1238,11 +1364,18 @@ private fun Header(
                 }
             }
             Row(
-                horizontalArrangement = Arrangement.spacedBy(Spacing.Xxs),
-                modifier = Modifier.testTag(BUILDING_HISTORY_TAG).signboard().padding(Spacing.Xxs),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(Spacing.Xs),
             ) {
-                GameIconButton(stringResource(Res.string.board_undo), GameIcon.UNDO, onUndo, canUndo)
-                GameIconButton(stringResource(Res.string.board_redo), GameIcon.REDO, onRedo, canRedo)
+                // The senior's "?" beside undo and redo, where the hands already go.
+                onHelp?.let { SeniorHelpButton(it, enabled = helpEnabled) }
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.Xxs),
+                    modifier = Modifier.testTag(BUILDING_HISTORY_TAG).signboard().padding(Spacing.Xxs),
+                ) {
+                    GameIconButton(stringResource(Res.string.board_undo), GameIcon.UNDO, onUndo, canUndo)
+                    GameIconButton(stringResource(Res.string.board_redo), GameIcon.REDO, onRedo, canRedo)
+                }
             }
         }
     }
@@ -1856,6 +1989,10 @@ private fun guidePoint(
 }
 
 private val GUIDE_TOP = 64.dp
+
+/** How long a step of the tutorial waits for the player before it is shown again, marked. */
+internal const val TUTORIAL_NUDGE_MILLIS = 15_000L
+internal const val TUTORIAL_NUDGE_TAG = "building-tutorial-nudge"
 
 /** The tutorial's welcome card: the firm's senior, the day's title and its greeting, and the way in. */
 @Composable

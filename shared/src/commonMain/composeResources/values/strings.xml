@@ -1013,6 +1013,16 @@
     <string name="game_hint_studio_body">It is drawn faint in blue on the plan and the frames. Now that you have seen it, this level gives at most 1 star this time; the stars you already earned stay.</string>
     <string name="game_hint_copy">Copy it</string>
     <string name="game_hint_capped">At most 1 star this time: you saw the studio's solution.</string>
+    <string name="game_hint_first_step">What to do first</string>
+    <string name="game_help_button">Ask the senior for a hint</string>
+    <string name="game_help_title">The senior's help</string>
+    <string name="game_help_close">Close the help</string>
+    <string name="game_help_ask_why">Ask the senior why</string>
+    <string name="game_help_ask_why_note">The AI coach explains the last test from the game's own data.</string>
+    <string name="game_help_idle">Stuck? I can give you a hint.</string>
+    <string name="game_help_idle_open">Show me</string>
+    <string name="game_help_idle_dismiss">Not now</string>
+    <string name="game_tutorial_try_this">Try this:</string>
     <string name="game_studio_see">See the studio's solution</string>
     <string name="game_studio_costs">The studio's build costs %1$d coins; yours cost %2$d.</string>
     <string name="game_studio_yours_cheaper">Yours was cheaper than the studio's. Well done!</string>
