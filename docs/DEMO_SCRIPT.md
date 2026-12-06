@@ -92,8 +92,8 @@ Then reset nothing: C2 is replayed on a level that is already passed.
 | C6 | Level 17, "Corner shop" (open every level for testing by holding the map's title) | Build the stored answer: the plain frame, line B made heavy (its four columns and two beams), walls on both bays of line 2 and on lines A and C, both storeys; nothing on the glass front of line 1. Press **Test it**: it stands, with three stars, and under the buttons the warning that on storeys 1 and 2, for a push along X, the stiff parts stand about 40% of the plan off the middle of the weight. | "The front is glass, so the walls stand at the back and at the sides. It stands, and the game tells me honestly what it cannot show: a real building like this would twist as well as sway. This game does not simulate twisting, and says so." | The level tests hold that this build stands with three stars and gets the warning for storey 1 along X; the shares (42% and 41%) are held by `DemoScriptTest`. Opening a level ahead by holding the title is tested headless and shown nowhere on screen. **Never run** on a device. |
 
 Then go on to professional mode, which is where Part A begins: in the town, walk the engineer back along
-the road with the arrows to **Your real home**, the house at its start, and press **Enter** (or tap the
-house).
+the main road with the arrows to the crossroads at its start, then down the side street to **Your real
+home**, and press **Enter** (or tap the house).
 
 ## Part A: professional mode, the example, without a key
 

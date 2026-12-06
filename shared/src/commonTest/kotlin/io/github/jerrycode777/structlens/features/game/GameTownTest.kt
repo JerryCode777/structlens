@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.testTag
@@ -14,8 +15,8 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertIsFocused
-import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasTestTag
@@ -28,6 +29,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.toSize
 import io.github.jerrycode777.structlens.core.game.BuildingLevels
 import io.github.jerrycode777.structlens.core.game.Chapter
 import io.github.jerrycode777.structlens.core.game.StoryCard
@@ -35,6 +37,7 @@ import io.github.jerrycode777.structlens.designsystem.StructLensTheme
 import io.github.jerrycode777.structlens.features.game.scene3d.RoomUse
 import io.github.jerrycode777.structlens.features.settings.AppLanguage
 import io.github.jerrycode777.structlens.ui.setContentIn
+import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -160,19 +163,24 @@ class GameTownTest {
         }
 
     @Test
-    fun theRealHomeAndTheFreeSiteStandAtTheStartAndOpenAfterTheWalkTheFreeSiteOnlyOnceOpen() =
+    fun theRealHomeAndTheFreeSiteStandDownTheSideStreetAndOpenAfterTheWalkTheFreeSiteOnlyOnceOpen() =
         runComposeUiTest {
             val opened = mutableListOf<String>()
             mainClock.autoAdvance = false
             showTown(passed = 0, opened, animated = true, places = true, freeSiteXp = 30)
             mainClock.advanceTimeBy(FRAME)
-            val home = onNodeWithTag(GAME_MAP_PLACE_TAG + "own-home").fetchSemanticsNode().boundsInRoot
-            val free = onNodeWithTag(GAME_MAP_PLACE_TAG + "free-site").fetchSemanticsNode().boundsInRoot
-            val first =
-                onNodeWithTag(
-                    GAME_LEVEL_CARD_TAG + BuildingLevels.all.first().id,
-                ).fetchSemanticsNode().boundsInRoot
-            assertTrue(home.left < free.left && free.left < first.left, "$home $free $first")
+            // Along a street that runs to the right, the side street goes down from the crossroads: the home,
+            // then the free site, beyond the main road's plots and not along it.
+            val home = boundsInMap(GAME_MAP_PLACE_TAG + "own-home")
+            val free = boundsInMap(GAME_MAP_PLACE_TAG + "free-site")
+            val first = boundsInMap(GAME_LEVEL_CARD_TAG + BuildingLevels.all.first().id)
+            val corner = boundsInMap(GAME_MAP_CROSSROADS_TAG)
+            assertTrue(first.bottom < home.top && home.bottom < free.top, "$home $free $first")
+            assertTrue(corner.bottom < home.top && home.left < first.left, "$corner $home $first")
+            // Down the street, to have the free site in view: the scroll runs with the clock.
+            mainClock.autoAdvance = true
+            onNodeWithTag(GAME_MAP_PLACE_TAG + "free-site").performScrollTo()
+            mainClock.autoAdvance = false
             // Locked, the free site says how much experience opens it, and opens nothing.
             val saying =
                 onAllNodes(
@@ -324,22 +332,23 @@ class GameTownTest {
         }
 
     @Test
-    fun aFreshTownOpensAtTheStartOfTheRoadWithTheHomeTheFreeSiteAndTheFirstLevelInView() =
+    fun aFreshTownOpensAtTheCrossroadsWithTheFirstLevelInViewAndTheHomeDownTheSideStreet() =
         runComposeUiTest {
             showTown(passed = 0, mutableListOf(), places = true, freeSiteXp = 30, chapters = true)
             val window = onNodeWithTag(GAME_MAP_TAG).fetchSemanticsNode().boundsInRoot
-            for (tag in listOf(
-                GAME_MAP_PLACE_TAG + "own-home",
-                GAME_MAP_PLACE_TAG + "free-site",
-                GAME_LEVEL_CARD_TAG + BuildingLevels.all.first().id,
-            )) {
+            for (tag in listOf(GAME_MAP_CROSSROADS_TAG, GAME_LEVEL_CARD_TAG + BuildingLevels.all.first().id)) {
                 val bounds = onNodeWithTag(tag).fetchSemanticsNode().boundsInRoot
                 // Whole: a place scrolled out of view has no width left on the screen.
                 assertTrue(
-                    bounds.width >= PLOT_SHOWN && bounds.left >= window.left && bounds.right <= window.right,
+                    bounds.width >= SIGN_SHOWN && bounds.left >= window.left && bounds.right <= window.right,
                     "$tag: $bounds in $window",
                 )
             }
+            // The signpost says where each road goes.
+            onNodeWithText("Your neighbourhood", useUnmergedTree = true).assertExists()
+            // The home is down the side street, beyond the bottom of the window but for its top.
+            val home = onNodeWithTag(GAME_MAP_PLACE_TAG + "own-home").fetchSemanticsNode().boundsInRoot
+            assertTrue(home.height > 0f && home.height < PLOT_SHOWN, "$home in $window")
         }
 
     @Test
@@ -373,25 +382,39 @@ class GameTownTest {
             assertEquals(first.id, left.last().at)
             onNodeWithText("Enter: Building 1").assertExists()
             onNodeWithTag(GAME_MAP_LOCKED_TAG).assertDoesNotExist()
-            // Back one stop: the free site, still locked, so there is nothing to enter: a sign says why.
+            assertEquals(setOf(GAME_MAP_WALK_BACK_TAG, GAME_MAP_WALK_FORWARD_TAG), arrows())
+            // Back one stop, over the chapter's sign: the crossroads, with nothing to enter and two ways on,
+            // along the main road and down the side street.
             onNodeWithTag(GAME_MAP_WALK_BACK_TAG).performClick()
+            assertEquals(TownWalker(CROSSROADS_ID, first.id), left.last())
+            onNodeWithTag(GAME_MAP_ENTER_TAG).assertDoesNotExist()
+            onNodeWithTag(GAME_MAP_LOCKED_TAG).assertDoesNotExist()
+            assertEquals(setOf(GAME_MAP_WALK_FORWARD_TAG, GAME_MAP_WALK_SIDE_TAG), arrows())
+            // Down the side street: the real home, which opens, and from which the street goes back or on.
+            onNodeWithTag(GAME_MAP_WALK_SIDE_TAG).assertContentDescriptionEquals("Walk into your neighbourhood")
+            onNodeWithTag(GAME_MAP_WALK_SIDE_TAG).performClick()
+            assertEquals(TownPlace.OWN_HOME.id, left.last().at)
+            assertEquals(setOf(GAME_MAP_WALK_SIDE_BACK_TAG, GAME_MAP_WALK_SIDE_TAG), arrows())
+            onNodeWithText("Enter: Your real home").assertExists()
+            onNodeWithTag(GAME_MAP_LOCKED_TAG).assertDoesNotExist()
+            onNodeWithTag(GAME_MAP_ENTER_TAG).performClick()
+            assertEquals(listOf("own-home"), opened)
+            // On: the free site at the end of the street, still locked, so there is nothing to enter: a sign
+            // says why.
+            onNodeWithTag(GAME_MAP_WALK_SIDE_TAG).performClick()
             assertEquals(TownWalker(TownPlace.FREE_SITE.id, first.id), left.last())
+            assertEquals(setOf(GAME_MAP_WALK_SIDE_BACK_TAG), arrows())
             onNodeWithTag(GAME_MAP_ENTER_TAG).assertDoesNotExist()
             onNodeWithTag(GAME_MAP_LOCKED_TAG).assertExists()
             onNode(
                 hasText("Needs 30 XP · you have 0") and hasAnyAncestor(hasTestTag(GAME_MAP_LOCKED_TAG)),
                 useUnmergedTree = true,
             ).assertExists()
-            // Back again: the real home, the start of the road, which opens.
-            onNodeWithTag(GAME_MAP_WALK_BACK_TAG).performClick()
-            assertEquals(TownPlace.OWN_HOME.id, left.last().at)
-            onNodeWithTag(GAME_MAP_WALK_BACK_TAG).assertIsNotEnabled()
-            onNodeWithText("Enter: Your real home").assertExists()
-            onNodeWithTag(GAME_MAP_LOCKED_TAG).assertDoesNotExist()
-            onNodeWithTag(GAME_MAP_ENTER_TAG).performClick()
-            assertEquals(listOf("own-home"), opened)
-            // Forward twice: past the free site and over the chapter's sign, to the first level.
-            onNodeWithTag(GAME_MAP_WALK_FORWARD_TAG).performClick()
+            // Back up the street to the crossroads, and along the main road to the first level.
+            onNodeWithTag(GAME_MAP_WALK_SIDE_BACK_TAG).assertContentDescriptionEquals("Walk back to the crossroads")
+            onNodeWithTag(GAME_MAP_WALK_SIDE_BACK_TAG).performClick()
+            onNodeWithTag(GAME_MAP_WALK_SIDE_BACK_TAG).performClick()
+            assertEquals(CROSSROADS_ID, left.last().at)
             onNodeWithTag(GAME_MAP_WALK_FORWARD_TAG).performClick()
             assertEquals(first.id, left.last().at)
             assertNear(first.id)
@@ -463,12 +486,137 @@ class GameTownTest {
             assertEquals(second.id, left.last().at)
             onNodeWithTag(GAME_MAP_TAG).performKeyInput { pressKey(Key.Enter) }
             assertEquals(listOf(second.id), opened)
+            // Up and down point off a street that runs to the right, where there is no side street: nowhere.
             onNodeWithTag(GAME_MAP_TAG).performKeyInput { pressKey(Key.DirectionUp) }
+            onNodeWithTag(GAME_MAP_TAG).performKeyInput { pressKey(Key.DirectionDown) }
+            assertEquals(second.id, left.last().at)
+            onNodeWithTag(GAME_MAP_TAG).performKeyInput { pressKey(Key.DirectionRight) }
             assertEquals(third.id, left.last().at)
             onNodeWithTag(GAME_MAP_TAG).performKeyInput { pressKey(Key.Spacebar) }
             assertEquals(listOf(second.id, third.id), opened)
             assertTrue(first.id !in opened)
         }
+
+    @Test
+    fun theArrowKeysTakeTheSideStreetDownFromTheCrossroadsAndBackUp() =
+        runComposeUiTest {
+            val opened = mutableListOf<String>()
+            val left = mutableListOf<TownWalker>()
+            val first = BuildingLevels.all.first()
+            showTown(passed = 0, opened, onWalker = { left += it }, reducedMotion = true, places = true)
+            onNodeWithTag(GAME_MAP_TAG).performKeyInput { pressKey(Key.DirectionLeft) }
+            assertEquals(CROSSROADS_ID, left.last().at)
+            // Left again: the main road goes no further back.
+            onNodeWithTag(GAME_MAP_TAG).performKeyInput { pressKey(Key.DirectionLeft) }
+            assertEquals(CROSSROADS_ID, left.last().at)
+            onNodeWithTag(GAME_MAP_TAG).performKeyInput { pressKey(Key.DirectionDown) }
+            assertEquals(TownPlace.OWN_HOME.id, left.last().at)
+            // Along the side street right and left go nowhere: it runs down.
+            onNodeWithTag(GAME_MAP_TAG).performKeyInput { pressKey(Key.DirectionRight) }
+            assertEquals(TownPlace.OWN_HOME.id, left.last().at)
+            onNodeWithTag(GAME_MAP_TAG).performKeyInput { pressKey(Key.DirectionDown) }
+            assertEquals(TownPlace.FREE_SITE.id, left.last().at)
+            onNodeWithTag(GAME_MAP_TAG).performKeyInput { pressKey(Key.Enter) }
+            assertEquals(listOf("free-site"), opened)
+            onNodeWithTag(GAME_MAP_TAG).performKeyInput { pressKey(Key.DirectionUp) }
+            onNodeWithTag(GAME_MAP_TAG).performKeyInput { pressKey(Key.DirectionUp) }
+            assertEquals(CROSSROADS_ID, left.last().at)
+            onNodeWithTag(GAME_MAP_TAG).performKeyInput { pressKey(Key.DirectionRight) }
+            assertEquals(first.id, left.last().at)
+        }
+
+    @Test
+    fun upAClimbTheSideStreetGoesToTheRightAndItsArrowsPointThatWay() =
+        runComposeUiTest {
+            val left = mutableListOf<TownWalker>()
+            showTown(
+                passed = 0,
+                mutableListOf(),
+                onWalker = { left += it },
+                reducedMotion = true,
+                places = true,
+                upright = true,
+            )
+            val corner = boundsInMap(GAME_MAP_CROSSROADS_TAG)
+            val home = boundsInMap(GAME_MAP_PLACE_TAG + "own-home")
+            val free = boundsInMap(GAME_MAP_PLACE_TAG + "free-site")
+            val first = boundsInMap(GAME_LEVEL_CARD_TAG + BuildingLevels.all.first().id)
+            // The levels climb above the crossroads; the home and the free site stand along a street to the right.
+            assertTrue(first.bottom < corner.top, "$first $corner")
+            assertTrue(corner.left < home.left && home.right < free.left, "$corner $home $free")
+            onNodeWithTag(GAME_MAP_TAG).performKeyInput { pressKey(Key.DirectionDown) }
+            assertEquals(CROSSROADS_ID, left.last().at)
+            onNodeWithTag(GAME_MAP_TAG).performKeyInput { pressKey(Key.DirectionRight) }
+            assertEquals(TownPlace.OWN_HOME.id, left.last().at)
+            onNodeWithTag(GAME_MAP_TAG).performKeyInput { pressKey(Key.DirectionRight) }
+            assertEquals(TownPlace.FREE_SITE.id, left.last().at)
+            // The engineer is brought into view at the end of the street.
+            val engineer = onNodeWithTag(GAME_MAP_ENGINEER_TAG).fetchSemanticsNode().boundsInRoot
+            val window = onNodeWithTag(GAME_MAP_TAG).fetchSemanticsNode().boundsInRoot
+            assertTrue(engineer.width > 0f && engineer.right <= window.right, "$engineer in $window")
+            onNodeWithTag(GAME_MAP_TAG).performKeyInput { pressKey(Key.DirectionLeft) }
+            onNodeWithTag(GAME_MAP_TAG).performKeyInput { pressKey(Key.DirectionLeft) }
+            onNodeWithTag(GAME_MAP_TAG).performKeyInput { pressKey(Key.DirectionUp) }
+            assertEquals(BuildingLevels.all.first().id, left.last().at)
+        }
+
+    @Test
+    fun aWalkFromTheHomeToALevelGoesUpTheSideStreetThroughTheCrossroadsAndAlongTheMainRoad() =
+        runComposeUiTest {
+            val opened = mutableListOf<String>()
+            val third = BuildingLevels.all[2]
+            mainClock.autoAdvance = false
+            showTown(
+                passed = 2,
+                opened,
+                animated = true,
+                walker = TownWalker(TownPlace.OWN_HOME.id, third.id),
+                places = true,
+            )
+            mainClock.advanceTimeBy(FRAME * 2)
+            val start = feetInMap()
+            onNodeWithTag(GAME_LEVEL_CARD_TAG + third.id).performClick()
+            val path = mutableListOf<Offset>()
+            repeat(WALK.toInt() / (FRAME.toInt() * 4)) {
+                mainClock.advanceTimeBy(FRAME * 4)
+                path += feetInMap()
+            }
+            assertEquals(listOf(third.id), opened)
+            val end = path.last()
+            // Every step is on a road: up the side street, as far across as the home's spot, or along the main
+            // road, as far down as the level's.
+            for (at in path) {
+                assertTrue(abs(at.x - start.x) < ON_THE_ROAD || abs(at.y - end.y) < ON_THE_ROAD, "$at, $start, $end")
+            }
+            // And the walk went up the street first: it passed the crossroads, where the two meet.
+            assertTrue(path.any { abs(it.x - start.x) < ON_THE_ROAD && abs(it.y - end.y) < ON_THE_ROAD * 2 })
+        }
+
+    @Test
+    fun theEngineerLeftDownTheSideStreetIsFoundThereAgain() =
+        runComposeUiTest {
+            val left = mutableListOf<TownWalker>()
+            val first = BuildingLevels.all.first()
+            showTown(
+                passed = 0,
+                mutableListOf(),
+                walker = TownWalker(TownPlace.FREE_SITE.id, first.id),
+                onWalker = { left += it },
+                places = true,
+            )
+            onNodeWithText("Enter: Free site").assertExists()
+            assertEquals(TownWalker(TownPlace.FREE_SITE.id, first.id), left.last())
+            val free = onNodeWithTag(GAME_MAP_PLACE_TAG + "free-site").fetchSemanticsNode().boundsInRoot
+            val window = onNodeWithTag(GAME_MAP_TAG).fetchSemanticsNode().boundsInRoot
+            assertTrue(free.top >= window.top && free.bottom <= window.bottom, "$free in $window")
+        }
+
+    /** Where the engineer's feet are in the whole map, in pixels: unmoved by its scrolling. */
+    private fun ComposeUiTest.feetInMap(): Offset {
+        val engineer = boundsInMap(GAME_MAP_ENGINEER_TAG)
+        val corner = boundsInMap(GAME_MAP_CROSSROADS_TAG)
+        return Offset((engineer.left + engineer.right) / 2 - corner.left, engineer.bottom - corner.top)
+    }
 
     @Test
     fun whileTheEngineerWalksTheArrowsDoNothingAndTheMapFollowsThem() =
@@ -508,6 +656,21 @@ class GameTownTest {
         assertTrue(engineer.bottom > road.top && engineer.bottom < road.bottom, "$id: $engineer $road")
     }
 
+    /** Where the node tagged [tag] stands in the whole map, scrolled into view or not, in pixels. */
+    private fun ComposeUiTest.boundsInMap(tag: String): Rect {
+        val node = onNodeWithTag(tag, useUnmergedTree = true).fetchSemanticsNode()
+        return Rect(node.positionInRoot, node.size.toSize())
+    }
+
+    /** The arrows shown at the bottom of the map, by their tags. */
+    private fun ComposeUiTest.arrows(): Set<String> =
+        listOf(
+            GAME_MAP_WALK_BACK_TAG,
+            GAME_MAP_WALK_FORWARD_TAG,
+            GAME_MAP_WALK_SIDE_TAG,
+            GAME_MAP_WALK_SIDE_BACK_TAG,
+        ).filter { onAllNodes(hasTestTag(it)).fetchSemanticsNodes().isNotEmpty() }.toSet()
+
     private fun ComposeUiTest.showTown(
         passed: Int,
         opened: MutableList<String>,
@@ -520,12 +683,13 @@ class GameTownTest {
         chapters: Boolean = false,
         opensOnArrival: String? = null,
         onArrived: () -> Unit = {},
+        upright: Boolean = false,
     ) {
         // The test's window lies down: the first plots stand side by side in view, so the animated tests tap them
-        // without scrolling.
+        // without scrolling. Upright, the map is a phone's, and its road climbs.
         setContentIn(AppLanguage.ENGLISH) {
             StructLensTheme {
-                Box(Modifier.fillMaxSize()) {
+                Box(if (upright) Modifier.size(400.dp, 700.dp) else Modifier.fillMaxSize()) {
                     GameMapScreen(
                         onBack = null,
                         wide = true,
@@ -565,5 +729,7 @@ class GameTownTest {
         const val WALK = 3_000L
         const val BUILD_UP = 900L
         const val PLOT_SHOWN = 160f
+        const val SIGN_SHOWN = 140f
+        const val ON_THE_ROAD = 6f
     }
 }

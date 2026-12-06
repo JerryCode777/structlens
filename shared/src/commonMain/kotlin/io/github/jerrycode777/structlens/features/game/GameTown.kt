@@ -14,6 +14,8 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
 import io.github.jerrycode777.structlens.features.game.scene3d.FinishedLook
 import io.github.jerrycode777.structlens.features.game.scene3d.GroundFloor
 import io.github.jerrycode777.structlens.features.game.scene3d.RoomUse
@@ -637,6 +639,69 @@ internal fun walkPoint(
     return points.last()
 }
 
+/**
+ * The value [t] of the way along the line through [points], by length, where each point has its own of
+ * [values]: in between two points, as far from the one value to the other as the walk is from the one
+ * point to the other.
+ */
+internal fun walkValue(
+    points: List<Offset>,
+    values: List<Float>,
+    t: Float,
+): Float {
+    if (values.isEmpty()) return 0f
+    if (points.size < 2) return values.first()
+    val lengths = points.zipWithNext { a, b -> (b - a).getDistance() }
+    val total = lengths.sum()
+    if (total <= 0f) return values.first()
+    var left = total * t.coerceIn(0f, 1f)
+    for ((index, length) in lengths.withIndex()) {
+        if (left <= length || index == lengths.lastIndex) {
+            val k = if (length > 0f) (left / length).coerceIn(0f, 1f) else 1f
+            return values[index] + (values[index + 1] - values[index]) * k
+        }
+        left -= length
+    }
+    return values.last()
+}
+
+/**
+ * The side street of the town, in dp or pixels: it leaves the main road [at] so far along it, and runs
+ * across it to [end]. The player's own neighbourhood lies beyond [edge] across the main road, from the
+ * start of the main road to [far] along it. Each of [places] stands so far along the main road and so far
+ * across it.
+ */
+internal class TownSideStreet(
+    val at: Dp,
+    val end: Dp,
+    val edge: Dp,
+    val far: Dp,
+    val places: List<Pair<Dp, Dp>>,
+) {
+    /** The same street in pixels, as [density] draws it. */
+    fun toPx(density: Density): TownSideStreetPx =
+        with(density) {
+            TownSideStreetPx(
+                at.toPx(),
+                end.toPx(),
+                edge.toPx(),
+                far.toPx(),
+                places.map { (a, c) ->
+                    a.toPx() to c.toPx()
+                },
+            )
+        }
+}
+
+/** A [TownSideStreet] in pixels. */
+internal class TownSideStreetPx(
+    val at: Float,
+    val end: Float,
+    val edge: Float,
+    val far: Float,
+    val places: List<Pair<Float, Float>>,
+)
+
 /** How many times the town has been drawn in this run: for tests that check a hop or a walk does not redraw it. */
 internal var townDrawn = 0
     private set
@@ -646,6 +711,8 @@ internal var townDrawn = 0
  * right, else a road that climbs. [road] is where the middle of the road is across the screen. For each
  * place along it: [along], how far along the screen it stands; [side], how far across; [hood], which
  * neighbourhood it is in, one for each chapter; [drive], whether a driveway runs from it to the road.
+ * The main road's own part of the town is [band] across; with a [street], the side street leaves it at a
+ * right angle to the player's own neighbourhood beyond.
  */
 internal fun DrawScope.drawTown(
     lying: Boolean,
@@ -656,6 +723,8 @@ internal fun DrawScope.drawTown(
     hood: List<Int>,
     drive: List<Boolean>,
     step: Float,
+    band: Float = if (lying) size.height else size.width,
+    street: TownSideStreetPx? = null,
 ) {
     townDrawn++
     val length = if (lying) size.width else size.height
@@ -689,12 +758,13 @@ internal fun DrawScope.drawTown(
             start = index
         }
     }
-    val horizon = if (lying) width * STREET_SKY else 0f
+    val horizon = if (lying) band * STREET_SKY else 0f
     if (lying) {
         drawRect(
             Brush.verticalGradient(listOf(colors.skyTop, colors.skyBottom), endY = horizon),
         )
     }
+    val roadStart = if (lying) 0f else length
     if (lying) {
         // Hills far behind the houses.
         val hills = Path()
@@ -702,12 +772,12 @@ internal fun DrawScope.drawTown(
         val hillSteps = (size.width / (step / 4)).toInt().coerceAtLeast(2)
         for (s in 0..hillSteps) {
             val wave = (kotlin.math.sin(s * 0.9f) + 1) / 2
-            hills.lineTo(size.width * s / hillSteps, horizon - width * 0.06f * (0.4f + wave) - step * 0.22f)
+            hills.lineTo(size.width * s / hillSteps, horizon - band * 0.06f * (0.4f + wave) - step * 0.22f)
         }
         hills.lineTo(size.width, horizon)
         hills.close()
         drawPath(hills, colors.hillNear.copy(alpha = 0.55f))
-        drawRect(colors.grass, Offset(0f, horizon), Size(size.width, width * 0.012f))
+        drawRect(colors.grass, Offset(0f, horizon), Size(size.width, band * 0.012f))
     }
     for ((from, to, k) in spans) rect(from, horizon, to, width, neighbourhood(k, colors))
     // Where one neighbourhood gives way to the next, the ground blends from one to the other.
@@ -728,6 +798,13 @@ internal fun DrawScope.drawTown(
         val far = at(maxOf(p0, p1), width)
         drawRect(brush, topLeft, Size(far.x - topLeft.x, far.y - topLeft.y))
     }
+    val half = step * ROAD_HALF
+    val kerb = step * KERB
+    if (street != null) {
+        // The player's own neighbourhood, past a hedge: the ground of the first, around the side street.
+        rect(roadStart, street.edge, street.far, width, neighbourhood(0, colors))
+        drawHedge(street, roadStart, half + kerb, width, step, ::at)
+    }
     for ((from, to, k) in spans) {
         // The neighbourhood's houses: in a row on the skyline of a street, or along the edges of a climb.
         val houses = ((kotlin.math.abs(to - from)) / (step * HOUSE_EVERY)).toInt().coerceAtLeast(1)
@@ -745,37 +822,104 @@ internal fun DrawScope.drawTown(
                     colors,
                 )
             } else {
-                val edge = if (h % 2 == 0) width * 0.07f else width * 0.93f
+                val edge = if (h % 2 == 0) band * 0.07f else band * 0.93f
+                // None on the side street's side where it runs, nor in the way of its places.
+                if (street != null && h % 2 == 1 && a > street.far - step * 0.4f) continue
                 drawHouse(Offset(edge, a + step * 0.12f), step * 0.2f, step * 0.18f, wallColour, roofColour, colors)
             }
         }
     }
-    val half = step * ROAD_HALF
     // A driveway from the road to every plot.
     for (index in along.indices) {
         if (!drive[index]) continue
         rect(along[index] - step * DRIVE_HALF, road, along[index] + step * DRIVE_HALF, side[index], colors.pebble)
     }
+    if (street != null) {
+        // And from the side street to each of its places.
+        for ((a, c) in street.places) {
+            rect(street.at, c - step * DRIVE_HALF, a, c + step * DRIVE_HALF, colors.pebble)
+        }
+        // Its pavements, under the main road's where they meet.
+        rect(street.at - half - kerb, road, street.at + half + kerb, street.end, KERB_STONE)
+        drawCircle(KERB_STONE, half * TURNING + kerb, at(street.at, street.end))
+    }
     // The pavements, the road, and the dashes down its middle.
-    rect(0f, road - half - step * KERB, length, road + half + step * KERB, KERB_STONE)
+    rect(0f, road - half - kerb, length, road + half + kerb, KERB_STONE)
+    if (street != null) {
+        // The side street, which ends in a circle to turn round in, and the dashes down its middle.
+        rect(street.at - half, road, street.at + half, street.end, ASPHALT)
+        drawCircle(ASPHALT, half * TURNING, at(street.at, street.end))
+        var dash = road + half + kerb + step * 0.06f
+        while (dash < street.end - step * 0.12f) {
+            rect(street.at - step * 0.012f, dash, street.at + step * 0.012f, dash + step * 0.12f, ROAD_DASH)
+            dash += step * 0.24f
+        }
+    }
     rect(0f, road - half, length, road + half, ASPHALT)
     var dash = 0f
     while (dash < length) {
-        rect(dash, road - step * 0.012f, dash + step * 0.12f, road + step * 0.012f, ROAD_DASH)
+        // No dashes across the crossroads.
+        val crossing = street != null && kotlin.math.abs(dash + step * 0.06f - street.at) < half + step * 0.08f
+        if (!crossing) rect(dash, road - step * 0.012f, dash + step * 0.12f, road + step * 0.012f, ROAD_DASH)
         dash += step * 0.24f
+    }
+    if (street != null) {
+        // Trees on the other side of the side street, across from its places.
+        for ((a, c) in street.places) {
+            val away = if (a > street.at) -1f else 1f
+            drawTree(at(street.at + away * (half + step * 0.16f), c), step * 0.07f, colors)
+        }
     }
     // Trees along both sides, between the places.
     for (index in 0 until along.size - 1) {
         val a = (along[index] + along[index + 1]) / 2
         for (s in listOf(-1f, 1f)) {
-            val c = road + s * (half + step * 0.16f)
-            val r = step * 0.07f
-            val trunk = at(a, c)
-            drawLine(TRUNK, trunk, trunk - Offset(0f, r * 1.4f), r * 0.35f)
-            drawCircle(lerp(LEAVES, colors.ground, HOOD_BLEND), r, trunk - Offset(0f, r * 1.8f))
-            drawCircle(colors.ink.copy(alpha = 0.5f), r, trunk - Offset(0f, r * 1.8f), style = Stroke(r * 0.12f))
+            drawTree(at(a, road + s * (half + step * 0.16f)), step * 0.07f, colors)
         }
     }
+}
+
+/** A tree of the town standing at [trunk], its crown [r] round. */
+private fun DrawScope.drawTree(
+    trunk: Offset,
+    r: Float,
+    colors: GameColors,
+) {
+    drawLine(TRUNK, trunk, trunk - Offset(0f, r * 1.4f), r * 0.35f)
+    drawCircle(lerp(LEAVES, colors.ground, HOOD_BLEND), r, trunk - Offset(0f, r * 1.8f))
+    drawCircle(colors.ink.copy(alpha = 0.5f), r, trunk - Offset(0f, r * 1.8f), style = Stroke(r * 0.12f))
+}
+
+/**
+ * The hedge round the player's own neighbourhood: along its [street]'s edge from the [start] of the main
+ * road to the far side, open where the side street, [gap] to either side of its middle, goes through, and
+ * down the far side to the [width] of the town. [at] puts a point along and across the main road on the screen.
+ */
+private fun DrawScope.drawHedge(
+    street: TownSideStreetPx,
+    start: Float,
+    gap: Float,
+    width: Float,
+    step: Float,
+    at: (Float, Float) -> Offset,
+) {
+    val r = step * HEDGE
+    val leaves = lerp(HEDGE_LEAVES, LEAVES, 0.3f)
+    val bushes = mutableListOf<Offset>()
+
+    fun row(
+        from: Offset,
+        to: Offset,
+    ) {
+        val count = ((to - from).getDistance() / (r * 1.6f)).toInt()
+        for (k in 0..count) bushes += from + (to - from) * (if (count == 0) 0f else k.toFloat() / count)
+    }
+    val toFar = if (street.far > street.at) 1f else -1f
+    row(at(start, street.edge), at(street.at - toFar * gap, street.edge))
+    row(at(street.at + toFar * gap, street.edge), at(street.far, street.edge))
+    row(at(street.far, street.edge), at(street.far, width))
+    for (bush in bushes) drawCircle(leaves, r, bush)
+    for (bush in bushes) drawCircle(HEDGE_LEAVES, r, bush, style = Stroke(r * 0.18f))
 }
 
 /** A little house of the town: its front [wide] across and [tall] high, standing on [base]. */
@@ -811,8 +955,13 @@ internal fun neighbourhood(
 
 private const val STREET_SKY = 0.22f
 private const val HOUSE_EVERY = 0.75f
-private const val ROAD_HALF = 0.1f
-private const val KERB = 0.035f
+
+/** Half the width of a road, and the width of its pavement, in steps between plots. */
+internal const val ROAD_HALF = 0.1f
+internal const val KERB = 0.035f
+private const val TURNING = 1.8f
+private const val HEDGE = 0.04f
+private val HEDGE_LEAVES = Color(0xFF4F8A45)
 private const val DRIVE_HALF = 0.07f
 private const val HOOD_BLEND = 0.18f
 private const val HOOD_FADE = 0.35f

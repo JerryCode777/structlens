@@ -73,8 +73,8 @@ No AI key is needed until the last step. Button names are the app's English ones
    story again.)
 2. **The tutorial.** The training building opens, and a hand shows each step: four columns, four beams,
    a slab, **Test it**; the two long beams break, and heavier ones make it stand. Follow it to the end
-   (about a minute): the town opens, the engineer walks from your home along the road to the first plot,
-   and level 1 opens when they arrive. (Back leaves the tutorial early and counts as done: the town,
+   (about a minute): the town opens, the engineer walks from your home up the side street to the
+   crossroads and along the main road to the first plot, and level 1 opens when they arrive. (Back leaves the tutorial early and counts as done: the town,
    then the title, where Play says **Next: level 1**. From then on **Play** leads into the town, and you
    walk the engineer to a place with the arrows, or the arrow keys, and go in with **Enter**, or tap the
    place.)
@@ -90,8 +90,8 @@ No AI key is needed until the last step. Button names are the app's English ones
    frame's name (**Frame 1** or the like): the room is finished as the reading room she asked for, over
    her garden, with her inside. Drag to turn it. The finish is only for show.
 6. **The free site: choose what to build.** 30 XP of experience (three stars) open it. Press Back to reach
-   the town and tap the free site beside your home at the start of the road (from the title, press
-   **Play** first). Under
+   the town and tap the free site, past your home on the side street that leaves the main road at the
+   crossroads (from the title, press **Play** first). Under
    "What is it for?" pick a use, such as **Home**. Under "How big?" press **−** until **Bays across: 1**
    and **Storeys: 1**. Press **Next: the test**.
 7. **The free site: choose the test.** Under "What will the test bring?", slide **Ground shaking** all the
@@ -101,9 +101,9 @@ No AI key is needed until the last step. Button names are the app's English ones
    falls. Press **Keep building**, rebuild with **Heavy column** and **Heavy beam**, and test again: it
    stands, and the 3D view shows it finished as the use you chose. The free site gives no stars and
    counts no coins.
-9. **Professional mode, without a key.** In the town, walk the engineer back along the road with the
-   arrows to **Your real home**, the house at the start of the road, and press **Enter** (or tap the
-   house). The first
+9. **Professional mode, without a key.** In the town, walk the engineer back along the main road with
+   the arrows to the crossroads at its start, then down the side street (the arrow that points into it)
+   to **Your real home**, and press **Enter** (or tap the house). The first
    time, a short guide told by the firm's senior opens (**Next**, or **Skip**). On the board that says
    "Draw your house", tap **See examples** and open **Two-storey family home (synthetic demo)**. Walk its
    steps: **Your drawing** (with **See how this plan was read**, a recorded and labelled replay of the
@@ -163,9 +163,10 @@ needs some before it opens: level 1 none, each later level 10 XP for every level
 in each earlier level is always enough and more stars open later plots sooner. A locked plot says how
 much it needs against what the player has, and that more experience is needed to build it. The title
 has one big Play, and Play leads into the town, where everything is: the player walks the engineer along
-the road with the arrows or the keyboard and goes in with Enter, or taps a place. The free site opens
-with 30 XP, from its place in the town; professional mode is reached from the player's own home at the
-start of the road. What has and has not
+the road with the arrows or the keyboard and goes in with Enter, or taps a place. The town goes two ways: the
+main road carries the chapters and the levels, and at its start a crossroads, where a side street
+branches off to the player's own neighbourhood. The free site opens with 30 XP, from its place on that
+side street; professional mode is reached from the player's own home, the first house on it. What has and has not
 been verified is listed under "What was verified, and what was not".
 
 One codebase runs on Android, Desktop (JVM) and iOS. The solver, the levels, the story, the rule engine,
@@ -291,8 +292,12 @@ with its number, its stars and the lesson in a few words. The road runs to the r
 and climbs in a tall one. The engineer stands by the plot the player has reached, which hops a little.
 Tapping a plot walks the engineer there, and the level opens on arrival; after the tutorial they walk
 from the player's home to level 1, and after **Next level** from the plot just finished to the next one.
-At the start of the road stand two places that are not levels: the player's real home, which opens
-professional mode, and the free site, locked until three stars are earned. With reduced motion the
+At the start of the main road is a crossroads, with a signpost: the main road goes on to the levels,
+and a side street, down from it in a wide window and to the right in a tall one, leads to the player's
+own neighbourhood behind a hedge. There stand two places that are not levels: the player's real home,
+which opens professional mode, and the free site, locked until three stars are earned. The arrows show
+only the ways open from where the engineer stands, and a walk between the two roads always goes through
+the crossroads. With reduced motion the
 engineer does not walk, and the level opens at once.
 
 **The lesson card.** When a test stands, the firm's senior first says what the level taught, under

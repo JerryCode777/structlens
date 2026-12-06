@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -35,6 +36,7 @@ import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.toSize
 import io.github.jerrycode777.structlens.App
 import io.github.jerrycode777.structlens.core.agent.AgentReply
 import io.github.jerrycode777.structlens.core.agent.FindingExplanationRequest
@@ -263,6 +265,12 @@ class AppFlowUiTest {
     }
 
     private fun ComposeUiTest.count(matcher: SemanticsMatcher): Int = onAllNodes(matcher).fetchSemanticsNodes().size
+
+    /** Where the node tagged [tag] stands in the town map, whether scrolled into view or not. */
+    private fun ComposeUiTest.inTheMap(tag: String): Rect {
+        val node = onNodeWithTag(tag).fetchSemanticsNode()
+        return Rect(node.positionInRoot, node.size.toSize())
+    }
 
     /** Waits until [text] is on screen; resources and stored assessments load asynchronously. */
     private fun ComposeUiTest.awaitText(text: String) {
@@ -1554,14 +1562,17 @@ class AppFlowUiTest {
                 var frames = 0
                 while (count(hasTestTag("game-map")) == 0 && frames++ < TOWN_FRAMES) mainClock.advanceTimeByFrame()
                 assertEquals(0, count(hasTestTag("building-plan")))
-                val home = onNodeWithTag("game-map-place-own-home").fetchSemanticsNode().boundsInRoot
-                val engineer = onNodeWithTag("game-map-engineer").fetchSemanticsNode().boundsInRoot
-                val plot = onNodeWithTag("game-level-${first.id}").fetchSemanticsNode().boundsInRoot
-                val middle = (engineer.left + engineer.right) / 2
+                val home = inTheMap("game-map-place-own-home")
+                val engineer = inTheMap("game-map-engineer")
+                val plot = inTheMap("game-level-${first.id}")
                 assertTrue(
-                    kotlin.math.abs(middle - home.center.x) < kotlin.math.abs(middle - plot.center.x),
+                    (engineer.center - home.center).getDistance() < (engineer.center - plot.center).getDistance(),
                     "the engineer starts by the home: $engineer, home $home, level 1 $plot",
                 )
+                // The home stands down the side street, below the main road of the levels: the engineer
+                // goes up it to the crossroads, then along the main road.
+                val corner = inTheMap("game-map-crossroads")
+                assertTrue(corner.bottom < home.top && plot.bottom < home.top, "$corner $home $plot")
                 mainClock.autoAdvance = true
             }
             // At the end of the walk level 1 opens by itself.

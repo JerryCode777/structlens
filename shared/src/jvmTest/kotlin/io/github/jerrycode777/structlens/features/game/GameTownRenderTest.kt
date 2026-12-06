@@ -38,11 +38,29 @@ class GameTownRenderTest {
         val folder = System.getenv("STRUCTLENS_RENDER_DIR")?.takeIf { it.isNotBlank() }?.let(::File) ?: return
         folder.mkdirs()
         val count = BuildingLevels.all.size
-        val stages = listOf("fresh" to 0, "mid" to count / 2, "all" to count, "walking" to count / 2)
+        val stages =
+            listOf(
+                "fresh" to 0,
+                "mid" to count / 2,
+                "all" to count,
+                "walking" to count / 2,
+                "crossroads" to 1,
+                "home" to 1,
+                "free-site" to 3,
+            )
         for ((stage, passed) in stages) {
             // Halfway along: the engineer was left at the plot before, and walks on to the one just opened.
             val walking = stage == "walking"
             val before = BuildingLevels.all.getOrNull(passed - 1)?.id
+            // Or left at the crossroads, or down the side street at the home or the free site.
+            val reached = BuildingLevels.all.getOrNull(passed)?.id
+            val left =
+                when (stage) {
+                    "crossroads" -> TownWalker(CROSSROADS_ID, reached)
+                    "home" -> TownWalker(TownPlace.OWN_HOME.id, reached)
+                    "free-site" -> TownWalker(TownPlace.FREE_SITE.id, reached)
+                    else -> null
+                }
             for ((name, size) in listOf("phone" to (360 to 760), "tablet" to (800 to 1280), "wide" to (1280 to 800))) {
                 write(folder, "town-$stage-$name.png", size, frames = if (walking) WALK_FRAMES else 4) {
                     GameMapScreen(
@@ -66,7 +84,7 @@ class GameTownRenderTest {
                                 ?.let { GameStory.chapterCard(it, AppLanguage.ENGLISH.content) }
                         },
                         animated = walking,
-                        walker = if (walking && before != null) TownWalker(before, before) else null,
+                        walker = left ?: if (walking && before != null) TownWalker(before, before) else null,
                         onOwnHome = {},
                         onFreeSite = {},
                         freeSiteXpNeeded = 30,
