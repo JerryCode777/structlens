@@ -102,6 +102,9 @@ internal const val GAME_MAP_PLACE_TAG = "game-map-place-"
  *   null leaves the home off the map. It is a real home: no stars and no test.
  * @param onFreeSite opens the free site, beside the home; null leaves it off the map.
  * @param freeSiteStarsMissing how many more stars open the free site: while more than none it is locked.
+ * @param opensOnArrival the id of a level to open as the map is shown: the engineer walks to it, and it
+ *   opens when they arrive; at once with [reducedMotion]. The town is the way from one level to the next.
+ * @param onArrived called as soon as [opensOnArrival] is taken up, so the caller forgets it.
  */
 @Composable
 fun GameMapScreen(
@@ -118,6 +121,8 @@ fun GameMapScreen(
     onOwnHome: (() -> Unit)? = null,
     onFreeSite: (() -> Unit)? = null,
     freeSiteStarsMissing: Int = 0,
+    opensOnArrival: String? = null,
+    onArrived: () -> Unit = {},
 ) {
     val colors = gameColors()
     // What stands along the road, in order: the town's own places, then each chapter's sign and the plots
@@ -160,8 +165,16 @@ fun GameMapScreen(
             walk = TownWalk(standing, index, then)
         }
     }
-    // Back on the map after a level was passed: the engineer walks on to the plot reached now.
+    // Back on the map after a level was passed: the engineer walks on to the plot reached now. Sent to
+    // a level, from the tutorial's end or a level's Next, they walk to it and it opens.
     LaunchedEffect(Unit) {
+        val target = slots.indexOfFirst { it.id == opensOnArrival }
+        val building = (slots.getOrNull(target) as? MapSlot.Building)?.building?.takeIf { it.open }
+        if (opensOnArrival != null) onArrived()
+        if (building != null) {
+            walkTo(target, building.onOpen)
+            return@LaunchedEffect
+        }
         val passedOn = walker != null && walker.reached != reached
         if (passedOn && moves && reachedAt >= 0 && standing >= 0 && standing != reachedAt) {
             walk = TownWalk(standing, reachedAt, null)

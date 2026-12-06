@@ -1690,10 +1690,21 @@ class AppFlowUiTest {
             }
             onNode(hasText("How the finished space could look", substring = true)).assertExists()
             onNodeWithTag("game-3d-exaggerated").assertDoesNotExist()
-            // The next level is open now, and Next level leads into it.
+            // The next level is open now, and Next level leads into it through the town: the engineer walks
+            // there from this plot, which stands finished now, and the level opens when they arrive.
             val next = BuildingLevels.all.single { it.number == rooms.number + 1 }
-            onNode(hasText("Next level") and hasClickAction()).performScrollTo().performClick()
+            onNode(hasText("Next level") and hasClickAction()).performScrollTo()
+            mainClock.autoAdvance = false
+            onNode(hasText("Next level") and hasClickAction()).performClick()
+            // A frame at a time until the town is shown: well before the walk to the next plot is over.
+            var frames = 0
+            while (count(hasTestTag("game-map")) == 0 && frames++ < TOWN_FRAMES) mainClock.advanceTimeByFrame()
+            onNodeWithTag("game-map-engineer").assertExists()
+            onNodeWithTag("game-level-${next.id}").assertExists()
+            assertEquals(0, count(hasTestTag("building-plan")))
+            mainClock.autoAdvance = true
             awaitText(buildingLevelText(next, Language.ENGLISH).title)
+            waitUntil("the next level to open", TIMEOUT_MILLIS) { count(hasTestTag("building-plan")) > 0 }
         }
 
     @Test
@@ -2941,6 +2952,7 @@ class AppFlowUiTest {
 
     private companion object {
         const val TIMEOUT_MILLIS = 10_000L
+        const val TOWN_FRAMES = 20
         const val STORAGE_BANNER = "That could not be saved on this device."
 
         /** How long a visit to professional mode waits for its guide before taking it as seen. */

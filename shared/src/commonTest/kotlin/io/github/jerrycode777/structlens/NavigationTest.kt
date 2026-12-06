@@ -145,4 +145,18 @@ class NavigationTest {
         restored.back()
         assertEquals(Screen.Welcome, restored.current)
     }
+
+    @Test
+    fun toTheTownGoesBackToTheMapUnderALevelOrPutsItInPlaceOfTheScreen() {
+        val navigator = Navigator()
+        navigator.jumpTo(Screen.Game, Screen.GameBuilding("first-beam"))
+        navigator.toTheTown()
+        assertEquals(Screen.Game, navigator.current)
+        assertEquals(Screen.Welcome, navigator.previous)
+        // A level opened with nothing under it: the town takes its place, and back leads where it led.
+        navigator.jumpTo(Screen.GameLevel("training"))
+        navigator.toTheTown()
+        assertEquals(Screen.Game, navigator.current)
+        assertEquals(Screen.Welcome, navigator.previous)
+    }
 }
