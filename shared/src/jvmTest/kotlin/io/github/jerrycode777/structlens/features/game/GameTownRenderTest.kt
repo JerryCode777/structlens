@@ -1,14 +1,27 @@
 package io.github.jerrycode777.structlens.features.game
 
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.ImageComposeScene
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
 import io.github.jerrycode777.structlens.core.game.BuildingLevels
 import io.github.jerrycode777.structlens.core.game.Chapter
 import io.github.jerrycode777.structlens.core.game.GameStory
 import io.github.jerrycode777.structlens.core.game.buildingLevelText
 import io.github.jerrycode777.structlens.core.game.levelLessonShort
 import io.github.jerrycode777.structlens.designsystem.StructLensTheme
+import io.github.jerrycode777.structlens.features.game.scene3d.RoomUse
+import io.github.jerrycode777.structlens.features.game.scene3d.finishedLookOf
 import io.github.jerrycode777.structlens.features.settings.AppLanguage
 import io.github.jerrycode777.structlens.features.settings.LocalizedContent
 import java.io.File
@@ -57,6 +70,35 @@ class GameTownRenderTest {
                         onFreeSite = {},
                         freeSiteStarsMissing = if (passed == 0) 3 else 0,
                     )
+                }
+            }
+        }
+    }
+
+    @Test
+    fun drawEveryFinishedFrontAndEveryUseSign() {
+        val folder = System.getenv("STRUCTLENS_RENDER_DIR")?.takeIf { it.isNotBlank() }?.let(::File) ?: return
+        folder.mkdirs()
+        write(folder, "town-fronts.png", 1000 to 1000) {
+            Column(Modifier.background(Color.White).padding(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                BuildingLevels.all.chunked(5).forEach { row ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        row.forEach { level ->
+                            FinishedPicture(
+                                bays = level.grid.xs.size - 1,
+                                storeys = level.grid.levels,
+                                look = finishedLookOf(level.id),
+                                client = clientLookOf(level.id),
+                                modifier = Modifier.size(180.dp, 120.dp),
+                            )
+                        }
+                    }
+                }
+                val colors = gameColors()
+                Canvas(Modifier.size(980.dp, 80.dp)) {
+                    RoomUse.entries.forEachIndexed { index, use ->
+                        drawUseSign(use, Offset(36f + index * 66f, 40f), 28f, colors)
+                    }
                 }
             }
         }

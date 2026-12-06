@@ -171,17 +171,76 @@ private fun DrawScope.drawFinishedFront(
         val use = if (row == 0) look.groundUse else look.use
         if (row == 0) {
             drawGroundFront(use, left, right, top, bottom, look, colors, line)
+            // A round sign by the door that says what the ground floor is for.
+            val r = signRadius(room)
+            val hang = Offset(right - r * 0.2f, top + room * 0.08f + r)
+            drawLine(colors.ink, Offset(right, hang.y - r), Offset(right - r * 0.2f, hang.y - r), line)
+            drawUseSign(use, hang, r, colors)
+        } else if (row == rows - 1 && (use != look.groundUse || look.ground == GroundFloor.GARDEN)) {
+            // The top floor, when its use is not said on the ground, says so in the middle of its front.
+            drawUpperWindows(use, row, rows, left, wide, top, room, windows, look, line, middleSign = true, colors)
         } else {
-            val glass = if (use == RoomUse.LOOKOUT && row == rows - 1) 0.8f else 0.42f
-            for (k in 0 until windows) {
-                val cx = left + wide * (k + 0.5f) / windows
-                val w = wide / windows * glass
-                val h = room * 0.46f
-                drawRect(GLASS, Offset(cx - w / 2, top + room * 0.24f), Size(w, h))
-                drawRect(look.palette.trim, Offset(cx - w / 2, top + room * 0.24f), Size(w, h), style = Stroke(line))
-            }
+            drawUpperWindows(use, row, rows, left, wide, top, room, windows, look, line, middleSign = false, colors)
         }
     }
+    drawFinishedRoof(look, left, right, wide, ground, rows, room, roofRise, tank, pitched, colors, line)
+    // The client by the door, when the look has one.
+    if (look.withClient) {
+        val tall = size.height * PERSON_TALL
+        drawPerson(client, Offset(right + (size.width - right) * 0.45f, ground + size.height * 0.04f), tall, colors)
+    }
+}
+
+/** The windows of an upper floor, and, with [middleSign], the sign of its [use] in place of the middle one. */
+private fun DrawScope.drawUpperWindows(
+    use: RoomUse,
+    row: Int,
+    rows: Int,
+    left: Float,
+    wide: Float,
+    top: Float,
+    room: Float,
+    windows: Int,
+    look: FinishedLook,
+    line: Float,
+    middleSign: Boolean,
+    colors: GameColors,
+) {
+    val glass = if (use == RoomUse.LOOKOUT && row == rows - 1) 0.8f else 0.42f
+    val middle = windows / 2
+    for (k in 0 until windows) {
+        val cx = left + wide * (k + 0.5f) / windows
+        if (middleSign && k == middle) {
+            drawUseSign(use, Offset(cx, top + room * 0.47f), signRadius(room), colors)
+            continue
+        }
+        val w = wide / windows * glass
+        val h = room * 0.46f
+        drawRect(GLASS, Offset(cx - w / 2, top + room * 0.24f), Size(w, h))
+        drawRect(look.palette.trim, Offset(cx - w / 2, top + room * 0.24f), Size(w, h), style = Stroke(line))
+    }
+}
+
+/** How big a use's sign is on a floor [room] high: big enough to read, and never taller than the floor. */
+private fun DrawScope.signRadius(room: Float): Float =
+    maxOf(room * SIGN_SIZE, size.minDimension * SIGN_LEAST).coerceAtMost(room * SIGN_MOST)
+
+/** The roof of a finished front: pitched, or flat with its trim and, when it has one, the tank. */
+private fun DrawScope.drawFinishedRoof(
+    look: FinishedLook,
+    left: Float,
+    right: Float,
+    wide: Float,
+    ground: Float,
+    rows: Int,
+    room: Float,
+    roofRise: Float,
+    tank: Float,
+    pitched: Boolean,
+    colors: GameColors,
+    line: Float,
+) {
+    val ink = colors.ink
     val roofBase = ground - rows * room
     if (pitched) {
         val roof = Path()
@@ -200,10 +259,147 @@ private fun DrawScope.drawFinishedFront(
             drawCircle(ink, r, centre, style = Stroke(line))
         }
     }
-    // The client by the door, when the look has one.
-    if (look.withClient) {
-        val tall = size.height * PERSON_TALL
-        drawPerson(client, Offset(right + (size.width - right) * 0.45f, ground + size.height * 0.04f), tall, colors)
+}
+
+/**
+ * The sign of what a room is for, a round board with [r] of radius at [centre]: a book, a note, a cup,
+ * a dancer, a newspaper, a clock, a loaf, a bus, a leaf, a hat, a curtain, a telescope, a heart or a sack.
+ */
+internal fun DrawScope.drawUseSign(
+    use: RoomUse,
+    centre: Offset,
+    r: Float,
+    colors: GameColors,
+) {
+    val ink = colors.ink
+    val line = (r * 0.12f).coerceAtLeast(1f)
+    drawCircle(colors.sign, r, centre)
+    drawCircle(ink, r, centre, style = Stroke(line))
+    val k = r * 0.55f
+
+    fun p(
+        x: Float,
+        y: Float,
+    ) = centre + Offset(x * k, y * k)
+    when (use) {
+        RoomUse.READING -> {
+            // An open book.
+            drawRect(BOOK_RED, p(-1f, -0.6f), Size(k * 0.95f, k * 1.2f))
+            drawRect(BOOK_BLUE, p(0.05f, -0.6f), Size(k * 0.95f, k * 1.2f))
+            drawLine(ink, p(0f, -0.6f), p(0f, 0.6f), line)
+        }
+
+        RoomUse.MUSIC -> {
+            // A note.
+            drawCircle(ink, k * 0.32f, p(-0.3f, 0.55f))
+            drawLine(ink, p(0f, 0.5f), p(0f, -0.8f), line * 1.2f)
+            drawLine(ink, p(0f, -0.8f), p(0.6f, -0.4f), line * 1.2f, StrokeCap.Round)
+        }
+
+        RoomUse.CAFE -> {
+            // A cup with its steam.
+            drawRect(VEST_BAND, p(-0.6f, -0.1f), Size(k * 1.0f, k * 0.8f))
+            drawRect(ink, p(-0.6f, -0.1f), Size(k * 1.0f, k * 0.8f), style = Stroke(line))
+            drawCircle(ink, k * 0.22f, p(0.55f, 0.25f), style = Stroke(line))
+            drawLine(ink, p(-0.25f, -0.35f), p(-0.15f, -0.8f), line, StrokeCap.Round)
+            drawLine(ink, p(0.1f, -0.35f), p(0.2f, -0.8f), line, StrokeCap.Round)
+        }
+
+        RoomUse.DANCE -> {
+            // A dancer, one arm up.
+            drawCircle(ink, k * 0.2f, p(0f, -0.65f))
+            drawLine(ink, p(0f, -0.45f), p(0f, 0.2f), line, StrokeCap.Round)
+            drawLine(ink, p(0f, -0.25f), p(0.6f, -0.8f), line, StrokeCap.Round)
+            drawLine(ink, p(0f, -0.25f), p(-0.5f, 0f), line, StrokeCap.Round)
+            drawLine(ink, p(0f, 0.2f), p(-0.4f, 0.8f), line, StrokeCap.Round)
+            drawLine(ink, p(0f, 0.2f), p(0.6f, 0.5f), line, StrokeCap.Round)
+        }
+
+        RoomUse.KIOSK -> {
+            // A newspaper.
+            drawRect(VEST_BAND, p(-0.7f, -0.7f), Size(k * 1.4f, k * 1.4f))
+            drawRect(ink, p(-0.7f, -0.7f), Size(k * 1.4f, k * 1.4f), style = Stroke(line))
+            for (y in listOf(-0.35f, 0f, 0.35f)) drawLine(ink, p(-0.45f, y), p(0.45f, y), line * 0.7f)
+        }
+
+        RoomUse.CLOCKS -> {
+            // A clock face at ten past two.
+            drawCircle(VEST_BAND, k * 0.85f, centre)
+            drawCircle(ink, k * 0.85f, centre, style = Stroke(line))
+            drawLine(ink, centre, p(0.35f, -0.35f), line, StrokeCap.Round)
+            drawLine(ink, centre, p(0f, -0.65f), line, StrokeCap.Round)
+        }
+
+        RoomUse.BAKERY -> {
+            // A loaf with its cuts.
+            drawOval(BREAD, p(-0.85f, -0.45f), Size(k * 1.7f, k * 0.9f))
+            drawOval(ink, p(-0.85f, -0.45f), Size(k * 1.7f, k * 0.9f), style = Stroke(line))
+            for (x in listOf(-0.4f, 0f, 0.4f)) drawLine(ink, p(x - 0.1f, 0.2f), p(x + 0.15f, -0.2f), line * 0.8f)
+        }
+
+        RoomUse.GARAGE -> {
+            // A bus.
+            drawRect(HARD_HAT, p(-0.85f, -0.5f), Size(k * 1.7f, k * 0.9f))
+            drawRect(ink, p(-0.85f, -0.5f), Size(k * 1.7f, k * 0.9f), style = Stroke(line))
+            for (x in listOf(-0.6f, -0.15f, 0.3f)) drawRect(GLASS, p(x, -0.35f), Size(k * 0.35f, k * 0.3f))
+            drawCircle(ink, k * 0.18f, p(-0.45f, 0.45f))
+            drawCircle(ink, k * 0.18f, p(0.45f, 0.45f))
+        }
+
+        RoomUse.YOGA -> {
+            // A leaf.
+            drawOval(LEAVES, p(-0.4f, -0.85f), Size(k * 0.8f, k * 1.7f))
+            drawLine(ink, p(0f, -0.7f), p(0f, 0.85f), line, StrokeCap.Round)
+        }
+
+        RoomUse.SHOP -> {
+            // A hat.
+            drawRect(BOOK_BLUE, p(-0.45f, -0.6f), Size(k * 0.9f, k * 0.8f))
+            drawLine(ink, p(-0.85f, 0.25f), p(0.85f, 0.25f), line * 1.6f, StrokeCap.Round)
+        }
+
+        RoomUse.THEATRE -> {
+            // A stage between its curtains.
+            val left = Path()
+            left.moveTo(p(-0.85f, -0.7f).x, p(-0.85f, -0.7f).y)
+            left.lineTo(p(-0.1f, -0.7f).x, p(-0.1f, -0.7f).y)
+            left.lineTo(p(-0.85f, 0.7f).x, p(-0.85f, 0.7f).y)
+            left.close()
+            val right = Path()
+            right.moveTo(p(0.85f, -0.7f).x, p(0.85f, -0.7f).y)
+            right.lineTo(p(0.1f, -0.7f).x, p(0.1f, -0.7f).y)
+            right.lineTo(p(0.85f, 0.7f).x, p(0.85f, 0.7f).y)
+            right.close()
+            drawPath(left, BOOK_RED)
+            drawPath(right, BOOK_RED)
+            drawLine(ink, p(-0.85f, 0.7f), p(0.85f, 0.7f), line)
+        }
+
+        RoomUse.LOOKOUT -> {
+            // A telescope on its legs.
+            drawLine(ink, p(-0.7f, 0.2f), p(0.6f, -0.6f), line * 2.6f, StrokeCap.Round)
+            drawLine(ink, p(-0.05f, -0.15f), p(-0.5f, 0.8f), line, StrokeCap.Round)
+            drawLine(ink, p(-0.05f, -0.15f), p(0.4f, 0.8f), line, StrokeCap.Round)
+        }
+
+        RoomUse.HOME -> {
+            // A heart.
+            drawCircle(BOOK_RED, k * 0.38f, p(-0.33f, -0.25f))
+            drawCircle(BOOK_RED, k * 0.38f, p(0.33f, -0.25f))
+            val tip = Path()
+            tip.moveTo(p(-0.7f, -0.1f).x, p(-0.7f, -0.1f).y)
+            tip.lineTo(p(0.7f, -0.1f).x, p(0.7f, -0.1f).y)
+            tip.lineTo(p(0f, 0.75f).x, p(0f, 0.75f).y)
+            tip.close()
+            drawPath(tip, BOOK_RED)
+        }
+
+        RoomUse.STORE -> {
+            // A sack tied at its neck.
+            drawOval(BREAD, p(-0.6f, -0.4f), Size(k * 1.2f, k * 1.2f))
+            drawOval(ink, p(-0.6f, -0.4f), Size(k * 1.2f, k * 1.2f), style = Stroke(line))
+            drawLine(ink, p(-0.25f, -0.55f), p(0.25f, -0.55f), line * 1.4f, StrokeCap.Round)
+        }
     }
 }
 
@@ -384,6 +580,12 @@ private const val AWNING_STRIPES = 6
 private val STONES = listOf(0.2f to 0.62f, 0.46f to 0.8f, 0.7f to 0.58f, 0.84f to 0.86f, 0.32f to 0.9f)
 private val TUFTS = listOf(0.12f, 0.38f, 0.63f, 0.9f)
 private val GLASS = Color(0xFFBFE3F2)
+private val BOOK_RED = Color(0xFFC8553D)
+private val BOOK_BLUE = Color(0xFF3F6FA8)
+private val BREAD = Color(0xFFD9A35B)
+private const val SIGN_SIZE = 0.3f
+private const val SIGN_LEAST = 0.085f
+private const val SIGN_MOST = 0.46f
 private val TANK = Color(0xFF8FA7B8)
 private val TROUSERS = Color(0xFF3A4A66)
 private val HARD_HAT = Color(0xFFF4C430)
