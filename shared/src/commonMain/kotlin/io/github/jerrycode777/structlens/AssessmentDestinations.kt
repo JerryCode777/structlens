@@ -58,7 +58,8 @@ private fun inspectionSession(
     assessment: BuildingAssessment,
 ): InspectionSession {
     val state = shown.state
-    val controller = remember(state.services, shown.hasKey) { state.services.inspectionController(shown.hasKey) }
+    val controller =
+        remember(state.services, shown.aiAvailable) { state.services.inspectionController(shown.aiAvailable) }
     return rememberInspectionSession(
         assessmentId = assessment.id,
         controller = controller,
@@ -236,7 +237,7 @@ internal fun FindingsDestination(
         onAskAboutFinding =
             { finding: AssessmentFinding ->
                 navigator.open(Screen.FindingQuestions(assessment.id, finding.id))
-            }.takeIf { !assessment.isDemo && shown.hasKey },
+            }.takeIf { !assessment.isDemo && shown.aiAvailable },
         // On the findings the card sits in the list of findings: it only leads to the details.
         quickProfile = quickProfile(shown, assessment, compact = true),
         imageLoader = shown.state.services.thumbnailImages(assessment.id),
@@ -310,7 +311,8 @@ internal fun DrawingsDestination(
         LeaveIfGone(state)
         return
     }
-    val controller = remember(state.services, shown.hasKey) { state.services.drawingsController(shown.hasKey) }
+    val controller =
+        remember(state.services, shown.aiAvailable) { state.services.drawingsController(shown.aiAvailable) }
     val screenScope = rememberCoroutineScope()
     var notice by remember(assessment.id) { mutableStateOf<DrawingsNotice?>(null) }
     var pickerFailed by remember(assessment.id) { mutableStateOf(false) }
@@ -398,7 +400,7 @@ internal fun PlanBoardDestination(
 ) {
     val state = shown.state
     val editable = !assessment.isDemo && !state.inspectionMemories.isBusy(assessment.id)
-    val interpreter = remember(state.services, shown.hasKey) { state.services.planInterpreter(shown.hasKey) }
+    val interpreter = remember(state.services, shown.aiAvailable) { state.services.planInterpreter(shown.aiAvailable) }
     val latest by rememberUpdatedState(assessment)
     // Right after the owner confirms a plan, the sketch built from it is shown once.
     var justConfirmed by remember(assessment.id) { mutableStateOf(false) }
@@ -526,7 +528,7 @@ internal fun ModelDestination(
                 },
                 onSeeExample =
                     { state.navigator.openStep(MODEL_EXAMPLE_ID, PathStepId.MODEL) }
-                        .takeUnless { state.services.planInterpreter(shown.hasKey).hasAssistant },
+                        .takeUnless { state.services.planInterpreter(shown.aiAvailable).hasAssistant },
             ).takeUnless { assessment.isDemo },
     )
 }

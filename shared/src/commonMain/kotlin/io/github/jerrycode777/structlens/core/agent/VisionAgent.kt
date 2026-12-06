@@ -212,4 +212,10 @@ enum class AgentFailure {
 
     /** The provider answered with something that is not a valid reply. */
     INVALID_RESPONSE,
+
+    /** The contest demo access is closed, or its spending limit is spent. The user's own key still works. */
+    DEMO_CLOSED,
+
+    /** Too many requests from this device on the contest demo access. Waiting a minute helps. */
+    DEMO_BUSY,
 }

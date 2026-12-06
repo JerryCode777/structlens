@@ -62,6 +62,49 @@ class AgentSettingsRepositoryTest {
         }
 
     @Test
+    fun theDemoAccessIsAWayToTheAiWithoutAKeyAndSurvivesANewRepository() =
+        runTest {
+            repository.saveModel("example/vision-model")
+            repository.saveDenyDataCollection(false)
+            repository.saveDemoAccess(true)
+
+            val reloaded = AgentSettingsRepository(secrets)
+            val settings = assertNotNull(reloaded.current())
+            assertTrue(settings.usesDemoAccess)
+            assertEquals("", settings.apiKey)
+            // The demo access always uses the app's own model and only providers that keep nothing.
+            assertEquals(OpenRouterSettings.DEFAULT_MODEL, settings.model)
+            assertTrue(settings.denyDataCollection)
+            val configuration = reloaded.configuration.value
+            assertTrue(configuration.demoAccess)
+            assertTrue(configuration.usesDemoAccess)
+            assertTrue(configuration.aiAvailable)
+            assertFalse(configuration.hasKey)
+
+            reloaded.saveDemoAccess(false)
+            assertNull(reloaded.current())
+            assertNull(secrets.read("contest-demo-access"))
+            assertFalse(reloaded.configuration.value.aiAvailable)
+        }
+
+    @Test
+    fun anOwnKeyWinsOverTheDemoAccess() =
+        runTest {
+            repository.saveDemoAccess(true)
+            repository.saveKey("sk-or-v1-example")
+
+            val settings = assertNotNull(repository.current())
+            assertEquals("sk-or-v1-example", settings.apiKey)
+            assertFalse(settings.usesDemoAccess)
+            assertTrue(repository.configuration.value.demoAccess)
+            assertFalse(repository.configuration.value.usesDemoAccess)
+
+            // Without the key, the demo access is used again.
+            repository.clearKey()
+            assertTrue(assertNotNull(repository.current()).usesDemoAccess)
+        }
+
+    @Test
     fun clearingTheKeyRemovesIt() =
         runTest {
             repository.saveKey("sk-or-v1-example")

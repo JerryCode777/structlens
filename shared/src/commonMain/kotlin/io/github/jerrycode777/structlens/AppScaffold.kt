@@ -143,7 +143,7 @@ private fun ThemedScaffold(
                 assessments = assessments,
                 wide = wide,
                 language = language,
-                hasKey = agentConfiguration.hasKey,
+                aiAvailable = agentConfiguration.aiAvailable,
                 fileTransfer = fileTransfer,
                 photoStart = PhotoStart(canTakePhoto, state::startWithPhoto),
             )
@@ -169,7 +169,7 @@ private fun ThemedScaffold(
                         // Without an AI set up, an example shows what reading a drawing is.
                         onSeeExampleRead =
                             { navigator.openStep(READING_EXAMPLE_ID, PathStepId.FLOOR_PLAN) }
-                                .takeUnless { state.services.planInterpreter(agentConfiguration.hasKey).hasAssistant },
+                                .takeUnless { state.services.hasAssistant(agentConfiguration.aiAvailable) },
                         language = language,
                         onLanguageChange = state.settings::selectLanguage,
                         photoStart = shown.photoStart,
@@ -226,7 +226,7 @@ private fun Screen?.isOfTheGame(): Boolean =
 
 /** What is shown, laid out as on a phone, so that each screen has its own way back. */
 private fun Shown.withoutBackBesideIt(): Shown =
-    Shown(state, current, assessment, assessments, wide = false, language, hasKey, fileTransfer, photoStart)
+    Shown(state, current, assessment, assessments, wide = false, language, aiAvailable, fileTransfer, photoStart)
 
 /**
  * Goes to [step] of the open assessment, with its overview underneath, so Back from any step
@@ -303,7 +303,7 @@ private fun ColumnScope.AssessmentFrame(shown: Shown) {
     // would crowd a phone, so there the way to the next step sits in the step bar.
     // The board is the first step and needs the height, so its way on is in the step bar too.
     val nextInBar =
-        shown.current is Screen.Plan || (shown.current is Screen.Inspection && shown.hasKey && !assessment.isDemo)
+        shown.current is Screen.Plan || (shown.current is Screen.Inspection && shown.aiAvailable && !assessment.isDemo)
     // The details of one's own assessment end with their own button, which saves and goes on.
     val ownDetails = shown.current is Screen.Profile && !assessment.isDemo
     StepBar(

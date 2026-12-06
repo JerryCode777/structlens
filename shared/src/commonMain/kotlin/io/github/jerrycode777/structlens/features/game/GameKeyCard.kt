@@ -38,9 +38,12 @@ import io.github.jerrycode777.structlens.features.settings.MAX_KEY_LENGTH
 import io.github.jerrycode777.structlens.features.shell.SystemBackHandler
 import io.github.jerrycode777.structlens.resources.Res
 import io.github.jerrycode777.structlens.resources.cancel
+import io.github.jerrycode777.structlens.resources.demo_access_note
+import io.github.jerrycode777.structlens.resources.game_key_demo
 import io.github.jerrycode777.structlens.resources.game_key_enter
 import io.github.jerrycode777.structlens.resources.game_key_example
 import io.github.jerrycode777.structlens.resources.game_key_line
+import io.github.jerrycode777.structlens.resources.game_key_own
 import io.github.jerrycode777.structlens.resources.game_key_title
 import io.github.jerrycode777.structlens.resources.settings_key_invalid
 import io.github.jerrycode777.structlens.resources.settings_key_label
@@ -49,11 +52,12 @@ import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * The card at the door of the player's real home, over the town, while no AI key is saved: AI Vision
- * reads the plan and the photos inside with the player's own key, so the key is asked for first.
- * The key is typed masked and handed to [save], the way Settings saves it; once it is stored the
- * home opens with [onEntered]. [onCancel] leaves the player in the town, and [onSeeExample] opens the
- * labelled, synthetic example, for whoever has no key.
+ * The card at the door of the player's real home, over the town, while no way to the AI is set up:
+ * AI Vision reads the plan and the photos inside, so the card asks how first. The first answer is the
+ * contest demo access, handed to [useDemoAccess], which needs no key: the requests pass through the
+ * author's server, and the card says so. The other is the player's own key, typed masked and handed
+ * to [save], the way Settings saves it. Either way, once it is stored the home opens with [onEntered].
+ * [onCancel] leaves the player in the town, and [onSeeExample] opens the labelled, synthetic example.
  */
 @Composable
 internal fun GameKeyCard(
@@ -61,6 +65,7 @@ internal fun GameKeyCard(
     onEntered: () -> Unit,
     onCancel: () -> Unit,
     onSeeExample: () -> Unit,
+    useDemoAccess: suspend () -> Boolean,
     modifier: Modifier = Modifier,
 ) {
     val colors = gameColors()
@@ -103,6 +108,35 @@ internal fun GameKeyCard(
                 color = colors.signTextSoft,
                 textAlign = TextAlign.Center,
             )
+            // The way in without a key, first and in the colour of the one thing to do next.
+            GameButton(
+                text = stringResource(Res.string.game_key_demo),
+                enabled = !saving,
+                onClick = {
+                    saving = true
+                    scope.launch {
+                        val chosen = useDemoAccess()
+                        saving = false
+                        outcome = if (chosen) null else KeySaving.FAILED
+                        if (chosen) onEntered()
+                    }
+                },
+                kind = GameButtonKind.ACTION,
+                modifier = Modifier.fillMaxWidth().testTag(GAME_KEY_DEMO_TAG),
+            )
+            Text(
+                text = stringResource(Res.string.demo_access_note),
+                style = GameType.label(),
+                color = colors.signTextSoft,
+                textAlign = TextAlign.Center,
+            )
+            Text(
+                text = stringResource(Res.string.game_key_own),
+                style = GameType.body(),
+                color = colors.signText,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(top = Spacing.Sm),
+            )
             // A field of the app, light on the cream sign by day and at dusk.
             StructLensTheme(darkTheme = false) {
                 OutlinedTextField(
@@ -142,7 +176,6 @@ internal fun GameKeyCard(
                             }
                         }
                     },
-                    kind = GameButtonKind.ACTION,
                     modifier = Modifier.testTag(GAME_KEY_ENTER_TAG),
                 )
             }
@@ -170,6 +203,7 @@ private fun Problem(text: String) {
 internal const val GAME_KEY_CARD_TAG = "game-key-card"
 internal const val GAME_KEY_FIELD_TAG = "game-key-field"
 internal const val GAME_KEY_ENTER_TAG = "game-key-enter"
+internal const val GAME_KEY_DEMO_TAG = "game-key-demo"
 internal const val GAME_KEY_EXAMPLE_TAG = "game-key-example"
 private val CARD_WIDTH = 460.dp
 private const val SCRIM = 0.45f

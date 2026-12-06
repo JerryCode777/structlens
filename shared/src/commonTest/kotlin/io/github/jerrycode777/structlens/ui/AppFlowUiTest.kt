@@ -11,6 +11,8 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasClickAction
@@ -100,6 +102,7 @@ import io.github.jerrycode777.structlens.core.sound.SoundCue
 import io.github.jerrycode777.structlens.core.sound.SoundPlayer
 import io.github.jerrycode777.structlens.core.storage.FileAssessmentRepository
 import io.github.jerrycode777.structlens.features.game.GAME_KEY_CARD_TAG
+import io.github.jerrycode777.structlens.features.game.GAME_KEY_DEMO_TAG
 import io.github.jerrycode777.structlens.features.game.GAME_KEY_FIELD_TAG
 import io.github.jerrycode777.structlens.features.game.GAME_MAP_TAG
 import io.github.jerrycode777.structlens.features.game.building.BuildingGuide
@@ -109,6 +112,7 @@ import io.github.jerrycode777.structlens.features.game.cell
 import io.github.jerrycode777.structlens.features.plan.freehand.PlanFixtures
 import io.github.jerrycode777.structlens.features.settings.AppLanguage
 import io.github.jerrycode777.structlens.features.settings.AppSettings
+import io.github.jerrycode777.structlens.features.settings.SETTINGS_DEMO_ACCESS_TAG
 import io.github.jerrycode777.structlens.features.shell.BACK_TO_TOWN_TAG
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.test.runTest
@@ -216,7 +220,7 @@ class AppFlowUiTest {
         launchApp(intoTheScreening = false, askKeyAtTheHome = true)
         playIntoTheTown()
         walkToTheRealHome()
-        awaitText("Your AI key")
+        awaitText("How AI Vision reads")
     }
 
     /** A new player's first Play: the name skipped, the tutorial left at once, which lands in the town. */
@@ -1415,8 +1419,8 @@ class AppFlowUiTest {
                 awaitText("Step ${i + 2} of 6")
                 awaitText(title)
                 onNodeWithTag("pro-guide-ring").assertExists()
-                // Reading a drawing needs the owner's own key; without one, the examples show it.
-                if (i == 1) awaitText("It needs your own provider key, added in Settings.")
+                // Reading a drawing needs the owner's own key or the demo access; without either, the examples show it.
+                if (i == 1) awaitText("It needs your own provider key or the contest demo access, both in Settings.")
                 onNodeWithTag("pro-guide-skip").assertExists()
             }
             awaitText("never a certificate of safety")
@@ -2407,6 +2411,35 @@ class AppFlowUiTest {
             awaitText("PRIVACY")
             awaitText("Only use providers that do not keep my data")
             awaitText("A photo leaves this device only when you choose to send that photo for analysis.")
+            awaitText("With the contest demo access, what is sent passes through the author's server")
+        }
+
+    @Test
+    fun settingsTurnTheContestDemoAccessOnAndOff() =
+        runComposeUiTest {
+            launchApp()
+            awaitText(WELCOME_TITLE)
+            click("My assessments")
+            click("Settings")
+            awaitText("Contest demo access")
+            awaitText("Your drawing and photos go through the author's server to the AI; nothing is kept.")
+
+            onNodeWithTag(SETTINGS_DEMO_ACCESS_TAG).performScrollTo().assertIsOff().performClick()
+            awaitText("Demo access on · live analysis available, no key needed")
+            awaitText("No key saved · the contest demo access is used")
+            onNodeWithTag(SETTINGS_DEMO_ACCESS_TAG).assertIsOn()
+
+            // A key of the owner's own is used instead, and Settings says so.
+            onAllNodes(hasSetTextAction()).onFirst().performTextInput("sk-test-not-a-real-key")
+            click("Save key")
+            awaitText("Your own key is used; the demo access is not.")
+            awaitNoText("Demo access on")
+            click("Remove key")
+            awaitText("Demo access on · live analysis available, no key needed")
+
+            onNodeWithTag(SETTINGS_DEMO_ACCESS_TAG).performScrollTo().performClick()
+            awaitText("No key saved · demo case only")
+            onNodeWithTag(SETTINGS_DEMO_ACCESS_TAG).assertIsOff()
         }
 
     @Test
@@ -2727,6 +2760,33 @@ class AppFlowUiTest {
             awaitText("The setting could not be saved on this device.")
             assertTrue(count(hasTestTag(GAME_KEY_CARD_TAG)) > 0, "The card stays")
             assertEquals(0, count(hasText(WELCOME_TITLE)))
+        }
+
+    @Test
+    fun theContestDemoAccessAtTheDoorOpensTheHomeWithoutAKeyAndTheDoorThenOpensAtOnce() =
+        runComposeUiTest {
+            toTheDoorWithoutAKey()
+            awaitText("Your drawing and photos go through the author's server to the AI; nothing is kept.")
+            onNodeWithTag(GAME_KEY_DEMO_TAG, useUnmergedTree = true).assertExists()
+            click("Use the contest demo access")
+            awaitText(WELCOME_TITLE)
+            skipTheGuide()
+            assertEquals(0, count(hasTestTag(GAME_KEY_CARD_TAG)))
+
+            // Settings says the demo access is on, and no key was saved.
+            click("My assessments")
+            click("Settings")
+            awaitText("Demo access on · live analysis available, no key needed")
+            awaitText("No key saved · the contest demo access is used")
+            onNodeWithTag(SETTINGS_DEMO_ACCESS_TAG).assertIsOn()
+            onNode(hasContentDescription("Back")).performClick()
+
+            // The door opens at once now, with no card.
+            onNodeWithTag(BACK_TO_TOWN_TAG).performClick()
+            waitUntil("the town", TIMEOUT_MILLIS) { count(hasTestTag(GAME_MAP_TAG)) > 0 }
+            walkToTheRealHome()
+            awaitText(WELCOME_TITLE)
+            assertEquals(0, count(hasTestTag(GAME_KEY_CARD_TAG)))
         }
 
     @Test

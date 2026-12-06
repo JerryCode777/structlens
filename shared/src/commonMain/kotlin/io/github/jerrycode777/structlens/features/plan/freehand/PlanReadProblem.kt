@@ -67,6 +67,12 @@ enum class PlanReadProblem(
 
     /** The provider sent something that is not a reply at all. */
     UNUSABLE_REPLY,
+
+    /** The contest demo access is closed; the owner's own key is the way on. */
+    DEMO_CLOSED(pointsToSettings = true),
+
+    /** Too many requests from this device on the contest demo access. */
+    DEMO_BUSY,
 }
 
 /** The problem behind a reading that ended with [end] after the model's calls had the given [outcomes]. */
@@ -145,6 +151,14 @@ private fun problemOf(
 
         AgentFailure.INVALID_RESPONSE -> {
             if (CUT_OFF.any { it in detail }) PlanReadProblem.ANSWER_CUT_OFF else PlanReadProblem.UNUSABLE_REPLY
+        }
+
+        AgentFailure.DEMO_CLOSED -> {
+            PlanReadProblem.DEMO_CLOSED
+        }
+
+        AgentFailure.DEMO_BUSY -> {
+            PlanReadProblem.DEMO_BUSY
         }
     }
 

@@ -46,6 +46,7 @@ import io.github.jerrycode777.structlens.features.findings.Disclaimer
 import io.github.jerrycode777.structlens.resources.Res
 import io.github.jerrycode777.structlens.resources.back
 import io.github.jerrycode777.structlens.resources.cancel
+import io.github.jerrycode777.structlens.resources.demo_access_note
 import io.github.jerrycode777.structlens.resources.language_label
 import io.github.jerrycode777.structlens.resources.language_note
 import io.github.jerrycode777.structlens.resources.settings_ai
@@ -57,12 +58,17 @@ import io.github.jerrycode777.structlens.resources.settings_delete_body
 import io.github.jerrycode777.structlens.resources.settings_delete_busy
 import io.github.jerrycode777.structlens.resources.settings_delete_confirm
 import io.github.jerrycode777.structlens.resources.settings_delete_title
+import io.github.jerrycode777.structlens.resources.settings_demo_model
+import io.github.jerrycode777.structlens.resources.settings_demo_on
+import io.github.jerrycode777.structlens.resources.settings_demo_own_key
+import io.github.jerrycode777.structlens.resources.settings_demo_title
 import io.github.jerrycode777.structlens.resources.settings_deny_note
 import io.github.jerrycode777.structlens.resources.settings_deny_title
 import io.github.jerrycode777.structlens.resources.settings_game
 import io.github.jerrycode777.structlens.resources.settings_key_invalid
 import io.github.jerrycode777.structlens.resources.settings_key_label
 import io.github.jerrycode777.structlens.resources.settings_key_missing
+import io.github.jerrycode777.structlens.resources.settings_key_missing_demo
 import io.github.jerrycode777.structlens.resources.settings_key_note
 import io.github.jerrycode777.structlens.resources.settings_key_remove
 import io.github.jerrycode777.structlens.resources.settings_key_save
@@ -82,6 +88,9 @@ import org.jetbrains.compose.resources.stringResource
 
 /** The row that turns the game's sounds on and off. */
 internal const val SETTINGS_SOUNDS_TAG = "settings-sounds"
+
+/** The row that turns the contest demo access on and off. */
+internal const val SETTINGS_DEMO_ACCESS_TAG = "settings-demo-access"
 
 /**
  * Settings: language, the game's sounds, the AI provider key with its model and data policy, and the
@@ -242,6 +251,45 @@ private fun AiSettings(
     val accent = StructLensTheme.palette.investigate
 
     Section(stringResource(Res.string.settings_ai)) {
+        // The contest demo access: no key, the requests pass through the author's server, which keeps nothing.
+        StructLensCard(Modifier.fillMaxWidth()) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(Spacing.Md),
+                modifier =
+                    Modifier
+                        .toggleable(
+                            value = configuration.demoAccess,
+                            role = Role.Switch,
+                            onValueChange = { on -> change { agentSettings.saveDemoAccess(on) } },
+                        ).testTag(SETTINGS_DEMO_ACCESS_TAG)
+                        .padding(Spacing.Lg),
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp), modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(Res.string.settings_demo_title),
+                        style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                    Note(stringResource(Res.string.demo_access_note))
+                    when {
+                        configuration.demoAccess && configuration.hasKey -> {
+                            Note(stringResource(Res.string.settings_demo_own_key))
+                        }
+
+                        configuration.usesDemoAccess -> {
+                            Text(
+                                text = stringResource(Res.string.settings_demo_on),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = accent.content,
+                            )
+                        }
+                    }
+                }
+                // The row is the control; the switch only shows its state.
+                Switch(checked = configuration.demoAccess, onCheckedChange = null)
+            }
+        }
         StructLensCard(Modifier.fillMaxWidth()) {
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.Md), modifier = Modifier.padding(Spacing.Lg)) {
                 OutlinedTextField(
@@ -296,7 +344,11 @@ private fun AiSettings(
                     }
                 }
                 val keyStatus =
-                    if (configuration.hasKey) Res.string.settings_key_saved else Res.string.settings_key_missing
+                    when {
+                        configuration.hasKey -> Res.string.settings_key_saved
+                        configuration.usesDemoAccess -> Res.string.settings_key_missing_demo
+                        else -> Res.string.settings_key_missing
+                    }
                 Text(
                     text = stringResource(keyStatus),
                     style = MaterialTheme.typography.labelMedium,
@@ -312,6 +364,7 @@ private fun AiSettings(
                     modifier = Modifier.fillMaxWidth(),
                 )
                 Note(stringResource(Res.string.settings_model_note))
+                if (configuration.usesDemoAccess) Note(stringResource(Res.string.settings_demo_model))
                 if (modelDraft.trim() != configuration.model) {
                     SecondaryButton(
                         text = stringResource(Res.string.settings_model_save),

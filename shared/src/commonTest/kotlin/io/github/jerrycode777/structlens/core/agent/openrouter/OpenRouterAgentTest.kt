@@ -379,6 +379,82 @@ class OpenRouterAgentTest {
         }
 
     @Test
+    fun theDemoAccessPostsToTheWorkerWithoutAKeyAndWithTheAppsOwnModel() =
+        runTest {
+            // A model chosen in Settings, and a data policy that would allow keeping data: neither applies.
+            val demo =
+                OpenRouterSettings(
+                    apiKey = "",
+                    model = "example/other-model",
+                    denyDataCollection = false,
+                    demoAccess = true,
+                )
+            val reply = agent(ok(toolCallMessage), settings = demo).analysePhoto(PhotoAnalysisRequest(photo, tools))
+
+            val request = requests.single()
+            assertEquals(OpenRouterSettings.DEMO_ENDPOINT, request.url.toString())
+            assertTrue(request.url.toString().startsWith("https://"))
+            assertNull(request.headers[HttpHeaders.Authorization], "The app sends no key to the demo access")
+            val body = bodyOf(request)
+            assertEquals(OpenRouterSettings.DEFAULT_MODEL, body.text("model"))
+            assertEquals("deny", body.getValue("provider").jsonObject.text("data_collection"))
+            assertEquals(2, assertIs<AgentReply.Proposal>(reply).toolCalls.size)
+        }
+
+    @Test
+    fun anOwnKeyWinsOverTheDemoAccess() =
+        runTest {
+            val both = OpenRouterSettings(apiKey = key, model = "example/other-model", demoAccess = true)
+            agent(ok(toolCallMessage), settings = both).analysePhoto(PhotoAnalysisRequest(photo, tools))
+
+            val request = requests.single()
+            assertEquals(OpenRouterAgent.ENDPOINT, request.url.toString())
+            assertEquals("Bearer $key", request.headers[HttpHeaders.Authorization])
+            assertEquals("example/other-model", bodyOf(request).text("model"))
+        }
+
+    @Test
+    fun theDemoAccessSaysWhenItIsClosedOrBusy() =
+        runTest {
+            fun error(
+                status: HttpStatusCode,
+                message: String,
+            ) = status to """{"error":{"code":${status.value},"message":"$message"}}"""
+            val cases =
+                listOf(
+                    error(HttpStatusCode.ServiceUnavailable, "The demo access is closed.") to AgentFailure.DEMO_CLOSED,
+                    error(HttpStatusCode.TooManyRequests, "Too many requests from this device. Wait a minute.") to
+                        AgentFailure.DEMO_BUSY,
+                    // The author's key refused or its spending limit spent: closed, as far as the user can tell.
+                    error(HttpStatusCode.PaymentRequired, "Insufficient credits") to AgentFailure.DEMO_CLOSED,
+                    error(HttpStatusCode.Unauthorized, "User not found") to AgentFailure.DEMO_CLOSED,
+                    // Any other 503 is the provider being down, as with an own key.
+                    error(HttpStatusCode.ServiceUnavailable, "upstream down") to AgentFailure.PROVIDER_UNAVAILABLE,
+                    error(HttpStatusCode.BadRequest, "Model not allowed on the demo access.") to
+                        AgentFailure.REQUEST_REJECTED,
+                )
+            for ((response, expected) in cases) {
+                val reply =
+                    agent(response, settings = OpenRouterSettings.forDemoAccess())
+                        .analysePhoto(PhotoAnalysisRequest(photo, tools))
+                val failure = assertIs<AgentReply.Failure>(reply)
+                assertEquals(expected, failure.kind, response.second)
+            }
+            // With an own key, the same answers keep their usual meaning.
+            val ownKey =
+                agent(
+                    error(HttpStatusCode.TooManyRequests, "slow down"),
+                ).analysePhoto(PhotoAnalysisRequest(photo, tools))
+            assertEquals(AgentFailure.RATE_LIMITED, assertIs<AgentReply.Failure>(ownKey).kind)
+            assertEquals(
+                PlanReadProblem.DEMO_CLOSED,
+                planReadProblemOf(TurnEnd.Failed(AgentFailure.DEMO_CLOSED, "The demo access is closed.")),
+            )
+            assertTrue(PlanReadProblem.DEMO_CLOSED.pointsToSettings)
+            assertEquals(PlanReadProblem.DEMO_BUSY, planReadProblemOf(TurnEnd.Failed(AgentFailure.DEMO_BUSY)))
+        }
+
+    @Test
     fun errorsInsideASuccessfulResponseAreFailuresToo() =
         runTest {
             val topLevel = HttpStatusCode.OK to """{"error":{"code":429,"message":"slow down"}}"""

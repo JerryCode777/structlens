@@ -60,7 +60,13 @@ class GameTownPlacesRenderTest {
 
     @Composable
     private fun KeyCard() {
-        GameKeyCard(save = { KeySaving.SAVED }, onEntered = {}, onCancel = {}, onSeeExample = {})
+        GameKeyCard(
+            save = { KeySaving.SAVED },
+            onEntered = {},
+            onCancel = {},
+            onSeeExample = {},
+            useDemoAccess = { true },
+        )
     }
 
     @Composable

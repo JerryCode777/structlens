@@ -54,6 +54,7 @@ import io.github.jerrycode777.structlens.features.inspection.EvidenceImage
 import io.github.jerrycode777.structlens.features.inspection.EvidenceImageLoader
 import io.github.jerrycode777.structlens.features.inspection.FramedPhotoLoader
 import io.github.jerrycode777.structlens.features.photo.AnnotatedPhoto
+import io.github.jerrycode777.structlens.features.settings.demoAccessMessage
 import io.github.jerrycode777.structlens.features.shell.SystemBackHandler
 import io.github.jerrycode777.structlens.resources.Res
 import io.github.jerrycode777.structlens.resources.back
@@ -207,13 +208,33 @@ private fun noticeText(
     pickerFailed: Boolean,
 ): String? =
     when (notice) {
-        DrawingsNotice.UnsupportedImage -> stringResource(Res.string.drawings_notice_unsupported)
-        DrawingsNotice.TooLarge -> stringResource(Res.string.drawings_notice_too_large)
-        DrawingsNotice.TooManySheets -> stringResource(Res.string.drawings_notice_too_many)
-        DrawingsNotice.AssessmentGone -> stringResource(Res.string.drawings_notice_gone)
-        DrawingsNotice.NothingRecorded -> stringResource(Res.string.drawings_notice_no_reading)
-        is DrawingsNotice.AssistantFailed -> stringResource(Res.string.drawings_notice_failed)
-        null -> if (pickerFailed) stringResource(Res.string.drawings_notice_picker) else null
+        DrawingsNotice.UnsupportedImage -> {
+            stringResource(Res.string.drawings_notice_unsupported)
+        }
+
+        DrawingsNotice.TooLarge -> {
+            stringResource(Res.string.drawings_notice_too_large)
+        }
+
+        DrawingsNotice.TooManySheets -> {
+            stringResource(Res.string.drawings_notice_too_many)
+        }
+
+        DrawingsNotice.AssessmentGone -> {
+            stringResource(Res.string.drawings_notice_gone)
+        }
+
+        DrawingsNotice.NothingRecorded -> {
+            stringResource(Res.string.drawings_notice_no_reading)
+        }
+
+        is DrawingsNotice.AssistantFailed -> {
+            stringResource(notice.kind.demoAccessMessage() ?: Res.string.drawings_notice_failed)
+        }
+
+        null -> {
+            if (pickerFailed) stringResource(Res.string.drawings_notice_picker) else null
+        }
     }
 
 @OptIn(ExperimentalLayoutApi::class)

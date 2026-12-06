@@ -234,23 +234,28 @@ class OpenRouterAgent(
         maxTokens: Int = MAX_OUTPUT_TOKENS,
     ): AgentReply {
         val current =
-            settings()?.takeIf { it.apiKey.isNotBlank() } ?: return AgentReply.Failure(AgentFailure.NOT_CONFIGURED)
+            settings()?.takeIf { it.apiKey.isNotBlank() || it.usesDemoAccess }
+                ?: return AgentReply.Failure(AgentFailure.NOT_CONFIGURED)
+        // An own key always wins: the demo access is used only without one.
+        val demo = current.usesDemoAccess
         val body =
             buildJsonObject {
-                put("model", current.model)
+                // The demo access accepts only the app's own model.
+                put("model", if (demo) OpenRouterSettings.DEFAULT_MODEL else current.model)
                 put("messages", messages)
                 if (tools.isNotEmpty()) {
                     putJsonArray("tools") { tools.forEach { add(it.toJson()) } }
                     put("tool_choice", "auto")
                 }
                 put("max_tokens", maxTokens)
-                if (current.denyDataCollection) putJsonObject("provider") { put("data_collection", "deny") }
+                if (demo || current.denyDataCollection) putJsonObject("provider") { put("data_collection", "deny") }
             }
         val (status, text) =
             try {
                 val response =
-                    http.post(ENDPOINT) {
-                        header(HttpHeaders.Authorization, "Bearer ${current.apiKey.trim()}")
+                    http.post(if (demo) OpenRouterSettings.DEMO_ENDPOINT else ENDPOINT) {
+                        // The demo access adds the author's key on its server; the app sends none.
+                        if (!demo) header(HttpHeaders.Authorization, "Bearer ${current.apiKey.trim()}")
                         contentType(ContentType.Application.Json)
                         setBody(body.toString())
                     }
@@ -261,15 +266,19 @@ class OpenRouterAgent(
                 // Only the exception type is kept: messages of HTTP failures can echo request data.
                 return AgentReply.Failure(AgentFailure.NETWORK, failure::class.simpleName)
             }
-        return parse(status, text, current.apiKey, workDone)
+        return parse(status, text, current.apiKey, workDone, demo)
     }
 
-    /** [apiKey] is passed only so that it can be removed from any provider text that echoes it. */
+    /**
+     * [apiKey] is passed only so that it can be removed from any provider text that echoes it. [demo]
+     * says the request went through the demo access, whose refusals mean something of their own.
+     */
     private fun parse(
         status: Int,
         text: String,
         apiKey: String,
         workDone: Boolean,
+        demo: Boolean,
     ): AgentReply {
         val root =
             try {
@@ -283,8 +292,10 @@ class OpenRouterAgent(
         if (status !in 200..299 || error != null) {
             val code = (error?.get("code") as? JsonPrimitive)?.intOrNull ?: status
             // Redact before truncating: cutting first could leave the start of an echoed key behind.
-            val detail = error.string("message")?.replace(apiKey.trim(), "<key>")?.take(MAX_DETAIL)
-            return AgentReply.Failure(failureFor(code), detail)
+            val said = error.string("message")
+            // The demo access has no key in the app to hide, and an empty one would match everywhere.
+            val detail = (if (apiKey.isBlank()) said else said?.replace(apiKey.trim(), "<key>"))?.take(MAX_DETAIL)
+            return AgentReply.Failure(if (demo) demoFailureFor(code, said) else failureFor(code), detail)
         }
         val message = choice?.get("message") as? JsonObject ?: return AgentReply.Failure(AgentFailure.INVALID_RESPONSE)
         val rawCalls = (message["tool_calls"] as? JsonArray).orEmpty()
@@ -331,6 +342,22 @@ class OpenRouterAgent(
             408, in 500..599 -> AgentFailure.PROVIDER_UNAVAILABLE
             in 400..499 -> AgentFailure.REQUEST_REJECTED
             else -> AgentFailure.INVALID_RESPONSE
+        }
+
+    /**
+     * Through the demo access, the Worker answers 503 with "The demo access is closed." once the judging
+     * is over, and 429 when one device asks too often. A key the author's account refuses, or a spent
+     * limit, closes the demo access too, as far as the user can tell: their own key is the way on.
+     */
+    private fun demoFailureFor(
+        code: Int,
+        said: String?,
+    ): AgentFailure =
+        when {
+            code == 503 && said.orEmpty().contains(DEMO_CLOSED_WORDS, ignoreCase = true) -> AgentFailure.DEMO_CLOSED
+            code == 401 || code == 402 -> AgentFailure.DEMO_CLOSED
+            code == 429 -> AgentFailure.DEMO_BUSY
+            else -> failureFor(code)
         }
 
     /** True when the call's arguments are a whole JSON object, or there are none. */
@@ -445,6 +472,9 @@ class OpenRouterAgent(
         private const val REQUEST_TIMEOUT_MILLIS = 90_000L
         private const val CONNECT_TIMEOUT_MILLIS = 15_000L
         private const val MAX_DETAIL = 200
+
+        /** What the demo access says, with 503, once it is closed. */
+        private const val DEMO_CLOSED_WORDS = "demo access is closed"
         private val JSON = Json { ignoreUnknownKeys = true }
     }
 }
