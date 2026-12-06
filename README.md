@@ -86,7 +86,10 @@ ones.
    each of the four sides (or tap one end, then the other); pick **Thin slab** and tap the bay. Press
    **Test it**: under the weight of her books the beam on line A breaks, and the floor falls.
 4. **Why?** On the result, press **Why?**: the firm's senior says what broke, how and when, from the
-   test's own record, with a hint from the game. No AI is involved. Press **Keep building**.
+   test's own record, with a hint from the game. No AI is involved. Stuck? **Want a hint?** gives the
+   senior's hints one press at a time: the idea, then where it broke (line A lit in the plan, "try a heavy
+   beam there"), then a 3-star solution from the studio drawn faint, which caps this visit at one star.
+   Press **Keep building**.
 5. **Make it stand.** Pick **Remove** and tap the two long beams, on lines A and B. Pick **Heavy beam** and
    build them again. Press **Test it**: it stands. The firm's senior first says what the level taught
    ("What you learned"); press **Got it**, and the result gives three stars. Tap **3D**, next to the
@@ -339,6 +342,18 @@ engineer does not walk, and the level opens at once.
 
 **The lesson card.** When a test stands, the firm's senior first says what the level taught, under
 "What you learned"; **Got it** leads on to the client's reaction and the stars.
+
+**Hints, and the studio's solution.** After a failed test the result offers **Want a hint?**, and each
+press gives a more concrete one, as a puzzle game does: the level's lesson, without saying where; then
+where the test first broke, lit in the plan with its line marked, and the kind of change that helps there
+(a heavy beam, a heavy column, braces or walls along the push, or heavier frames where neither fits), read
+from the part and the test alone (`core/game/LevelHints.kt`); then **See how the senior would build it**:
+a 3-star solution from the studio, drawn faint in blue over the plan and the frames, with **Copy it**.
+Once it has been seen, that visit to the level gives at most one star; stars earned before are kept.
+After a pass, **See the studio's solution** shows it beside the player's build with both costs, and says
+whose was cheaper. Every level of the campaign has one (`core/game/StudioSolutions.kt`), and a test holds
+that each passes core's checks, fits its budget and stands with three stars; it is one good way to build
+the level, not the only one. The training building and the free site give no hints.
 
 **Sounds.** The game has a few short cues: a tap, a part put in place, a test starting, gusts of wind, the
 ground rumbling, a chime when a building stands, a star, a soft thud when it falls, and the start of the

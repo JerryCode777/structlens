@@ -105,6 +105,8 @@ internal fun ElevationStage(
     fallSeconds: Float = 0f,
     // Seconds that move the wind's streaks and leaves.
     seconds: Float = 0f,
+    // The studio's solution, drawn faint over the frame.
+    ghost: List<BuildingPart> = emptyList(),
 ) {
     val grid = level.grid
     val currentTool by rememberUpdatedState(tool)
@@ -465,6 +467,7 @@ internal fun ElevationStage(
                     }
                 }.toSet()
         for ((i, k) in ends) drawJoint(p(i, k), bold, colors)
+        if (ghost.isNotEmpty()) drawGhostFrame(grid, ghost, line, view, colors)
         // The level of each floor, a faint dashed line, so the storeys can be read.
         for (k in 1..grid.levels) {
             val y = at(0, grid.heightOf(k)).y
