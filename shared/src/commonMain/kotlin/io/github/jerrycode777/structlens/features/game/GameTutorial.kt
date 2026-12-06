@@ -1,19 +1,5 @@
 package io.github.jerrycode777.structlens.features.game
 
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.compositionLocalOf
@@ -21,34 +7,17 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshots.SnapshotStateMap
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import io.github.jerrycode777.structlens.core.game.GameBuild
-import io.github.jerrycode777.structlens.core.game.GameLevel
 import io.github.jerrycode777.structlens.core.game.GamePart
 import io.github.jerrycode777.structlens.core.game.GridPoint
 import io.github.jerrycode777.structlens.core.game.PartType
-import io.github.jerrycode777.structlens.core.game.RunOutcome
-import io.github.jerrycode777.structlens.core.game.Tutorial
-import io.github.jerrycode777.structlens.core.game.TutorialAction
-import io.github.jerrycode777.structlens.core.game.TutorialStep
-import io.github.jerrycode777.structlens.core.game.TutorialText
-import io.github.jerrycode777.structlens.designsystem.QuietButton
-import io.github.jerrycode777.structlens.designsystem.Spacing
-import io.github.jerrycode777.structlens.resources.Res
-import io.github.jerrycode777.structlens.resources.game_tutorial_skip
-import org.jetbrains.compose.resources.stringResource
-import kotlin.math.sin
 
 /*
  * The tutorial: the first level played with a hand that shows what to do next. It is the real level
@@ -162,120 +131,6 @@ internal sealed interface GuideStep {
     }
 }
 
-/** The words the screen adds to the game's own words of a step: the ones about the hand and the screen. */
-internal class GuideWords(
-    val pick: (PartType) -> String,
-    val watching: String,
-    val keepBuilding: String,
-    val tryAgain: String,
-)
-
-/** A level and the steps that teach it, as the screen walks them. */
-internal class GameTutorial(
-    val level: GameLevel,
-    val steps: List<GuideStep>,
-) {
-    /** What the tutorial says while the test of the step before [index] plays. */
-    fun watchingBefore(index: Int): String? =
-        steps
-            .take(index + 1)
-            .filterIsInstance<GuideStep.Test>()
-            .lastOrNull()
-            ?.watching
-
-    companion object {
-        /**
-         * The game's tutorial ([Tutorial], data of the game) as steps a hand can show: a piece is
-         * picked from the tray before it is first built, a test that falls is followed by the way
-         * back to building, and the last test by the way on. [text] gives the game's words of a step,
-         * [words] the screen's own.
-         */
-        fun of(
-            steps: List<TutorialStep>,
-            level: GameLevel,
-            text: (TutorialStep) -> TutorialText,
-            words: GuideWords,
-        ): GameTutorial {
-            val guide = ArrayList<GuideStep>()
-            var inHand = level.firstTool()
-            var retry = 0
-            val lastTest = steps.indexOfLast { it.action == TutorialAction.TEST }
-            steps.forEachIndexed { index, step ->
-                val said = text(step)
-                when (step.action) {
-                    TutorialAction.BUILD -> {
-                        val part = step.part ?: return@forEachIndexed
-                        if (part.type != inHand) {
-                            guide += GuideStep.Pick(words.pick(part.type), part.type)
-                            inHand = part.type
-                        }
-                        guide += GuideStep.Build(said.ask, part)
-                    }
-
-                    TutorialAction.TEST -> {
-                        guide += GuideStep.Test(said.ask, words.watching)
-                        if (index == lastTest) {
-                            guide += GuideStep.Finish(said.shows, words.tryAgain, retry)
-                        } else {
-                            guide += GuideStep.AfterFall(said.shows + " " + words.keepBuilding)
-                            // After a fall the player builds on from here; a last test that falls comes back here.
-                            retry = guide.size
-                            // The result's way back leaves the tool as it was: no pick is assumed.
-                        }
-                    }
-                }
-            }
-            return GameTutorial(level, guide)
-        }
-    }
-}
-
-/**
- * Where the step at [index] goes now that the level is [phase], [build] stands on the site, the
- * piece [inHand] is in hand and the last test ended in [lastOutcome]. Only the player's own doing
- * moves it: nothing here moves on with time.
- */
-internal fun GameTutorial.advanced(
-    index: Int,
-    phase: TutorialPhase,
-    build: GameBuild,
-    inHand: GameTool,
-    lastOutcome: RunOutcome?,
-): Int {
-    var at = index
-    while (at < steps.size) {
-        val next =
-            when (val step = steps[at]) {
-                is GuideStep.Build -> {
-                    if (step.isIn(build)) at + 1 else at
-                }
-
-                is GuideStep.Pick -> {
-                    if (inHand == GameTool.Build(step.type)) at + 1 else at
-                }
-
-                is GuideStep.Test -> {
-                    if (phase != TutorialPhase.BUILDING) at + 1 else at
-                }
-
-                is GuideStep.AfterFall -> {
-                    if (phase == TutorialPhase.BUILDING) at + 1 else at
-                }
-
-                is GuideStep.Finish -> {
-                    // Back to building after a last test that did not stand: try the fix again.
-                    if (phase == TutorialPhase.BUILDING && lastOutcome != RunOutcome.STANDS) step.retry else at
-                }
-            }
-        if (next == at) return at
-        at = next
-    }
-    return at
-}
-
-/** The moments of a level, as the tutorial needs to know them. */
-internal enum class TutorialPhase { BUILDING, TESTING, TOLD }
-
 /** Where the things the hand points at are on the screen, by what they are. Filled as they are laid out. */
 internal val LocalTutorialTargets = compositionLocalOf<SnapshotStateMap<TutorialTarget, Rect>?> { null }
 
@@ -298,117 +153,6 @@ internal fun ProvideTutorialTargets(
         return
     }
     CompositionLocalProvider(LocalTutorialTargets provides targets) { content(targets) }
-}
-
-/**
- * The hand of the tutorial and its one line, over the whole level screen. [origin] is where this
- * layer is on the screen, so the places of the targets, which are told from the screen's corner,
- * can be drawn here. With [still] the hand does not move: it stands where it would end.
- */
-@Composable
-internal fun TutorialLayer(
-    step: GuideStep?,
-    line: String?,
-    targets: Map<TutorialTarget, Rect>,
-    view: StageViewState,
-    origin: Offset,
-    still: Boolean,
-    onSkip: () -> Unit,
-    modifier: Modifier = Modifier,
-    top: Dp = 0.dp,
-) {
-    val colors = gameColors()
-    val time =
-        if (still) {
-            null
-        } else {
-            rememberInfiniteTransition(label = "hand").animateFloat(
-                initialValue = 0f,
-                targetValue = 1f,
-                animationSpec = infiniteRepeatable(tween(HAND_MILLIS, easing = LinearEasing), RepeatMode.Restart),
-                label = "hand-time",
-            )
-        }
-    Box(modifier.fillMaxSize()) {
-        val pointer = step?.pointer
-        if (pointer != null) {
-            val t = time?.value ?: 1f
-            Canvas(Modifier.fillMaxSize()) {
-                when (pointer) {
-                    is TutorialPointer.Drag -> {
-                        val from = view.view.cell(pointer.from.x.toFloat(), pointer.from.y.toFloat())
-                        val to = view.view.cell(pointer.to.x.toFloat(), pointer.to.y.toFloat())
-                        // The path, dotted, so the eye knows where the hand will go.
-                        drawLine(
-                            colors.accent.copy(alpha = PATH_ALPHA),
-                            from,
-                            to,
-                            view.view.scale * PATH_WIDE,
-                            StrokeCap.Round,
-                            androidx.compose.ui.graphics.PathEffect
-                                .dashPathEffect(floatArrayOf(12f, 10f)),
-                        )
-                        // Press, slide, lift, rest.
-                        val slide = ((t - PRESS) / (LIFT - PRESS)).coerceIn(0f, 1f)
-                        val at =
-                            androidx.compose.ui.geometry
-                                .lerp(from, to, slide * slide * (3f - 2f * slide))
-                        val pressed = t in PRESS..LIFT
-                        if (pressed) {
-                            drawCircle(
-                                colors.accent.copy(alpha = RING_ALPHA),
-                                22.dp.toPx(),
-                                at,
-                                style = Stroke(4.dp.toPx()),
-                            )
-                        }
-                        drawHand(at, 30.dp.toPx(), colors, lifted = !pressed)
-                    }
-
-                    is TutorialPointer.Tap -> {
-                        val bounds = targets[pointer.target] ?: return@Canvas
-                        val centre = bounds.center - origin
-                        // A finger that taps and a ring that spreads from it.
-                        val dip = (sin(t * TAU) * 0.5f + 0.5f)
-                        val ring = (t * 2f) % 1f
-                        drawCircle(
-                            colors.accent.copy(alpha = (1f - ring) * RING_ALPHA),
-                            12.dp.toPx() + ring * 26.dp.toPx(),
-                            centre,
-                            style = Stroke(4.dp.toPx()),
-                        )
-                        drawHand(centre + Offset(0f, dip * 8.dp.toPx()), 30.dp.toPx(), colors, lifted = dip > 0.5f)
-                    }
-                }
-            }
-        }
-        if (line != null) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(Spacing.Sm),
-                modifier =
-                    Modifier
-                        .align(Alignment.TopCenter)
-                        .padding(top = top, start = Spacing.Sm, end = Spacing.Sm)
-                        .widthIn(max = 560.dp)
-                        .signboard()
-                        .padding(start = Spacing.Md, end = Spacing.Xs, top = Spacing.Xs, bottom = Spacing.Xs),
-            ) {
-                Text(
-                    text = line,
-                    style = GameType.body(),
-                    color = colors.signText,
-                    modifier = Modifier.weight(1f, fill = false).testTag(TUTORIAL_LINE_TAG),
-                )
-                QuietButton(
-                    text = stringResource(Res.string.game_tutorial_skip),
-                    onClick = onSkip,
-                    contentColor = colors.signTextSoft,
-                    modifier = Modifier.testTag(TUTORIAL_SKIP_TAG),
-                )
-            }
-        }
-    }
 }
 
 /**
@@ -457,11 +201,4 @@ internal fun DrawScope.drawHand(
     )
 }
 
-private const val HAND_MILLIS = 1_900
-private const val PRESS = 0.15f
-private const val LIFT = 0.75f
 private const val LIFT_BY = 0.25f
-private const val PATH_WIDE = 0.06f
-private const val PATH_ALPHA = 0.55f
-private const val RING_ALPHA = 0.6f
-private const val TAU = 6.2831855f

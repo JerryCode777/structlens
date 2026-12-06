@@ -334,8 +334,9 @@ Shared user interface:
 - `features/settings` — language, provider key, model, privacy option, delete all.
 - `features/transfer` — the file dialogs for import and export, and the staged export file.
 - `features/shell` — navigation rail, system back and system bar appearance.
-- `features/game` — the game: the title, the map and its chapters, the elevation levels' stage and fall,
-  and the coach's card (`coach`); the free building site's setup in two steps and its building screen
+- `features/game` — the game: the title, the map and its chapters, the pieces every building screen
+  shares (the test button, the tray's buttons, the strip of phases, the stars and the result's notes, in
+  `GameHud.kt`; a frame's fall and playback), and the coach's card (`coach`); the free building site's setup in two steps and its building screen
   (`free`); the whole buildings' screens, the plan and frame editors, their playback and fall and the
   tutorial on the training building (`building`); and the 3D view with its site, wind, fall and finished
   spaces (`scene3d`).

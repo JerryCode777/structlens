@@ -255,22 +255,6 @@ internal fun DrawScope.drawTask(
     }
 }
 
-/** A crate standing on [foot], [side] wide: the picture of a weight to be carried. */
-internal fun DrawScope.drawCrate(
-    foot: Offset,
-    side: Float,
-    colors: GameColors,
-    alpha: Float = 1f,
-) {
-    val topLeft = Offset(foot.x - side / 2, foot.y - side)
-    val box = Size(side, side)
-    val line = max(1.2f, side * CRATE_LINE)
-    drawRect(colors.load.copy(alpha = alpha), topLeft, box)
-    drawLine(colors.loadBand.copy(alpha = alpha), topLeft, topLeft + Offset(side, side), line)
-    drawLine(colors.loadBand.copy(alpha = alpha), topLeft + Offset(side, 0f), topLeft + Offset(0f, side), line)
-    drawRect(colors.ink.copy(alpha = alpha), topLeft, box, style = Stroke(line))
-}
-
 /** A tank standing on [foot]: the picture of one heavy thing. */
 private fun DrawScope.drawTank(
     foot: Offset,
@@ -511,8 +495,6 @@ private const val SLAB_SEAT = 0.08f
 /** Where the top of a floor's slab is, above the floor's line, in cells: furniture and people stand there. */
 internal const val FLOOR_TOP = 0.28f
 private const val MISSING_FILL = 0.22f
-private const val CRATE = 0.3f
-private const val CRATE_LINE = 0.08f
 private const val TANK = 0.34f
 private const val TANK_TALL = 2.1f
 private const val TANK_LINE = 0.1f
