@@ -16,7 +16,7 @@ plus a professional mode where an AI reads a hand-drawn home plan and a rule eng
 
 **98.8%** of the production Kotlin is shared code in `commonMain` ([measured](#shared-code)).
 
-🎥 Screencast: link coming soon
+🎥 **Screencast (3:44):** [youtu.be/qmEpM-fxSfI](https://youtu.be/qmEpM-fxSfI)
 
 </div>
 
