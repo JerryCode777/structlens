@@ -140,7 +140,7 @@ class GameFrontTest {
 
             // The professional mode says honestly what it is: a tool with an AI and a checklist, no test, no stars.
             val pro = words(GAME_MODE_PRO_TAG)
-            assertTrue("Professional mode" in pro && "Structure a real house" in pro, pro)
+            assertTrue("Professional mode" in pro && "Prepare a review of your real home" in pro, pro)
             assertTrue("an AI reads the plan" in pro && "what an engineer should look at" in pro, pro)
             assertTrue("No stars and no test here." in pro, pro)
 
@@ -242,7 +242,7 @@ class GameFrontTest {
             assertTrue(shown("Las obras"))
             onNodeWithTag(GAME_LEVEL_CARD_TAG + levels[0].id).assertIsDisplayed().performClick()
             assertEquals(listOf(levels[0]), opened)
-            assertTrue("Vas aquí" in words(GAME_LEVEL_CARD_TAG + levels[0].id))
+            assertTrue("Estás aquí" in words(GAME_LEVEL_CARD_TAG + levels[0].id))
             assertTrue("Bloqueado" in words(GAME_LEVEL_CARD_TAG + levels[1].id))
             onNode(hasContentDescription("Atrás")).performClick()
             assertEquals(listOf("back"), pressed)
@@ -253,7 +253,7 @@ class GameFrontTest {
         runComposeUiTest {
             showTitle(standing().copy(training = true))
 
-            assertTrue(shown("First: the training site"))
+            assertTrue(shown("First: your first day"))
             assertFalse(shown("Next: level 1"))
             press(GAME_TITLE_PLAY_TAG)
             assertEquals(listOf("play"), pressed)
@@ -287,10 +287,10 @@ class GameFrontTest {
     @Test
     fun aPlayerWithoutANameIsCalledColleague() =
         runComposeUiTest {
-            showTitle(standing(), shownIn = AppLanguage.SPANISH, player = GamePlayer(null, "Ingeniería junior"))
+            showTitle(standing(), shownIn = AppLanguage.SPANISH, player = GamePlayer(null, "Junior del estudio"))
 
             assertTrue(shown("Colega"))
-            assertTrue(shown("Ingeniería junior"))
+            assertTrue(shown("Junior del estudio"))
         }
 
     private fun ComposeUiTest.showNameCard(

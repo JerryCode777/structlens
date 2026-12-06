@@ -33,13 +33,10 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import io.github.jerrycode777.structlens.core.domain.Language
 import io.github.jerrycode777.structlens.core.game.GameBuild
 import io.github.jerrycode777.structlens.core.game.GameLevel
 import io.github.jerrycode777.structlens.core.game.GamePart
-import io.github.jerrycode777.structlens.core.game.GameStory
 import io.github.jerrycode777.structlens.core.game.GridPoint
-import io.github.jerrycode777.structlens.core.game.PartKind
 import io.github.jerrycode777.structlens.core.game.PartType
 import io.github.jerrycode777.structlens.core.game.RunOutcome
 import io.github.jerrycode777.structlens.core.game.Tutorial
@@ -48,15 +45,8 @@ import io.github.jerrycode777.structlens.core.game.TutorialStep
 import io.github.jerrycode777.structlens.core.game.TutorialText
 import io.github.jerrycode777.structlens.designsystem.QuietButton
 import io.github.jerrycode777.structlens.designsystem.Spacing
-import io.github.jerrycode777.structlens.features.building.systemPrefersReducedMotion
-import io.github.jerrycode777.structlens.features.settings.LocalAppLanguage
 import io.github.jerrycode777.structlens.resources.Res
-import io.github.jerrycode777.structlens.resources.game_tutorial_keep_building
-import io.github.jerrycode777.structlens.resources.game_tutorial_pick_beam
-import io.github.jerrycode777.structlens.resources.game_tutorial_pick_column
 import io.github.jerrycode777.structlens.resources.game_tutorial_skip
-import io.github.jerrycode777.structlens.resources.game_tutorial_try_again
-import io.github.jerrycode777.structlens.resources.game_tutorial_watch
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.sin
 
@@ -237,26 +227,6 @@ internal class GameTutorial(
             }
             return GameTutorial(level, guide)
         }
-    }
-}
-
-/** The game's tutorial in the words of [language], as the screen walks it. */
-@Composable
-internal fun rememberGameTutorial(language: Language): GameTutorial {
-    val column = stringResource(Res.string.game_tutorial_pick_column)
-    val beam = stringResource(Res.string.game_tutorial_pick_beam)
-    val watching = stringResource(Res.string.game_tutorial_watch)
-    val keepBuilding = stringResource(Res.string.game_tutorial_keep_building)
-    val tryAgain = stringResource(Res.string.game_tutorial_try_again)
-    return remember(language, column, beam, watching, keepBuilding, tryAgain) {
-        val words =
-            GuideWords(
-                pick = { type -> if (type.kind == PartKind.BEAM) beam else column },
-                watching = watching,
-                keepBuilding = keepBuilding,
-                tryAgain = tryAgain,
-            )
-        GameTutorial.of(Tutorial.steps, Tutorial.level, { Tutorial.text(it, language) }, words)
     }
 }
 
@@ -484,36 +454,6 @@ internal fun DrawScope.drawHand(
         palm + Offset(size * 0.22f, -size * 0.12f),
         line,
         StrokeCap.Round,
-    )
-}
-
-/**
- * The tutorial, played: the player's first day at the firm, on the training site with the hand. [onDone] when the player has seen it stand
- * and goes on; [onSkip] when they leave it before that. Opening it again starts it again.
- */
-@Composable
-fun GameTutorialScreen(
-    onDone: () -> Unit,
-    onSkip: () -> Unit,
-    modifier: Modifier = Modifier,
-    reducedMotion: Boolean = systemPrefersReducedMotion(),
-    playerName: String? = null,
-) {
-    val language = LocalAppLanguage.current.content
-    val tutorial = rememberGameTutorial(language)
-    // The tutorial is the player's first day at the firm: that is read first, then the hand shows the way.
-    val firstDay = GameStory.firstDay(language, playerName)
-    GameLevelScreen(
-        level = tutorial.level,
-        title = firstDay.title,
-        brief = firstDay.line,
-        onBack = onSkip,
-        onResult = {},
-        onNext = onDone,
-        modifier = modifier,
-        reducedMotion = reducedMotion,
-        tutorial = tutorial,
-        onSkipTutorial = onSkip,
     )
 }
 

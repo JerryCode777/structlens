@@ -139,10 +139,6 @@ import io.github.jerrycode777.structlens.resources.game_building_along_x
 import io.github.jerrycode777.structlens.resources.game_building_along_y
 import io.github.jerrycode777.structlens.resources.game_building_beam_from
 import io.github.jerrycode777.structlens.resources.game_building_brace_hint
-import io.github.jerrycode777.structlens.resources.game_building_floor_0
-import io.github.jerrycode777.structlens.resources.game_building_floor_1
-import io.github.jerrycode777.structlens.resources.game_building_floor_2
-import io.github.jerrycode777.structlens.resources.game_building_floor_3
 import io.github.jerrycode777.structlens.resources.game_building_frame_description
 import io.github.jerrycode777.structlens.resources.game_building_frame_hint
 import io.github.jerrycode777.structlens.resources.game_building_frames
@@ -152,7 +148,6 @@ import io.github.jerrycode777.structlens.resources.game_building_slab_hint
 import io.github.jerrycode777.structlens.resources.game_building_slab_thick
 import io.github.jerrycode777.structlens.resources.game_building_slab_thin
 import io.github.jerrycode777.structlens.resources.game_building_storey
-import io.github.jerrycode777.structlens.resources.game_building_storey_ground
 import io.github.jerrycode777.structlens.resources.game_building_storeys
 import io.github.jerrycode777.structlens.resources.game_building_view_3d
 import io.github.jerrycode777.structlens.resources.game_building_view_frame
@@ -1376,9 +1371,9 @@ private fun StoreyPicker(
                         .semantics { contentDescription = name }
                         .selectable(selected = on, role = Role.RadioButton) { onStorey(s) },
             ) {
-                // The floor by its name, as people say it: ground, first, second.
+                // The storey by its number from the ground, as on the result and in the coach's words.
                 Text(
-                    floorLabel(s),
+                    name,
                     style = GameType.label(),
                     color = if (on) colors.actionText else colors.signText,
                     maxLines = 1,
@@ -1389,15 +1384,9 @@ private fun StoreyPicker(
     }
 }
 
+/** [storey], counted from 0 at the ground, by its name: "Storey 1" for the ground storey. */
 @Composable
-private fun storeyName(storey: Int): String =
-    if (storey ==
-        0
-    ) {
-        stringResource(Res.string.game_building_storey_ground)
-    } else {
-        stringResource(Res.string.game_building_storey, storey)
-    }
+private fun storeyName(storey: Int): String = stringResource(Res.string.game_building_storey, storey + 1)
 
 /** The tray: every part the level offers, in plan or in a frame, and the tool that takes parts away. */
 @OptIn(ExperimentalLayoutApi::class)
@@ -1755,17 +1744,6 @@ private const val FLEE_MILLIS = 700
 private const val FALL_MOST_SECONDS = 7f
 private const val NANOS = 1_000_000_000f
 private const val MILLIS = 1_000f
-
-@Composable
-private fun floorLabel(storey: Int): String =
-    stringResource(
-        when (storey) {
-            0 -> Res.string.game_building_floor_0
-            1 -> Res.string.game_building_floor_1
-            2 -> Res.string.game_building_floor_2
-            else -> Res.string.game_building_floor_3
-        },
-    )
 
 private const val GROUND_SHARE = 0.78f
 private const val SCENE_CELLS = 12f

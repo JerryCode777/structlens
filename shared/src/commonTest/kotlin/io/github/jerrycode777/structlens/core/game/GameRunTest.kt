@@ -367,14 +367,14 @@ class GameRunTest {
         val english =
             runSentence(GameFixtures.level, GameFixtures.failingBuild, GameFixtures.failingRun, Language.ENGLISH)
         assertEquals(
-            "The beam of the first floor, in the middle, broke first: it was bent beyond its strength, " +
+            "The beam of storey 1, in the middle, broke first: it was bent beyond its strength, " +
                 "once the people came in. The floor it carried fell.",
             english,
         )
         val spanish =
             runSentence(GameFixtures.level, GameFixtures.failingBuild, GameFixtures.failingRun, Language.SPANISH)
         assertEquals(
-            "La viga del primer piso, al centro, se rompió primero: se dobló más de lo que resiste, " +
+            "La viga del piso 1, al centro, se rompió primero: se dobló más de lo que resiste, " +
                 "cuando llegó la gente. El piso que sostenía cayó.",
             spanish,
         )

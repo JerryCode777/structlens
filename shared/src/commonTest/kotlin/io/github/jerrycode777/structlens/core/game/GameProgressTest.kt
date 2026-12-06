@@ -56,6 +56,18 @@ class GameProgressTest {
     }
 
     @Test
+    fun onlyTheCampaignsLevelsCountTowardsTheStarsSoTheTitleAgreesWithTheMap() {
+        // A level of the first, elevation-only game that is not in the campaign: its record still loads.
+        val gone = GameLevels.all.first { BuildingLevels.byId(it.id) == null }
+        val kept = BuildingLevels.all.first()
+        val progress =
+            GameProgress(levels = mapOf(gone.id to LevelRecord(3, 100), kept.id to LevelRecord(1, 100)))
+        assertEquals(3, progress.starsOf(gone.id), "the old record is kept")
+        assertEquals(1, progress.totalStars, "but only the map's levels count")
+        assertEquals(BuildingLevels.all.sumOf { progress.starsOf(it.id) }, progress.totalStars)
+    }
+
+    @Test
     fun theBestStarsAndTheLowestCostAreKeptEachOnItsOwn() {
         val cheap = run(first, played.solution)
         val best = run(first, played.best)
