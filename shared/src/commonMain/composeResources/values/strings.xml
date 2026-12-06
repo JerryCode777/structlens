@@ -928,7 +928,7 @@
     <string name="game_town_own_home_picture">A small family house with a light on and a drawing board by the door</string>
     <string name="game_title_tutorial">Replay the tutorial</string>
     <string name="game_title_story">Watch the intro</string>
-    <string name="game_story_line_town">In a town on the hills, families build their homes one floor at a time.</string>
+    <string name="game_story_line_town">In a town on the hills, families build their homes one storey at a time.</string>
     <string name="game_story_line_shake">Sometimes the ground shakes, and some houses crack.</string>
     <string name="game_story_line_firm">You join Viga &amp; Vaivén. The firm's senior hands you a hard hat.</string>
     <string name="game_story_line_client">Doña Petronila waits with her books. Every building is a promise to someone.</string>
@@ -973,12 +973,8 @@
     <string name="game_tool_remove">Remove</string>
     <string name="game_tool_build">Build with: %1$s</string>
     <string name="game_price">%1$d a cell</string>
-    <string name="game_hint_build">Drag from one point to another to build. Two fingers or the wheel move and zoom the site.</string>
-    <string name="game_hint_remove">Tap a part to take it away.</string>
-    <string name="game_proposal_cost">This part costs %1$d.</string>
     <string name="game_test">Test it</string>
     <string name="game_skip">Skip to the end</string>
-    <string name="game_intro_start">Build</string>
     <string name="game_gap_floor">A floor has no beam under it yet: see the cells marked on the site.</string>
     <string name="game_gap_load">Something heavy stands where no part ends: see the mark on the site.</string>
     <string name="game_gap_part">A part breaks a rule of this level.</string>
@@ -1011,13 +1007,7 @@
     <string name="game_result_sways">It held, but swayed too far</string>
     <string name="game_keep_building">Keep building</string>
     <string name="game_next">Next level</string>
-    <string name="game_levels">Levels</string>
-    <string name="game_watch_again">Watch again</string>
-    <string name="game_stage_description">The site of the level, with %1$d parts built</string>
     <string name="nav_game">Game</string>
-    <string name="game_suggestion">Dashed and crossed: the change the coach suggests. Make it or not; the next test decides.</string>
-    <string name="game_suggestion_make">Make this change</string>
-    <string name="game_suggestion_dismiss">Dismiss</string>
     <string name="game_lesson_title">What you learned</string>
     <string name="game_lesson_got_it">Got it</string>
     <string name="game_hint_title">A hint from the game</string>
