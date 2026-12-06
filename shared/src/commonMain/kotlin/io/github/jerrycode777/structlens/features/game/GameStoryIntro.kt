@@ -65,10 +65,11 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import io.github.jerrycode777.structlens.core.game.FIRM_NAME
+import io.github.jerrycode777.structlens.core.game.firmName
 import io.github.jerrycode777.structlens.core.sound.SoundCue
 import io.github.jerrycode777.structlens.designsystem.Spacing
 import io.github.jerrycode777.structlens.features.building.systemPrefersReducedMotion
+import io.github.jerrycode777.structlens.features.settings.LocalAppLanguage
 import io.github.jerrycode777.structlens.resources.Res
 import io.github.jerrycode777.structlens.resources.game_story_begin
 import io.github.jerrycode777.structlens.resources.game_story_line_build
@@ -94,7 +95,7 @@ import kotlin.math.sin
  *
  * Everything is drawn here with Canvas in the game's own look (see GameKit): the same sky, hills,
  * ground cut open, ink outlines and materials. The people are the game's own: the senior in the hard
- * hat, the player, and Doña Petronila with the face her level gives her. Nothing is taken from any
+ * hat, the player, and Mrs. Petronila with the face her level gives her. Nothing is taken from any
  * other game. The town has no name and no country; nothing here is about a real building.
  */
 
@@ -163,6 +164,7 @@ internal fun GameStoryIntro(
     }
     val next = stringResource(Res.string.game_story_next)
     val measurer = rememberTextMeasurer()
+    val firm = firmName(LocalAppLanguage.current.content)
     // How tall the line's sign and the notice under it stand: the picture is drawn above them.
     var under by remember { mutableIntStateOf(0) }
     val density = LocalDensity.current
@@ -173,13 +175,13 @@ internal fun GameStoryIntro(
         val picture = (maxHeight - with(density) { under.toDp() } + SIGN_OVERLAP).coerceIn(maxHeight / 2, maxHeight)
         val area = Modifier.fillMaxWidth().height(picture).clearAndSetSemantics { testTag = STORY_PICTURE_TAG }
         Canvas(area) {
-            drawStoryScene(scene, seconds, colors, measurer)
+            drawStoryScene(scene, seconds, colors, measurer, firm)
         }
         // The picture before fades away over the new one, which is already moving under it.
         val leaving = before
         if (leaving != null && !reducedMotion && seconds < CROSSFADE) {
             Canvas(area.graphicsLayer { alpha = 1f - (seconds / CROSSFADE).coerceIn(0f, 1f) }) {
-                drawStoryScene(leaving, beforeSeconds + seconds, colors, measurer)
+                drawStoryScene(leaving, beforeSeconds + seconds, colors, measurer, firm)
             }
         }
         // A tap anywhere goes on: a layer of its own under the line and the buttons, which keep theirs.
@@ -306,11 +308,12 @@ private fun DrawScope.drawStoryScene(
     t: Float,
     colors: GameColors,
     measurer: TextMeasurer,
+    firm: String,
 ) {
     when (scene) {
         StoryScene.TOWN -> drawTown(t, colors)
         StoryScene.SHAKE -> drawShake(t, colors)
-        StoryScene.FIRM -> drawFirm(t, colors, measurer)
+        StoryScene.FIRM -> drawFirm(t, colors, measurer, firm)
         StoryScene.CLIENT -> drawClientScene(t, colors)
         StoryScene.BUILD -> drawFirstFrame(t, colors)
     }
@@ -679,7 +682,7 @@ private fun playerFigure(
 private fun seniorFigure(colors: GameColors) =
     Figure(Color(0xFFB07A52), colors.grass, Color(0xFF4F4A42), Color(0xFFB8B2A6), hardHat = true)
 
-/** Doña Petronila, with the colours her level gives her face, so she is the same person there. */
+/** Mrs. Petronila, with the colours her level gives her face, so she is the same person there. */
 private fun petronila(): Figure {
     val look = clientLookOf("first-beam")
     return Figure(look.skin, look.shirt, Color(0xFF5B4B6B), look.hair, bun = true)
@@ -892,6 +895,7 @@ private fun DrawScope.drawFirm(
     t: Float,
     colors: GameColors,
     measurer: TextMeasurer,
+    firm: String,
 ) {
     val ground = drawLand(colors, t, sunAt = Offset(0.85f, 0.25f))
     val u = unit()
@@ -906,7 +910,7 @@ private fun DrawScope.drawFirm(
     drawRoundRect(colors.action, signAt, signSize, CornerRadius(u * 0.3f))
     drawRoundRect(colors.ink, signAt, signSize, CornerRadius(u * 0.3f), style = Stroke(u * 0.08f))
     val style = TextStyle(fontSize = (u * 0.62f).toSp(), fontWeight = FontWeight.Black, color = colors.actionText)
-    val name = measurer.measure(FIRM_NAME, style)
+    val name = measurer.measure(firm, style)
     drawText(
         name,
         topLeft = signAt + Offset((signSize.width - name.size.width) / 2, (signSize.height - name.size.height) / 2),
@@ -958,7 +962,7 @@ private fun DrawScope.drawFirm(
     }
 }
 
-// 4. Doña Petronila waits with her books, and the reading room she wants is drawn over her garden.
+// 4. Mrs. Petronila waits with her books, and the reading room she wants is drawn over her garden.
 private fun DrawScope.drawClientScene(
     t: Float,
     colors: GameColors,
@@ -1010,7 +1014,7 @@ private fun DrawScope.drawClientScene(
             }
         }
     }
-    // Doña Petronila, a pile of books in her arms, which wobbles now and then.
+    // Mrs. Petronila, a pile of books in her arms, which wobbles now and then.
     val her = Offset(sx(0.38f), ground + u * 0.35f)
     val tall = u * 3f
     drawFigure(her, tall, petronila(), colors, arm = 0.6f, facing = -0.7f)

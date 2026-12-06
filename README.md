@@ -22,7 +22,7 @@ plus a professional mode where an AI reads a hand-drawn home plan and a rule eng
 
 | The story | The title | The town |
 | --- | --- | --- |
-| ![Picture four of the opening story: the young engineer in a hard hat beside Doña Petronila with her books](docs/images/game-story.png) | ![The title of the game, with Play, its three modes and the player's name](docs/images/game-title.png) | ![The town mid-campaign: finished buildings on the passed plots, the engineer by the plot reached](docs/images/game-map.png) |
+| ![Picture four of the opening story: the young engineer in a hard hat beside Mrs. Petronila with her books](docs/images/game-story.png) | ![The title of the game, with Play, its three modes and the player's name](docs/images/game-title.png) | ![The town mid-campaign: finished buildings on the passed plots, the engineer by the plot reached](docs/images/game-map.png) |
 | Five pictures open the game, one line each. | One big Play; the levels, the free site, professional mode. | Levels are plots on a road; the engineer walks to the next. |
 
 | A level being built | A collapse, and "Why?" | The lesson first |
@@ -32,7 +32,7 @@ plus a professional mode where an AI reads a hand-drawn home plan and a rule eng
 
 | The finished room and its client | The free site, finished | Professional mode |
 | --- | --- | --- |
-| ![Doña Petronila reading in her finished room of books over her garden, with the result](docs/images/game-result.png) | ![A two-storey library on the free site that stood, finished in 3D](docs/images/game-free-finished.png) | ![The summary of a built-in example, with its steps](docs/images/summary.png) |
+| ![Mrs. Petronila reading in her finished room of books over her garden, with the result](docs/images/game-result.png) | ![A two-storey library on the free site that stood, finished in 3D](docs/images/game-free-finished.png) | ![The summary of a built-in example, with its steps](docs/images/summary.png) |
 | Level 1 stands: her reading room, finished in 3D, only for show. | Choose a use, a size and a test; a library that stood. | A synthetic example, labelled so, walked from drawing to report. |
 
 These are headless renders of the shared UI, not device captures; see [Screens](#screens).
@@ -67,7 +67,7 @@ under [iOS simulator](#ios-simulator).
 No AI key is needed until the last step. Button names are the app's English ones.
 
 1. **The story.** On a fresh install a short story plays by itself over the title: five pictures of a
-   town on the hills, the ground shaking, the firm and Doña Petronila. Tap to go on and press **Start** on
+   town on the hills, the ground shaking, the firm and Mrs. Petronila. Tap to go on and press **Start** on
    the last one. The name card follows: type a name and press **Start**, or press **Skip**. (**Skip** on
    the story leaves you on the title; **Play** then opens the name card. **Watch the intro** shows the
    story again.)
@@ -76,7 +76,7 @@ No AI key is needed until the last step. Button names are the app's English ones
    (about a minute): the town opens, the engineer walks from your home along the road to the first plot,
    and level 1 opens when they arrive. (Back leaves the tutorial early and counts as done: the town,
    then the title, where Play says **Next: level 1**.)
-3. **Level 1, "A long room".** Read Doña Petronila's commission and press **Take the
+3. **Level 1, "A long room".** Read Mrs. Petronila's commission and press **Take the
    job**. In the plan, pick **Light column** and tap the four corners; pick **Light beam** and drag along
    each of the four sides (or tap one end, then the other); pick **Thin slab** and tap the bay. Press
    **Test it**: under the weight of her books the beam on line A breaks, and the floor falls.
@@ -132,7 +132,7 @@ one: it only lists what an engineer should check first.
 
 StructLens is a building game for anyone, and a tool for professionals, in one Kotlin Multiplatform app.
 
-**The game.** You are a young structural engineer starting at a small, made-up firm, Viga & Vaivén. Each
+**The game.** You are a young structural engineer starting at a small, made-up firm, Beam & Sway. Each
 level is a commission from a made-up client: a reading room full of books, a bakery whose front must stay
 open, a theatre with a water tank on the roof. You give the building its structure, in plan, in the frame
 of each line and in 3D, and press **Test it**: the furniture goes in, then the people, then the wind blows and
@@ -189,8 +189,8 @@ campaign is whole buildings, given their structure in plan, in the frame of each
 
 | The opening story | The title |
 | --- | --- |
-| ![Picture four of the opening story: the young engineer in a hard hat beside Doña Petronila with her books, and the dashed outline of her room over the garden](docs/images/game-story.png) | ![The title of the game, with Play, its three modes, Watch the intro, Replay the tutorial and the player's name](docs/images/game-title.png) |
-| Picture four of five: "Doña Petronila waits with her books. Every building is a promise to someone." A tap shows the next picture, and Skip is always there. It plays by itself the first time; Watch the intro tells it again. | One big Play, with where the player has got to, and the three modes: the levels, the free site, and professional mode for a real home. Below, Watch the intro and Replay the tutorial. The player's name and rank are the game's own. |
+| ![Picture four of the opening story: the young engineer in a hard hat beside Mrs. Petronila with her books, and the dashed outline of her room over the garden](docs/images/game-story.png) | ![The title of the game, with Play, its three modes, Watch the intro, Replay the tutorial and the player's name](docs/images/game-title.png) |
+| Picture four of five: "Mrs. Petronila waits with her books. Every building is a promise to someone." A tap shows the next picture, and Skip is always there. It plays by itself the first time; Watch the intro tells it again. | One big Play, with where the player has got to, and the three modes: the levels, the free site, and professional mode for a real home. Below, Watch the intro and Replay the tutorial. The player's name and rank are the game's own. |
 
 | The town, the first time | The town, further on |
 | --- | --- |
@@ -214,8 +214,8 @@ campaign is whole buildings, given their structure in plan, in the frame of each
 
 | The lesson, first | A finished space and its client |
 | --- | --- |
-| ![The lesson card of level 1, "What you learned", over the finished reading room](docs/images/game-lesson.png) | ![Doña Petronila reading in her finished room of books over her garden, with the result](docs/images/game-result.png) |
-| A level that stands first says what it taught, told by the firm's senior; Got it leads on to the result. | The building is shown finished, for show only: on level 1, Doña Petronila reads among her books over her garden. Her reaction, the stars and what the level taught are on the result. |
+| ![The lesson card of level 1, "What you learned", over the finished reading room](docs/images/game-lesson.png) | ![Mrs. Petronila reading in her finished room of books over her garden, with the result](docs/images/game-result.png) |
+| A level that stands first says what it taught, told by the firm's senior; Got it leads on to the result. | The building is shown finished, for show only: on level 1, Mrs. Petronila reads among her books over her garden. Her reaction, the stars and what the level taught are on the result. |
 
 | The free site: what to build, and the test | A free building that stood |
 | --- | --- |
@@ -270,8 +270,8 @@ houses with shop fronts all along the street, and four storeys on few coins.
 
 **The opening story.** The first time the app opens, before the name and the tutorial, five pictures
 tell in one line each why the game exists: a town on the hills where families build their homes one
-storey at a time; the ground shakes and some houses crack; the player joins Viga & Vaivén and the
-firm's senior hands them a hard hat; Doña Petronila waits with her books ("Every building is a promise
+storey at a time; the ground shakes and some houses crack; the player joins Beam & Sway and the
+firm's senior hands them a hard hat; Mrs. Petronila waits with her books ("Every building is a promise
 to someone"); and "Let's build!". A tap shows the next picture, **Skip** is always there, and
 **Watch the intro** on the title tells it again. With reduced motion every picture is drawn still.
 
@@ -348,7 +348,7 @@ potato store), with the client inside, and says it is only for show. None of tha
 finish changes a result.
 
 **The story.** The player gives a name (kept on the device, never sent to any AI provider) and starts
-at Viga & Vaivén, an invented firm. The levels are grouped in four chapters (first jobs, taller
+at Beam & Sway, an invented firm. The levels are grouped in four chapters (first jobs, taller
 buildings, walls, whole buildings), each level is a commission from an invented client with one thing they insist on,
 which is the level's lesson ("the shop front stays open: people need to see the bread"), and the client
 says something after a win and after a collapse. Stars earn ranks, from junior engineer to partner.
