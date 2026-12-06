@@ -962,7 +962,10 @@
     <string name="free_conflict_size">Here you said %1$s are %2$s, but your details say %3$s. Your details were not changed; the app will ask which is right.</string>
     <string name="game_name">Build it, test it</string>
     <string name="game_level_number">Level %1$d</string>
-    <string name="game_level_locked">Locked: earn a star in level %1$d first</string>
+    <string name="game_xp_needs">Needs %1$d XP · you have %2$d</string>
+    <string name="game_xp_more">You need more experience to build this project</string>
+    <string name="game_xp">XP %1$d</string>
+    <string name="game_xp_description">Experience: %1$d XP</string>
     <string name="game_stars">%1$d of 3 stars</string>
     <string name="game_budget">Coins spent: %1$d of %2$d</string>
     <string name="game_part_light_column">Light column</string>

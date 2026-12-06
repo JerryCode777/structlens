@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -66,9 +67,11 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -79,12 +82,12 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import io.github.jerrycode777.structlens.core.game.BuildingLevel
 import io.github.jerrycode777.structlens.core.game.StoryCard
+import io.github.jerrycode777.structlens.core.game.xpOfStars
 import io.github.jerrycode777.structlens.core.sound.SoundCue
 import io.github.jerrycode777.structlens.designsystem.Spacing
 import io.github.jerrycode777.structlens.features.game.scene3d.FinishedLook
 import io.github.jerrycode777.structlens.features.game.scene3d.finishedLookOf
 import io.github.jerrycode777.structlens.resources.Res
-import io.github.jerrycode777.structlens.resources.game_level_locked
 import io.github.jerrycode777.structlens.resources.game_map_enter
 import io.github.jerrycode777.structlens.resources.game_map_here
 import io.github.jerrycode777.structlens.resources.game_map_level
@@ -95,6 +98,10 @@ import io.github.jerrycode777.structlens.resources.game_map_walk_forward
 import io.github.jerrycode777.structlens.resources.game_mode_free
 import io.github.jerrycode777.structlens.resources.game_stars
 import io.github.jerrycode777.structlens.resources.game_town_own_home
+import io.github.jerrycode777.structlens.resources.game_xp
+import io.github.jerrycode777.structlens.resources.game_xp_description
+import io.github.jerrycode777.structlens.resources.game_xp_more
+import io.github.jerrycode777.structlens.resources.game_xp_needs
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.PI
 import kotlin.math.abs
@@ -109,12 +116,15 @@ internal const val GAME_MAP_PLACE_TAG = "game-map-place-"
 internal const val GAME_MAP_WALK_BACK_TAG = "game-map-walk-back"
 internal const val GAME_MAP_WALK_FORWARD_TAG = "game-map-walk-forward"
 internal const val GAME_MAP_ENTER_TAG = "game-map-enter"
+internal const val GAME_MAP_LOCKED_TAG = "game-map-locked"
+internal const val GAME_MAP_XP_TAG = "game-map-xp"
 
 /**
  * The levels of the game as a town: plots along its road, each a building site with its client, then
  * the building finished once passed, with a sign that carries its number and its stars. A plot that is not open yet stands behind
- * a fence and says which level opens it; the one the player has reached hops a little and is marked.
- * A level opens with one star in the one before it.
+ * a fence and says how much experience it needs; the one the player has reached hops a little and is marked.
+ * A level opens with the experience it needs ([io.github.jerrycode777.structlens.core.game.requiredXp]),
+ * earned with stars; the header shows the stars and the experience.
  *
  * In a window that lies down the path is a street that runs to the right; in one that stands up it is
  * a track that climbs, with the first level at the bottom. Either way it scrolls, and it opens with
@@ -131,7 +141,8 @@ internal const val GAME_MAP_ENTER_TAG = "game-map-enter"
  * @param onOwnHome opens the professional mode, from the player's own home at the start of the road;
  *   null leaves the home off the map. It is a real home: no stars and no test.
  * @param onFreeSite opens the free site, beside the home; null leaves it off the map.
- * @param freeSiteStarsMissing how many more stars open the free site: while more than none it is locked.
+ * @param experience the player's experience; by default what the stars of [buildings] earn.
+ * @param freeSiteXpNeeded the experience the free site needs: while [experience] is less it is locked.
  * @param opensOnArrival the id of a level to open as the map is shown: the engineer walks to it, and it
  *   opens when they arrive; at once with [reducedMotion]. The town is the way from one level to the next.
  * @param onArrived called as soon as [opensOnArrival] is taken up, so the caller forgets it.
@@ -150,7 +161,8 @@ fun GameMapScreen(
     reducedMotion: Boolean = false,
     onOwnHome: (() -> Unit)? = null,
     onFreeSite: (() -> Unit)? = null,
-    freeSiteStarsMissing: Int = 0,
+    experience: Int = xpOfStars(buildings.sumOf { it.stars }),
+    freeSiteXpNeeded: Int = 0,
     opensOnArrival: String? = null,
     onArrived: () -> Unit = {},
 ) {
@@ -160,7 +172,7 @@ fun GameMapScreen(
     val slots =
         listOfNotNull(
             onOwnHome?.let { MapSlot.Place(TownPlace.OWN_HOME, it) },
-            onFreeSite?.let { MapSlot.Place(TownPlace.FREE_SITE, it, locked = freeSiteStarsMissing > 0) },
+            onFreeSite?.let { MapSlot.Place(TownPlace.FREE_SITE, it, locked = experience < freeSiteXpNeeded) },
         ) +
             buildings.flatMap { building ->
                 listOfNotNull(
@@ -254,6 +266,9 @@ fun GameMapScreen(
         walkTo(next) {}
     }
     val enterable = slots.getOrNull(standing)?.takeIf { idle }?.let(::entranceOf)
+    // A locked place the engineer stands at says, instead of a way in, how much experience it still needs.
+    val lockedHere =
+        slots.getOrNull(standing)?.takeIf { idle && enterable == null }?.let { xpNeededAt(it, freeSiteXpNeeded) }
 
     fun enter() {
         val entrance = enterable ?: return
@@ -314,13 +329,40 @@ fun GameMapScreen(
                         .padding(horizontal = Spacing.Md, vertical = Spacing.Xxs),
             )
             Box(Modifier.weight(1f))
-            Text(
-                text = "★ ${buildings.sumOf { it.stars }} / ${buildings.size * STARS_A_LEVEL}",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                color = colors.signText,
-                modifier = Modifier.signboard().padding(horizontal = Spacing.Md, vertical = Spacing.Xxs),
-            )
+            // The stars and the experience, side by side in a wide window; one over the other in a narrow one.
+            val scoreStyle = if (wide) MaterialTheme.typography.titleMedium else MaterialTheme.typography.labelLarge
+            val xpWords = stringResource(Res.string.game_xp_description, experience)
+            val scores: @Composable () -> Unit = {
+                Text(
+                    text = "★ ${buildings.sumOf { it.stars }} / ${buildings.size * STARS_A_LEVEL}",
+                    style = scoreStyle,
+                    fontWeight = FontWeight.Bold,
+                    color = colors.signText,
+                    maxLines = 1,
+                    modifier = Modifier.signboard().padding(horizontal = Spacing.Md, vertical = Spacing.Xxs),
+                )
+                Text(
+                    text = stringResource(Res.string.game_xp, experience),
+                    style = scoreStyle,
+                    fontWeight = FontWeight.Bold,
+                    color = colors.signText,
+                    maxLines = 1,
+                    modifier =
+                        Modifier
+                            .testTag(GAME_MAP_XP_TAG)
+                            .semantics { contentDescription = xpWords }
+                            .signboard()
+                            .padding(horizontal = Spacing.Md, vertical = Spacing.Xxs),
+                )
+            }
+            if (wide) {
+                scores()
+            } else {
+                Column(
+                    horizontalAlignment = Alignment.End,
+                    verticalArrangement = Arrangement.spacedBy(Spacing.Xxs),
+                ) { scores() }
+            }
         }
         BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
             val lying = maxWidth >= maxHeight
@@ -454,8 +496,11 @@ fun GameMapScreen(
                                     title = building.title,
                                     stars = building.stars,
                                     open = building.open,
+                                    xpNeeded = building.xpNeeded,
+                                    experience = experience,
                                     reached = isReached,
                                     onOpen = { walkTo(index, building.onOpen) },
+                                    onLocked = { if (idle) walkTo(index) {} },
                                     lesson = building.lesson,
                                     picture = { m ->
                                         val level = building.level
@@ -477,8 +522,15 @@ fun GameMapScreen(
                                 PlaceOnTheRoad(
                                     place = slot.place,
                                     locked = slot.locked,
-                                    starsMissing = freeSiteStarsMissing,
-                                    onOpen = { walkTo(index, slot.onOpen) },
+                                    xpNeeded = freeSiteXpNeeded,
+                                    experience = experience,
+                                    onOpen = {
+                                        if (!slot.locked) {
+                                            walkTo(index, slot.onOpen)
+                                        } else if (idle) {
+                                            walkTo(index) {}
+                                        }
+                                    },
                                     modifier = placed,
                                 )
                             }
@@ -550,12 +602,28 @@ fun GameMapScreen(
                 forward = { step(true) }.takeIf { nextStop(ahead = true) != null },
                 entering = enterable?.let { slots[standing] },
                 onEnter = ::enter,
+                lockedNeeds = lockedHere,
+                experience = experience,
                 modifier = Modifier.matchParentSize(),
             )
         }
         GameNoticeLine()
     }
 }
+
+/**
+ * The experience a locked level or free site at [slot] needs, the free site's being [freeSiteXpNeeded];
+ * null for a place that is open, and for a chapter's sign.
+ */
+private fun xpNeededAt(
+    slot: MapSlot,
+    freeSiteXpNeeded: Int,
+): Int? =
+    when (slot) {
+        is MapSlot.Building -> slot.building.xpNeeded.takeIf { !slot.building.open }
+        is MapSlot.Place -> freeSiteXpNeeded.takeIf { slot.locked }
+        is MapSlot.Chapter -> null
+    }
 
 /** What going into [slot] does: the way into an open level, the home or an open free site; null for the rest. */
 private fun entranceOf(slot: MapSlot): (() -> Unit)? =
@@ -569,7 +637,8 @@ private fun entranceOf(slot: MapSlot): (() -> Unit)? =
  * The player's own controls over the map: an arrow at each bottom corner that walks the engineer one stop
  * [back] or [forward] along the road, and between them a button that goes into the place [entering] that
  * they stand at. Along a street the arrows point left and right; up a climb, down and up. An arrow with
- * no stop beyond it is faint and does nothing.
+ * no stop beyond it is faint and does nothing. At a place still locked, [lockedNeeds] is the experience it
+ * needs: in place of the way in, a sign says that more experience is needed, and how much.
  */
 @Composable
 private fun WalkControls(
@@ -579,8 +648,21 @@ private fun WalkControls(
     entering: MapSlot?,
     onEnter: () -> Unit,
     modifier: Modifier = Modifier,
+    lockedNeeds: Int? = null,
+    experience: Int = 0,
 ) {
     Box(modifier.padding(Spacing.Lg)) {
+        if (lockedNeeds != null) {
+            NeedsExperienceSign(
+                needed = lockedNeeds,
+                experience = experience,
+                modifier =
+                    Modifier
+                        .align(Alignment.BottomCenter)
+                        .padding(horizontal = WALK_BUTTON + Spacing.Md)
+                        .testTag(GAME_MAP_LOCKED_TAG),
+            )
+        }
         WalkButton(
             description = stringResource(Res.string.game_map_walk_back),
             degrees = if (lying) ARROW_LEFT else ARROW_DOWN,
@@ -742,6 +824,8 @@ class MapBuilding(
     val title: String?,
     val stars: Int,
     val open: Boolean,
+    /** The experience the level needs before it opens; said on its sign while it is locked. */
+    val xpNeeded: Int = 0,
     /** What the level teaches, in a few words, shown under its stars once it is passed. */
     val lesson: String? = null,
     val onOpen: () -> Unit,
@@ -887,13 +971,14 @@ internal enum class TownPlace(
 
 /**
  * One of the town's own places, laid out as a plot is: its picture, a post and its sign. It has no
- * stars and no number. A locked free site opens nothing; its picture and sign say how many stars open it.
+ * stars and no number. A locked free site opens nothing; its picture and sign say how much experience opens it.
  */
 @Composable
 private fun PlaceOnTheRoad(
     place: TownPlace,
     locked: Boolean,
-    starsMissing: Int,
+    xpNeeded: Int,
+    experience: Int,
     onOpen: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -905,7 +990,7 @@ private fun PlaceOnTheRoad(
                 .size(PLOT_WIDTH, PLOT_HEIGHT)
                 .testTag(GAME_MAP_PLACE_TAG + place.id)
                 .clip(RoundedCornerShape(PLOT_CORNER))
-                .then(if (locked) Modifier else Modifier.clickable(onClick = onOpen))
+                .clickable(onClick = onOpen)
                 .semantics(mergeDescendants = true) { if (!locked) role = Role.Button },
     ) {
         Box(Modifier.height(FLAG_HEIGHT))
@@ -917,12 +1002,12 @@ private fun PlaceOnTheRoad(
                 .clip(RoundedCornerShape(PLOT_CORNER))
         when (place) {
             TownPlace.OWN_HOME -> OwnHomePlacePicture(frame)
-            TownPlace.FREE_SITE -> FreeSitePlacePicture(locked, starsMissing, frame)
+            TownPlace.FREE_SITE -> FreeSitePlacePicture(locked, xpNeeded, experience, frame)
         }
         Box(Modifier.width(POST_WIDTH).height(POST_HEIGHT).background(colors.ink))
         when (place) {
             TownPlace.OWN_HOME -> OwnHomePlaceCaption(Modifier.width(SIGN_WIDTH))
-            TownPlace.FREE_SITE -> FreeSitePlaceCaption(locked, starsMissing, Modifier.width(SIGN_WIDTH))
+            TownPlace.FREE_SITE -> FreeSitePlaceCaption(locked, xpNeeded, experience, Modifier.width(SIGN_WIDTH))
         }
     }
 }
@@ -935,13 +1020,17 @@ private fun Plot(
     title: String?,
     stars: Int,
     open: Boolean,
+    xpNeeded: Int,
+    experience: Int,
     reached: Boolean,
     onOpen: () -> Unit,
+    onLocked: () -> Unit,
     picture: @Composable (Modifier) -> Unit,
     modifier: Modifier = Modifier,
     lesson: String? = null,
 ) {
-    val locked = stringResource(Res.string.game_level_locked, number - 1)
+    val needs = stringResource(Res.string.game_xp_needs, xpNeeded, experience)
+    val more = stringResource(Res.string.game_xp_more)
     val named = stringResource(Res.string.game_map_plot, number, title.orEmpty())
     val earned = stringResource(Res.string.game_stars, stars)
     val here = stringResource(Res.string.game_map_here)
@@ -954,7 +1043,7 @@ private fun Plot(
                 here.takeIf { reached },
             ).joinToString(". ")
         } else {
-            "$named. $locked"
+            "$named. $more. $needs"
         }
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -963,7 +1052,8 @@ private fun Plot(
                 .size(PLOT_WIDTH, PLOT_HEIGHT)
                 .testTag(GAME_LEVEL_CARD_TAG + id)
                 .clip(RoundedCornerShape(PLOT_CORNER))
-                .then(if (open) Modifier.clickable(onClick = onOpen) else Modifier)
+                // A locked plot is walked to, where a sign says what it still needs.
+                .clickable(onClick = if (open) onOpen else onLocked)
                 .semantics(mergeDescendants = true) {
                     contentDescription = words
                     if (open) role = Role.Button
@@ -1000,8 +1090,25 @@ private fun Plot(
                     .clip(RoundedCornerShape(PLOT_CORNER))
                     .alpha(if (open) 1f else LOCKED_ALPHA),
             )
-            // A plot that is not open yet stands behind a fence.
-            if (!open) Canvas(Modifier.matchParentSize()) { drawFence(colors) }
+            // A plot that is not open yet stands behind a fence, with a board on it: more experience is needed.
+            if (!open) {
+                Canvas(Modifier.matchParentSize()) { drawFence(colors) }
+                Text(
+                    text = more,
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = colors.signText,
+                    textAlign = TextAlign.Center,
+                    maxLines = 4,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier =
+                        Modifier
+                            .align(Alignment.Center)
+                            .padding(horizontal = Spacing.Sm)
+                            .signboard()
+                            .padding(horizontal = Spacing.Xs, vertical = Spacing.Xxs),
+                )
+            }
         }
         // The sign: a board on a post, with the number of the level and what was earned there.
         Box(Modifier.width(POST_WIDTH).height(POST_HEIGHT).background(colors.ink))
@@ -1039,7 +1146,7 @@ private fun Plot(
                 }
             } else {
                 Text(
-                    text = locked,
+                    text = needs,
                     style = MaterialTheme.typography.labelSmall,
                     color = colors.signTextSoft,
                     textAlign = TextAlign.Center,
@@ -1113,3 +1220,44 @@ private const val ARROW_RIGHT = 0f
 private const val ARROW_DOWN = 90f
 private const val ARROW_LEFT = 180f
 private const val ARROW_UP = 270f
+
+/**
+ * The sign at the bottom of the map while the engineer stands at a place still locked: that more
+ * experience is needed to build it, and how much is [needed] against the [experience] the player has.
+ */
+@Composable
+private fun NeedsExperienceSign(
+    needed: Int,
+    experience: Int,
+    modifier: Modifier = Modifier,
+) {
+    val colors = gameColors()
+    val more = stringResource(Res.string.game_xp_more)
+    val needs = stringResource(Res.string.game_xp_needs, needed, experience)
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(Spacing.Xxs),
+        modifier =
+            modifier
+                .widthIn(max = LOCKED_SIGN_WIDTH)
+                .signboard()
+                .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }
+                .padding(horizontal = Spacing.Md, vertical = Spacing.Sm),
+    ) {
+        Text(
+            text = more,
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.Bold,
+            color = colors.signText,
+            textAlign = TextAlign.Center,
+        )
+        Text(
+            text = needs,
+            style = MaterialTheme.typography.labelMedium,
+            color = colors.signTextSoft,
+            textAlign = TextAlign.Center,
+        )
+    }
+}
+
+private val LOCKED_SIGN_WIDTH = 360.dp

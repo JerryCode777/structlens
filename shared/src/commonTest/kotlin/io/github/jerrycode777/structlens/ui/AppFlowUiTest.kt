@@ -1838,10 +1838,13 @@ class AppFlowUiTest {
 
             awaitText("The building sites")
             awaitText("A game with simplified physics. It says nothing about a real building.")
-            // The first level is open and the second waits for a star in it.
+            // The first level is open and the second waits for the experience a star earns.
             val (first, second) = BuildingLevels.all
-            awaitText("Locked: earn a star in level 1 first")
+            awaitText("XP 0")
+            awaitText("Needs 10 XP · you have 0")
+            // A tap on it walks the engineer there, opens nothing, and a sign says more experience is needed.
             onNodeWithTag("game-level-${second.id}").performClick()
+            waitUntil("the sign of a locked project", TIMEOUT_MILLIS) { count(hasTestTag("game-map-locked")) > 0 }
             assertEquals(0, count(hasTestTag("building-plan")))
 
             onNodeWithTag("game-level-${first.id}").performClick()
@@ -1867,9 +1870,11 @@ class AppFlowUiTest {
             waitUntil("the stars of the first level to be shown", TIMEOUT_MILLIS) {
                 count(hasContentDescription("2 of 3 stars")) > 0
             }
-            // The second level is open now, and it is the third that waits.
-            awaitText("Locked: earn a star in level 2 first")
-            assertEquals(0, count(hasText("Locked: earn a star in level 1 first")))
+            // Two stars are twenty experience: the second and third levels are open now, and the fourth waits.
+            awaitText("XP 20")
+            awaitText("Needs 30 XP · you have 20")
+            assertEquals(0, count(hasText("Needs 10 XP", substring = true)))
+            assertEquals(0, count(hasText("Needs 20 XP", substring = true)))
             val second = BuildingLevels.all[1]
             onNodeWithTag("game-level-${second.id}").performClick()
             awaitText(buildingLevelText(second, Language.ENGLISH).title)

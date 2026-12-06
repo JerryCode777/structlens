@@ -97,6 +97,8 @@ class SpanishStringsTest {
                 "board_measure_value",
                 // "3D" reads the same in both languages.
                 "game_building_view_3d",
+                // "XP", the game's short word for experience, reads the same in both languages.
+                "game_xp",
             )
 
         const val MIN_EXPECTED_ENTRIES = 200

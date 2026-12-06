@@ -14,12 +14,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import io.github.jerrycode777.structlens.core.game.BuildingLevels
 import io.github.jerrycode777.structlens.core.game.Chapter
+import io.github.jerrycode777.structlens.core.game.FREE_SITE_STARS
+import io.github.jerrycode777.structlens.core.game.FREE_SITE_XP
 import io.github.jerrycode777.structlens.core.game.GameLevel
 import io.github.jerrycode777.structlens.core.game.GameLevels
 import io.github.jerrycode777.structlens.core.game.GameStory
 import io.github.jerrycode777.structlens.core.game.RunOutcome
 import io.github.jerrycode777.structlens.core.game.buildingLevelText
 import io.github.jerrycode777.structlens.core.game.levelLessonShort
+import io.github.jerrycode777.structlens.core.game.opensFreeSite
+import io.github.jerrycode777.structlens.core.game.requiredXp
 import io.github.jerrycode777.structlens.features.building.systemPrefersReducedMotion
 import io.github.jerrycode777.structlens.features.game.GameMapScreen
 import io.github.jerrycode777.structlens.features.game.GameNameCard
@@ -196,12 +200,6 @@ internal fun GameTitleDestination(shown: Shown) {
 /** Why the name card is open: before the first day at the firm, or to change the name. */
 private enum class Naming { FIRST_DAY, CHANGE }
 
-/**
- * How many stars open the free site. Before that the levels teach what the parts do; a site with no
- * lesson comes after. A game value.
- */
-internal const val FREE_SITE_STARS = 3
-
 /** The levels, with the stars earned in each and which are open. */
 @Composable
 internal fun GameMapDestination(shown: Shown) {
@@ -218,6 +216,7 @@ internal fun GameMapDestination(shown: Shown) {
                     title = buildingLevelText(level, language).title,
                     stars = progress.starsOf(level.id),
                     open = state.gameSkipAhead || progress.isUnlocked(level),
+                    xpNeeded = requiredXp(level),
                     onOpen = { state.navigator.open(Screen.GameBuilding(level.id)) },
                     lesson = levelLessonShort(level.id, language),
                 )
@@ -240,10 +239,11 @@ internal fun GameMapDestination(shown: Shown) {
         opensOnArrival = state.gameTownOpens,
         onArrived = { state.gameTownOpens = null },
         // The town's own places: the player's real home opens the professional mode, as the title's card
-        // does; the free site opens once enough stars are earned.
+        // does; the free site opens once enough experience is earned.
         onOwnHome = { state.navigator.jumpTo(Screen.Start) },
         onFreeSite = { state.navigator.open(Screen.GameLevel(GameLevels.SANDBOX_ID)) },
-        freeSiteStarsMissing = (FREE_SITE_STARS - progress.totalStars).coerceAtLeast(0),
+        experience = progress.experience,
+        freeSiteXpNeeded = FREE_SITE_XP,
     )
 }
 
@@ -260,9 +260,9 @@ internal fun GameLevelDestination(
     // Until the progress has been read nothing is known about which levels are open: nothing is shown.
     if (!state.gameProgressLoaded) return
     when (screen.levelId) {
-        // The free site, once enough stars have been earned to open it. Its screen sets its own size and test.
+        // The free site, once enough experience has been earned to open it. Its screen sets its own size and test.
         GameLevels.SANDBOX_ID -> {
-            if (progress.totalStars < FREE_SITE_STARS) {
+            if (!opensFreeSite(progress)) {
                 LaunchedEffect(screen) { state.navigator.replace(Screen.Game) }
             } else {
                 // The whole building, set up first: what to build and what the test brings.

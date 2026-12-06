@@ -64,12 +64,12 @@ class GameTownPlacesRenderTest {
             }
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Plot { FreeSitePlacePicture(locked = true, starsMissing = 3, modifier = it) }
-                    FreeSitePlaceCaption(true, 3, Modifier.width(SIGN))
+                    Plot { FreeSitePlacePicture(locked = true, xpNeeded = 30, experience = 0, modifier = it) }
+                    FreeSitePlaceCaption(true, 30, 0, Modifier.width(SIGN))
                 }
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Plot { FreeSitePlacePicture(locked = false, starsMissing = 0, modifier = it) }
-                    FreeSitePlaceCaption(false, 0, Modifier.width(SIGN))
+                    Plot { FreeSitePlacePicture(locked = false, xpNeeded = 30, experience = 30, modifier = it) }
+                    FreeSitePlaceCaption(false, 30, 30, Modifier.width(SIGN))
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {

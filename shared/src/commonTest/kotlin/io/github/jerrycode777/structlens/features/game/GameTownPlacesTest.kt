@@ -24,32 +24,33 @@ import kotlin.test.assertTrue
 @OptIn(ExperimentalTestApi::class)
 class GameTownPlacesTest {
     @Test
-    fun aLockedFreeSiteShowsItsPadlockAndTheStarsItStillNeeds() =
+    fun aLockedFreeSiteShowsItsPadlockAndTheExperienceItStillNeeds() =
         runComposeUiTest {
-            showPlaces(AppLanguage.ENGLISH, locked = true, starsMissing = 4)
+            showPlaces(AppLanguage.ENGLISH, locked = true, xpNeeded = 30, experience = 10)
             val words = descriptionOf(GAME_TOWN_FREE_SITE_TAG)
             assertTrue("Locked" in words, "$words")
-            assertTrue("Opens with 4 more stars" in words, "$words")
+            assertTrue("You need more experience to build this project" in words, "$words")
+            assertTrue("Needs 30 XP · you have 10" in words, "$words")
             onNodeWithText("Free site").assertExists()
-            onNodeWithText("Opens with 4 more stars").assertExists()
+            onNodeWithText("Needs 30 XP · you have 10").assertExists()
         }
 
     @Test
     fun anOpenFreeSiteHasNoPadlock() =
         runComposeUiTest {
-            showPlaces(AppLanguage.ENGLISH, locked = false, starsMissing = 0)
+            showPlaces(AppLanguage.ENGLISH, locked = false, xpNeeded = 30, experience = 40)
             val words = descriptionOf(GAME_TOWN_FREE_SITE_TAG)
             assertEquals(1, words.size, "$words")
-            assertFalse(words.any { "Locked" in it || "Opens with" in it }, "$words")
+            assertFalse(words.any { "Locked" in it || "XP" in it }, "$words")
             onNodeWithText("Free site").assertExists()
             onNodeWithText("Choose a building and a test, then build").assertExists()
-            onNodeWithText("Opens with", substring = true).assertDoesNotExist()
+            onNodeWithText("XP", substring = true).assertDoesNotExist()
         }
 
     @Test
     fun theOwnHomeSaysItIsTheRealHomeWithNoStarsAndNoTest() =
         runComposeUiTest {
-            showPlaces(AppLanguage.ENGLISH, locked = false, starsMissing = 0)
+            showPlaces(AppLanguage.ENGLISH, locked = false)
             assertTrue(descriptionOf(GAME_TOWN_OWN_HOME_TAG).single().contains("drawing board"))
             onNodeWithText("Your real home").assertExists()
             onNodeWithText(
@@ -60,10 +61,12 @@ class GameTownPlacesTest {
     @Test
     fun bothPlacesSpeakSpanish() =
         runComposeUiTest {
-            showPlaces(AppLanguage.SPANISH, locked = true, starsMissing = 1)
+            showPlaces(AppLanguage.SPANISH, locked = true, xpNeeded = 30, experience = 20)
             val words = descriptionOf(GAME_TOWN_FREE_SITE_TAG)
             assertTrue("Cerrado" in words, "$words")
-            assertTrue("Se abre con 1 estrella más" in words, "$words")
+            assertTrue("Necesitas más experiencia para construir este proyecto" in words, "$words")
+            assertTrue("Necesitas 30 XP · tienes 20" in words, "$words")
+            onNodeWithText("Necesitas 30 XP · tienes 20").assertExists()
             onNodeWithText("Obra libre").assertExists()
             onNodeWithText("Tu casa real").assertExists()
             onNodeWithText(
@@ -75,7 +78,7 @@ class GameTownPlacesTest {
     @Test
     fun anOpenFreeSiteInSpanishHasNoPadlock() =
         runComposeUiTest {
-            showPlaces(AppLanguage.SPANISH, locked = false, starsMissing = 0)
+            showPlaces(AppLanguage.SPANISH, locked = false)
             val words = descriptionOf(GAME_TOWN_FREE_SITE_TAG)
             assertFalse("Cerrado" in words, "$words")
             onNodeWithText("Elige un edificio y una prueba, y construye").assertExists()
@@ -91,13 +94,14 @@ class GameTownPlacesTest {
     private fun ComposeUiTest.showPlaces(
         language: AppLanguage,
         locked: Boolean,
-        starsMissing: Int,
+        xpNeeded: Int = 30,
+        experience: Int = 30,
     ) {
         setContentIn(language) {
             StructLensTheme {
                 Column {
-                    FreeSitePlacePicture(locked, starsMissing, Modifier.size(168.dp, 112.dp))
-                    FreeSitePlaceCaption(locked, starsMissing, Modifier.width(200.dp))
+                    FreeSitePlacePicture(locked, xpNeeded, experience, Modifier.size(168.dp, 112.dp))
+                    FreeSitePlaceCaption(locked, xpNeeded, experience, Modifier.width(200.dp))
                     OwnHomePlacePicture(Modifier.size(168.dp, 112.dp))
                     OwnHomePlaceCaption(Modifier.width(200.dp))
                 }

@@ -962,7 +962,10 @@
     <string name="free_conflict_size">Aquí dijiste que %1$s son de %2$s, pero tus datos dicen %3$s. Tus datos no se cambiaron; la aplicación preguntará cuál es el correcto.</string>
     <string name="game_name">Constrúyelo y pruébalo</string>
     <string name="game_level_number">Nivel %1$d</string>
-    <string name="game_level_locked">Bloqueado: gana antes una estrella en el nivel %1$d</string>
+    <string name="game_xp_needs">Necesitas %1$d XP · tienes %2$d</string>
+    <string name="game_xp_more">Necesitas más experiencia para construir este proyecto</string>
+    <string name="game_xp">XP %1$d</string>
+    <string name="game_xp_description">Experiencia: %1$d XP</string>
     <string name="game_stars">%1$d de 3 estrellas</string>
     <string name="game_budget">Monedas gastadas: %1$d de %2$d</string>
     <string name="game_part_light_column">Columna ligera</string>

@@ -10,6 +10,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsFocused
@@ -162,7 +164,7 @@ class GameTownTest {
         runComposeUiTest {
             val opened = mutableListOf<String>()
             mainClock.autoAdvance = false
-            showTown(passed = 0, opened, animated = true, places = true, starsMissing = 3)
+            showTown(passed = 0, opened, animated = true, places = true, freeSiteXp = 30)
             mainClock.advanceTimeBy(FRAME)
             val home = onNodeWithTag(GAME_MAP_PLACE_TAG + "own-home").fetchSemanticsNode().boundsInRoot
             val free = onNodeWithTag(GAME_MAP_PLACE_TAG + "free-site").fetchSemanticsNode().boundsInRoot
@@ -171,13 +173,14 @@ class GameTownTest {
                     GAME_LEVEL_CARD_TAG + BuildingLevels.all.first().id,
                 ).fetchSemanticsNode().boundsInRoot
             assertTrue(home.left < free.left && free.left < first.left, "$home $free $first")
-            // Locked, the free site says how many stars open it, and opens nothing.
+            // Locked, the free site says how much experience opens it, and opens nothing.
             val saying =
                 onAllNodes(
-                    hasText("3", substring = true) and hasAnyAncestor(hasTestTag(GAME_TOWN_FREE_SITE_CAPTION_TAG)),
+                    hasText("Needs 30 XP · you have 0") and
+                        hasAnyAncestor(hasTestTag(GAME_TOWN_FREE_SITE_CAPTION_TAG)),
                     useUnmergedTree = true,
                 ).fetchSemanticsNodes()
-            assertTrue(saying.isNotEmpty(), "the locked free site's sign says how many stars open it")
+            assertTrue(saying.isNotEmpty(), "the locked free site's sign says how much experience opens it")
             onNodeWithTag(GAME_MAP_PLACE_TAG + "free-site").performClick()
             mainClock.advanceTimeBy(WALK)
             assertEquals(emptyList(), opened)
@@ -220,7 +223,7 @@ class GameTownTest {
                 animated = true,
                 walker = TownWalker(TownPlace.OWN_HOME.id, reached = null),
                 places = true,
-                starsMissing = 3,
+                freeSiteXp = 30,
                 opensOnArrival = first.id,
                 onArrived = { arrived++ },
             )
@@ -323,7 +326,7 @@ class GameTownTest {
     @Test
     fun aFreshTownOpensAtTheStartOfTheRoadWithTheHomeTheFreeSiteAndTheFirstLevelInView() =
         runComposeUiTest {
-            showTown(passed = 0, mutableListOf(), places = true, starsMissing = 3, chapters = true)
+            showTown(passed = 0, mutableListOf(), places = true, freeSiteXp = 30, chapters = true)
             val window = onNodeWithTag(GAME_MAP_TAG).fetchSemanticsNode().boundsInRoot
             for (tag in listOf(
                 GAME_MAP_PLACE_TAG + "own-home",
@@ -364,20 +367,27 @@ class GameTownTest {
                 onWalker = { left += it },
                 reducedMotion = true,
                 places = true,
-                starsMissing = 3,
+                freeSiteXp = 30,
                 chapters = true,
             )
             assertEquals(first.id, left.last().at)
             onNodeWithText("Enter: Building 1").assertExists()
-            // Back one stop: the free site, still locked, so there is nothing to enter.
+            onNodeWithTag(GAME_MAP_LOCKED_TAG).assertDoesNotExist()
+            // Back one stop: the free site, still locked, so there is nothing to enter: a sign says why.
             onNodeWithTag(GAME_MAP_WALK_BACK_TAG).performClick()
             assertEquals(TownWalker(TownPlace.FREE_SITE.id, first.id), left.last())
             onNodeWithTag(GAME_MAP_ENTER_TAG).assertDoesNotExist()
+            onNodeWithTag(GAME_MAP_LOCKED_TAG).assertExists()
+            onNode(
+                hasText("Needs 30 XP · you have 0") and hasAnyAncestor(hasTestTag(GAME_MAP_LOCKED_TAG)),
+                useUnmergedTree = true,
+            ).assertExists()
             // Back again: the real home, the start of the road, which opens.
             onNodeWithTag(GAME_MAP_WALK_BACK_TAG).performClick()
             assertEquals(TownPlace.OWN_HOME.id, left.last().at)
             onNodeWithTag(GAME_MAP_WALK_BACK_TAG).assertIsNotEnabled()
             onNodeWithText("Enter: Your real home").assertExists()
+            onNodeWithTag(GAME_MAP_LOCKED_TAG).assertDoesNotExist()
             onNodeWithTag(GAME_MAP_ENTER_TAG).performClick()
             assertEquals(listOf("own-home"), opened)
             // Forward twice: past the free site and over the chapter's sign, to the first level.
@@ -387,10 +397,55 @@ class GameTownTest {
             assertNear(first.id)
             onNodeWithTag(GAME_MAP_ENTER_TAG).performClick()
             assertEquals(listOf("own-home", first.id), opened)
-            // A plot not open yet can be walked to, but not entered.
+            // A plot not open yet can be walked to, but not entered: it needs more experience, and says so.
             onNodeWithTag(GAME_MAP_WALK_FORWARD_TAG).performClick()
             assertEquals(BuildingLevels.all[1].id, left.last().at)
             onNodeWithTag(GAME_MAP_ENTER_TAG).assertDoesNotExist()
+            onNode(
+                hasText("You need more experience to build this project") and
+                    hasAnyAncestor(hasTestTag(GAME_MAP_LOCKED_TAG)),
+                useUnmergedTree = true,
+            ).assertExists()
+            onNode(
+                hasText("Needs 10 XP · you have 0") and hasAnyAncestor(hasTestTag(GAME_MAP_LOCKED_TAG)),
+                useUnmergedTree = true,
+            ).assertExists()
+            // Enter there opens nothing.
+            onNodeWithTag(GAME_MAP_TAG).performKeyInput { pressKey(Key.Enter) }
+            assertEquals(listOf("own-home", first.id), opened)
+        }
+
+    @Test
+    fun aLockedPlotSaysTheExperienceItNeedsAndATapWalksThereToSayItAgain() =
+        runComposeUiTest {
+            val opened = mutableListOf<String>()
+            val left = mutableListOf<TownWalker>()
+            // Two levels passed with two stars each: forty experience, and the header says so.
+            showTown(passed = 2, opened, onWalker = { left += it }, reducedMotion = true)
+            onNodeWithText("XP 40").assertExists()
+            val xp = onNodeWithTag(GAME_MAP_XP_TAG).fetchSemanticsNode().config
+            assertEquals(listOf("Experience: 40 XP"), xp.getOrNull(SemanticsProperties.ContentDescription))
+            // The fourth level is locked here: its sign says what it needs against what the player has.
+            val fourth = BuildingLevels.all[3]
+            val words =
+                onNodeWithTag(GAME_LEVEL_CARD_TAG + fourth.id)
+                    .fetchSemanticsNode()
+                    .config
+                    .getOrNull(SemanticsProperties.ContentDescription)
+                    .orEmpty()
+                    .joinToString()
+            assertTrue("You need more experience to build this project" in words, words)
+            assertTrue("Needs 30 XP · you have 40" in words, words)
+            onNode(
+                hasText("Needs 30 XP · you have 40") and hasAnyAncestor(hasTestTag(GAME_LEVEL_CARD_TAG + fourth.id)),
+                useUnmergedTree = true,
+            ).assertExists()
+            // A tap walks the engineer there, opens nothing, and the sign at the bottom says why.
+            onNodeWithTag(GAME_LEVEL_CARD_TAG + fourth.id).performScrollTo().performClick()
+            assertEquals(fourth.id, left.last().at)
+            assertEquals(emptyList(), opened)
+            onNodeWithTag(GAME_MAP_ENTER_TAG).assertDoesNotExist()
+            onNodeWithTag(GAME_MAP_LOCKED_TAG).assertExists()
         }
 
     @Test
@@ -461,7 +516,7 @@ class GameTownTest {
         onWalker: (TownWalker) -> Unit = {},
         reducedMotion: Boolean = false,
         places: Boolean = false,
-        starsMissing: Int = 0,
+        freeSiteXp: Int = 0,
         chapters: Boolean = false,
         opensOnArrival: String? = null,
         onArrived: () -> Unit = {},
@@ -481,6 +536,7 @@ class GameTownTest {
                                     title = "Building ${level.number}",
                                     stars = if (index < passed) 2 else 0,
                                     open = index <= passed,
+                                    xpNeeded = 10 * index,
                                     lesson = "Lesson ${level.number}",
                                 ) { opened += level.id }
                             },
@@ -490,7 +546,7 @@ class GameTownTest {
                         reducedMotion = reducedMotion,
                         onOwnHome = if (places) ({ opened += "own-home" }) else null,
                         onFreeSite = if (places) ({ opened += "free-site" }) else null,
-                        freeSiteStarsMissing = starsMissing,
+                        freeSiteXpNeeded = freeSiteXp,
                         opensOnArrival = opensOnArrival,
                         onArrived = onArrived,
                         buildingChapterOf = { level ->

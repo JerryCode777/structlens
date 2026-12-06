@@ -83,17 +83,16 @@ data class GameProgress(
         return copy(levels = levels + (run.levelId to record))
     }
 
+    /** The experience earned so far, read from the stars (see [xpOf]); never stored on its own. */
+    val experience: Int get() = xpOf(this)
+
     /**
-     * True when the campaign level [level] can be played: the first always, any other once the one
-     * numbered before it in [BuildingLevels.all] has been passed. Stars earned in an elevation level
-     * with the same id count, so a player who passed it there finds it passed here. A level already
-     * passed stays open, even when a new level has since been put before it.
+     * True when the campaign level [level] can be played: once the player has the experience it needs
+     * ([requiredXp]), so the first always. Stars earned in an elevation level with the same id count, so
+     * a player who passed it there finds it passed here. A level already passed stays open, even when a
+     * new level has since been put before it.
      */
-    fun isUnlocked(level: BuildingLevel): Boolean {
-        if (starsOf(level.id) > 0) return true
-        val before = BuildingLevels.all.firstOrNull { it.number == level.number - 1 } ?: return true
-        return starsOf(before.id) > 0
-    }
+    fun isUnlocked(level: BuildingLevel): Boolean = starsOf(level.id) > 0 || experience >= requiredXp(level)
 
     /** This progress after [run] of a building level, kept as for [after] of an elevation level. */
     fun after(run: BuildingRun): GameProgress {
