@@ -154,30 +154,6 @@ fun ScreenHeader(
     }
 }
 
-/** Progress through the assessment flow as short bars. */
-@Composable
-fun StepProgress(
-    current: Int,
-    total: Int,
-    modifier: Modifier = Modifier,
-) {
-    val done = MaterialTheme.colorScheme.primary
-    val pending = MaterialTheme.colorScheme.outlineVariant
-    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.Xxs), modifier = modifier.fillMaxWidth()) {
-        repeat(total) { index ->
-            Canvas(Modifier.weight(1f).height(4.dp)) {
-                drawLine(
-                    color = if (index < current) done else pending,
-                    start = Offset(size.height / 2, size.height / 2),
-                    end = Offset(size.width - size.height / 2, size.height / 2),
-                    strokeWidth = size.height,
-                    cap = StrokeCap.Round,
-                )
-            }
-        }
-    }
-}
-
 /**
  * The numbered marker of a finding, identical to the one on the building sketch. Missing information
  * is hollow and dashed so it never looks like an observed problem.

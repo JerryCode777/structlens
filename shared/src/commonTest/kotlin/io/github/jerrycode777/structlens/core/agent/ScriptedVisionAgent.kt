@@ -13,8 +13,8 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 
 /**
- * A [VisionAgent] that replays prepared replies instead of calling a model. Used by tests and by
- * the offline demo. Its proposals go through the same toolbox validation as a real model's.
+ * A [VisionAgent] that replays prepared replies instead of calling a model, for the tests. Its
+ * proposals go through the same toolbox validation as a real model's.
  */
 class ScriptedVisionAgent(
     private val photoScript: (PhotoAnalysisRequest) -> AgentReply = { AgentReply.Proposal() },

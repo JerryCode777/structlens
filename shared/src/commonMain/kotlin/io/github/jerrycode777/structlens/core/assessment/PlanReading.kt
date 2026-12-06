@@ -118,9 +118,6 @@ data class PlanReading(
      */
     val openShare: Map<PlanFacing, Double> = emptyMap(),
 ) {
-    /** The largest part of the bounding box that is not building, or null for a rectangle. */
-    val largestNotch: PlanNotch? get() = notches.firstOrNull()
-
     /**
      * What a later check of wall density would need from the sketch: the plan area and the length
      * of wall in each direction, in metres, or null while the square size is unknown. Nothing here

@@ -179,8 +179,6 @@ internal class ModelMesh(
 
     val polyCount: Int = layers.sumOf { it.polyCount }
     val maxLayerPolys: Int = layers.maxOfOrNull { it.polyCount } ?: 0
-    val maxLayerCorners: Int = layers.maxOfOrNull { it.cornerCount } ?: 0
-    val maxLayerLines: Int = layers.maxOfOrNull { it.lineCount } ?: 0
 
     /** The height of the floor of [storey], counted from 0, with the storeys stacked. */
     fun floorHeight(storey: Int): Float = BASE_HEIGHT + storey * STOREY_HEIGHT

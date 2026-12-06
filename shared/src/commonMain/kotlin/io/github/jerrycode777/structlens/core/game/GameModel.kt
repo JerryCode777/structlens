@@ -6,8 +6,9 @@ import kotlin.math.ceil
 import kotlin.math.hypot
 
 /*
- * The building game: a fictional building drawn as an elevation on a grid, which the player gives a
- * structure and a test then loads until it holds or falls.
+ * The building game: a fictional building on a grid, which the player gives a structure and a test
+ * then loads until it holds or falls. This file holds what every level shares: the parts, and the
+ * flat frame of one line of a building, as its elevation is drawn.
  *
  * Everything here is a game. Its buildings are the made-up ones of its levels, never a home that is
  * being assessed, and nothing in this package knows what an assessment is. Every stiffness, strength,
@@ -45,7 +46,7 @@ enum class PartKind {
      * A wall filling the rectangle between two opposite corners. It works as two crossed struts
      * from corner to corner, each pulling or pushing along itself: a simple stand-in for a panel
      * that resists being pushed out of square, and nothing finer than that. How braces and walls
-     * work is described, and can be changed, in `WallsAndBraces.kt`.
+     * work is described at the top of `BuildingSimulation.kt`.
      */
     WALL,
 }
@@ -109,15 +110,6 @@ data class GamePart(
     }
 }
 
-/** What the player built in a level: their own parts, without the ones the level gives. */
-@Serializable
-data class GameBuild(
-    val parts: List<GamePart> = emptyList(),
-) {
-    /** What it costs in all. The parts a level gives cost nothing. */
-    val cost: Int get() = parts.sumOf { it.cost }
-}
-
 /**
  * A floor the structure must carry, at height [y] from [fromX] to [toX]. [weightPerCell] is what is
  * always there, for each cell of its length: the floor itself, its furniture and finishes (the dead
@@ -139,23 +131,6 @@ data class PointLoad(
     val weight: Double,
 )
 
-/** A rectangle of the grid, from its lower left corner to its upper right one. */
-@Serializable
-data class GridArea(
-    val lowerLeft: GridPoint,
-    val upperRight: GridPoint,
-)
-
-/** How the building meets the ground. */
-@Serializable
-enum class Footing {
-    /** Held against moving and against turning. */
-    FIXED,
-
-    /** Held against moving, free to turn. */
-    PINNED,
-}
-
 /** How a level gives its second and third star, once the structure stands. */
 @Serializable
 data class StarRule(
@@ -166,48 +141,24 @@ data class StarRule(
 )
 
 /**
- * One level: a fictional building to be given a structure. The grid is [width] cells by [height]
- * cells; a cell is [GameLevel.CELL] world units on each side.
+ * One flat frame of a building, drawn as an elevation (see FrameFall.kt): the grid is [width] cells
+ * by [height] cells; a cell is [GameLevel.CELL] world units on each side.
  */
 @Serializable
 data class GameLevel(
     val id: String,
-    /** Its place in the game, from 1. */
-    val number: Int,
     val width: Int,
     val height: Int,
     /** The points of the ground a structure may stand on. */
     val foundations: List<GridPoint>,
-    val footing: Footing = Footing.FIXED,
-    /** Parts that are already there. They cost nothing and cannot be removed, and they can break. */
-    val given: List<GamePart> = emptyList(),
     val floors: List<FloorLoad> = emptyList(),
+    /** Heavy things standing at single points; they fall with the structure. */
     val pointLoads: List<PointLoad> = emptyList(),
-    /** Where no brace and no wall may go: a shop front, a garage, a hall. */
-    val keepOpen: List<GridArea> = emptyList(),
-    val allowed: Set<PartType>,
-    val budget: Int,
-    /**
-     * How hard the ground shakes at the end of the test: the sideways push as a share of every
-     * weight, applied where that weight is. Zero for a level that only tests carrying the weight.
-     */
-    val shake: Double = 0.0,
-    /** In how many equal steps the shaking grows to [shake]. Each step pushes one way, then the other. */
-    val shakeSteps: Int = DEFAULT_SHAKE_STEPS,
-    /** In how many equal steps the people come in, when a floor has any (see [FloorLoad.peoplePerCell]). */
-    val liveSteps: Int = DEFAULT_LIVE_STEPS,
     /**
      * How hard the wind blows at the end of the test: the sideways force for each cell of height of
      * the building's side, from the left only. Zero for a level without wind.
      */
     val wind: Double = 0.0,
-    /** In how many equal steps the wind grows to [wind]. */
-    val windSteps: Int = DEFAULT_WIND_STEPS,
-    /** The most any joint may move sideways, in cells, or null when the level sets no such limit. */
-    val swayLimit: Double? = null,
-    val stars: StarRule,
-    /** False for a site to build freely on: a test there gives no stars, whatever stands. */
-    val scored: Boolean = true,
 ) {
     companion object {
         /** The side of a cell in world units. Movements in a test's timeline are in these units. */
@@ -219,9 +170,6 @@ data class GameLevel(
 
         /** The widest and the tallest a level may be, in cells. */
         const val MAX_SIDE = 12
-
-        /** Most parts a level and a build may have together. */
-        const val MAX_PARTS = 120
 
         /** Most steps the shaking may grow in. */
         const val MAX_SHAKE_STEPS = 10

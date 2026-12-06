@@ -17,8 +17,8 @@ sealed interface BuildingEdit {
 }
 
 /**
- * Why [part] cannot be added to [build] in [level], or null when it can. It uses the refusals of the
- * elevation levels: [EditRefusal.WRONG_SHAPE] is a part type of the wrong kind, such as a beam type
+ * Why [part] cannot be added to [build] in [level], or null when it can. Of the refusals,
+ * [EditRefusal.WRONG_SHAPE] is a part type of the wrong kind, such as a beam type
  * for a column, and [EditRefusal.OUTSIDE_THE_GRID] a line, node, bay or storey the grid does not have.
  * Pure and quick, so a screen can ask it for every place a part is dragged over.
  */

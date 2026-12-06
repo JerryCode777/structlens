@@ -4,6 +4,22 @@ import io.github.jerrycode777.structlens.core.domain.Language
 import io.github.jerrycode777.structlens.core.domain.text
 import kotlinx.serialization.Serializable
 
+/** What the player does in a step of the tutorial. */
+@Serializable
+enum class TutorialAction {
+    /** Builds the parts of [BuildingTutorialStep.parts]. */
+    BUILD,
+
+    /** Presses Test, and the run ends with [BuildingTutorialStep.outcome]. */
+    TEST,
+}
+
+/** What a step says: what to do, and what it shows once done. */
+data class TutorialText(
+    val ask: String,
+    val shows: String,
+)
+
 /**
  * One step of the tutorial on [BuildingLevels.training]: what the player is asked to do, in which
  * [view], and what that shows. A screen moves on when the step [isDoneBy] the build: for

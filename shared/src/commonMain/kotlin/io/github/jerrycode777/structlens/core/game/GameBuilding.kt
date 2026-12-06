@@ -306,7 +306,7 @@ data class OpenBay(
 @Serializable
 data class BuildingLevel(
     val id: String,
-    /** Its place in the game, from 1, after the elevation levels. */
+    /** Its place in the campaign, from 1. */
     val number: Int,
     val grid: BuildingGrid,
     /** The nodes of the ground a column may stand on. Every foundation holds a column still and square. */

@@ -293,7 +293,7 @@ internal fun PlanStage(
         // A floor the level loads but nobody laid yet, or the edge a slab still lacks a beam under.
         for (gap in gaps) {
             if (gap.bay != null && gap.level == ceilingOf(storey)) {
-                val (a, b) = bayCorners(grid, gap.bay!!, view)
+                val (a, b) = bayCorners(grid, gap.bay, view)
                 drawRect(
                     colors.refused.copy(alpha = blink),
                     a,
@@ -310,8 +310,8 @@ internal fun PlanStage(
             }
             val slab = mine.firstOrNull { it.id == gap.partId } as? BuildingPart.Slab
             if (gap.edge != null && slab != null) {
-                val bay = if (gap.edge!!.axis == Axis.X) slab.bay.i else slab.bay.j
-                val (a, b) = edgeEnds(grid, gap.edge!!, bay, view)
+                val bay = if (gap.edge.axis == Axis.X) slab.bay.i else slab.bay.j
+                val (a, b) = edgeEnds(grid, gap.edge, bay, view)
                 drawLine(
                     colors.refused.copy(alpha = blink),
                     a,
@@ -615,12 +615,10 @@ private val SHEET_DROP = 4.dp
 private val SHEET_ROUND = 14.dp
 private val SHEET_LINE = 2.dp
 private const val PLOT_ROUND = 0.4f
-private const val PLOT_ALPHA = 0.55f
 private const val LINE_OVER = 0.5f
 private const val NAME_OUT = 1.0f
 private const val SIGN_PAD = 0.12f
 private const val GRID_LINE = 0.025f
-private const val GRID_ALPHA = 0.45f
 private const val DASH = 0.18f
 private const val OUTLINE = 0.03f
 private const val FOOTING = 0.5f

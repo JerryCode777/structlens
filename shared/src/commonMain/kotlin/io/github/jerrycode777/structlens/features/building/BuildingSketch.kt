@@ -1,6 +1,5 @@
 package io.github.jerrycode777.structlens.features.building
 
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -29,23 +28,11 @@ import io.github.jerrycode777.structlens.resources.sketch_separate_storeys
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
-private const val ASSEMBLY_MILLIS = 2400
-private const val PULSES = 3
-private const val PULSE_MILLIS = 900
-private const val PIN_RADIUS_DP = 11f
-
-/** A pin's touch area: wider than the pin, never wide enough to reach its neighbour. */
-private const val PIN_TOUCH_DP = 2 * PIN_RADIUS_DP + 6f
-private const val PIN_SPACING_DP = 2 * PIN_RADIUS_DP + 6f
-
 /** Widest the building gets; beyond it the lines only get thicker without showing more. */
 internal const val MAX_SKETCH_WIDTH_DP = 560f
 
 /** Widest the drawing gets when finding titles are shown in gutters beside the building. */
 internal const val MAX_LABELLED_WIDTH_DP = 980f
-
-/** A change settles like something with weight: quickly, with a little overshoot. */
-private val ChangeSpring = spring<Float>(dampingRatio = 0.72f, stiffness = 140f)
 
 /**
  * The sketch of what is known about one home: a small 3D scene that can be turned, with its

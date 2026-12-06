@@ -136,9 +136,6 @@ class PeruMapProjection(
         private val LONGITUDE_FACTOR = cos((PeruMap.north + PeruMap.south) / 2 * PI / 180)
         private val MAP_WIDTH = ((PeruMap.east - PeruMap.west) * LONGITUDE_FACTOR).toFloat()
         private val MAP_HEIGHT = (PeruMap.north - PeruMap.south).toFloat()
-
-        /** Width divided by height of the map: the shape of the area it fills exactly. */
-        val ASPECT_RATIO: Float = MAP_WIDTH / MAP_HEIGHT
     }
 }
 

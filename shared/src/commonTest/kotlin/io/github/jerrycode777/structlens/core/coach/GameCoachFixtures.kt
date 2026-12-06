@@ -4,35 +4,105 @@ import io.github.jerrycode777.structlens.core.agent.AgentReply
 import io.github.jerrycode777.structlens.core.agent.ScriptedVisionAgent
 import io.github.jerrycode777.structlens.core.agent.ToolCall
 import io.github.jerrycode777.structlens.core.agent.ToolTurnRequest
-import io.github.jerrycode777.structlens.core.game.GameFixtures
-import io.github.jerrycode777.structlens.core.game.GridPoint
-import io.github.jerrycode777.structlens.core.game.applying
-import io.github.jerrycode777.structlens.core.game.simulate
+import io.github.jerrycode777.structlens.core.game.BreakMode
+import io.github.jerrycode777.structlens.core.game.PartBreak
+import io.github.jerrycode777.structlens.core.game.RunOutcome
+import io.github.jerrycode777.structlens.core.game.RunPhase
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
-/** The game's own fixture level with its failing build, the build that stands, and helpers to write a model's calls. */
+/**
+ * Records of tests for the coach's checks, written out by hand so that each holds exactly what a check
+ * is tried against, and helpers to write a model's calls. The structure is a beam on two columns.
+ */
 object GameCoachFixtures {
-    val level = GameFixtures.level
-
-    /** Its light beam is bent beyond its strength by the floor, and the floor falls. */
-    val failing = GameFixtures.failingBuild
-
-    /** The same with a column under the middle of the beam. */
-    val standing = failing.applying(GameFixtures.fix)
-
     /**
-     * The test of [failing], with the left column made to have had little to do. In the real run both
-     * columns work hard; a record in which one did not is what the checks on blame are tried against.
+     * The beam is bent beyond its strength once the people come in, and the floor falls. In this record
+     * the left column had little to do: a sentence about what happened may not blame it.
      */
-    val failedRun =
-        simulate(level, failing).let { run ->
-            run.copy(steps = run.steps.map { it.copy(use = it.use + ("left" to 0.2)) })
-        }
-    val standingRun = simulate(level, standing)
+    val failedTest: CoachTest =
+        testOf(
+            partIds = setOf("left", "right", "beam"),
+            steps =
+                listOf(
+                    CoachStep(0, mapOf("left" to 0.2, "right" to 0.7, "beam" to 0.9), brokeId = null),
+                    CoachStep(1, mapOf("left" to 0.2, "right" to 0.9, "beam" to 1.4), brokeId = "beam"),
+                ),
+            breaks = listOf(PartBreak("beam", BreakMode.BENDING, loadStep = 1, phase = RunPhase.LIVE, phaseStep = 1)),
+            outcome = RunOutcome.COLLAPSES,
+        )
+
+    /** The same failure with both columns working hard: only the beam broke. */
+    val bothColumnsHard: CoachTest =
+        testOf(
+            partIds = failedTest.partIds,
+            steps =
+                listOf(
+                    CoachStep(0, mapOf("left" to 0.7, "right" to 0.7, "beam" to 0.9), brokeId = null),
+                    CoachStep(1, mapOf("left" to 0.9, "right" to 0.9, "beam" to 1.4), brokeId = "beam"),
+                ),
+            breaks = failedTest.breaks,
+            outcome = RunOutcome.COLLAPSES,
+        )
+
+    /** The beam with a column under its middle: it stands, and nothing breaks. */
+    val standingTest: CoachTest =
+        testOf(
+            partIds = setOf("left", "right", "beam", "middle"),
+            steps =
+                listOf(
+                    CoachStep(0, mapOf("left" to 0.3, "right" to 0.3, "beam" to 0.4, "middle" to 0.5), brokeId = null),
+                    CoachStep(1, mapOf("left" to 0.4, "right" to 0.4, "beam" to 0.5, "middle" to 0.7), brokeId = null),
+                ),
+            breaks = emptyList(),
+            outcome = RunOutcome.STANDS,
+        )
+
+    /** A brace breaks at the end of the first step and is gone from the second; the rest stands. */
+    val braceGoneTest: CoachTest =
+        testOf(
+            partIds = setOf("left", "right", "beam", "brace"),
+            steps =
+                listOf(
+                    CoachStep(
+                        0,
+                        mapOf("left" to 0.3, "right" to 0.3, "beam" to 0.4, "brace" to 1.2),
+                        brokeId = "brace",
+                    ),
+                    CoachStep(1, mapOf("left" to 0.5, "right" to 0.5, "beam" to 0.4), brokeId = null),
+                ),
+            breaks =
+                listOf(
+                    PartBreak("brace", BreakMode.BUCKLING, loadStep = 1, phase = RunPhase.QUAKE, phaseStep = 1),
+                ),
+            outcome = RunOutcome.STANDS,
+        )
+
+    /** A build that was not tested: there is no record to coach from. */
+    val untestedTest: CoachTest =
+        testOf(partIds = emptySet(), steps = emptyList(), breaks = emptyList(), outcome = RunOutcome.NOT_READY)
+
+    private fun testOf(
+        partIds: Set<String>,
+        steps: List<CoachStep>,
+        breaks: List<PartBreak>,
+        outcome: RunOutcome,
+    ) = CoachTest(
+        partIds = partIds,
+        steps = steps,
+        breaks = breaks,
+        outcome = outcome,
+        brief =
+            buildJsonObject {
+                put("outcome", outcome.name)
+                put("parts", buildJsonArray { partIds.forEach { id -> add(buildJsonObject { put("id", id) }) } })
+            },
+        readingOf = { GameCoaching(hints = emptyList()) },
+    )
 
     fun hint(
         kind: String,
@@ -83,47 +153,6 @@ object GameCoachFixtures {
             ),
             listOf(story(0, "Under the weight alone the beam was already past what it can take.", "beam")),
         )
-
-    /** A change as the arguments of `propose_game_change`, the way a model would send it. */
-    fun change(
-        action: String,
-        text: String = "A support under the middle shortens how far the beam has to reach.",
-        remove: String? = null,
-        add: Triple<String, GridPoint, GridPoint>? = null,
-    ) = ToolCall(
-        "change",
-        GameCoachTools.PROPOSE_GAME_CHANGE,
-        buildJsonObject {
-            put("action", action)
-            if (remove != null) put("remove", remove)
-            if (add != null) {
-                put(
-                    "add",
-                    buildJsonObject {
-                        put("type", add.first)
-                        for ((name, point) in listOf("from" to add.second, "to" to add.third)) {
-                            put(
-                                name,
-                                buildJsonObject {
-                                    put("x", point.x)
-                                    put("y", point.y)
-                                },
-                            )
-                        }
-                    },
-                )
-            }
-            put("text", text)
-        },
-    )
-
-    /** The change that makes the fixture stand, as a model would propose it: a column under the middle. */
-    val middleColumn = change("ADD", add = Triple("LIGHT_COLUMN", GridPoint(2, 0), GridPoint(2, 2)))
-
-    fun callingBoth(
-        first: ToolCall,
-        second: ToolCall,
-    ): (ToolTurnRequest) -> AgentReply = { AgentReply.Proposal(listOf(first, second)) }
 
     /** A scripted agent that answers each coaching request with the next of [replies], repeating the last. */
     fun scripted(vararg replies: (ToolTurnRequest) -> AgentReply): ScriptedVisionAgent {

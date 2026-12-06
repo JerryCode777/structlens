@@ -90,8 +90,22 @@ class BuildingLevelsTest {
         assertTrue(BuildingLevels.all.size in 18..21, "${BuildingLevels.all.size} levels")
         val ids = BuildingLevels.all.map { it.id }
         assertEquals(ids.distinct(), ids)
-        // Every elevation level carries over by its id, but the one whose stepped ground the building model has not.
-        assertEquals(GameLevels.all.map { it.id } - "short-column", GameLevels.all.map { it.id }.filter { it in ids })
+        // The levels once played as one elevation carry over by their ids, so the stars earned there count here.
+        val elevationIds =
+            listOf(
+                "first-beam",
+                "two-storeys",
+                "first-shake",
+                "too-much-sway",
+                "soft-storey",
+                "heavy-top",
+                "tall-first-storey",
+                "first-wall",
+                "walls-to-the-ground",
+                "walls-and-frame",
+                "four-storeys",
+            )
+        assertTrue(ids.containsAll(elevationIds))
         for (level in BuildingLevels.all + BuildingLevels.training) {
             assertTrue(level.grid.isWellFormed, level.id)
             assertTrue(level.foundations.all { level.grid.has(it) }, level.id)

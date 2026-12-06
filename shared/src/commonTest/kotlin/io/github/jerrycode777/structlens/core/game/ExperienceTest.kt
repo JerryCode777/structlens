@@ -25,8 +25,7 @@ class ExperienceTest {
         assertEquals(40, xpOf(progress))
         assertEquals(40, progress.experience)
         // A record of a level that is not in the campaign earns nothing, as for the stars.
-        val gone = GameLevels.all.first { BuildingLevels.byId(it.id) == null }
-        val old = progress.copy(levels = progress.levels + (gone.id to LevelRecord(3, 100)))
+        val old = progress.copy(levels = progress.levels + ("short-column" to LevelRecord(3, 100)))
         assertEquals(40, xpOf(old))
     }
 

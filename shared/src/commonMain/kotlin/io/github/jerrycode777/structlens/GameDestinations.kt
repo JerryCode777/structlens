@@ -16,7 +16,6 @@ import io.github.jerrycode777.structlens.core.game.BuildingLevels
 import io.github.jerrycode777.structlens.core.game.Chapter
 import io.github.jerrycode777.structlens.core.game.FREE_SITE_XP
 import io.github.jerrycode777.structlens.core.game.GameLevel
-import io.github.jerrycode777.structlens.core.game.GameLevels
 import io.github.jerrycode777.structlens.core.game.GameProgress
 import io.github.jerrycode777.structlens.core.game.GameStory
 import io.github.jerrycode777.structlens.core.game.RunOutcome
@@ -111,7 +110,7 @@ internal fun GameTitleDestination(shown: Shown) {
     // A new player starts with the tutorial. One who already earned stars, in a file written before the
     // tutorial existed, is not sent back to it; it can still be replayed from the title.
     val needsTutorial = !progress.tutorialDone && progress.totalStars == 0
-    val tutorial = { state.navigator.jumpTo(Screen.Game, Screen.GameLevel(GameLevels.TRAINING_ID)) }
+    val tutorial = { state.navigator.jumpTo(Screen.Game, Screen.GameLevel(BuildingLevels.TRAINING_ID)) }
     // The card that asks the player's name: before the first day at the firm, or to change it.
     var naming by remember { mutableStateOf<Naming?>(null) }
     var replayStory by rememberSaveable { mutableStateOf(false) }
@@ -245,7 +244,7 @@ private fun GameTownWithItsPlaces(
         // The town's own places: the player's real home opens the professional mode, the only way into it
         // from the game; the free site opens once enough experience is earned.
         onOwnHome = enterHome,
-        onFreeSite = { state.navigator.open(Screen.GameLevel(GameLevels.SANDBOX_ID)) },
+        onFreeSite = { state.navigator.open(Screen.GameLevel(BuildingLevels.FREE_SITE_ID)) },
         experience = progress.experience,
         freeSiteXpNeeded = FREE_SITE_XP,
     )
@@ -265,7 +264,7 @@ internal fun GameLevelDestination(
     if (!state.gameProgressLoaded) return
     when (screen.levelId) {
         // The free site, once enough experience has been earned to open it. Its screen sets its own size and test.
-        GameLevels.SANDBOX_ID -> {
+        BuildingLevels.FREE_SITE_ID -> {
             if (!opensFreeSite(progress)) {
                 LaunchedEffect(screen) { state.navigator.replace(Screen.Game) }
             } else {
@@ -282,7 +281,7 @@ internal fun GameLevelDestination(
         // The training site is the tutorial, played on a whole building: always open, played again from its
         // first step each time. Going on and leaving early both count as done, so a player is never sent back
         // to it by Play.
-        GameLevels.TRAINING_ID -> {
+        BuildingLevels.TRAINING_ID -> {
             // A first day leads on to level 1; a replay of it only back to the town, where the player was.
             val firstDay = !progress.tutorialDone
             BuildingTutorialScreen(

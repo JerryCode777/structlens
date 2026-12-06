@@ -969,9 +969,6 @@
     <string name="game_price">%1$d a cell</string>
     <string name="game_test">Test it</string>
     <string name="game_skip">Skip to the end</string>
-    <string name="game_gap_floor">A floor has no beam under it yet: see the cells marked on the site.</string>
-    <string name="game_gap_load">Something heavy stands where no part ends: see the mark on the site.</string>
-    <string name="game_gap_part">A part breaks a rule of this level.</string>
     <string name="game_refusal_outside">That is outside the site.</string>
     <string name="game_refusal_type">This level does not offer that part.</string>
     <string name="game_refusal_shape_column">A column goes straight up.</string>

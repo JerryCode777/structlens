@@ -207,6 +207,11 @@ class BuildingCoachTest {
             val request = agent.toolTurnRequests.single()
             assertEquals(listOf(GameCoachTools.GIVE_GAME_HINTS), request.tools.map { it.name })
             assertTrue("\"x_lines\"" in request.data)
+            // The size of a request, for the note on cost: the instructions, the building and its test, the tool.
+            val size =
+                request.instructions.length + request.data.length +
+                    request.tools.sumOf { it.parameters.toString().length }
+            assertTrue(size < 12_000, "A coaching request stays small: $size characters")
             assertTrue("whole building" in GameCoachInstructions.TEXT)
             assertTrue("never that the twist was tested, counted or penalised" in GameCoachInstructions.TEXT)
             assertTrue("the game does not simulate twisting" in GameCoachInstructions.TEXT)

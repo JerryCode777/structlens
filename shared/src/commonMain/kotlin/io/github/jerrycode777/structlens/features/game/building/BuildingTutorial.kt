@@ -45,7 +45,6 @@ import io.github.jerrycode777.structlens.features.game.TUTORIAL_SKIP_TAG
 import io.github.jerrycode777.structlens.features.game.drawHand
 import io.github.jerrycode777.structlens.features.game.gameColors
 import io.github.jerrycode777.structlens.features.game.signboard
-import io.github.jerrycode777.structlens.features.plan.freehand.CanvasView
 import io.github.jerrycode777.structlens.resources.Res
 import io.github.jerrycode777.structlens.resources.game_tutorial_skip
 import org.jetbrains.compose.resources.stringResource
@@ -257,12 +256,6 @@ internal fun BuildingGrid.beamEnds(beam: BuildingPart.Beam): Pair<Offset, Offset
     val b = nodeOn(beam.line, beam.bay + 1)
     return Offset(xs[a.i].toFloat(), ys[a.j].toFloat()) to Offset(xs[b.i].toFloat(), ys[b.j].toFloat())
 }
-
-/** The plan's view on screen, for the hand: where the plan is, and how its cells are shown in it. */
-internal data class PlanPlace(
-    val origin: Offset,
-    val view: CanvasView,
-)
 
 /**
  * The hand and the one line over the building screen. [at] is where the hand taps, in this layer's
