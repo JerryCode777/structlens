@@ -79,6 +79,8 @@ import kotlin.math.sin
 internal const val GAME_LEVEL_CARD_TAG = "game-level-"
 internal const val GAME_MAP_TAG = "game-map"
 internal const val GAME_MAP_ENGINEER_TAG = "game-map-engineer"
+internal const val GAME_MAP_LESSON_TAG = "game-map-lesson-"
+internal const val GAME_MAP_PLACE_TAG = "game-map-place-"
 
 /**
  * The levels of the game as a place: plots along a path, each a small building site drawn from its
@@ -103,6 +105,10 @@ internal const val GAME_MAP_ENGINEER_TAG = "game-map-engineer"
  *   the plot reached. When a level was passed since, they walk on from there to the plot reached now.
  * @param onWalker where the engineer is left now: kept by the caller and given back as [walker].
  * @param reducedMotion true to move the engineer at once, with no walk.
+ * @param onOwnHome opens the professional mode, from the player's own home at the start of the road;
+ *   null leaves the home off the map. It is a real home: no stars and no test.
+ * @param onFreeSite opens the free site, beside the home; null leaves it off the map.
+ * @param freeSiteStarsMissing how many more stars open the free site: while more than none it is locked.
  */
 @Composable
 fun GameMapScreen(
@@ -122,14 +128,21 @@ fun GameMapScreen(
     walker: TownWalker? = null,
     onWalker: (TownWalker) -> Unit = {},
     reducedMotion: Boolean = false,
+    onOwnHome: (() -> Unit)? = null,
+    onFreeSite: (() -> Unit)? = null,
+    freeSiteStarsMissing: Int = 0,
 ) {
     val colors = gameColors()
     // What stands along the path, in order: a chapter's card, then the plots of its levels, and after
     // the levels drawn as one frame, the whole buildings with their own chapter.
     val slots =
-        levels.flatMap { level ->
-            listOfNotNull(chapterOf(level)?.let { MapSlot.Chapter(it, level.number) }, MapSlot.Plot(level))
-        } +
+        listOfNotNull(
+            onOwnHome?.let { MapSlot.Place(TownPlace.OWN_HOME, it) },
+            onFreeSite?.let { MapSlot.Place(TownPlace.FREE_SITE, it, locked = freeSiteStarsMissing > 0) },
+        ) +
+            levels.flatMap { level ->
+                listOfNotNull(chapterOf(level)?.let { MapSlot.Chapter(it, level.number) }, MapSlot.Plot(level))
+            } +
             buildings.flatMap { building ->
                 listOfNotNull(
                     buildingChapterOf(building.level)?.let { MapSlot.Chapter(it, building.level.number) },
@@ -340,6 +353,7 @@ fun GameMapScreen(
                                     open = building.open,
                                     reached = isReached,
                                     onOpen = { walkTo(index, building.onOpen) },
+                                    lesson = building.lesson,
                                     picture = { m ->
                                         val level = building.level
                                         TownPlotPicture(
@@ -351,6 +365,16 @@ fun GameMapScreen(
                                             modifier = m,
                                         ) { BuildingPicture(level, it) }
                                     },
+                                    modifier = placed,
+                                )
+                            }
+
+                            is MapSlot.Place -> {
+                                PlaceOnTheRoad(
+                                    place = slot.place,
+                                    locked = slot.locked,
+                                    starsMissing = freeSiteStarsMissing,
+                                    onOpen = { walkTo(index, slot.onOpen) },
                                     modifier = placed,
                                 )
                             }
@@ -440,6 +464,15 @@ private sealed interface MapSlot {
         override val id: String get() = level.id
     }
 
+    /** One of the town's own places, which are not levels: the player's home, or the free site. */
+    data class Place(
+        val place: TownPlace,
+        val onOpen: () -> Unit,
+        val locked: Boolean = false,
+    ) : MapSlot {
+        override val id: String get() = place.id
+    }
+
     data class Building(
         val building: MapBuilding,
     ) : MapSlot {
@@ -453,6 +486,8 @@ class MapBuilding(
     val title: String?,
     val stars: Int,
     val open: Boolean,
+    /** What the level teaches, in a few words, shown under its stars once it is passed. */
+    val lesson: String? = null,
     val onOpen: () -> Unit,
 )
 
@@ -559,6 +594,59 @@ internal const val GAME_MAP_TITLE_TAG = "game-map-title"
 private val CHAPTER_WIDTH = 220.dp
 private val CHAPTER_HEIGHT = 150.dp
 
+/** The town's own places along the road, which are not levels. */
+internal enum class TownPlace(
+    val id: String,
+) {
+    /** The player's own home, where the professional mode begins. */
+    OWN_HOME("own-home"),
+
+    /** The free site, where the player builds what they like. */
+    FREE_SITE("free-site"),
+}
+
+/**
+ * One of the town's own places, laid out as a plot is: its picture, a post and its sign. It has no
+ * stars and no number. A locked free site opens nothing; its picture and sign say how many stars open it.
+ */
+@Composable
+private fun PlaceOnTheRoad(
+    place: TownPlace,
+    locked: Boolean,
+    starsMissing: Int,
+    onOpen: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors = gameColors()
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier =
+            modifier
+                .size(PLOT_WIDTH, PLOT_HEIGHT)
+                .testTag(GAME_MAP_PLACE_TAG + place.id)
+                .clip(RoundedCornerShape(PLOT_CORNER))
+                .then(if (locked) Modifier else Modifier.clickable(onClick = onOpen))
+                .semantics(mergeDescendants = true) { if (!locked) role = Role.Button },
+    ) {
+        Box(Modifier.height(FLAG_HEIGHT))
+        val frame =
+            Modifier
+                .size(PLOT_WIDTH, SITE_HEIGHT)
+                .background(colors.groundDeep, RoundedCornerShape(PLOT_CORNER))
+                .border(2.dp, colors.ink, RoundedCornerShape(PLOT_CORNER))
+                .clip(RoundedCornerShape(PLOT_CORNER))
+        when (place) {
+            TownPlace.OWN_HOME -> OwnHomePlacePicture(frame)
+            TownPlace.FREE_SITE -> FreeSitePlacePicture(locked, starsMissing, frame)
+        }
+        Box(Modifier.width(POST_WIDTH).height(POST_HEIGHT).background(colors.ink))
+        when (place) {
+            TownPlace.OWN_HOME -> OwnHomePlaceCaption(Modifier.width(SIGN_WIDTH))
+            TownPlace.FREE_SITE -> FreeSitePlaceCaption(locked, starsMissing, Modifier.width(SIGN_WIDTH))
+        }
+    }
+}
+
 /** One plot of the map: the site of its level, and under it the sign with its number and stars. */
 @Composable
 private fun Plot(
@@ -571,6 +659,7 @@ private fun Plot(
     onOpen: () -> Unit,
     picture: @Composable (Modifier) -> Unit,
     modifier: Modifier = Modifier,
+    lesson: String? = null,
 ) {
     val locked = stringResource(Res.string.game_level_locked, number - 1)
     val named = stringResource(Res.string.game_map_plot, number, title.orEmpty())
@@ -656,6 +745,18 @@ private fun Plot(
             )
             if (open) {
                 Stars(stars, size = STAR_SIZE)
+                // Once passed, what the level taught, in a few words.
+                if (stars > 0 && !lesson.isNullOrBlank()) {
+                    Text(
+                        text = lesson,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = colors.signTextSoft,
+                        textAlign = TextAlign.Center,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.testTag(GAME_MAP_LESSON_TAG + id),
+                    )
+                }
             } else {
                 Text(
                     text = locked,
@@ -720,7 +821,7 @@ private val PLOT_WIDTH = 168.dp
 private val SITE_HEIGHT = 112.dp
 private val FLAG_HEIGHT = 26.dp
 private val POST_HEIGHT = 8.dp
-private val PLOT_HEIGHT = 236.dp
+private val PLOT_HEIGHT = 262.dp
 private val LANE_EDGE = 12.dp
 private val MOST_LANE = 120.dp
 private val PLOT_CORNER = 14.dp
