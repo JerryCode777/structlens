@@ -20,15 +20,15 @@ class BuildingWordsTest {
         val en = Language.ENGLISH
         val es = Language.SPANISH
         val column = BuildingPart.Column("c", PlanNode(1, 0), 1, PartType.LIGHT_COLUMN)
-        assertEquals("the column at B-1 of the second storey", buildingPartName(column, grid, en))
-        assertEquals("la columna en B-1 del segundo nivel", buildingPartName(column, grid, es))
+        assertEquals("the column at B-1 of storey 2", buildingPartName(column, grid, en))
+        assertEquals("la columna en B-1 del piso 2", buildingPartName(column, grid, es))
         val beam = BuildingPart.Beam("b", FrameLine(Axis.X, 1), 1, 2, PartType.LIGHT_BEAM)
-        assertEquals("the beam on axis 2 between B and C, of the second floor", buildingPartName(beam, grid, en))
-        assertEquals("la viga del eje 2 entre B y C, del segundo piso", buildingPartName(beam, grid, es))
+        assertEquals("the beam on axis 2 between B and C, of storey 2", buildingPartName(beam, grid, en))
+        assertEquals("la viga del eje 2 entre B y C, del piso 2", buildingPartName(beam, grid, es))
         val side = BuildingPart.Wall("w", FrameLine(Axis.Y, 2), 0, 0)
-        assertEquals("the wall on axis C between 1 and 2, of the first storey", buildingPartName(side, grid, en))
+        assertEquals("the wall on axis C between 1 and 2, of storey 1", buildingPartName(side, grid, en))
         val slab = BuildingPart.Slab("s", PlanBay(0, 0), 1, SlabType.THIN_SLAB)
-        assertEquals("la losa entre A–B y 1–2, del primer piso", buildingPartName(slab, grid, es))
+        assertEquals("la losa entre A–B y 1–2, del piso 1", buildingPartName(slab, grid, es))
     }
 
     @Test
@@ -46,13 +46,13 @@ class BuildingWordsTest {
             )
         val missing = BuildingGap(BuildingGapKind.FLOOR_MISSING, bay = PlanBay(1, 0), level = 1)
         assertEquals(
-            "Not tested yet: the first floor between B–C and 1–2 has no slab.",
+            "Not tested yet: storey 1 has no slab on top between B–C and 1–2.",
             buildingGapSentence(missing, level, BuildingBuild(), Language.ENGLISH),
         )
         val column = BuildingPart.Column("c", PlanNode(0, 0), 0, PartType.LIGHT_COLUMN)
         val broke = PartBreak("c", BreakMode.BENDING, 5, RunPhase.QUAKE, 2, Axis.Y)
         assertEquals(
-            "La columna en A-1 del primer nivel, se rompió primero: se dobló más de lo que resiste, " +
+            "La columna en A-1 del piso 1, se rompió primero: se dobló más de lo que resiste, " +
                 "en el paso 2 de 5 del temblor en Y.",
             buildingBreakSentence(level, BuildingBuild(listOf(column)), broke, Language.SPANISH, first = true),
         )

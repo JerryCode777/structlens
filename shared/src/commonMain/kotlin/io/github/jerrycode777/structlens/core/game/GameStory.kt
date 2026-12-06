@@ -23,7 +23,10 @@ enum class Chapter(
     TALLER_BUILDINGS(9..12),
     WALLS(13..15),
 
-    /** Pushed along X and along Y, one after the other. */
+    /**
+     * The wind or the ground shaking pushes along X and then along Y: one direction after the other, never both at
+     * once.
+     */
     WHOLE_BUILDINGS(16..19),
 }
 
@@ -262,8 +265,8 @@ object GameStory {
                 StoryCard(
                     language.text("Taller buildings", "Edificios más altos"),
                     language.text(
-                        "Word got around. Now the clients want more storeys, and the ground keeps shaking.",
-                        "Se corrió la voz. Ahora los clientes quieren más pisos, y el suelo sigue temblando.",
+                        "Word got around. Now the clients want more storeys, and now the ground shakes.",
+                        "Se corrió la voz. Ahora los clientes quieren más pisos, y ahora el suelo tiembla.",
                     ),
                 )
             }
@@ -272,9 +275,9 @@ object GameStory {
                 StoryCard(
                     language.text("Whole buildings", "Edificios completos"),
                     language.text(
-                        "Now the push comes along X and along Y. Every line of the plan is a frame, and each " +
+                        "Now the push comes along X, then along Y. Every line of the plan is a frame, and each " +
                             "direction needs frames of its own.",
-                        "Ahora el empuje llega en X y en Y. Cada eje de la planta es un pórtico, y cada " +
+                        "Ahora el empuje llega en X y luego en Y. Cada eje de la planta es un pórtico, y cada " +
                             "dirección necesita sus propios pórticos.",
                     ),
                 )
@@ -303,10 +306,10 @@ object GameStory {
         language: Language,
     ): String =
         when (rank) {
-            Rank.JUNIOR -> language.text("Junior engineer", "Ingeniería junior")
-            Rank.ENGINEER -> language.text("Engineer", "Ingeniería")
-            Rank.SENIOR -> language.text("Senior engineer", "Ingeniería sénior")
-            Rank.PARTNER -> language.text("Partner of the firm", "Socia o socio del estudio")
+            Rank.JUNIOR -> language.text("Junior engineer", "Junior del estudio")
+            Rank.ENGINEER -> language.text("Engineer", "Equipo del estudio")
+            Rank.SENIOR -> language.text("Senior engineer", "Sénior del estudio")
+            Rank.PARTNER -> language.text("Partner of the firm", "Dirección del estudio")
         }
 
     /**
@@ -324,7 +327,7 @@ object GameStory {
                     clientNote =
                         "Retired librarian. Owns too many books." to "Bibliotecaria jubilada. Tiene demasiados libros.",
                     request =
-                        "A reading room over my garden, {name}. One floor, wall to wall with books." to
+                        "A reading room over my garden, {name}. One storey, wall to wall with books." to
                             "Una sala de lectura sobre mi jardín, {name}. Un piso, lleno de libros de pared a pared.",
                     demand =
                         "The ground here never shakes. The books, though, are very heavy." to
@@ -348,7 +351,7 @@ object GameStory {
                             "Dos pianistas que nunca ensayan a la vez.",
                     request =
                         (
-                            "Three floors: one piano each, and one for our teacher. " +
+                            "Three storeys: one piano each, and one for our teacher. " +
                                 "We have tried sharing; it did not go well."
                         ) to
                             "Tres pisos: un piano cada uno, y otro para nuestra profesora. Probamos compartir; no salió bien.",
@@ -356,7 +359,7 @@ object GameStory {
                         "Everything upstairs rests on what is downstairs, pianos included." to
                             "Todo lo de arriba descansa en lo de abajo, pianos incluidos.",
                     afterWin =
-                        "Three floors, three pianos, no wobble. A trio in your honour, {name}." to
+                        "Three storeys, three pianos, no wobble. A trio in your honour, {name}." to
                             "Tres pisos, tres pianos, nada se mueve. Un trío en tu honor, {name}.",
                     afterCollapse =
                         "That was not the chord we were hoping for." to "Ese no era el acorde que esperábamos.",
@@ -511,10 +514,10 @@ object GameStory {
                         "Bakes before dawn. Never stops smiling, never stops kneading." to
                             "Hornea antes del amanecer. Nunca deja de sonreír ni de amasar.",
                     request =
-                        "Three storeys: my family upstairs, my bakery on the ground floor." to
+                        "Three storeys: my family upstairs, my bakery on the ground storey." to
                             "Tres pisos: mi familia arriba, mi panadería en el primero.",
                     demand =
-                        "The shop front on the left of the ground floor stays open: people need to see the bread." to
+                        "The shop front on the left of the ground storey stays open: people need to see the bread." to
                             "El frente de la tienda, a la izquierda del primer piso, queda abierto: la gente tiene que ver el pan.",
                     afterWin =
                         "The bread is out, the building is up. First loaf is yours, {name}." to
@@ -560,7 +563,7 @@ object GameStory {
                         "A garage tall enough for my bus, and a flat above it for me." to
                             "Un garaje con altura para mi bus, y un departamento encima para mí.",
                     demand =
-                        "The ground floor is tall, and the bus door on the left stays clear." to
+                        "The ground storey is tall, and the bus door on the left stays clear." to
                             "El primer piso es alto, y la puerta del bus, a la izquierda, queda libre.",
                     afterWin =
                         "Bus in, me up, nothing swaying. Hop on any time, {name}." to

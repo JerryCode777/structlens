@@ -34,7 +34,7 @@ class BuildingStoryTest {
             assertTrue(card.title.isNotBlank() && card.line.isNotBlank())
         }
         assertEquals("A long room", buildingLevelText(BuildingLevels.all.first(), Language.ENGLISH).title)
-        assertEquals("Training site", buildingLevelText(BuildingLevels.training, Language.ENGLISH).title)
+        assertEquals("Your first day", buildingLevelText(BuildingLevels.training, Language.ENGLISH).title)
         assertEquals(
             "Tienda de esquina",
             buildingLevelText(BuildingLevels.byId("corner-shop")!!, Language.SPANISH).title,

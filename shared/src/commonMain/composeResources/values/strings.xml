@@ -919,7 +919,7 @@
         <item quantity="other">Opens with %1$d more stars</item>
     </plurals>
     <string name="game_mode_pro">Professional mode</string>
-    <string name="game_mode_pro_line">Structure a real house</string>
+    <string name="game_mode_pro_line">Prepare a review of your real home</string>
     <string name="game_mode_pro_note">Draw your own home: an AI reads the plan and a checklist says what an engineer should look at. No stars and no test here.</string>
     <string name="game_town_free_site_picture">An open building lot with a small crane, a stack of beams and a sign</string>
     <string name="game_town_padlock">Locked</string>
@@ -937,7 +937,7 @@
     <string name="game_story_scene">Picture %1$d of %2$d</string>
     <string name="game_story_begin">Start</string>
     <string name="game_title_play_next">Next: level %1$d</string>
-    <string name="game_title_play_training">First: the training site</string>
+    <string name="game_title_play_training">First: your first day</string>
     <string name="game_back">Back</string>
     <string name="game_name_question">What's your name?</string>
     <string name="game_name_line">You start today at %1$s. This is what the clients will call you.</string>
@@ -960,11 +960,10 @@
     <string name="free_conflict_size">Here you said %1$s are %2$s, but your details say %3$s. Your details were not changed; the app will ask which is right.</string>
     <string name="game_name">Build it, test it</string>
     <string name="game_entry">Play: build it, test it</string>
-    <string name="game_map_subtitle">Give each made-up building a structure, press Test, and watch it stand or fall.</string>
     <string name="game_level_number">Level %1$d</string>
     <string name="game_level_locked">Locked: earn a star in level %1$d first</string>
     <string name="game_stars">%1$d of 3 stars</string>
-    <string name="game_budget">Budget: %1$d of %2$d spent</string>
+    <string name="game_budget">Coins spent: %1$d of %2$d</string>
     <string name="game_part_light_column">Light column</string>
     <string name="game_part_heavy_column">Heavy column</string>
     <string name="game_part_light_beam">Light beam</string>
@@ -992,7 +991,7 @@
     <string name="game_refusal_foundation">There is no foundation there to stand on.</string>
     <string name="game_refusal_overlap">Another part is already there.</string>
     <string name="game_refusal_open">The level keeps that space open: no brace and no wall there.</string>
-    <string name="game_refusal_budget">That would go over the budget.</string>
+    <string name="game_refusal_budget">You do not have enough coins for that.</string>
     <string name="game_refusal_many">The site takes no more parts.</string>
     <string name="game_refusal_given">That part belongs to the level and stays.</string>
     <string name="game_refusal_other">That cannot be built.</string>
@@ -1010,9 +1009,6 @@
     <string name="game_result_stands">It stands</string>
     <string name="game_result_collapses">It fell</string>
     <string name="game_result_sways">It held, but swayed too far</string>
-    <string name="game_result_cost">Cost: %1$d of %2$d</string>
-    <string name="game_result_hardest">The part that worked hardest reached %1$d% of its strength.</string>
-    <string name="game_result_sway">Widest sway: %1$s cells.</string>
     <string name="game_keep_building">Keep building</string>
     <string name="game_next">Next level</string>
     <string name="game_levels">Levels</string>
@@ -1025,13 +1021,7 @@
     <string name="game_lesson_title">What you learned</string>
     <string name="game_lesson_got_it">Got it</string>
     <string name="game_hint_title">A hint from the game</string>
-    <string name="game_hint_show">Show a hint</string>
     <string name="game_tutorial_skip">Skip</string>
-    <string name="game_tutorial_pick_beam">Pick a beam from the tray.</string>
-    <string name="game_tutorial_watch">Watch…</string>
-    <string name="game_tutorial_pick_column">Pick a column again.</string>
-    <string name="game_tutorial_try_again">Not yet. Press Keep building and put the column under the middle.</string>
-    <string name="game_tutorial_keep_building">Press Keep building.</string>
     <string name="game_story_take_job">Take the job</string>
     <string name="game_story_mentor">The firm's senior</string>
     <string name="game_story_start">Start</string>
@@ -1043,20 +1033,11 @@
     <string name="game_goal_quake">a quake</string>
     <string name="game_goal_open">a space kept open</string>
     <string name="game_goal_sway">swaying little</string>
-    <string name="game_free_size_small">Small</string>
-    <string name="game_free_size_medium">Medium</string>
-    <string name="game_free_size_large">Large</string>
-    <string name="game_free_quake">Quake: %1$d% of the weight</string>
-    <string name="game_free_wind">Wind: %1$d</string>
-    <string name="game_free_people">People come in</string>
-    <string name="game_free_settings">Test settings</string>
-    <string name="game_free_close">Close the settings</string>
     <string name="game_why">Why?</string>
     <string name="game_why_close">Hide why</string>
     <string name="game_learned">Learned</string>
-    <string name="game_building_storeys">Floor</string>
-    <string name="game_building_storey_ground">the ground floor</string>
-    <string name="game_building_storey">storey %1$d</string>
+    <string name="game_building_storeys">Storey</string>
+    <string name="game_building_storey">Storey %1$d</string>
     <string name="game_building_slab_thin">Thin slab</string>
     <string name="game_building_slab_thick">Thick slab</string>
     <string name="game_building_plan_hint">Tap a crossing for a column, drag along a line for a beam, tap a bay for a slab.</string>
@@ -1073,10 +1054,6 @@
     <string name="game_building_along_x">Along the lines 1, 2…: from side to side.</string>
     <string name="game_building_along_y">Along the lines A, B…: from front to back.</string>
     <string name="game_btut_look_3d">It stands. Look at what you built, in 3D.</string>
-    <string name="game_building_floor_0">Ground</string>
-    <string name="game_building_floor_1">1st</string>
-    <string name="game_building_floor_2">2nd</string>
-    <string name="game_building_floor_3">3rd</string>
     <string name="pro_guide_open">See the guide</string>
     <string name="pro_guide_step">Step %1$d of %2$d</string>
     <string name="pro_guide_next">Next</string>

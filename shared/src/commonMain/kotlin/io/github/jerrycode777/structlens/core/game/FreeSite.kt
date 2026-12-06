@@ -150,7 +150,7 @@ enum class FreeSiteNeed {
     /** A crowd comes in. */
     CROWD,
 
-    /** Three storeys or more pushed sideways: the lowest storey carries the push of all above it. */
+    /** Three storeys or more pushed sideways: storey 1 carries the push of every storey above it. */
     TALL_AND_PUSHED,
 }
 
@@ -211,7 +211,7 @@ fun freeSiteNeedText(
                     "It is pushed sideways along X: give the frames on the numbered lines (1, 2…) " +
                         "braces or walls.",
                 spanish =
-                    "Lo empujan de lado a lo largo de X: dale arriostres o muros a los pórticos " +
+                    "Lo empujan de lado a lo largo de X: dale diagonales o muros a los pórticos " +
                         "de los ejes con número (1, 2…).",
             )
         }
@@ -222,7 +222,7 @@ fun freeSiteNeedText(
                     "It is pushed sideways along Y: give the frames on the lettered lines (A, B…) " +
                         "braces or walls.",
                 spanish =
-                    "Lo empujan de lado a lo largo de Y: dale arriostres o muros a los pórticos " +
+                    "Lo empujan de lado a lo largo de Y: dale diagonales o muros a los pórticos " +
                         "de los ejes con letra (A, B…).",
             )
         }
@@ -237,14 +237,14 @@ fun freeSiteNeedText(
         FreeSiteNeed.THICK_SLAB -> {
             language.text(
                 english = "The bays are too wide for the thin slab: lay the thick one.",
-                spanish = "Los paños son muy anchos para la losa delgada: pon la gruesa.",
+                spanish = "Los vanos son muy anchos para la losa delgada: pon la gruesa.",
             )
         }
 
         FreeSiteNeed.ONE_WAY_SLABS -> {
             language.text(
                 english = "The bays are long and narrow: each slab rests on its long beams.",
-                spanish = "Los paños son largos y angostos: cada losa se apoya en sus vigas largas.",
+                spanish = "Los vanos son largos y angostos: cada losa se apoya en sus vigas largas.",
             )
         }
 
@@ -264,8 +264,8 @@ fun freeSiteNeedText(
 
         FreeSiteNeed.TALL_AND_PUSHED -> {
             language.text(
-                english = "Tall and pushed sideways: the lowest storey takes the push of all above it.",
-                spanish = "Alto y empujado de lado: el nivel más bajo recibe el empuje de todo lo de arriba.",
+                english = "Tall and pushed sideways: storey 1 takes the push of every storey above it.",
+                spanish = "Alto y empujado de lado: el piso 1 recibe el empuje de todos los pisos de arriba.",
             )
         }
     }

@@ -134,7 +134,7 @@ object BuildingTutorial {
                     ask =
                         language.text(
                             english = "Back in the plan, lay a slab on the bay.",
-                            spanish = "De vuelta en la planta, pon una losa en el paño.",
+                            spanish = "De vuelta en la planta, pon una losa en el vano.",
                         ),
                     shows =
                         language.text(
@@ -152,7 +152,7 @@ object BuildingTutorial {
                 TutorialText(
                     ask =
                         language.text(
-                            english = "Press Test and watch.",
+                            english = "Press Test it and watch.",
                             spanish = "Pulsa Probar y mira.",
                         ),
                     shows =
@@ -168,7 +168,7 @@ object BuildingTutorial {
                     ask =
                         language.text(
                             english = "Make the front and back beams heavy.",
-                            spanish = "Cambia las vigas del frente y del fondo por vigas robustas.",
+                            spanish = "Cambia las vigas del frente y del fondo por vigas gruesas.",
                         ),
                     shows =
                         language.text(

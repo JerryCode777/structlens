@@ -12,7 +12,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import io.github.jerrycode777.structlens.core.coach.GameCoach
 import io.github.jerrycode777.structlens.core.game.BuildingLevels
 import io.github.jerrycode777.structlens.core.game.Chapter
 import io.github.jerrycode777.structlens.core.game.GameLevel
@@ -21,7 +20,6 @@ import io.github.jerrycode777.structlens.core.game.GameStory
 import io.github.jerrycode777.structlens.core.game.RunOutcome
 import io.github.jerrycode777.structlens.core.game.buildingLevelText
 import io.github.jerrycode777.structlens.features.building.systemPrefersReducedMotion
-import io.github.jerrycode777.structlens.features.game.GameCoachSlot
 import io.github.jerrycode777.structlens.features.game.GameMapScreen
 import io.github.jerrycode777.structlens.features.game.GameNameCard
 import io.github.jerrycode777.structlens.features.game.GamePlayer
@@ -33,7 +31,6 @@ import io.github.jerrycode777.structlens.features.game.building.BuildingPlanScre
 import io.github.jerrycode777.structlens.features.game.building.BuildingTutorialScreen
 import io.github.jerrycode777.structlens.features.game.clientLookOf
 import io.github.jerrycode777.structlens.features.game.coach.GameBuildingCoachPanel
-import io.github.jerrycode777.structlens.features.game.coach.GameCoachPanel
 import io.github.jerrycode777.structlens.features.game.free.FreeBuildingScreen
 import io.github.jerrycode777.structlens.features.game.gameColors
 import io.github.jerrycode777.structlens.features.game.scene3d.GameBuilding3D
@@ -297,30 +294,6 @@ internal fun GameLevelDestination(
         }
     }
 }
-
-/**
- * The coach's panel on a level's result, where it waits behind "Why?": folded to the first
- * sentence of the game's reading, with "More" for the rest, under its own heading beside the
- * firm's senior.
- */
-internal fun gameCoachSlot(
-    level: GameLevel,
-    coach: GameCoach?,
-    onOpenSettings: () -> Unit,
-): GameCoachSlot =
-    { build, run, onHighlight, onPropose ->
-        GameCoachPanel(
-            level = level,
-            build = build,
-            run = run,
-            coach = coach,
-            onHighlight = onHighlight,
-            onOpenSettings = onOpenSettings,
-            onPropose = onPropose,
-            collapsed = true,
-            headed = true,
-        )
-    }
 
 /**
  * A level of the game that is a whole building, in plan and storeys. One that does not exist, or is not

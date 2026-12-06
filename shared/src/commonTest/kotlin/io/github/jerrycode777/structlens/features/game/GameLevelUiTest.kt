@@ -15,11 +15,9 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
-import io.github.jerrycode777.structlens.core.coach.gameReading
 import io.github.jerrycode777.structlens.core.domain.Language
 import io.github.jerrycode777.structlens.core.game.GameBuild
 import io.github.jerrycode777.structlens.core.game.GameFixtures
@@ -32,14 +30,9 @@ import io.github.jerrycode777.structlens.core.game.GameStory
 import io.github.jerrycode777.structlens.core.game.GridPoint
 import io.github.jerrycode777.structlens.core.game.PartType
 import io.github.jerrycode777.structlens.core.game.RunOutcome
-import io.github.jerrycode777.structlens.core.game.simulate
 import io.github.jerrycode777.structlens.designsystem.QuietButton
 import io.github.jerrycode777.structlens.designsystem.StructLensTheme
-import io.github.jerrycode777.structlens.features.game.coach.GAME_COACH_CARD_TAG
-import io.github.jerrycode777.structlens.features.game.coach.GAME_COACH_MORE_TAG
-import io.github.jerrycode777.structlens.features.game.coach.GAME_COACH_TAG
 import io.github.jerrycode777.structlens.features.settings.AppLanguage
-import io.github.jerrycode777.structlens.gameCoachSlot
 import io.github.jerrycode777.structlens.ui.setContentIn
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -153,13 +146,13 @@ class GameLevelUiTest {
     fun aDragBuildsAPartAndTheBudgetFollows() =
         runComposeUiTest {
             show()
-            onNode(hasContentDescription("Budget: 0 of ${level.budget} spent")).assertExists()
+            onNode(hasContentDescription("Coins spent: 0 of ${level.budget}")).assertExists()
 
             // The first tool in hand is a column: dragged up from a foundation, two cells.
             drag(0, 0, 0, 2)
 
             val cost = 2 * PartType.LIGHT_COLUMN.costPerUnit
-            onNode(hasContentDescription("Budget: $cost of ${level.budget} spent")).assertExists()
+            onNode(hasContentDescription("Coins spent: $cost of ${level.budget}")).assertExists()
             onNode(hasContentDescription("The site of the level, with 1 parts built")).assertExists()
         }
 
@@ -308,37 +301,6 @@ class GameLevelUiTest {
         }
 
     @Test
-    fun theCoachsPanelWaitsBehindWhyFoldedToItsFirstSentence() =
-        runComposeUiTest {
-            // A first try of a level whose reading has more than one sentence, and the panel as the
-            // routing builds it, without an AI coach.
-            val (site, built) =
-                GameLevels.all
-                    .map { it to GameSolutions.byLevel.getValue(it.id).naive }
-                    .first { (site, built) ->
-                        gameReading(site, built, simulate(site, built), Language.ENGLISH).hints.size > 1
-                    }
-            show(build = built, site = site, coach = gameCoachSlot(site, coach = null) {})
-            onNode(hasTestTag(GAME_TEST_TAG)).performClick()
-            waitUntil(
-                "the result to be told",
-                TIMEOUT,
-            ) { onAllNodes(hasTestTag(GAME_WHY_TAG)).fetchSemanticsNodes().isNotEmpty() }
-
-            // Nothing of the coach is on the result until the player asks why.
-            onNode(hasTestTag(GAME_COACH_TAG)).assertDoesNotExist()
-            onNode(hasTestTag(GAME_WHY_TAG)).performClick()
-            waitForIdle()
-            onNode(hasTestTag(GAME_COACH_TAG)).assertExists()
-            // Folded: the first sentence of the game's reading, and the rest only after "More".
-            onNode(hasTestTag(GAME_COACH_CARD_TAG + "test-0")).assertExists()
-            onNode(hasTestTag(GAME_COACH_CARD_TAG + "test-1")).assertDoesNotExist()
-            onNode(hasTestTag(GAME_COACH_MORE_TAG)).performScrollTo().performClick()
-            waitForIdle()
-            onNode(hasTestTag(GAME_COACH_CARD_TAG + "test-1")).assertExists()
-        }
-
-    @Test
     fun aChangeTheCoachPutsForwardIsShownOnTheSiteAndBuiltOnlyByThePlayer() =
         runComposeUiTest {
             show(build = GameFixtures.failingBuild)
@@ -443,7 +405,7 @@ class GameLevelUiTest {
             tap(0, 2)
             onNode(hasContentDescription("The site of the level, with 1 parts built")).assertExists()
             val cost = 2 * PartType.LIGHT_COLUMN.costPerUnit
-            onNode(hasContentDescription("Budget: $cost of ${level.budget} spent")).assertExists()
+            onNode(hasContentDescription("Coins spent: $cost of ${level.budget}")).assertExists()
 
             // Tapping the start again lets it go: nothing is built.
             tap(4, 0)

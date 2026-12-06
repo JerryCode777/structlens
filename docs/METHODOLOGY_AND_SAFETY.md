@@ -532,7 +532,7 @@ that a lopsided building gets the warning and a balanced one does not.
 player meets the plan, the frames and the 3D view with almost nothing in them, and the push comes from
 one direction at a time until the last chapter, but for the narrow tower. Eleven keep the id and the client of the elevation level
 that taught the same idea, so stars earned there carry over: a long room whose slab rests on its long
-sides, floors on floors, the wind, stiffness, an open ground floor under stiff walls, a heavy tank on the
+sides, floors on floors, the wind, stiffness, an open ground storey under stiff walls, a heavy tank on the
 roof, a tall first storey, the first wall, walls down to the ground, and walls with a frame. The tank is
 a heavy load on the slab of one bay of the top floor: a weight on a slab, carried by its beams and shaken
 with it, not a point load on a joint. The elevation level "The short column" has no building version: its
@@ -557,7 +557,7 @@ building site, with no stars, come with them.
 | 6 | `first-shake` | The wind | 1 × 1 bay; 1 | Wind along X | A brace in each frame along the wind | No |
 | 7 | `too-much-sway` | Too much sway | 2 × 1 bays; 2 | Wind along X, sway limit | Strong is not stiff | No |
 | 8 | `long-shed` | A long shed | 4 × 1 bays, each 3 × 6; 1 | Wind along Y | Frames too deep for a brace resist by their own strength, the end ones too | No |
-| 9 | `soft-storey` | The open ground floor | 2 × 1 bays; 3, walls given above | Shaking along X | The open storey takes the movement | Yes: a brace in the ground storey |
+| 9 | `soft-storey` | The open ground storey | 2 × 1 bays; 3, walls given above | Shaking along X | The open storey takes the movement | Yes: a brace in the ground storey |
 | 10 | `heavy-top` | A tank on the roof | 2 × 1 bays; 2, a tank on one bay | Shaking along X | A heavy top pushes hard, all the way down | No |
 | 11 | `tall-first-storey` | A tall first storey | 2 × 1 bays; 2, the first 4 high | Shaking along X | The tall storey moves most | No |
 | 12 | `narrow-tower` | A narrow tower | 1 × 1 bay; 4 | Wind along X and Y, sway limit | A narrow tower bends as a whole: braces in every storey, strong columns at its foot | No |
@@ -567,7 +567,7 @@ building site, with no stars, come with them.
 | 16 | `wind-from-two-sides` | Wind from two sides | 1 × 1 bay; 3 | Wind along X and Y, sway limit | Each direction needs its own walls | No |
 | 17 | `corner-shop` | Corner shop | 2 × 1 bays; 2, open front | Shaking along X and Y | Walls off the middle: a real building would twist (a warning only) | No |
 | 18 | `row-houses` | Row houses | 4 × 1 bays, each 2 × 4; 2, the whole front open below | Shaking along X and Y | Walls at both ends for Y, at the two ends of the back for X | No |
-| 19 | `four-storeys` | Four storeys | 2 × 1 bays; 4, a gate kept open | Shaking along X and Y, tight budget | Strength at the bottom and in what reaches the ground, each way | No |
+| 19 | `four-storeys` | Four storeys | 2 × 1 bays; 4, a gate kept open | Shaking along X and Y, few coins | Strength at the bottom and in what reaches the ground, each way | No |
 
 Bays are 3 cells on a side in most levels; the first level's room and the long rooms and the shed are 3
 by 6, the row houses 2 by 4, the tutorial's 6 by 3, the big room 5 by 5 beside one of 3 by 5, and the
@@ -578,7 +578,7 @@ wide is spanned one way; the thin slab reaches 4 cells and the thick one 6.
 plain light frame, every build one move away (one part made heavier, one wall or one brace either way in
 any bay of any line and storey) must lose, except in the four levels whose lesson is one move, where
 only that move may win: a heavier part on the middle line of "Two rooms", a brace in the ground storey
-of "The open ground floor", a wall in "The first wall", and a wall in the ground storey of "Walls down
+of "The open ground storey", a wall in "The first wall", and a wall in the ground storey of "Walls down
 to the ground". The frame of the heaviest parts everywhere must not win any level: where it would
 stand, it costs more than the budget. Each level is also held to a list of tempting half-answers that
 must fail (for example, in the long room, heavy beams on the short sides; in the tank level, braces
