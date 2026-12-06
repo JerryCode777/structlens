@@ -213,6 +213,8 @@ internal fun BuildingPlanScreen(
     hint: String? = null,
     onResult: (BuildingRun) -> Unit = {},
     onNext: (() -> Unit)? = null,
+    // What the way on after a pass says: "Next level" unless told otherwise, as after the last level.
+    nextLabel: String? = null,
     coach: (@Composable (BuildingBuild, BuildingRun, (Set<String>) -> Unit) -> Unit)? = null,
     initialBuild: BuildingBuild = BuildingBuild(),
     reducedMotion: Boolean = false,
@@ -772,6 +774,7 @@ internal fun BuildingPlanScreen(
                                         lesson = lesson,
                                         hint = hint,
                                         onNext = if (guide == null) onNext else guideNext(done),
+                                        nextLabel = nextLabel,
                                         pop = !reducedMotion,
                                         coach = coach?.let { slot -> { slot(build, done) { lit = it } } },
                                         onKeepBuilding = {
@@ -1290,6 +1293,7 @@ private fun ResultCard(
     lesson: String?,
     hint: String?,
     onNext: (() -> Unit)?,
+    nextLabel: String?,
     pop: Boolean,
     coach: (@Composable () -> Unit)?,
     onKeepBuilding: () -> Unit,
@@ -1353,7 +1357,7 @@ private fun ResultCard(
         if (won && lesson != null) LearnedRibbon(lesson)
         if (won && onNext != null) {
             GameButton(
-                stringResource(Res.string.game_next),
+                nextLabel ?: stringResource(Res.string.game_next),
                 onNext,
                 Modifier.fillMaxWidth().tutorialTarget(TutorialTarget.Next),
                 GameButtonKind.ACTION,
@@ -1477,8 +1481,9 @@ private fun BuildingToolRow(
             val unit = each.unitPrice()
             ToolButton(
                 name = name,
-                // A free site counts no coins, so its parts show no price.
-                price = unit.toString().takeIf { level.scored },
+                // A free site counts no coins, so its parts show no price. The price is for each cell the part
+                // covers, and says so: a long beam costs more than its number.
+                price = stringResource(Res.string.game_price, unit).takeIf { level.scored },
                 description =
                     stringResource(Res.string.game_tool_build, name) +
                         if (level.scored) ". " + stringResource(Res.string.game_price, unit) else "",

@@ -2,6 +2,9 @@ package io.github.jerrycode777.structlens.features.game.free
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.ComposeUiTest
@@ -108,6 +111,32 @@ class FreeBuildingUiTest {
             onNodeWithTag(BUILDING_FREE_TAG).assertExists()
             onNodeWithTag(BUILDING_BUDGET_TAG).assertDoesNotExist()
             onNodeWithTag(BUILDING_CHANGE_SETUP_TAG).assertExists()
+        }
+
+    @Test
+    fun aPlayerWhoLeavesForTheTownFindsTheirBuildingWhereTheyLeftIt() =
+        runComposeUiTest {
+            val draft = FreeSiteDraft()
+            var onSite by mutableStateOf(true)
+            setContentIn(AppLanguage.ENGLISH) {
+                Box(Modifier.requiredSize(800.dp, 740.dp)) {
+                    if (onSite) FreeBuildingScreen(onBack = {}, playerName = "Sam", reducedMotion = true, draft = draft)
+                }
+            }
+            waitForIdle()
+            tap(FREE_NEXT_TAG)
+            tap(FREE_START_TAG)
+            placeAColumnAt(PlanNode(2, 0))
+            planSays(1)
+
+            // Out to the town, which takes the screen away, and in again: the same site, the same column.
+            onSite = false
+            waitForIdle()
+            onNodeWithTag(PLAN_STAGE_TAG).assertDoesNotExist()
+            onSite = true
+            waitForIdle()
+            onNodeWithTag(FREE_SETUP_TAG).assertDoesNotExist()
+            planSays(1)
         }
 
     @Test

@@ -141,11 +141,13 @@ class GameCoachPanelTest {
             // Nothing is sent until the player asks, and the line beside the button says what would be.
             assertTrue(agent.toolTurnRequests.isEmpty())
             // What is sent, in one short line; the whole sentence on "More".
-            assertTrue(shown("Sends your structure and this test to your AI."))
+            assertTrue(shown("Sends your structure and this test to the AI."))
             assertFalse(shown("Nothing else is sent."))
             onNodeWithTag(GAME_COACH_CONSENT_MORE_TAG).performScrollTo().performClick()
             assertTrue(
-                shown("Your structure and this test will be sent to the AI provider you set up. Nothing else is sent."),
+                shown(
+                    "Your structure and this test will be sent to the AI: through the contest demo access, or to your own provider if you saved a key. Nothing else is sent.",
+                ),
             )
             assertFalse(shown("The AI coach"))
             press("Ask the coach")

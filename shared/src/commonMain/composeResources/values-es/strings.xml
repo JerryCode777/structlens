@@ -7,9 +7,6 @@
     <string name="language_label">IDIOMA</string>
     <string name="language_group">Idioma</string>
     <string name="language_note">La app y el asistente usan este idioma.</string>
-    <string name="nav_profile">Perfil</string>
-    <string name="nav_findings">Hallazgos</string>
-    <string name="nav_report">Informe</string>
     <string name="nav_settings">Ajustes</string>
     <string name="back_to_town">Volver al pueblo</string>
     <string name="back_to_town_where">Tu casa real · modo profesional</string>
@@ -17,7 +14,6 @@
     <string name="cancel">Cancelar</string>
     <string name="demo_data">DATOS DE DEMOSTRACIÓN</string>
     <string name="demo_notice">Datos de demostración. Este caso es sintético y no proviene de un análisis de IA en vivo.</string>
-    <string name="welcome_title">Una primera mirada a la estructura de tu casa</string>
     <string name="welcome_demo">Ver ejemplos</string>
     <string name="welcome_sketch_caption">BOCETO DEL CASO SINTÉTICO DE DEMOSTRACIÓN</string>
     <string name="assessments_title">Tus evaluaciones</string>
@@ -29,9 +25,7 @@
     <string name="assessment_untitled">Edificio sin nombre</string>
     <string name="assessment_code">A-%1$s</string>
     <string name="assessment_saved">GUARDADA</string>
-    <string name="step_label">%3$s</string>
     <string name="step_profile">PERFIL</string>
-    <string name="step_findings">HALLAZGOS</string>
     <string name="profile_title">Cuéntanos sobre el edificio</string>
     <string name="profile_subtitle">“No lo sé” es una respuesta válida. Nunca adivinamos por ti.</string>
     <string name="profile_name">Un nombre para este edificio</string>
@@ -128,11 +122,9 @@
     <string name="settings_data_note">Las evaluaciones se guardan solo en este dispositivo, un archivo por cada una.</string>
     <string name="settings_delete_all">Borrar todas las evaluaciones</string>
     <string name="settings_delete_title">¿Borrar todas las evaluaciones?</string>
-    <string name="settings_delete_body">Se eliminarán todas las evaluaciones guardadas en este dispositivo. El caso de demostración permanece. Esto no se puede deshacer.</string>
+    <string name="settings_delete_body">Se eliminarán todas las evaluaciones guardadas en este dispositivo. Los ejemplos permanecen. Esto no se puede deshacer.</string>
     <string name="settings_delete_confirm">Borrar</string>
     <string name="settings_nothing_to_delete">No hay evaluaciones guardadas en este dispositivo.</string>
-    <string name="nav_inspection">Inspección</string>
-    <string name="step_inspection">INSPECCIÓN</string>
     <string name="profile_continue">Continuar a las fotos</string>
     <string name="section_summary_none">Aún sin respuestas</string>
     <string name="section_summary_count">%1$d de %2$d respondidas</string>
@@ -161,8 +153,7 @@
     <string name="inspection_profile_updated">PERFIL ACTUALIZADO · %1$s</string>
     <string name="inspection_observation_saved">OBSERVACIÓN GUARDADA</string>
     <string name="inspection_answer_hint">Escribe tu respuesta</string>
-    <string name="inspection_demo_read_only">El caso de demostración es de solo lectura: sus fotos y respuestas son sintéticas.</string>
-    <string name="inspection_view_findings">Hallazgos</string>
+    <string name="inspection_demo_read_only">Este ejemplo es de solo lectura: sus fotos y respuestas son sintéticas.</string>
     <string name="evidence_overline">FOTO %1$d DE %2$d · %3$s</string>
     <string name="evidence_no_image">FOTO NO DISPONIBLE EN ESTE DISPOSITIVO</string>
     <string name="evidence_demo_image">ILUSTRACIÓN DE LA DEMO SINTÉTICA · NO ES UNA FOTO</string>
@@ -233,18 +224,17 @@
     <string name="inspection_busy">Trabajando en ello</string>
     <string name="inspection_synthetic">ASISTENTE DE DEMOSTRACIÓN GUIONIZADO · NO ES ANÁLISIS DE IA EN VIVO</string>
     <string name="inspection_note_label">SOBRE TU ÚLTIMA FOTO</string>
-    <string name="inspection_no_assistant">No hay un asistente de IA configurado, así que las fotos se guardan sin revisar y no se hacen preguntas. Agrega una clave de proveedor, o activa el acceso de demostración del concurso, en Ajustes para activarlo.</string>
     <string name="notice_unsupported_image">Ese archivo no es una imagen JPEG, PNG o WebP. No se agregó nada.</string>
     <string name="notice_photo_too_large">Esa foto es demasiado grande. No se agregó nada.</string>
     <string name="notice_analysis_not_set_up">La foto se guardó. No se ha revisado porque no hay un asistente de IA configurado.</string>
     <string name="notice_picker_failed">No se pudo abrir la foto.</string>
     <string name="evidence_open">Abrir foto: %1$s</string>
     <string name="settings_key_label">Tu clave del proveedor de IA</string>
-    <string name="settings_key_note">Se guarda solo en este dispositivo. Sin clave puedes usar el acceso de demostración del concurso, o explorar el caso de demostración.</string>
+    <string name="settings_key_note">Se guarda solo en este dispositivo. Sin clave puedes usar el acceso de demostración del concurso, o explorar los ejemplos.</string>
     <string name="settings_key_save">Guardar clave</string>
     <string name="settings_key_remove">Quitar clave</string>
     <string name="settings_key_saved">Clave guardada · análisis en vivo disponible</string>
-    <string name="settings_key_missing">Sin clave guardada · solo caso de demostración</string>
+    <string name="settings_key_missing">Sin clave guardada · solo ejemplos</string>
     <string name="settings_key_missing_demo">Sin clave guardada · se usa el acceso de demostración del concurso</string>
     <string name="consent_photo_title">FOTO SIN REVISAR · %1$s</string>
     <string name="consent_photo_body">Para revisarla, esta foto (sin su ubicación ni otros metadatos) y lo ya registrado sobre el edificio se envían al proveedor de IA, con tu clave o por el acceso de demostración del concurso. No se envía nada hasta que tú lo decidas.</string>
@@ -299,7 +289,7 @@
     <string name="transfer_failure_unreadable">Ese archivo no es un archivo de evaluación de StructLens, o está dañado.</string>
     <string name="transfer_failure_newer">Ese archivo se creó con una versión más nueva de StructLens. Actualiza la app para abrirlo.</string>
     <string name="transfer_failure_too_large">La evaluación y sus fotos son demasiado grandes para un solo archivo.</string>
-    <string name="transfer_failure_demo">El caso de demostración viene incluido y no se exporta ni se importa.</string>
+    <string name="transfer_failure_demo">Los ejemplos vienen incluidos y no se exportan ni se importan.</string>
     <string name="transfer_failure_storage">No se pudo leer o escribir el archivo en este dispositivo.</string>
     <string name="assessments_no_photos">Aún sin fotos</string>
     <string name="voice_dictate">Responder por voz</string>
@@ -356,9 +346,6 @@
 
     <!-- Photo-first start, result summary and analysis progress (ui lane). -->
     <string name="photo_take">Tomar una foto</string>
-    <string name="welcome_step_1">Toma una foto de tu casa o edificio pequeño.</string>
-    <string name="welcome_step_2">Responde unas preguntas.</string>
-    <string name="welcome_step_3">Recibe una lista de lo que un profesional debería revisar, con las razones.</string>
     <string name="welcome_my_assessments">Mis evaluaciones</string>
     <string name="progress_title">ANALIZANDO LA FOTO</string>
     <string name="progress_stored">Foto guardada en este dispositivo</string>
@@ -411,7 +398,6 @@
     <string name="examples_summary_added">Piso agregado después: %1$s</string>
     <string name="examples_record">Registrar esto</string>
     <string name="examples_show">Ver los ejemplos</string>
-    <string name="nav_assessment_sections">Secciones de esta evaluación</string>
     <string name="demo_read_only_note">Ejemplo: solo lectura. Empieza la tuya con una foto.</string>
     <string name="assessment_delete">Borrar esta evaluación</string>
     <string name="assessment_delete_title">¿Borrar esta evaluación?</string>
@@ -428,7 +414,6 @@
     <string name="example_concrete_five">Cinco pisos, pórticos de concreto, varias familias, planta baja abierta</string>
     <string name="examples_summary_open">Planta baja abierta: %1$s</string>
     <string name="profile_q_open_ground">¿La planta baja es mayormente abierta, como una tienda, una cochera o columnas con pocos muros entre ellas?</string>
-    <string name="nav_floor_plan">Boceto de planta</string>
     <string name="plan_entry_title">Boceto de la planta (opcional)</string>
     <string name="plan_entry_body">Dibuja tu casa vista desde arriba, como en una pizarra. Agrega lo que una foto no puede mostrar.</string>
     <string name="plan_entry_open">Dibujar la planta</string>
@@ -480,7 +465,7 @@
     <string name="drawings_remove">Quitar</string>
     <string name="drawings_read">Pedir a la IA que mire esta lámina</string>
     <string name="drawings_read_send">Enviar esta lámina a la IA</string>
-    <string name="drawings_read_consent">La imagen de esta lámina se enviará al proveedor de IA que configuraste.</string>
+    <string name="drawings_read_consent">La imagen de esta lámina se enviará a la IA para leerla: mediante el acceso de demostración del concurso, o a tu propio proveedor si guardaste una clave.</string>
     <string name="drawings_reading">Mirando la lámina…</string>
     <string name="drawings_reading_kind">Parece ser: %1$s</string>
     <string name="drawings_reading_shows">Muestra: %1$s</string>
@@ -593,7 +578,6 @@
     <string name="example_timber_one">Un piso, estructura de madera</string>
     <string name="path_reason_no_sheets">sin láminas de planos</string>
     <string name="path_reason_drawings_declared">Dijiste que hay planos: adjúntalos aquí</string>
-    <string name="path_documents_intro">Dos cosas que solo tú puedes agregar, ambas opcionales: cómo se ve el edificio desde arriba, y sus planos si los tienes.</string>
     <plurals name="path_reason_sheets">
         <item quantity="one">%1$d lámina de planos</item>
         <item quantity="other">%1$d láminas de planos</item>
@@ -694,7 +678,7 @@
     <string name="ask_roof_sloped">Inclinado</string>
     <string name="free_conflict_storeys">Aquí respondiste %1$s pisos, pero tus datos dicen %2$s. Tus datos no se cambiaron; la aplicación preguntará cuál es el correcto.</string>
     <string name="free_conflict_roof">Aquí respondiste techo %1$s, pero tus datos dicen %2$s. Tus datos no se cambiaron; la aplicación preguntará cuál es el correcto.</string>
-    <string name="free_consent">Tu dibujo se enviará al proveedor de IA que configuraste.</string>
+    <string name="free_consent">Tu dibujo se enviará a la IA para leerlo: mediante el acceso de demostración del concurso, o a tu propio proveedor si guardaste una clave.</string>
     <string name="free_reading">Leyendo el dibujo…</string>
     <string name="free_unreadable">El dibujo no se pudo leer como una planta. Dibuja el contorno de la casa como una sola figura cerrada e inténtalo otra vez.</string>
     <string name="free_drawing_changed">Tu dibujo cambió desde que se leyó, así que no se confirmó nada. Haz que se lea de nuevo.</string>
@@ -702,12 +686,12 @@
     <string name="free_copy_details">Copiar detalles</string>
     <string name="free_details_copied">Detalles copiados</string>
     <string name="free_problem_drawing">No se pudo preparar tu dibujo para la IA, así que no se envió nada. Tu dibujo se conserva; inténtalo de nuevo.</string>
-    <string name="free_problem_credit">La cuenta del proveedor de IA no tiene saldo, así que el dibujo no se leyó. Añade saldo en el proveedor e inténtalo de nuevo.</string>
+    <string name="free_problem_credit">La cuenta de IA no tiene saldo, así que el dibujo no se leyó. Con tu propia clave, añade saldo en el proveedor; con el acceso de demostración del concurso, inténtalo más tarde.</string>
     <string name="free_problem_no_images">El modelo indicado en Ajustes no puede ver imágenes, así que no puede leer un dibujo. Elige un modelo que acepte imágenes, o deja vacío el campo del modelo para usar el predeterminado.</string>
     <string name="free_problem_no_tools">El modelo indicado en Ajustes no puede usar herramientas, que es como la IA da aquí su respuesta. Elige un modelo que admita llamadas a herramientas, o deja vacío el campo del modelo para usar el predeterminado.</string>
-    <string name="free_problem_refused">El proveedor de IA rechazó la solicitud. Suele significar que el nombre del modelo en Ajustes está mal o no está disponible para tu cuenta. Revísalo, o deja vacío el campo para usar el predeterminado.</string>
+    <string name="free_problem_refused">El proveedor de IA rechazó la solicitud. Con tu propia clave, puede que el nombre del modelo en Ajustes esté mal o no esté disponible para tu cuenta: revísalo, o deja vacío el campo para usar el predeterminado. Con el acceso de demostración del concurso, inténtalo más tarde.</string>
     <string name="free_problem_timeout">La IA tardó demasiado en responder, así que no se leyó nada. Tu dibujo se conserva; inténtalo de nuevo en un momento.</string>
-    <string name="free_problem_words">La IA respondió con palabras en lugar de leer el dibujo, dos veces, así que no salió nada. Inténtalo de nuevo; si sigue pasando, puede que el modelo indicado en Ajustes no sepa usar herramientas.</string>
+    <string name="free_problem_words">La IA respondió con palabras en lugar de leer el dibujo, dos veces, así que no salió nada. Inténtalo de nuevo; si sigue pasando con tu propia clave, puede que el modelo indicado en Ajustes no sepa usar herramientas.</string>
     <string name="free_problem_not_usable">La IA respondió, pero lo que envió no pasó las comprobaciones de la aplicación, así que no se usó. Tu dibujo se conserva; inténtalo de nuevo.</string>
     <string name="free_problem_retries">La IA siguió enviando respuestas que no pasaban las comprobaciones de la aplicación, así que se detuvo la lectura. Tu dibujo se conserva; inténtalo de nuevo, o dibuja el contorno con más claridad.</string>
     <string name="free_problem_reply">El proveedor de IA envió una respuesta que no se pudo usar, así que no se leyó nada. Tu dibujo se conserva; inténtalo de nuevo.</string>
@@ -891,8 +875,8 @@
     <string name="game_coach_ask">Preguntar al entrenador</string>
     <string name="game_coach_ask_again">Preguntar otra vez al entrenador</string>
     <string name="game_coach_asking">El entrenador está leyendo tu prueba…</string>
-    <string name="game_coach_consent">Tu estructura y esta prueba se enviarán al proveedor de IA que configuraste. No se envía nada más.</string>
-    <string name="game_coach_consent_short">Envía tu estructura y esta prueba a tu IA.</string>
+    <string name="game_coach_consent">Tu estructura y esta prueba se enviarán a la IA: mediante el acceso de demostración del concurso, o a tu propio proveedor si guardaste una clave. No se envía nada más.</string>
+    <string name="game_coach_consent_short">Envía tu estructura y esta prueba a la IA.</string>
     <string name="game_coach_failed">El entrenador no pudo responder esta vez. Arriba está lo que mostró la propia prueba.</string>
     <string name="game_coach_limit">Ya se le preguntó al entrenador %1$d veces sobre esta prueba. Cambia la estructura y prueba otra vez.</string>
     <string name="game_coach_no_key">Un entrenador de IA también puede leer tu prueba cuando haya una IA configurada. El juego está completo sin él.</string>
@@ -906,7 +890,7 @@
         <item quantity="one">Nivel %1$d · %2$d estrella</item>
         <item quantity="other">Nivel %1$d · %2$d estrellas</item>
     </plurals>
-    <string name="game_map_title">Las obras</string>
+    <string name="game_map_title">El pueblo</string>
     <string name="game_map_here">Estás aquí</string>
     <string name="game_map_plot">Nivel %1$d: %2$s</string>
     <string name="game_map_enter">Entrar: %1$s</string>
@@ -936,7 +920,7 @@
     <string name="game_title_story">Ver la introducción</string>
     <string name="game_story_line_town">En un pueblo entre cerros, las familias construyen sus casas piso a piso.</string>
     <string name="game_story_line_shake">A veces la tierra tiembla, y algunas casas se agrietan.</string>
-    <string name="game_story_line_firm">Llegas a Viga &amp; Vaivén. Sénior del estudio te entrega un casco.</string>
+    <string name="game_story_line_firm">Llegas a Viga &amp; Vaivén. La persona sénior del estudio te entrega un casco.</string>
     <string name="game_story_line_client">Doña Petronila espera con sus libros. Cada edificio es una promesa para alguien.</string>
     <string name="game_story_line_build">¡A construir!</string>
     <string name="game_story_next">Siguiente imagen</string>
@@ -966,7 +950,7 @@
     <string name="free_conflict_size">Aquí dijiste que %1$s son de %2$s, pero tus datos dicen %3$s. Tus datos no se cambiaron; la aplicación preguntará cuál es el correcto.</string>
     <string name="game_name">Constrúyelo y pruébalo</string>
     <string name="game_level_number">Nivel %1$d</string>
-    <string name="game_xp_needs">Necesitas %1$d XP · tienes %2$d</string>
+    <string name="game_xp_needs">Pide %1$d XP · tienes %2$d</string>
     <string name="game_xp_more">Necesitas más experiencia para construir este proyecto</string>
     <string name="game_xp">XP %1$d</string>
     <string name="game_xp_description">Experiencia: %1$d XP</string>

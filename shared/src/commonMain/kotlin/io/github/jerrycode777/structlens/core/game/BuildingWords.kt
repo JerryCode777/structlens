@@ -385,9 +385,9 @@ private val BUILDING_LEVEL_WORDS: Map<String, List<Pair<String, String>>> =
             ),
         "tall-first-storey" to
             listOf(
-                "A tall first storey" to
+                "A tall ground storey" to
                     "Un primer piso alto",
-                "The first storey is taller than the one above. Keep it standing." to
+                "The ground storey is taller than the one above. Keep it standing." to
                     "El primer piso es más alto que el de arriba. Mantenlo en pie.",
                 "A longer column bends more under the same push, so the tall storey moves most. Brace it." to
                     "Una columna más larga se dobla más con el mismo empuje, y el piso alto es el que más se mueve. Ponle diagonales a ese piso.",

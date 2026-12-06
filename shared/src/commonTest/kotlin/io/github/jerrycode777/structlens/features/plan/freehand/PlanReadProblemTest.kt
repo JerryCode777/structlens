@@ -173,7 +173,7 @@ class PlanReadProblemTest {
         runComposeUiTest {
             read(failing(AgentFailure.PAYMENT_REQUIRED))
 
-            assertTrue(shown("The AI provider account has no credit left, so the drawing was not read."))
+            assertTrue(shown("The AI account has no credit left, so the drawing was not read."))
             assertFalse(offersSettings(), "Credit is added at the provider, not in the app")
             assertTrue("problem: NO_CREDIT" in details())
         }
@@ -244,7 +244,9 @@ class PlanReadProblemTest {
             read(failing(AgentFailure.REQUEST_REJECTED, "some-lab/some-model is not a valid model ID"))
 
             assertTrue(
-                shown("The AI provider refused the request. This usually means the model name in Settings is wrong"),
+                shown(
+                    "The AI provider refused the request. With your own key, the model name in Settings may be wrong",
+                ),
             )
             assertTrue(offersSettings())
             val record = details()

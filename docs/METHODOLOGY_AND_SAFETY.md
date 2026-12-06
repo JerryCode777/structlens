@@ -559,7 +559,7 @@ building site, with no stars, come with them.
 | 8 | `long-shed` | A long shed | 4 × 1 bays, each 3 × 6; 1 | Wind along Y | Frames too deep for a brace resist by their own strength, the end ones too | No |
 | 9 | `soft-storey` | The open ground storey | 2 × 1 bays; 3, walls given above | Shaking along X | The open storey takes the movement | Yes: a brace in the ground storey |
 | 10 | `heavy-top` | A tank on the roof | 2 × 1 bays; 2, a tank on one bay | Shaking along X | A heavy top pushes hard, all the way down | No |
-| 11 | `tall-first-storey` | A tall first storey | 2 × 1 bays; 2, the first 4 high | Shaking along X | The tall storey moves most | No |
+| 11 | `tall-first-storey` | A tall ground storey | 2 × 1 bays; 2, the first 4 high | Shaking along X | The tall storey moves most | No |
 | 12 | `narrow-tower` | A narrow tower | 1 × 1 bay; 4 | Wind along X and Y, sway limit | A narrow tower bends as a whole: braces in every storey, strong columns at its foot | No |
 | 13 | `first-wall` | The first wall | 2 × 1 bays; 2 | Shaking along X | A wall is far stiffer than the frame | Yes: a wall |
 | 14 | `walls-to-the-ground` | Walls down to the ground | 3 × 1 bays; 2 | Shaking along X | A wall works when it reaches the ground | Yes: a wall in the ground storey |

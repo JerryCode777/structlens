@@ -87,4 +87,22 @@ class BuildingStoryTest {
         assertTrue(sentence.startsWith("The column at B-"), sentence)
         assertTrue("once the people came in" in sentence, sentence)
     }
+
+    @Test
+    fun theWordsAgreeWithTheLevelsAndWithEachOther() {
+        // Wind along Y and from both sides comes before the last chapter: what is new there is walls both ways.
+        val card = GameStory.chapterCard(Chapter.WHOLE_BUILDINGS, Language.ENGLISH)
+        assertTrue("walls" in card.line, card.line)
+        assertTrue("muros" in GameStory.chapterCard(Chapter.WHOLE_BUILDINGS, Language.SPANISH).line)
+        // In English the storey on the ground is the ground storey, as the hints call it, never the "first".
+        val english =
+            (BuildingLevels.all + BuildingLevels.training).flatMap { level ->
+                buildingLevelText(level, Language.ENGLISH).let { listOf(it.title, it.goal, it.lesson, it.hint) }
+            } + FreeSiteNeed.entries.map { freeSiteNeedText(it, Language.ENGLISH) }
+        for (line in english) {
+            assertFalse("first storey" in line.lowercase() || "storey 1 " in line, line)
+        }
+        // A rank is a person's title, not the name of a group.
+        assertEquals("Profesional del estudio", GameStory.rankTitle(Rank.ENGINEER, Language.SPANISH))
+    }
 }

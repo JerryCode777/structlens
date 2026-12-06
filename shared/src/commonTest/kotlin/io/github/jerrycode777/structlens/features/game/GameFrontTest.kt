@@ -182,7 +182,7 @@ class GameFrontTest {
             // One star in each of the first two levels: twenty experience, enough for the third.
             showMap(open = 3, stars = mapOf(1 to 1, 2 to 1))
 
-            assertTrue(shown("The building sites"))
+            assertTrue(shown("The town"))
             assertTrue(shown("★ 2 / ${levels.size * 3}"))
             assertTrue(shown("XP 20"))
             assertTrue(shown("A game with simplified physics. It says nothing about a real building."))
@@ -213,14 +213,14 @@ class GameFrontTest {
             val levels = BuildingLevels.all
             showMap(open = 1, width = 1000, height = 700, shownIn = AppLanguage.SPANISH)
 
-            assertTrue(shown("Las obras"))
+            assertTrue(shown("El pueblo"))
             onNodeWithTag(GAME_LEVEL_CARD_TAG + levels[0].id).assertIsDisplayed().performClick()
             assertEquals(listOf(levels[0].id), opened)
             assertTrue("Estás aquí" in words(GAME_LEVEL_CARD_TAG + levels[0].id))
             assertTrue(
                 "Necesitas más experiencia para construir este proyecto" in words(GAME_LEVEL_CARD_TAG + levels[1].id),
             )
-            assertTrue("Necesitas 10 XP · tienes 0" in words(GAME_LEVEL_CARD_TAG + levels[1].id))
+            assertTrue("Pide 10 XP · tienes 0" in words(GAME_LEVEL_CARD_TAG + levels[1].id))
             assertTrue(shown("XP 0"))
             onNode(hasContentDescription("Atrás")).performClick()
             assertEquals(listOf("back"), pressed)

@@ -264,8 +264,8 @@ fun freeSiteNeedText(
 
         FreeSiteNeed.TALL_AND_PUSHED -> {
             language.text(
-                english = "Tall and pushed sideways: storey 1 takes the push of every storey above it.",
-                spanish = "Alto y empujado de lado: el piso 1 recibe el empuje de todos los pisos de arriba.",
+                english = "Tall and pushed sideways: the ground storey takes the push of every storey above it.",
+                spanish = "Alto y empujado de lado: el primer piso recibe el empuje de todos los pisos de arriba.",
             )
         }
     }

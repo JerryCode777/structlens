@@ -913,7 +913,7 @@ class AppFlowUiTest {
             scrollToText("Two-storey home over a shop (synthetic demo)")
             click("Two-storey home over a shop (synthetic demo)")
             click("Your drawing")
-            awaitText("The demo case is read-only: its photos and answers are synthetic.")
+            awaitText("This example is read-only: its photos and answers are synthetic.")
 
             click("See how this plan was read")
 
@@ -1022,7 +1022,7 @@ class AppFlowUiTest {
             click("Your drawing")
 
             assertEquals(0, count(hasText("Adjust on a grid")))
-            awaitText("The demo case is read-only: its photos and answers are synthetic.")
+            awaitText("This example is read-only: its photos and answers are synthetic.")
         }
 
     @Test
@@ -1345,7 +1345,7 @@ class AppFlowUiTest {
 
             // The board itself offers the example, beside the way to the settings.
             click("See an example being read")
-            awaitText("The demo case is read-only: its photos and answers are synthetic.")
+            awaitText("This example is read-only: its photos and answers are synthetic.")
             assertNotNull(runSavedAssessments().single().planDrawing)
         }
 
@@ -1358,7 +1358,7 @@ class AppFlowUiTest {
             awaitText("Have the AI read my drawing")
 
             click("See an example being read")
-            awaitText("The demo case is read-only: its photos and answers are synthetic.")
+            awaitText("This example is read-only: its photos and answers are synthetic.")
             click("See how this plan was read")
             awaitText("EXAMPLE · synthetic questions and answers, not a live AI analysis")
             awaitText("Is the front of the shop open from side to side, with no wall?")
@@ -1460,7 +1460,7 @@ class AppFlowUiTest {
             click("Skip")
             waitUntil("the tutorial to open", TIMEOUT_MILLIS) { count(hasTestTag("building-plan")) > 0 }
             onNode(hasContentDescription("Back")).performClick()
-            awaitText("The building sites")
+            awaitText("The town")
             onNode(hasContentDescription("Back")).performClick()
 
             // Seen once, it is not shown again by itself; the title offers it, and Skip leaves it there.
@@ -1594,7 +1594,30 @@ class AppFlowUiTest {
             awaitText(buildingLevelText(first, Language.ENGLISH).title)
             // Back from it is the town.
             onNode(hasContentDescription("Back")).performClick()
-            awaitText("The building sites")
+            awaitText("The town")
+        }
+
+    @Test
+    fun aReplayOfTheTutorialEndsBackInTheTownWithoutSendingThePlayerToLevelOne() =
+        runComposeUiTest {
+            launchApp(intoTheScreening = false)
+            skipTheFirstDayIntoTheTown()
+            onNode(hasContentDescription("Back")).performClick()
+            onNode(hasText("Replay the tutorial") and hasClickAction()).performClick()
+            waitUntil("the tutorial to open", TIMEOUT_MILLIS) { count(hasTestTag("building-plan")) > 0 }
+            click("Start")
+            waitForIdle()
+            playTheTutorial(BuildingGuide.fromCore(Language.ENGLISH, "")) {
+                // A replay promises no next level: its way out says it leads back to the town.
+                assertEquals(0, count(hasText("Next level") and hasClickAction()))
+                onNode(hasText("Back to the town") and hasClickAction()).performScrollTo().performClick()
+            }
+            waitUntil("the town", TIMEOUT_MILLIS) { count(hasTestTag(GAME_MAP_TAG)) > 0 }
+            // Long after any walk would have ended, the player is still in the town: level 1 did not open.
+            mainClock.advanceTimeBy(REPLAY_WALK_MILLIS)
+            waitForIdle()
+            assertEquals(0, count(hasTestTag("building-plan")))
+            awaitText("The town")
         }
 
     @Test
@@ -1621,7 +1644,7 @@ class AppFlowUiTest {
             // Play asks a new player's name first, which can be skipped, and then goes into the tutorial, with
             // the town under it. Leaving it early counts as done: the title then offers to replay it.
             skipTheFirstDayIntoTheTown()
-            awaitText("The building sites")
+            awaitText("The town")
             assertEquals(0, count(hasText("Assessments")), "The town has no rail of the screening")
             onNode(hasContentDescription("Back")).performClick()
             awaitText("Next: level 1")
@@ -1670,7 +1693,7 @@ class AppFlowUiTest {
             onNodeWithTag("building-change-setup").performClick()
             awaitText("What do you want to build?")
             onNode(hasContentDescription("Back")).performClick()
-            awaitText("The building sites")
+            awaitText("The town")
             onNode(hasContentDescription("Back")).performClick()
             awaitText("Build it, test it")
 
@@ -1682,7 +1705,7 @@ class AppFlowUiTest {
             onNode(hasContentDescription("Atrás")).performClick()
             awaitText("Jugar")
             onNodeWithTag("game-title-play").performClick()
-            awaitText("Las obras")
+            awaitText("El pueblo")
         }
 
     @Test
@@ -1742,7 +1765,7 @@ class AppFlowUiTest {
             passed(0)
             launchApp(intoTheScreening = false)
             playIntoTheTown()
-            awaitText("The building sites")
+            awaitText("The town")
             val second = BuildingLevels.all[1]
             val title = buildingLevelText(second, Language.ENGLISH).title
 
@@ -1756,10 +1779,10 @@ class AppFlowUiTest {
             onNodeWithTag("game-map-title").performTouchInput { longClick() }
             onNodeWithTag("game-level-${second.id}").performScrollTo().performClick()
             awaitText(title)
-            assertEquals(0, count(hasText("The building sites")))
+            assertEquals(0, count(hasText("The town")))
             assertEquals(0, count(hasText("Assessments")), "No rail of the screening on it")
             onNode(hasContentDescription("Back")).performClick()
-            awaitText("The building sites")
+            awaitText("The town")
         }
 
     @Test
@@ -1774,7 +1797,7 @@ class AppFlowUiTest {
             awaitText(buildingLevelText(next, Language.ENGLISH).title)
             // Back from it is the town, as from any level.
             onNode(hasContentDescription("Back")).performClick()
-            awaitText("The building sites")
+            awaitText("The town")
         }
 
     @Test
@@ -1889,7 +1912,7 @@ class AppFlowUiTest {
             // The board keeps its title; the game is one button under it.
             onNodeWithTag("start-play").assertIsDisplayed().performClick()
 
-            awaitText("The building sites")
+            awaitText("The town")
             awaitText("A game with simplified physics. It says nothing about a real building.")
             // The first level is open and the second waits for the experience a star earns.
             val (first, second) = BuildingLevels.all
@@ -1919,7 +1942,7 @@ class AppFlowUiTest {
             awaitText(WELCOME_TITLE)
             onNodeWithTag("start-play").performClick()
 
-            awaitText("The building sites")
+            awaitText("The town")
             waitUntil("the stars of the first level to be shown", TIMEOUT_MILLIS) {
                 count(hasContentDescription("2 of 3 stars")) > 0
             }
@@ -1950,7 +1973,7 @@ class AppFlowUiTest {
 
             // Leaving it early counts it as done: Play then leads into the town, where level 1 is entered.
             onNode(hasContentDescription("Back")).performClick()
-            awaitText("The building sites")
+            awaitText("The town")
             onNode(hasContentDescription("Back")).performClick()
             awaitText("Next: level 1")
             playIntoTheTown()
@@ -2363,7 +2386,7 @@ class AppFlowUiTest {
 
             click("Photos")
 
-            awaitText("The demo case is read-only: its photos and answers are synthetic.")
+            awaitText("This example is read-only: its photos and answers are synthetic.")
             awaitText("STILL NEEDED")
             awaitText("INTERVIEW")
             awaitText("Were storeys added after the original construction?")
@@ -2396,7 +2419,7 @@ class AppFlowUiTest {
             click("Settings")
 
             awaitText("Your AI provider key")
-            awaitText("No key saved · demo case only")
+            awaitText("No key saved · examples only")
             awaitText("Model")
             awaitText("PRIVACY")
             awaitText("Only use providers that do not keep my data")
@@ -2428,7 +2451,7 @@ class AppFlowUiTest {
             awaitText("Demo access on · live analysis available, no key needed")
 
             onNodeWithTag(SETTINGS_DEMO_ACCESS_TAG).performScrollTo().performClick()
-            awaitText("No key saved · demo case only")
+            awaitText("No key saved · examples only")
             onNodeWithTag(SETTINGS_DEMO_ACCESS_TAG).assertIsOff()
         }
 
@@ -2693,7 +2716,7 @@ class AppFlowUiTest {
             click("Save key")
 
             awaitText("The setting could not be saved on this device.")
-            awaitText("No key saved · demo case only")
+            awaitText("No key saved · examples only")
         }
 
     @Test
@@ -3215,6 +3238,9 @@ class AppFlowUiTest {
     private companion object {
         const val TIMEOUT_MILLIS = 10_000L
         const val TOWN_FRAMES = 20
+
+        /** Longer than the engineer's walk from home to level 1. */
+        const val REPLAY_WALK_MILLIS = 8_000L
         const val STORAGE_BANNER = "That could not be saved on this device."
 
         /** How long a visit to professional mode waits for its guide before taking it as seen. */
