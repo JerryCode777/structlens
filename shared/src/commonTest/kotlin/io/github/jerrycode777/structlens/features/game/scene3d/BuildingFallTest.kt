@@ -30,6 +30,7 @@ import io.github.jerrycode777.structlens.core.game.StoreyLoad
 import io.github.jerrycode777.structlens.core.game.simulateBuilding
 import io.github.jerrycode777.structlens.designsystem.StructLensTheme
 import io.github.jerrycode777.structlens.features.settings.AppLanguage
+import io.github.jerrycode777.structlens.ui.UI_TEST_TIMEOUT
 import io.github.jerrycode777.structlens.ui.setContentIn
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -209,7 +210,7 @@ class BuildingFallTest {
 
     @Test
     fun theViewSaysTheFallIsOnlyForShowAndSaysNothingWhenItStood() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             var shown by mutableStateOf(fell)
             setContentIn(AppLanguage.ENGLISH) {
                 StructLensTheme {

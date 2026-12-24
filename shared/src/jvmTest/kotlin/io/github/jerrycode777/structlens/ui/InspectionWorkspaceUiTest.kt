@@ -111,7 +111,7 @@ class InspectionWorkspaceUiTest {
 
     @Test
     fun theWorkspaceOpensOnTheOverviewAndTheOverviewCanAlwaysBeComeBackTo() =
-        runDesktopComposeUiTest(width = WIDTH, height = HEIGHT) {
+        runDesktopComposeUiTest(width = WIDTH, height = HEIGHT, testTimeout = UI_TEST_TIMEOUT) {
             save(complete)
             openInspection(AppLanguage.ENGLISH, "Complete house")
 
@@ -138,7 +138,7 @@ class InspectionWorkspaceUiTest {
 
     @Test
     fun theOverviewIsThereInSpanishToo() =
-        runDesktopComposeUiTest(width = WIDTH, height = HEIGHT) {
+        runDesktopComposeUiTest(width = WIDTH, height = HEIGHT, testTimeout = UI_TEST_TIMEOUT) {
             save(complete)
             openInspection(AppLanguage.SPANISH, "Complete house")
 
@@ -153,7 +153,7 @@ class InspectionWorkspaceUiTest {
     @Test
     fun beforeTheFirstPhotoEvenAWideWindowShowsOnlyThePhotoToTake() {
         for (language in AppLanguage.entries) {
-            runDesktopComposeUiTest(width = WIDTH, height = HEIGHT) {
+            runDesktopComposeUiTest(width = WIDTH, height = HEIGHT, testTimeout = UI_TEST_TIMEOUT) {
                 save(BuildingAssessment(id = "empty", title = "Empty house"))
                 val english = language == AppLanguage.ENGLISH
                 openInspection(language, "Empty house")
@@ -178,7 +178,7 @@ class InspectionWorkspaceUiTest {
 
     @Test
     fun withAPhotoTheWorkspaceIsBackWithOneQuietLineAboutTheKey() =
-        runDesktopComposeUiTest(width = WIDTH, height = HEIGHT) {
+        runDesktopComposeUiTest(width = WIDTH, height = HEIGHT, testTimeout = UI_TEST_TIMEOUT) {
             save(complete)
             openInspection(AppLanguage.ENGLISH, "Complete house")
 
@@ -203,7 +203,7 @@ class InspectionWorkspaceUiTest {
     @Test
     fun aPhotoWaitingToBeSentIsOfferedDirectlyUnderTheHeader() {
         for (language in AppLanguage.entries) {
-            runDesktopComposeUiTest(width = WIDTH, height = HEIGHT) {
+            runDesktopComposeUiTest(width = WIDTH, height = HEIGHT, testTimeout = UI_TEST_TIMEOUT) {
                 save(
                     BuildingAssessment(
                         id = "waiting",

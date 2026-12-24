@@ -5,6 +5,8 @@ import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import io.github.jerrycode777.structlens.features.settings.AppLanguage
 import io.github.jerrycode777.structlens.features.settings.LocalizedContent
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.minutes
 
 /**
  * Shows [content] in [language], English unless a test asks for another one.
@@ -21,3 +23,9 @@ fun ComposeUiTest.setContentIn(
 ) {
     setContent { LocalizedContent(language, content) }
 }
+
+/**
+ * How long a UI test may take in real time. The default of a minute is enough on a laptop, but a shared
+ * CI machine can be several times slower at playing the same frames, so the longer flows get five.
+ */
+val UI_TEST_TIMEOUT: Duration = 5.minutes

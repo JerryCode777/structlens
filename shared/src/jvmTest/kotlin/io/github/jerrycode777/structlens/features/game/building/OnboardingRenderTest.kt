@@ -29,6 +29,7 @@ import io.github.jerrycode777.structlens.designsystem.StructLensTheme
 import io.github.jerrycode777.structlens.features.game.GameMapScreen
 import io.github.jerrycode777.structlens.features.game.MapBuilding
 import io.github.jerrycode777.structlens.features.settings.AppLanguage
+import io.github.jerrycode777.structlens.ui.UI_TEST_TIMEOUT
 import io.github.jerrycode777.structlens.ui.setContentIn
 import java.io.File
 import javax.imageio.ImageIO
@@ -49,7 +50,7 @@ class OnboardingRenderTest {
         language: AppLanguage,
         script: ComposeUiTest.() -> Unit,
         content: @Composable () -> Unit,
-    ) = runDesktopComposeUiTest(width, height) {
+    ) = runDesktopComposeUiTest(width, height, testTimeout = UI_TEST_TIMEOUT) {
         setContentIn(language) {
             CompositionLocalProvider(LocalDensity provides Density(1f), LocalSystemTheme provides SystemTheme.Light) {
                 StructLensTheme { Box(Modifier.requiredSize(width.dp, height.dp).testTag(SHOT)) { content() } }

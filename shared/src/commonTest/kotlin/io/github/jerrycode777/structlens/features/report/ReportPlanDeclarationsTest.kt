@@ -33,6 +33,7 @@ import io.github.jerrycode777.structlens.core.domain.WallKind
 import io.github.jerrycode777.structlens.core.domain.confirmedPlanOf
 import io.github.jerrycode777.structlens.designsystem.StructLensTheme
 import io.github.jerrycode777.structlens.features.settings.AppLanguage
+import io.github.jerrycode777.structlens.ui.UI_TEST_TIMEOUT
 import io.github.jerrycode777.structlens.ui.setContentIn
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -111,7 +112,7 @@ class ReportPlanDeclarationsTest {
     fun theBlockShowsQuestionsAnswersLengthsAndItsNoteAtEveryWidth() {
         val declarations = assertNotNull(planDeclarationsFor(assessment("4,25")))
         for (width in listOf(400, 800, 1400)) {
-            runComposeUiTest {
+            runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
                 show(declarations, AppLanguage.ENGLISH, width)
 
                 assertEquals(1, count(hasText("The drawn plan: questions and declared lengths")), "width $width")
@@ -137,7 +138,7 @@ class ReportPlanDeclarationsTest {
 
     @Test
     fun theBlockIsInSpanishWhenTheAppIs() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             val declarations = assertNotNull(planDeclarationsFor(assessment("4,25"), Language.SPANISH))
             show(declarations, AppLanguage.SPANISH, 400)
 
@@ -153,7 +154,7 @@ class ReportPlanDeclarationsTest {
 
     @Test
     fun lengthsThatDoNotFitAreSaidSoAndBothAreStillShown() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             val declarations = assertNotNull(planDeclarationsFor(assessment("40")))
             show(declarations, AppLanguage.ENGLISH, 400)
 
@@ -166,7 +167,7 @@ class ReportPlanDeclarationsTest {
     fun theReportScreenShowsTheBlockOnlyWhenThePlanCameWithQuestionsOrLengths() {
         for (wide in listOf(false, true)) {
             for ((case, expected) in listOf(assessment("4") to 1, BuildingAssessment(id = "b", title = "Bare") to 0)) {
-                runComposeUiTest {
+                runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
                     setContentIn {
                         StructLensTheme { ReportScreen(case, engine.evaluate(case), wide = wide, onBack = {}) }
                     }
@@ -188,7 +189,7 @@ class ReportPlanDeclarationsTest {
         )) {
             val shop = DemoAssessments.all(language).first { it.id == "demo-open-ground-floor" }
             val declarations = assertNotNull(planDeclarationsFor(shop, language))
-            runComposeUiTest {
+            runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
                 setContentIn(app) {
                     StructLensTheme { ReportScreen(shop, engine.evaluate(shop, language), wide = false, onBack = {}) }
                 }

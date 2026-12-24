@@ -12,6 +12,7 @@ import androidx.compose.ui.unit.dp
 import io.github.jerrycode777.structlens.designsystem.StructLensTheme
 import io.github.jerrycode777.structlens.features.plan.freehand.PlanFixtures
 import io.github.jerrycode777.structlens.features.settings.AppLanguage
+import io.github.jerrycode777.structlens.ui.UI_TEST_TIMEOUT
 import io.github.jerrycode777.structlens.ui.setContentIn
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -39,7 +40,7 @@ class PlanBoardScreenTest {
 
     @Test
     fun byItselfTheBoardHasItsWayBackItsNameAndHowTheDrawingIsKept() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             show(showBar = true)
 
             onNode(hasContentDescription("Back")).assertExists()
@@ -48,7 +49,7 @@ class PlanBoardScreenTest {
 
     @Test
     fun underAnotherBarOnlyTheLineAboutHowTheDrawingIsKeptStays() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             show(showBar = false)
 
             assertEquals(0, onAllNodes(hasContentDescription("Back")).fetchSemanticsNodes().size)

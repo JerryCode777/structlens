@@ -12,6 +12,7 @@ import io.github.jerrycode777.structlens.core.game.BuildingFixtures
 import io.github.jerrycode777.structlens.core.game.BuildingLevels
 import io.github.jerrycode777.structlens.designsystem.StructLensTheme
 import io.github.jerrycode777.structlens.features.settings.AppLanguage
+import io.github.jerrycode777.structlens.ui.UI_TEST_TIMEOUT
 import io.github.jerrycode777.structlens.ui.setContentIn
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -38,7 +39,7 @@ class GameView3DClipTest {
 
     @Test
     fun theViewIsALayerOfItsOwnClippedToItsBounds() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             val level = BuildingLevels.byId("four-storeys")!!
             val mesh = buildGameMesh(buildingScene(level, BuildingFixtures.frame(level)))
             setContentIn(AppLanguage.ENGLISH) {

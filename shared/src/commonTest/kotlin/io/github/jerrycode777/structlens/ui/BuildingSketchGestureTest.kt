@@ -76,7 +76,7 @@ class BuildingSketchGestureTest {
 
     @Test
     fun aSidewaysDragTurnsTheBuildingAndLeavesTiltAndZoomAlone() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             val view = SketchView()
             val sketch = show(view)
 
@@ -96,7 +96,7 @@ class BuildingSketchGestureTest {
 
     @Test
     fun aFlingKeepsTurningAfterTheFingerLiftsAndThenStops() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             val view = SketchView()
             val sketch = show(view, animated = true)
             // Past the first assembly, so only the fling is moving.
@@ -117,7 +117,7 @@ class BuildingSketchGestureTest {
 
     @Test
     fun withoutAnimationAFlingStopsWhereTheFingerLifts() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             val view = SketchView()
             val sketch = show(view, animated = false)
 
@@ -129,7 +129,7 @@ class BuildingSketchGestureTest {
 
     @Test
     fun aLongPressThenADragTiltsTheViewWithinItsLimits() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             val view = SketchView()
             val sketch = show(view)
 
@@ -156,7 +156,7 @@ class BuildingSketchGestureTest {
 
     @Test
     fun twoFingersZoomAndTheZoomStaysWithinItsLimits() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             val view = SketchView()
             val sketch = show(view)
 
@@ -187,7 +187,7 @@ class BuildingSketchGestureTest {
 
     @Test
     fun aDoubleTapPutsTheViewBack() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             val view = SketchView()
             val sketch = show(view)
             sketch.performTouchInput { swipe(start = center, end = center + Offset(180f, 0f), durationMillis = 600) }
@@ -213,7 +213,7 @@ class BuildingSketchGestureTest {
 
     @Test
     fun aVerticalSwipeOverTheSketchScrollsThePageAndDoesNotTurnTheBuilding() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             val view = SketchView()
             lateinit var scroll: ScrollState
             setContentIn {
@@ -242,7 +242,7 @@ class BuildingSketchGestureTest {
 
     @Test
     fun aSketchThatIsNotInteractiveTakesNoTouchesAtAll() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             val view = SketchView()
             var cardTaps = 0
             setContentIn {
@@ -277,7 +277,7 @@ class BuildingSketchGestureTest {
     @OptIn(ExperimentalLayoutApi::class)
     @Test
     fun theSketchCanBeMeasuredWithIntrinsicSizes() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             setContentIn {
                 StructLensTheme {
                     Column(Modifier.requiredWidth(700.dp)) {

@@ -43,6 +43,7 @@ import io.github.jerrycode777.structlens.core.game.buildingRunSentence
 import io.github.jerrycode777.structlens.core.game.simulateBuilding
 import io.github.jerrycode777.structlens.designsystem.StructLensTheme
 import io.github.jerrycode777.structlens.features.settings.AppLanguage
+import io.github.jerrycode777.structlens.ui.UI_TEST_TIMEOUT
 import io.github.jerrycode777.structlens.ui.setContentIn
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -109,7 +110,7 @@ class GameCoachPanelTest {
 
     @Test
     fun withoutAnAiTheGameReadsTheTestItselfAndSaysItIsNotAnAi() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             show(agent = null)
 
             assertTrue(shown("From the test"))
@@ -134,7 +135,7 @@ class GameCoachPanelTest {
 
     @Test
     fun theCoachIsAskedByThePlayerAndItsHintsComeUnderItsOwnNameBesideTheGamesReading() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             val agent = scripted(calling(goodCall))
             show(LiveLike(agent))
 
@@ -186,7 +187,7 @@ class GameCoachPanelTest {
 
     @Test
     fun aScriptedCoachIsNeverShownAsALiveOneAndTheWholePanelIsInSpanish() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             show(scripted(calling(goodCall)), AppLanguage.SPANISH)
 
             assertTrue(shown("De la prueba"))
@@ -208,7 +209,7 @@ class GameCoachPanelTest {
 
     @Test
     fun aCoachThatCannotAnswerLeavesTheGamesReadingAndSaysSo() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             show(LiveLike(scripted({ AgentReply.Failure(AgentFailure.NETWORK) })))
             press("Ask the coach")
 
@@ -221,7 +222,7 @@ class GameCoachPanelTest {
 
     @Test
     fun aNewTestStartsAfreshAndABuildThatWasNotTestedHasNoCoachToAsk() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             val agent = scripted(calling(goodCall))
             show(LiveLike(agent))
             press("Ask the coach")
@@ -250,7 +251,7 @@ class GameCoachPanelTest {
 
     @Test
     fun foldedThePanelShowsOneSentenceOfTheTestAndTheRestOnMore() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             // The plain frame of a campaign level whose reading has more than one sentence.
             val (site, built, tested) =
                 BuildingLevels.all
@@ -283,7 +284,7 @@ class GameCoachPanelTest {
 
     @Test
     fun withoutItsHeadingTheGamesReadingStandsAloneAndTheAiAnswerKeepsItsLabel() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             show(LiveLike(scripted(calling(goodCall))), headed = false)
 
             assertFalse(shown("From the test"))

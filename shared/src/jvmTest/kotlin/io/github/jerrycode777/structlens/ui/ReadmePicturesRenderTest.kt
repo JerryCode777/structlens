@@ -143,7 +143,7 @@ class ReadmePicturesRenderTest {
         height: Int = LOW,
         look: FinishedLook? = null,
         script: ComposeUiTest.() -> Unit,
-    ) = runDesktopComposeUiTest(width, height) {
+    ) = runDesktopComposeUiTest(width, height, testTimeout = UI_TEST_TIMEOUT) {
         val words = buildingLevelText(level, Language.ENGLISH)
         showIn(width, height) {
             BuildingPlanScreen(
@@ -310,7 +310,7 @@ class ReadmePicturesRenderTest {
     @Test
     fun story() {
         if (folder == null) return
-        runDesktopComposeUiTest(WIDE, LOW) {
+        runDesktopComposeUiTest(WIDE, LOW, testTimeout = UI_TEST_TIMEOUT) {
             mainClock.autoAdvance = false
             showIn(WIDE, LOW) {
                 GameStoryIntro(onDone = {}, onSkip = {}, reducedMotion = false, startAt = StoryScene.CLIENT)
@@ -326,7 +326,7 @@ class ReadmePicturesRenderTest {
     @Test
     fun freeSetup() {
         if (folder == null) return
-        runDesktopComposeUiTest(LOW, WIDE) {
+        runDesktopComposeUiTest(LOW, WIDE, testTimeout = UI_TEST_TIMEOUT) {
             showIn(LOW, WIDE) { FreeBuildingScreen(onBack = {}, playerName = "Ana", reducedMotion = true) }
             waitForIdle()
             onNode(hasTestTag("free-use-LIBRARY")).performScrollTo().performClick()
@@ -402,7 +402,7 @@ class ReadmePicturesRenderTest {
         width: Int = WIDE,
         height: Int = LOW,
         script: ComposeUiTest.() -> Unit,
-    ) = runDesktopComposeUiTest(width, height) {
+    ) = runDesktopComposeUiTest(width, height, testTimeout = UI_TEST_TIMEOUT) {
         val root = Path(SystemTemporaryDirectory, "sl-readme-${Random.nextLong().toString(16)}")
         runBlocking {
             // The tutorial and the story seen, so Play leads into the town; in the middle, three levels passed

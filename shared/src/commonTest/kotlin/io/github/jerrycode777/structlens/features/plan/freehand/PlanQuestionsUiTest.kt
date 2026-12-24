@@ -34,6 +34,7 @@ import io.github.jerrycode777.structlens.features.plan.freehand.PlanFixtures.dra
 import io.github.jerrycode777.structlens.features.plan.freehand.PlanFixtures.p
 import io.github.jerrycode777.structlens.features.plan.freehand.PlanFixtures.proposal
 import io.github.jerrycode777.structlens.features.settings.AppLanguage
+import io.github.jerrycode777.structlens.ui.UI_TEST_TIMEOUT
 import io.github.jerrycode777.structlens.ui.setContentIn
 import kotlinx.coroutines.launch
 import kotlin.test.Test
@@ -115,7 +116,7 @@ class PlanQuestionsUiTest {
 
     @Test
     fun theOwnerAnswersOneQuestionAtATimeAndThenThePlanIsProposed() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             show()
             press("Interpret my drawing")
 
@@ -178,7 +179,7 @@ class PlanQuestionsUiTest {
 
     @Test
     fun leavingTheQuestionsKeepsThemAndComingBackAsksNothingAgain() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             show()
             press("Interpret my drawing")
             repeat(3) { onNode(hasContentDescription("One more")).performClick() }
@@ -209,7 +210,7 @@ class PlanQuestionsUiTest {
 
     @Test
     fun theQuestionsOfAnExampleAreReplayedStepByStepAndLabelledAsSynthetic() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             val interview =
                 assertNotNull(
                     PlanInterview()
@@ -251,7 +252,7 @@ class PlanQuestionsUiTest {
 
     @Test
     fun theQuestionsAreAskedInSpanishToo() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             show(language = AppLanguage.SPANISH)
             press("Interpretar mi dibujo")
 
@@ -271,7 +272,7 @@ class PlanQuestionsUiTest {
 
     @Test
     fun lengthsThatDoNotFitTheDrawingAreSaidSoInTheReviewAndNotSettled() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             // Two sides drawn equally long, said to be 2 m and 20 m.
             val topSide = PlanSegment(p(0.0, 0.0), p(1.0, 0.0))
             val rounds =
@@ -332,7 +333,7 @@ class PlanQuestionsUiTest {
 
     @Test
     fun aReadingAskedForBeforeArrivingStartsByItselfAndOnlyOnce() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             show(startReading = true)
             waitForIdle()
 
@@ -348,7 +349,7 @@ class PlanQuestionsUiTest {
 
     @Test
     fun aReadingIsNotStartedOverQuestionsThatWaitOrAPlanAlreadyConfirmed() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             stored = stored.copy(confirmedPlan = confirmedPlanOf(drawing, proposal, PlanProposer.AI_INFERENCE))
             show(startReading = true)
             waitForIdle()
@@ -359,7 +360,7 @@ class PlanQuestionsUiTest {
 
     @Test
     fun withoutInkNothingIsStarted() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             stored = stored.copy(planDrawing = null)
             show(startReading = true)
             waitForIdle()
@@ -369,7 +370,7 @@ class PlanQuestionsUiTest {
 
     @Test
     fun aPlanIsNotConfirmedOnceTheDrawingIsNoLongerTheOneThatWasRead() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             val quiet = ScriptedVisionAgent.proposingPlan(proposal)
             val reader =
                 PlanInterpreter(quiet, update = {

@@ -14,6 +14,7 @@ import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import io.github.jerrycode777.structlens.designsystem.StructLensTheme
 import io.github.jerrycode777.structlens.features.settings.AppLanguage
+import io.github.jerrycode777.structlens.ui.UI_TEST_TIMEOUT
 import io.github.jerrycode777.structlens.ui.setContentIn
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -25,7 +26,7 @@ import kotlin.test.assertTrue
 class GameTownPlacesTest {
     @Test
     fun aLockedFreeSiteShowsItsPadlockAndTheExperienceItStillNeeds() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             showPlaces(AppLanguage.ENGLISH, locked = true, xpNeeded = 30, experience = 10)
             val words = descriptionOf(GAME_TOWN_FREE_SITE_TAG)
             assertTrue("Locked" in words, "$words")
@@ -37,7 +38,7 @@ class GameTownPlacesTest {
 
     @Test
     fun anOpenFreeSiteHasNoPadlock() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             showPlaces(AppLanguage.ENGLISH, locked = false, xpNeeded = 30, experience = 40)
             val words = descriptionOf(GAME_TOWN_FREE_SITE_TAG)
             assertEquals(1, words.size, "$words")
@@ -49,7 +50,7 @@ class GameTownPlacesTest {
 
     @Test
     fun theOwnHomeSaysItIsTheRealHomeWithNoStarsAndNoTest() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             showPlaces(AppLanguage.ENGLISH, locked = false)
             val home = descriptionOf(GAME_TOWN_OWN_HOME_TAG)
             // The tag of the technology used inside, read first, and then the picture.
@@ -63,7 +64,7 @@ class GameTownPlacesTest {
 
     @Test
     fun bothPlacesSpeakSpanish() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             showPlaces(AppLanguage.SPANISH, locked = true, xpNeeded = 30, experience = 20)
             val words = descriptionOf(GAME_TOWN_FREE_SITE_TAG)
             assertTrue("Cerrado" in words, "$words")
@@ -82,7 +83,7 @@ class GameTownPlacesTest {
 
     @Test
     fun anOpenFreeSiteInSpanishHasNoPadlock() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             showPlaces(AppLanguage.SPANISH, locked = false)
             val words = descriptionOf(GAME_TOWN_FREE_SITE_TAG)
             assertFalse("Cerrado" in words, "$words")

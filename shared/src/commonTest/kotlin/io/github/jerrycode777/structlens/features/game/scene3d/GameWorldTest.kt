@@ -19,6 +19,7 @@ import io.github.jerrycode777.structlens.core.game.BuildingPart
 import io.github.jerrycode777.structlens.designsystem.StructLensTheme
 import io.github.jerrycode777.structlens.features.building.scene3d.Viewpoint
 import io.github.jerrycode777.structlens.features.settings.AppLanguage
+import io.github.jerrycode777.structlens.ui.UI_TEST_TIMEOUT
 import io.github.jerrycode777.structlens.ui.setContentIn
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -80,7 +81,7 @@ class GameWorldTest {
 
     @Test
     fun theViewIsNeverTheAppsFlatColourSkyAboveAndGroundBelow() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             var background = Color.Unspecified
             val level = BuildingLevels.byId("first-beam")!!
             setContentIn(AppLanguage.ENGLISH) {

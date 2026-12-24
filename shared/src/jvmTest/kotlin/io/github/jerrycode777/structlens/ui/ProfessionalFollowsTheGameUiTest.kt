@@ -75,7 +75,7 @@ class ProfessionalFollowsTheGameUiTest {
 
     @Test
     fun withTheSystemDarkProfessionalModeStaysOnTheGamesDaySky() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             showApp(dark = true)
             // The title is the game's own: at dusk, with light icons on its bars.
             assertEquals(SystemBarAppearance.LIGHT_ICONS, bars)
@@ -87,7 +87,7 @@ class ProfessionalFollowsTheGameUiTest {
 
     @Test
     fun withTheSystemDarkTheSettingsOpenedFromTheGameStayOnTheDaySkyToo() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             showApp(dark = true)
             onAllNodes(hasContentDescription("Settings")).onFirst().performClick()
             waitForIdle()
@@ -97,7 +97,7 @@ class ProfessionalFollowsTheGameUiTest {
 
     @Test
     fun byDayTheTitleAndProfessionalModeShareTheSameBars() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             showApp(dark = false)
             assertEquals(SystemBarAppearance.DARK_ICONS, bars)
             enterProfessionalMode()

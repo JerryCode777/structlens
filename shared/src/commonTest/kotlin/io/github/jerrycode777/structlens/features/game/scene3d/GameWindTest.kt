@@ -19,6 +19,7 @@ import io.github.jerrycode777.structlens.designsystem.StructLensTheme
 import io.github.jerrycode777.structlens.features.game.windFlutter
 import io.github.jerrycode777.structlens.features.game.windGust
 import io.github.jerrycode777.structlens.features.settings.AppLanguage
+import io.github.jerrycode777.structlens.ui.UI_TEST_TIMEOUT
 import io.github.jerrycode777.structlens.ui.setContentIn
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -102,7 +103,7 @@ class GameWindTest {
 
     @Test
     fun aWindStepIsSeenInThe3DViewAndNoneWithoutIt() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             val step = androidx.compose.runtime.mutableStateOf<BuildingRunStep?>(null)
             setContentIn(AppLanguage.ENGLISH) {
                 StructLensTheme(darkTheme = false) {

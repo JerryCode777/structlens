@@ -12,6 +12,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import io.github.jerrycode777.structlens.features.settings.AppLanguage
+import io.github.jerrycode777.structlens.ui.UI_TEST_TIMEOUT
 import io.github.jerrycode777.structlens.ui.setContentIn
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -49,7 +50,7 @@ class GameStoryIntroUiTest {
 
     @Test
     fun aTapAnywhereTellsTheStoryALineAtATimeAndTheLastEndsIt() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             show()
             val lines =
                 listOf(
@@ -75,7 +76,7 @@ class GameStoryIntroUiTest {
 
     @Test
     fun skipLeavesFromAnyPictureAndTheStartButtonEndsTheStory() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             show(width = 400, reducedMotion = true)
             tapOn()
             tapOn()
@@ -86,7 +87,7 @@ class GameStoryIntroUiTest {
 
     @Test
     fun theStoryIsToldInSpanishTooAndItsLastButtonStartsTheGame() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             show(language = AppLanguage.SPANISH, width = 400)
             assertEquals(1, count("En un pueblo entre cerros, las familias construyen sus casas piso a piso."))
             assertEquals(1, count("Saltar"))
@@ -100,7 +101,7 @@ class GameStoryIntroUiTest {
     private fun pictureEndsAtTheLine(
         width: Int,
         height: Int,
-    ) = runComposeUiTest {
+    ) = runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
         setContentIn(AppLanguage.ENGLISH) {
             Box(Modifier.requiredSize(width.dp, height.dp)) {
                 GameStoryIntro(onDone = {}, onSkip = {}, reducedMotion = true, startAt = StoryScene.CLIENT)

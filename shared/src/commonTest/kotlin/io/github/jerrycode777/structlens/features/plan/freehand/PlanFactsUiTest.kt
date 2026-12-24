@@ -33,6 +33,7 @@ import io.github.jerrycode777.structlens.features.plan.freehand.PlanFixtures.dra
 import io.github.jerrycode777.structlens.features.plan.freehand.PlanFixtures.p
 import io.github.jerrycode777.structlens.features.plan.freehand.PlanFixtures.proposal
 import io.github.jerrycode777.structlens.features.settings.AppLanguage
+import io.github.jerrycode777.structlens.ui.UI_TEST_TIMEOUT
 import io.github.jerrycode777.structlens.ui.setContentIn
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonObject
@@ -119,7 +120,7 @@ class PlanFactsUiTest {
 
     @Test
     fun theStoreysAndTheRoofAreAnsweredWithTheirOwnControlsAndFillTheDetailsOnConfirming() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             show()
             press("Interpret my drawing")
 
@@ -158,7 +159,7 @@ class PlanFactsUiTest {
 
     @Test
     fun theRoofChoicesAreOfferedInSpanishAndStoredTheSame() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             show(language = AppLanguage.SPANISH, rounds = listOf(listOf(facts[1])))
             press("Interpretar mi dibujo")
 
@@ -177,7 +178,7 @@ class PlanFactsUiTest {
 
     @Test
     fun anAnswerThatDisagreesWithTheDetailsIsSaidInTheReviewAndTheDetailsStay() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             // The owner declares two storeys after the question was asked and before answering it.
             show()
             press("Interpret my drawing")
@@ -205,7 +206,7 @@ class PlanFactsUiTest {
 
     @Test
     fun stairsAreShownCountedAddedWithATapAndRemoved() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             show(proposed = proposal.copy(stairs = listOf(p(0.75, 0.25))), rounds = emptyList())
             press("Interpret my drawing")
             assertTrue(shown("1 flight of stairs"))
@@ -234,7 +235,7 @@ class PlanFactsUiTest {
 
     @Test
     fun aPlanWithoutStairsDoesNotCountThem() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             show(rounds = emptyList())
             press("Interpret my drawing")
 
@@ -245,7 +246,7 @@ class PlanFactsUiTest {
 
     @Test
     fun whetherTheOtherFloorsAreAlikeIsAnsweredWithYesOrNoAndADifferentDeclarationIsSaid() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             val alike =
                 settling(
                     ScriptedVisionAgent.planQuestion(
@@ -274,7 +275,7 @@ class PlanFactsUiTest {
 
     @Test
     fun stairsAndColumnsStampedOnTheDrawingThatThePlanLacksArePointedOutAndAddedWithOneTap() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             val stamps =
                 listOf(
                     PlanSymbol(PlanSymbolKind.STAIRS, p(200.0, 400.0)),

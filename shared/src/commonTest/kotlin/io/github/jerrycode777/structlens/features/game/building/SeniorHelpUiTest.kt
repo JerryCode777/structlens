@@ -34,6 +34,7 @@ import io.github.jerrycode777.structlens.features.game.TUTORIAL_LINE_TAG
 import io.github.jerrycode777.structlens.features.game.coach.GAME_COACH_TAG
 import io.github.jerrycode777.structlens.features.game.coach.GameBuildingCoachPanel
 import io.github.jerrycode777.structlens.features.settings.AppLanguage
+import io.github.jerrycode777.structlens.ui.UI_TEST_TIMEOUT
 import io.github.jerrycode777.structlens.ui.setContentIn
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -107,7 +108,7 @@ class SeniorHelpUiTest {
 
     @Test
     fun theSeniorsQuestionMarkIsOnACampaignLevelAndNotOnTheFreeSite() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             show()
             onNode(hasTestTag(HELP_BUTTON_TAG) and hasContentDescription("Ask the senior for a hint")).assertExists()
             assertEquals(false, has(HELP_PANEL_TAG))
@@ -119,7 +120,7 @@ class SeniorHelpUiTest {
 
     @Test
     fun theFreeSiteHasNoQuestionMark() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             val free = BuildingLevels.freeSite(FreeSiteSize.entries.first(), shake = 1.0)
             show(BuildingFixtures.frame(free), on = free)
             assertEquals(false, has(HELP_BUTTON_TAG))
@@ -127,7 +128,7 @@ class SeniorHelpUiTest {
 
     @Test
     fun theTutorialHasNoQuestionMarkButShowsAStepAgainAfterAWhile() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             setContentIn(AppLanguage.ENGLISH) {
                 CompositionLocalProvider(LocalHelpWaits provides TEST_HELP_WAITS) {
                     Box(Modifier.requiredSize(1000.dp, 720.dp)) {
@@ -153,7 +154,7 @@ class SeniorHelpUiTest {
 
     @Test
     fun beforeTheFirstTestTheHelpGivesTheIdeaWhatToDoFirstAndTheStudiosSolutionWithItsCap() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             show()
             press(HELP_BUTTON_TAG)
             onNode(hasTestTag(HINT_OFFER_TAG) and hasAnyDescendant(hasText("Want a hint?"))).assertExists()
@@ -185,7 +186,7 @@ class SeniorHelpUiTest {
 
     @Test
     fun afterAFallTheHelpSaysWhereItBrokeAndOffersToAskTheSeniorWhy() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             show(BuildingFixtures.frame(level), coach = GameCoach(scripted()))
             press(GAME_TEST_TAG)
             assertEquals(RunOutcome.COLLAPSES, results.last().outcome)
@@ -203,7 +204,7 @@ class SeniorHelpUiTest {
 
     @Test
     fun withoutAnAiThereIsNoAskingTheSeniorWhy() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             show(BuildingFixtures.frame(level))
             press(GAME_TEST_TAG)
             assertEquals(RunOutcome.COLLAPSES, results.last().outcome)
@@ -219,7 +220,7 @@ class SeniorHelpUiTest {
 
     @Test
     fun theSeniorOffersHelpOnceAfterAWhileWithoutBuildingOrTesting() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             show()
             mainClock.advanceTimeBy(TEST_IDLE_HELP_MILLIS - 1_000)
             assertEquals(false, has(HELP_IDLE_TAG), "not before the player has been idle a while")
@@ -236,7 +237,7 @@ class SeniorHelpUiTest {
 
     @Test
     fun theOfferOpensTheHelpAndATestStartsTheWaitAgain() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             show(BuildingFixtures.frame(level))
             mainClock.advanceTimeBy(TEST_IDLE_HELP_MILLIS - 5_000)
             // A test, and its result on the screen, keep the senior quiet.
@@ -253,7 +254,7 @@ class SeniorHelpUiTest {
 
     @Test
     fun theHelpSpeaksSpanish() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             show(language = AppLanguage.SPANISH)
             onNode(hasTestTag(HELP_BUTTON_TAG) and hasContentDescription("Pídele una pista al sénior del estudio"))
                 .assertExists()

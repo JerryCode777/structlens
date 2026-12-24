@@ -36,6 +36,7 @@ import io.github.jerrycode777.structlens.designsystem.StructLensTheme
 import io.github.jerrycode777.structlens.features.plan.freehand.PlanFixtures.drawing
 import io.github.jerrycode777.structlens.features.plan.freehand.PlanFixtures.proposal
 import io.github.jerrycode777.structlens.features.settings.AppLanguage
+import io.github.jerrycode777.structlens.ui.UI_TEST_TIMEOUT
 import io.github.jerrycode777.structlens.ui.setContentIn
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -157,7 +158,7 @@ class PlanReadProblemTest {
 
     @Test
     fun aKeyTheProviderDoesNotAcceptIsSaidSoWithTheWayToSettings() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             read(failing(AgentFailure.UNAUTHORIZED, "No auth credentials found"))
 
             assertTrue(shown("The AI provider did not accept the key. Check it in Settings."))
@@ -170,7 +171,7 @@ class PlanReadProblemTest {
 
     @Test
     fun anAccountWithoutCreditIsSaidSo() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             read(failing(AgentFailure.PAYMENT_REQUIRED))
 
             assertTrue(shown("The AI account has no credit left, so the drawing was not read."))
@@ -180,7 +181,7 @@ class PlanReadProblemTest {
 
     @Test
     fun aProviderThatLimitsRequestsOrIsDownIsSaidSo() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             read(failing(AgentFailure.RATE_LIMITED))
             assertTrue(shown("The AI provider is limiting requests right now. Try again in a moment."))
             assertTrue("problem: TOO_MANY_REQUESTS" in details())
@@ -188,7 +189,7 @@ class PlanReadProblemTest {
 
     @Test
     fun aProviderThatDoesNotRespondIsSaidSo() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             read(failing(AgentFailure.PROVIDER_UNAVAILABLE, "Provider returned error"))
 
             assertTrue(shown("The AI provider or the chosen model is not responding. Try again later."))
@@ -197,7 +198,7 @@ class PlanReadProblemTest {
 
     @Test
     fun anAnswerThatTakesTooLongIsSaidToHaveTimedOut() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             // What the adapter reports for a request that ran out of time: only the exception's name.
             read(failing(AgentFailure.NETWORK, "HttpRequestTimeoutException"))
 
@@ -211,7 +212,7 @@ class PlanReadProblemTest {
 
     @Test
     fun noConnectionIsSaidSo() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             read(failing(AgentFailure.NETWORK, "UnresolvedAddressException"))
 
             assertTrue(shown("The AI provider could not be reached. Check your connection."))
@@ -220,7 +221,7 @@ class PlanReadProblemTest {
 
     @Test
     fun aModelThatCannotLookAtPicturesIsSaidSoWithTheWayToSettings() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             read(failing(AgentFailure.REQUEST_REJECTED, "No endpoints found that support image input"))
 
             assertTrue(shown("The model set in Settings cannot look at pictures, so it cannot read a drawing."))
@@ -230,7 +231,7 @@ class PlanReadProblemTest {
 
     @Test
     fun aModelThatCannotUseToolsIsSaidSoWithTheWayToSettings() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             read(failing(AgentFailure.REQUEST_REJECTED, "No endpoints found that support tool use."))
 
             assertTrue(shown("The model set in Settings cannot use tools, which is how the AI gives its answer here."))
@@ -240,7 +241,7 @@ class PlanReadProblemTest {
 
     @Test
     fun aRefusalWordedAnyOtherWayPointsAtTheModelNameAndKeepsTheProvidersWords() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             read(failing(AgentFailure.REQUEST_REJECTED, "some-lab/some-model is not a valid model ID"))
 
             assertTrue(
@@ -256,7 +257,7 @@ class PlanReadProblemTest {
 
     @Test
     fun aReplyThatIsNotAReplyIsSaidSo() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             read(failing(AgentFailure.INVALID_RESPONSE, "empty reply (no finish reason)"))
 
             assertTrue(shown("The AI provider sent a reply that could not be used, so nothing was read."))
@@ -265,7 +266,7 @@ class PlanReadProblemTest {
 
     @Test
     fun anAnswerCutOffHalfwayIsSaidSo() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             read(failing(AgentFailure.INVALID_RESPONSE, "reply cut off at the output limit"))
 
             assertTrue(
@@ -276,7 +277,7 @@ class PlanReadProblemTest {
 
     @Test
     fun aModelThatAnswersInWordsTwiceIsSaidSoAndItsWordsAreNeverShown() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             val provider = Provider({ AgentReply.Proposal(message = "This house looks perfectly safe to me.") })
             read(provider)
 
@@ -291,7 +292,7 @@ class PlanReadProblemTest {
 
     @Test
     fun aPlanThatDoesNotPassTheChecksIsNotUsedAndTheRecordSaysWhy() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             val arguments = ScriptedVisionAgent.planArguments(proposal)
             val twoPoints = JsonArray((arguments.getValue("outline") as JsonArray).take(2))
             val open = JsonObject(arguments + ("outline" to twoPoints))
@@ -307,7 +308,7 @@ class PlanReadProblemTest {
 
     @Test
     fun questionsThatKeepBeingRefusedEndTheReadingAndNothingIsAskedOfTheOwner() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             // The same question that states a length, again and again, until the turn is cut off.
             read(Provider({ call(InspectionToolbox.ASK_ABOUT_PLAN, statedLength) }))
 
@@ -326,7 +327,7 @@ class PlanReadProblemTest {
 
     @Test
     fun aFailureAfterTheOwnerAnsweredKeepsTheAnswersAndTheNextTryGoesOnFromThere() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             val question =
                 JsonObject(
                     mapOf(
@@ -393,7 +394,7 @@ class PlanReadProblemTest {
 
     @Test
     fun onANarrowPhoneTheLongestNoticeSitsBelowTheBoardAndCoversNoneOfItsTools() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             val refused =
                 PlanReadOutcome.Failed(
                     AgentFailure.REQUEST_REJECTED,

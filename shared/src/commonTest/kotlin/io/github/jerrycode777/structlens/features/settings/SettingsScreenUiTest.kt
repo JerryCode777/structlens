@@ -15,6 +15,7 @@ import androidx.compose.ui.unit.dp
 import io.github.jerrycode777.structlens.core.agent.settings.AgentSettingsRepository
 import io.github.jerrycode777.structlens.core.agent.settings.InMemorySecretStore
 import io.github.jerrycode777.structlens.designsystem.StructLensTheme
+import io.github.jerrycode777.structlens.ui.UI_TEST_TIMEOUT
 import io.github.jerrycode777.structlens.ui.setContentIn
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -65,7 +66,7 @@ class SettingsScreenUiTest {
                     "Tu clave del proveedor de IA",
                 ),
         )) {
-            runComposeUiTest {
+            runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
                 val (status, advanced, keyLabel) = words
                 show(AgentSettingsRepository(InMemorySecretStore()), language)
 
@@ -88,7 +89,7 @@ class SettingsScreenUiTest {
 
     @Test
     fun withAKeySavedAdvancedOpensSoTheKeyCanBeRemoved() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             val agentSettings = AgentSettingsRepository(InMemorySecretStore())
             agentSettings.saveKey("sk-test-not-a-real-key")
             show(agentSettings)

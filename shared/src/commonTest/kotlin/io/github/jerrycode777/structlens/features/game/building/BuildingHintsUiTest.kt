@@ -31,6 +31,7 @@ import io.github.jerrycode777.structlens.features.game.CLIENT_DIALOGUE_TAG
 import io.github.jerrycode777.structlens.features.game.GAME_TEST_TAG
 import io.github.jerrycode777.structlens.features.game.LESSON_GOT_IT_TAG
 import io.github.jerrycode777.structlens.features.settings.AppLanguage
+import io.github.jerrycode777.structlens.ui.UI_TEST_TIMEOUT
 import io.github.jerrycode777.structlens.ui.setContentIn
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -98,7 +99,7 @@ class BuildingHintsUiTest {
 
     @Test
     fun afterAFailedTestTheSeniorOffersHintsOneByOneAndTheStudiosSolutionCapsThePassAtOneStar() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             show(BuildingFixtures.frame(level))
             test()
             assertEquals(RunOutcome.COLLAPSES, results.last().outcome)
@@ -153,7 +154,7 @@ class BuildingHintsUiTest {
 
     @Test
     fun aPassOffersTheStudiosSolutionWithItsCostBesideThePlayers() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             show(StudioSolutions.of(level.id)!!)
             test()
             assertEquals(3, results.last().stars)
@@ -172,7 +173,7 @@ class BuildingHintsUiTest {
 
     @Test
     fun theHintsSpeakSpanish() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             show(BuildingFixtures.frame(level), language = AppLanguage.SPANISH)
             test()
             onNode(hasTestTag(HINT_OFFER_TAG) and hasAnyDescendant(hasText("¿Una pista?"))).assertExists()
@@ -188,7 +189,7 @@ class BuildingHintsUiTest {
 
     @Test
     fun theFreeSiteGivesNoHints() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             val free = BuildingLevels.freeSite(FreeSiteSize.entries.first(), shake = 1.0)
             show(BuildingFixtures.frame(free), on = free)
             test()

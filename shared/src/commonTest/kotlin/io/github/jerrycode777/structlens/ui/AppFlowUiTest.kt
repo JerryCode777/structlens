@@ -375,7 +375,7 @@ class AppFlowUiTest {
 
     @Test
     fun welcomeLeadsToTheAssessmentList() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             launchApp()
             awaitText(WELCOME_TITLE)
             awaitText("Preliminary screening and guidance. Not a safety certificate.")
@@ -393,7 +393,7 @@ class AppFlowUiTest {
 
     @Test
     fun theHomeScreenKeepsTheExamplesApartFromTheOwnersAssessments() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             launchApp()
             awaitText(WELCOME_TITLE)
             click("My assessments")
@@ -409,7 +409,7 @@ class AppFlowUiTest {
 
     @Test
     fun theOwnersAssessmentsAreCountedWithoutTheExamplesAndComeFirst() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             saveBeforeLaunch(BuildingAssessment(id = "own-house", title = "Own house"))
             launchApp()
             awaitText(WELCOME_TITLE)
@@ -440,7 +440,7 @@ class AppFlowUiTest {
 
     @Test
     fun theDetailsStartWithThePlaceAndAskWhatThePlaceCallsFor() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             saveBeforeLaunch(
                 BuildingAssessment(id = "coast-house", title = "Coast house", profile = onThePeruvianCoast),
             )
@@ -480,7 +480,7 @@ class AppFlowUiTest {
 
     @Test
     fun theReportHasALocationBlockThatNamesTheOwnerAsItsSource() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             saveBeforeLaunch(
                 BuildingAssessment(id = "coast-house", title = "Coast house", profile = onThePeruvianCoast),
             )
@@ -500,7 +500,7 @@ class AppFlowUiTest {
 
     @Test
     fun thePlaceIsAThirdQuickThingAfterTheFirstPhoto() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             saveBeforeLaunch(crackedWallHouse("quick-place", "Quick place house", EvidenceQuality.SUFFICIENT))
             launchApp()
             awaitText(WELCOME_TITLE)
@@ -516,7 +516,7 @@ class AppFlowUiTest {
 
     @Test
     fun onANarrowWindowTheStepBarNamesTheAssessmentAndLeadsBackToItsSummary() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             saveBeforeLaunch(BuildingAssessment(id = "named-house", title = "Named house"))
             launchApp(NARROW_WIDTH)
             awaitText(WELCOME_TITLE)
@@ -532,7 +532,7 @@ class AppFlowUiTest {
 
     @Test
     fun onTheFindingsTheMissingFactsLeadToTheDetailsWithOneAction() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             saveBeforeLaunch(crackedWallHouse("lead-house", "Lead house", EvidenceQuality.SUFFICIENT))
             launchApp()
             awaitText(WELCOME_TITLE)
@@ -551,7 +551,7 @@ class AppFlowUiTest {
 
     @Test
     fun openingTheFindingsOfAnAssessmentWithoutPhotosLeavesThePhotosAsTheNextStep() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             saveBeforeLaunch(BuildingAssessment(id = "bare-house", title = "Bare house"))
             launchApp()
             awaitText(WELCOME_TITLE)
@@ -567,7 +567,7 @@ class AppFlowUiTest {
 
     @Test
     fun theSettingsAreReachableFromTheWelcomeScreen() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             launchApp(NARROW_WIDTH)
             awaitText(WELCOME_TITLE)
 
@@ -578,7 +578,7 @@ class AppFlowUiTest {
 
     @Test
     fun onANarrowWindowTheProfileStaysReachableOnceTheTwoFactsAreKnown() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             val known = BuildingProfile(primaryMaterial = ConstructionMaterial.ADOBE, storeys = 1)
             saveBeforeLaunch(
                 crackedWallHouse("known-house", "Known house", EvidenceQuality.SUFFICIENT).copy(profile = known),
@@ -609,7 +609,7 @@ class AppFlowUiTest {
 
     @Test
     fun theExampleBuildingsStayOneTapAwayInTheProfileForm() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             launchApp()
             awaitText(WELCOME_TITLE)
             click("My assessments")
@@ -627,7 +627,7 @@ class AppFlowUiTest {
 
     @Test
     fun oneAssessmentCanBeDeletedAfterConfirming() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             saveBeforeLaunch(BuildingAssessment(id = "keep-house", title = "Keep house"))
             saveBeforeLaunch(BuildingAssessment(id = "drop-house", title = "Drop house"))
             launchApp()
@@ -652,7 +652,7 @@ class AppFlowUiTest {
     @Test
     fun anExampleSaysItIsReadOnlyOnItsFindingsAndReportAtBothWidths() {
         for (width in listOf(NARROW_WIDTH, WIDE_WIDTH)) {
-            runComposeUiTest {
+            runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
                 openDemoFromWelcome(width)
                 awaitText("Example: read-only. Start your own with a photo.")
                 assertEquals(1, count(hasText("Choose a photo") and hasClickAction()))
@@ -667,7 +667,7 @@ class AppFlowUiTest {
 
     @Test
     fun theReportOfAnExampleWithADrawnPlanShowsWhatWasAskedAndTheDeclaredLengths() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             launchApp()
             awaitText(WELCOME_TITLE)
             click("See examples")
@@ -694,7 +694,7 @@ class AppFlowUiTest {
 
     @Test
     fun demoCaseIsLabelledAsDemoDataInTheList() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             launchApp()
             awaitText(WELCOME_TITLE)
             click("My assessments")
@@ -705,7 +705,7 @@ class AppFlowUiTest {
 
     @Test
     fun openingTheDemoCaseShowsItsFindingsAndTheSyntheticNotice() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             openDemoFromWelcome()
 
             awaitText("Added storeys: no engineering assessment, as declared")
@@ -716,7 +716,7 @@ class AppFlowUiTest {
 
     @Test
     fun theFindingsShowTheModelAsAPictureAndTheListSelectsTheFinding() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             openDemoFromWelcome()
             // The model is a picture here: it says what it is and takes no touch.
             awaitText("Schematic · not a survey")
@@ -733,7 +733,7 @@ class AppFlowUiTest {
 
     @Test
     fun theHouseOnTheInspectionOpensTheFindingOfItsPin() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             openDemoFromWelcome()
             click("Photos")
             awaitText("STILL NEEDED")
@@ -747,7 +747,7 @@ class AppFlowUiTest {
 
     @Test
     fun aNewAssessmentStartsAtThePhotosAndTheOptionalStepHoldsTheFloorPlan() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             saveBeforeLaunch(BuildingAssessment(id = "bare-house", title = "Bare house"))
             launchApp()
             awaitText(WELCOME_TITLE)
@@ -771,7 +771,7 @@ class AppFlowUiTest {
 
     @Test
     fun theDemoCaseHasNoFloorPlanSketchToEdit() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             openDemoFromWelcome()
 
             assertEquals(0, count(hasText("Floor plan sketch") and hasClickAction()))
@@ -779,7 +779,7 @@ class AppFlowUiTest {
 
     @Test
     fun aHandDrawnPlanIsReadByTheAiConfirmedAndShownAsTheShapeOfTheHouse() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             // An L drawn as one closed stroke, already saved; no key is set, so the app tidies it itself.
             val corners =
                 listOf(
@@ -839,7 +839,7 @@ class AppFlowUiTest {
 
     @Test
     fun theAiAsksAboutTheDrawingTheOwnerAnswersAndThePlanKeepsWhatWasDeclared() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             val leftSide = PlanSegment(PlanPoint(0.0, 0.0), PlanPoint(0.0, 1.0))
             val agent =
                 ScriptedVisionAgent.interviewingAboutPlan(
@@ -919,7 +919,7 @@ class AppFlowUiTest {
 
     @Test
     fun anExampleReplaysTheQuestionsBehindItsPlanStepByStepLabelledAsSynthetic() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             // No key and no agent: this is what someone who only opens the app can walk through.
             launchApp()
             awaitText(WELCOME_TITLE)
@@ -973,7 +973,7 @@ class AppFlowUiTest {
 
     @Test
     fun withoutAKeyTheBoardKeepsTheDrawingAndPointsToSettings() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             val drawing = PlanFixtures.drawing
             saveBeforeLaunch(BuildingAssessment(id = "no-key", title = "No key", planDrawing = drawing))
             launchApp()
@@ -993,7 +993,7 @@ class AppFlowUiTest {
     @Test
     fun theFloorPlanIsDrawnFreelyOnAScreenOfItsOwnAndSavedAtOnce() {
         for (width in listOf(NARROW_WIDTH, WIDE_WIDTH)) {
-            runComposeUiTest {
+            runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
                 saveBeforeLaunch(crackedWallHouse("plan-house", "Plan house", EvidenceQuality.SUFFICIENT))
                 launchApp(width)
                 awaitText(WELCOME_TITLE)
@@ -1031,7 +1031,7 @@ class AppFlowUiTest {
 
     @Test
     fun anExampleOffersToSeeItsFloorPlanAndNotToChangeIt() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             openDemoFromWelcome()
             click("Your drawing")
 
@@ -1041,7 +1041,7 @@ class AppFlowUiTest {
 
     @Test
     fun aPlanFromTheOldGridIsShownAsItIsWithTheWayToDrawItAgain() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             val grid = PlanSketch(cells = setOf(PlanCell(0, 0), PlanCell(1, 0), PlanCell(0, 1)))
             saveBeforeLaunch(BuildingAssessment(id = "grid-house", title = "Grid house", planSketch = grid))
             launchApp()
@@ -1061,7 +1061,7 @@ class AppFlowUiTest {
 
     @Test
     fun theFloorPlanIsNamedInSpanishToo() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             saveBeforeLaunch(BuildingAssessment(id = "casa", title = "Casa"))
             launchApp()
             awaitText(WELCOME_TITLE)
@@ -1077,7 +1077,7 @@ class AppFlowUiTest {
 
     @Test
     fun theDrawingsOfTheBuildingHaveTheirOwnScreenAndAreListedInTheReport() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             val sheet = DrawingSheet(id = "sheet-1", uri = "drawn-house/sheet-1.jpg", kind = DrawingKind.STRUCTURAL)
             saveBeforeLaunch(BuildingAssessment(id = "drawn-house", title = "Drawn house", drawings = listOf(sheet)))
             saveBeforeLaunch(BuildingAssessment(id = "bare-house", title = "Bare house"))
@@ -1111,7 +1111,7 @@ class AppFlowUiTest {
 
     @Test
     fun aMarkOnAPhotoOpensItsFinding() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             openDemoFromWelcome()
             click("Photos")
             awaitText("STILL NEEDED")
@@ -1127,7 +1127,7 @@ class AppFlowUiTest {
 
     @Test
     fun thePhotoViewerShowsWhereTheObservationPoints() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             openDemoFromWelcome()
             click("Photos")
             awaitText("STILL NEEDED")
@@ -1140,7 +1140,7 @@ class AppFlowUiTest {
 
     @Test
     fun aNewAssessmentKeepsThePhotoRequestOnTopWithoutAnEmptyHouse() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             launchApp(NARROW_WIDTH)
             awaitText(WELCOME_TITLE)
             click("My assessments")
@@ -1154,7 +1154,7 @@ class AppFlowUiTest {
 
     @Test
     fun reportOfTheDemoCaseOpensAndIsLabelledAsDemoData() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             openDemoFromWelcome()
 
             click("Report")
@@ -1184,7 +1184,7 @@ class AppFlowUiTest {
 
     @Test
     fun profileLeadsToTheInspectionWithTheFirstPhotoToTake() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             fillProfileWithUnassessedExpansion()
 
             awaitPhotosStep()
@@ -1209,7 +1209,7 @@ class AppFlowUiTest {
 
     @Test
     fun profileWithAnUnassessedExpansionReachesFindingsWithTheHighPriorityFinding() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             fillProfileWithUnassessedExpansion()
             awaitPhotosStep()
 
@@ -1233,7 +1233,7 @@ class AppFlowUiTest {
     fun onATabletTheAppStartsOnABoardAndTheFirstStrokeCreatesTheAssessment() = drawFirst(WIDE_WIDTH)
 
     private fun drawFirst(width: Dp) =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             launchApp(width)
             awaitText(WELCOME_TITLE)
             awaitText("Draw the outline of your house here, then its walls.")
@@ -1283,7 +1283,7 @@ class AppFlowUiTest {
 
     @Test
     fun fromTheStartTheAiReadsTheDrawingAsksAndThePlanTheOwnerConfirmsLeadsToTheModel() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             val agent =
                 ScriptedVisionAgent.interviewingAboutPlan(
                     rounds =
@@ -1321,7 +1321,7 @@ class AppFlowUiTest {
 
     @Test
     fun comingBackToTheBoardDoesNotSendTheDrawingToBeReadAgain() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             val agent = ScriptedVisionAgent.proposingPlan(PlanFixtures.proposal)
             launchApp(agent = agent)
             awaitText(WELCOME_TITLE)
@@ -1344,7 +1344,7 @@ class AppFlowUiTest {
 
     @Test
     fun withoutAnAiTheStartOffersAnExampleBeingReadAndTheBoardPointsToSettings() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             launchApp()
             awaitText(WELCOME_TITLE)
             drawAHouseOnTheBoard()
@@ -1365,7 +1365,7 @@ class AppFlowUiTest {
 
     @Test
     fun withoutAnAiTheExampleOnTheStartIsTheShopWhoseDrawingWasRead() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             launchApp()
             awaitText(WELCOME_TITLE)
             drawAHouseOnTheBoard()
@@ -1380,7 +1380,7 @@ class AppFlowUiTest {
 
     @Test
     fun theListOfAssessmentsInvitesToDrawAsTheStartDoes() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             launchApp()
             awaitText(WELCOME_TITLE)
             click("My assessments")
@@ -1392,7 +1392,7 @@ class AppFlowUiTest {
 
     @Test
     fun theFirstVisitToProfessionalModeOpensOnTheSeniorsGuideWhichCanBeSeenAgain() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             // On a phone, where the settings have their own way back to the board.
             passed(0)
             launchApp(width = NARROW_WIDTH, intoTheScreening = false)
@@ -1448,7 +1448,7 @@ class AppFlowUiTest {
 
     @Test
     fun goToInTheTownTakesTheEngineerToTheRealHomeAndOnlyEnterGoesIn() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             passed(0)
             launchApp(width = NARROW_WIDTH, intoTheScreening = false)
             playIntoTheTown()
@@ -1464,7 +1464,7 @@ class AppFlowUiTest {
 
     @Test
     fun aNewPlayerMeetsTheOpeningStoryWhichGoesOnToTheirFirstDayAndIsNotShownAgainUnasked() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             launchApp(width = NARROW_WIDTH, intoTheScreening = false, skipTheStory = false)
 
             // The first launch opens on the story: a picture and a line at a time, a tap anywhere goes on.
@@ -1507,7 +1507,7 @@ class AppFlowUiTest {
 
     @Test
     fun skippingTheOpeningStoryLeavesANewPlayerOnTheTitleAndItStaysSkipped() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             launchApp(intoTheScreening = false, skipTheStory = false)
             waitUntil("the story", TIMEOUT_MILLIS) { count(hasTestTag("game-story")) > 0 }
             onNodeWithTag("game-story-tap").performClick()
@@ -1535,7 +1535,7 @@ class AppFlowUiTest {
 
     @Test
     fun theGameIsHeardProfessionalModeIsSilentAndTheSoundsCanBeTurnedOff() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             val heard = HeardSounds()
             val settings = AppSettings(AppLanguage.ENGLISH)
             launchApp(
@@ -1590,7 +1590,7 @@ class AppFlowUiTest {
 
     @Test
     fun aNewPlayerSaysYesInTheTownPlaysTheTutorialToItsEndAndWalksFromTheTrainingSiteToLevelOne() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             launchApp(intoTheScreening = false)
             awaitText("First: your first day")
             firstPlayIntoTheTown()
@@ -1632,7 +1632,7 @@ class AppFlowUiTest {
 
     @Test
     fun aReplayOfTheTutorialEndsBackInTheTownWithoutSendingThePlayerToLevelOne() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             // A player who has had the tutorial.
             passed(0)
             launchApp(intoTheScreening = false)
@@ -1662,7 +1662,7 @@ class AppFlowUiTest {
 
     @Test
     fun theAppOpensOnTheTitleOfTheGameWithNoModesAndPlayLeadsIntoTheTownWhereEverythingIs() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             launchApp(intoTheScreening = false)
 
             // The app starts as a game starts: its name, one big Play, and that it is a game.
@@ -1708,7 +1708,7 @@ class AppFlowUiTest {
 
     @Test
     fun theTitleSaysWhereThePlayerHasGotToOpensTheFreeSiteAndSpeaksTheLanguageOfTheApp() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             // Three levels passed, one star or more each: the free site is open.
             passed(3, tutorialDone = false)
             launchApp(width = NARROW_WIDTH, intoTheScreening = false)
@@ -1750,7 +1750,7 @@ class AppFlowUiTest {
 
     @Test
     fun aNewPlayerGivesTheirNameWhichTheTitleShowsAndWhichIsKeptOnThisDeviceOnly() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             launchApp(width = NARROW_WIDTH, intoTheScreening = false)
             awaitText("Colleague")
             awaitText("Junior engineer")
@@ -1801,7 +1801,7 @@ class AppFlowUiTest {
 
     @Test
     fun theCampaignWaitsOnTheMapUnderItsChaptersAndHoldingItsTitleOpensItForTesting() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             passed(0)
             launchApp(intoTheScreening = false)
             playIntoTheTown()
@@ -1827,7 +1827,7 @@ class AppFlowUiTest {
 
     @Test
     fun playLeadsIntoTheTownAndThePlayerWalksToTheFirstLevelNotPassedYet() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             passed(4)
             launchApp(intoTheScreening = false)
             val next = BuildingLevels.all[4]
@@ -1842,7 +1842,7 @@ class AppFlowUiTest {
 
     @Test
     fun theFirstWholeBuildingIsWonOnItsPlanItsStarsAreKeptAndTheNextOneOpens() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             val store = GameProgressStore(Path(dataDirectory.parent ?: dataDirectory, GameProgressStore.FILE_NAME))
             val rooms = BuildingLevels.byId("two-rooms")!!
             passed(rooms.number - 1)
@@ -1954,7 +1954,7 @@ class AppFlowUiTest {
 
     @Test
     fun theStartLeadsIntoTheGameWhichSaysItIsAGameAndOpensItsLevelsInOrder() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             launchApp()
             awaitText(WELCOME_TITLE)
             // The board keeps its title; the game is one button under it.
@@ -1983,7 +1983,7 @@ class AppFlowUiTest {
 
     @Test
     fun aLevelPassedBeforeIsShownWithItsStarsAndOpensTheNextOne() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             // The game keeps its progress in a file of its own beside the assessments: one is written before the app starts.
             passed(1)
             launchApp()
@@ -2006,7 +2006,7 @@ class AppFlowUiTest {
 
     @Test
     fun theFirstPlayLeadsToTheTownWhereYesOpensTheTutorialOnAWholeBuilding() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             launchApp(intoTheScreening = false)
             awaitText(GAME_TITLE)
             firstPlayIntoTheTown()
@@ -2039,7 +2039,7 @@ class AppFlowUiTest {
 
     @Test
     fun illExploreFirstClosesTheQuestionAndLevelOneIsPlayableWithoutTheTutorial() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             launchApp(intoTheScreening = false)
             awaitText(GAME_TITLE)
             skipTheFirstDayIntoTheTown()
@@ -2067,7 +2067,7 @@ class AppFlowUiTest {
 
     @Test
     fun theBoardOfTheStartZoomsWithItsButtonsAndWithTheWheel() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             launchApp()
             awaitText(WELCOME_TITLE)
             assertEquals("100%", boardZoom())
@@ -2089,7 +2089,7 @@ class AppFlowUiTest {
 
     @Test
     fun theBoardOfTheDrawingStepZoomsOnAPhoneToo() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             saveBeforeLaunch(BuildingAssessment(id = "drawn", title = "Drawn", planDrawing = PlanFixtures.drawing))
             launchApp(width = NARROW_WIDTH)
             awaitText(WELCOME_TITLE)
@@ -2117,7 +2117,7 @@ class AppFlowUiTest {
 
     @Test
     fun theModelStepExplainsItsPlaceholderAndLeadsToHavingTheDrawingRead() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             saveBeforeLaunch(BuildingAssessment(id = "drawn", title = "Drawn", planDrawing = PlanFixtures.drawing))
             launchApp(agent = ScriptedVisionAgent.proposingPlan(PlanFixtures.proposal))
             awaitText(WELCOME_TITLE)
@@ -2135,7 +2135,7 @@ class AppFlowUiTest {
 
     @Test
     fun theModelTakesTheWholeScreenAndGivesItBack() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             openDemoFromWelcome()
             click("Your model")
             awaitText("Your home, as far as it is known")
@@ -2153,7 +2153,7 @@ class AppFlowUiTest {
 
     @Test
     fun theRoofIsAskedOnTheModelAndInTheDetailsAndAnExampleSaysItsColoursAreMadeUp() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             val house = crackedWallHouse("roofed", "Roofed house", EvidenceQuality.SUFFICIENT)
             saveBeforeLaunch(house.copy(planSketch = PlanSketch(cells = setOf(PlanCell(1, 1), PlanCell(2, 1)))))
             launchApp()
@@ -2178,7 +2178,7 @@ class AppFlowUiTest {
 
     @Test
     fun theDetailsAskWhatHoldsTheBuildingUpAndItsSizesAndKeepUnknownWhatIsNotASize() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             saveBeforeLaunch(BuildingAssessment(id = "sized", title = "Sized house"))
             launchApp()
             awaitText(WELCOME_TITLE)
@@ -2206,7 +2206,7 @@ class AppFlowUiTest {
 
     @Test
     fun anExampleSaysItsColoursAreExampleData() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             launchApp()
             awaitText(WELCOME_TITLE)
             click("See examples")
@@ -2219,7 +2219,7 @@ class AppFlowUiTest {
 
     @Test
     fun theOtherFloorsAreAskedOnTheModelAndThenTheRoof() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             val plan =
                 assertNotNull(confirmedPlanOf(PlanFixtures.drawing, PlanFixtures.proposal, PlanProposer.AI_INFERENCE))
             saveBeforeLaunch(
@@ -2250,7 +2250,7 @@ class AppFlowUiTest {
 
     @Test
     fun withoutAnAssistantTheModelStepOffersAnExampleBesideItsOneAction() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             saveBeforeLaunch(BuildingAssessment(id = "drawn", title = "Drawn", planDrawing = PlanFixtures.drawing))
             launchApp()
             awaitText(WELCOME_TITLE)
@@ -2268,7 +2268,7 @@ class AppFlowUiTest {
 
     @Test
     fun savingTheDetailsOfAStoredAssessmentLeadsOnToTheFindingsEvenWithoutPhotos() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             saveBeforeLaunch(BuildingAssessment(id = "bare", title = "Bare"))
             launchApp()
             awaitText(WELCOME_TITLE)
@@ -2285,7 +2285,7 @@ class AppFlowUiTest {
 
     @Test
     fun theModelStepOfAHomeNobodyDrewLeadsToTheBoard() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             saveBeforeLaunch(BuildingAssessment(id = "bare", title = "Bare"))
             launchApp()
             awaitText(WELCOME_TITLE)
@@ -2300,7 +2300,7 @@ class AppFlowUiTest {
 
     @Test
     fun coloursTakenFromAPhotoAreSaidOnThePhotosAndLeadBackToTheModel() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             val house = crackedWallHouse("coloured", "Coloured house", EvidenceQuality.SUFFICIENT)
             val wall = AppearanceColour.seenInPhoto(0xB5533C, house.evidence.first().id)
             saveBeforeLaunch(house.copy(appearance = BuildingAppearance(wallColour = wall)))
@@ -2318,7 +2318,7 @@ class AppFlowUiTest {
 
     @Test
     fun withAssessmentsTheListLeadsWithDrawingANewHouse() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             saveBeforeLaunch(BuildingAssessment(id = "old-house", title = "Old house"))
             launchApp()
             awaitText(WELCOME_TITLE)
@@ -2335,7 +2335,7 @@ class AppFlowUiTest {
 
     @Test
     fun languageSwitchesToSpanishAndBack() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             launchApp()
             awaitText(WELCOME_TITLE)
 
@@ -2350,7 +2350,7 @@ class AppFlowUiTest {
 
     @Test
     fun anExamplesDetailsAreShownInTheAppLanguage() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             launchApp()
             awaitText(WELCOME_TITLE)
             click("ES")
@@ -2367,7 +2367,7 @@ class AppFlowUiTest {
 
     @Test
     fun spanishIsKeptWhenMovingToAnotherScreen() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             launchApp()
             awaitText(WELCOME_TITLE)
             click("ES")
@@ -2380,7 +2380,7 @@ class AppFlowUiTest {
 
     @Test
     fun engineTextFollowsTheLanguageOnANewAssessmentAndOnTheDemoCase() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             fillProfileWithUnassessedExpansion()
             awaitText("NEXT PHOTO · FACADE")
             awaitText("Shows the overall shape of the building")
@@ -2415,7 +2415,7 @@ class AppFlowUiTest {
 
     @Test
     fun declaringARemovedWallWithAFloorAboveReachesTheFindings() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             launchApp()
             awaitText(WELCOME_TITLE)
             click("My assessments")
@@ -2457,7 +2457,7 @@ class AppFlowUiTest {
 
     @Test
     fun demoInspectionShowsThePlanAndTheInterviewLog() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             openDemoFromWelcome()
 
             click("Photos")
@@ -2472,7 +2472,7 @@ class AppFlowUiTest {
 
     @Test
     fun demoEvidenceViewerOpensFromTheInspection() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             openDemoFromWelcome()
             click("Photos")
             awaitText("STILL NEEDED")
@@ -2487,7 +2487,7 @@ class AppFlowUiTest {
 
     @Test
     fun settingsShowTheKeyModelAndPrivacyControls() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             launchApp()
             awaitText(WELCOME_TITLE)
             click("My assessments")
@@ -2512,7 +2512,7 @@ class AppFlowUiTest {
 
     @Test
     fun settingsTurnTheContestDemoAccessOnAndOff() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             launchApp()
             awaitText(WELCOME_TITLE)
             click("My assessments")
@@ -2542,7 +2542,7 @@ class AppFlowUiTest {
 
     @Test
     fun wideLayoutHasNoRailAndTheListLeadsBackToTheTown() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             openDemoFromWelcome(WIDE_WIDTH)
 
             // No rail of another app: the steps of the assessment are in its step bar, with the settings.
@@ -2571,7 +2571,7 @@ class AppFlowUiTest {
 
     @Test
     fun narrowLayoutHasACompactStepBarThatLeadsToTheSummary() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             openDemoFromWelcome(NARROW_WIDTH)
 
             // No rail, and its destinations are along the bottom instead.
@@ -2601,7 +2601,7 @@ class AppFlowUiTest {
 
     @Test
     fun reportedImmediateDangerShowsTheSafetyInterruptInsteadOfPhotoRequests() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             saveBeforeLaunch(
                 BuildingAssessment(
                     id = "leaning-house",
@@ -2638,7 +2638,7 @@ class AppFlowUiTest {
 
     @Test
     fun clickingTheSelectedProfileRailItemKeepsUnsavedEdits() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             saveBeforeLaunch(BuildingAssessment(id = "saved-house", title = "Saved house"))
             launchApp()
             awaitText(WELCOME_TITLE)
@@ -2661,7 +2661,7 @@ class AppFlowUiTest {
 
     @Test
     fun leavingTheProfileWithUnsavedChangesAsksFirst() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             saveBeforeLaunch(BuildingAssessment(id = "saved-house", title = "Saved house"))
             launchApp()
             awaitText(WELCOME_TITLE)
@@ -2696,7 +2696,7 @@ class AppFlowUiTest {
 
     @Test
     fun theSaveButtonOfTheProfileStaysInViewOnAPhone() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             launchApp(NARROW_WIDTH)
             awaitText(WELCOME_TITLE)
             click("My assessments")
@@ -2711,7 +2711,7 @@ class AppFlowUiTest {
 
     @Test
     fun buildingNameIsCappedAtEightyCharacters() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             launchApp()
             awaitText(WELCOME_TITLE)
             click("My assessments")
@@ -2726,7 +2726,7 @@ class AppFlowUiTest {
 
     @Test
     fun safetyInterruptOffersBackOnTheNarrowLayout() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             saveBeforeLaunch(
                 BuildingAssessment(
                     id = "leaning-house",
@@ -2766,7 +2766,7 @@ class AppFlowUiTest {
 
     @Test
     fun unreadableStorageShowsABannerAndTheAppStillStarts() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             // A plain file where the assessments folder should be: nothing can be listed or saved there.
             dataDirectory.parent?.let(SystemFileSystem::createDirectories)
             SystemFileSystem.sink(dataDirectory).buffered().use { it.writeString("not a folder") }
@@ -2786,7 +2786,7 @@ class AppFlowUiTest {
 
     @Test
     fun aKeyThatCannotBeStoredIsReportedInSettings() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             // A plain file where the secrets folder should be, so the key cannot be written.
             val parent = checkNotNull(dataDirectory.parent)
             SystemFileSystem.createDirectories(parent)
@@ -2807,7 +2807,7 @@ class AppFlowUiTest {
 
     @Test
     fun theContestDemoAccessIsOnByDefaultAndTheRealHomeOpensAtOnce() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             passed(0)
             // The app as a judge first opens it: no key, nothing chosen. Nothing here asks an AI model.
             launchApp(intoTheScreening = false, demoAccessByDefault = true)
@@ -2832,7 +2832,7 @@ class AppFlowUiTest {
 
     @Test
     fun withoutAKeyOrTheDemoAccessTheRealHomeStillOpensAtOnce() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             passed(0)
             launchApp(intoTheScreening = false)
             playIntoTheTown()
@@ -2845,7 +2845,7 @@ class AppFlowUiTest {
 
     @Test
     fun aRealHomeWithAnAgentOpensAtOnce() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             passed(0)
             launchApp(agent = SlowAgent(), intoTheScreening = false)
             playIntoTheTown()
@@ -2864,7 +2864,7 @@ class AppFlowUiTest {
 
     @Test
     fun aStagedExportNobodyIsWaitingForIsRemovedWhenTheAppStarts() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             stageAnExport()
             launchApp()
             awaitText(WELCOME_TITLE)
@@ -2874,7 +2874,7 @@ class AppFlowUiTest {
 
     @Test
     fun deletingAllAssessmentsAlsoRemovesAStagedExport() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             saveBeforeLaunch(BuildingAssessment(id = "saved-house", title = "Saved house"))
             launchApp()
             awaitText(WELCOME_TITLE)
@@ -2936,7 +2936,7 @@ class AppFlowUiTest {
 
     @Test
     fun analysingAPhotoNamesItsStepsAndEndsInAResultWithOneTapToTheList() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             saveWithAnUnreviewedFacadePhoto("first-photo", "First photo house")
             val agent = GatedOutOfScopeProvider()
             launchApp(agent = agent)
@@ -2970,7 +2970,7 @@ class AppFlowUiTest {
 
     @Test
     fun withoutAKeyTheInspectionOffersSettingsAndComesBackToTheSameAssessment() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             saveBeforeLaunch(crackedWallHouse("no-key-house", "No key house", EvidenceQuality.SUFFICIENT))
             launchApp(NARROW_WIDTH)
             awaitText(WELCOME_TITLE)
@@ -3015,7 +3015,7 @@ class AppFlowUiTest {
 
     @Test
     fun choosingAnExampleHomeShowsWhatWillBeRecordedAndSavesOnlyWhatIsConfirmed() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             openInspectionOfQuickHouse()
 
             // The cards scroll sideways in their own row; bring the row into view first.
@@ -3048,7 +3048,7 @@ class AppFlowUiTest {
 
     @Test
     fun theOpenGroundFloorExampleRecordsThatFactOnlyAfterConfirming() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             openInspectionOfQuickHouse()
             onAllNodes(hasText("None of these, or not sure")).onFirst().performScrollTo()
 
@@ -3073,7 +3073,7 @@ class AppFlowUiTest {
 
     @Test
     fun theProfileFormAsksAboutAnOpenGroundFloor() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             launchApp()
             awaitText(WELCOME_TITLE)
             click("My assessments")
@@ -3087,7 +3087,7 @@ class AppFlowUiTest {
 
     @Test
     fun noneOfTheExamplesWritesNothingAndLeadsToTheTwoQuestions() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             openInspectionOfQuickHouse()
 
             click("None of these, or not sure")
@@ -3108,7 +3108,7 @@ class AppFlowUiTest {
 
     @Test
     fun aPhotoThatIsNotOfAHomeIsSaidSoAndStillAskedFor() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             saveWithAnUnreviewedFacadePhoto("bridge-photo", "Bridge photo house")
             launchApp(agent = OutOfScopeProvider(PhotoScopeIssue.NOT_A_BUILDING))
             awaitText(WELCOME_TITLE)
@@ -3139,7 +3139,7 @@ class AppFlowUiTest {
 
     @Test
     fun aPhotoMarkedAsNotAHomeKeepsItsLabelAfterARestart() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             runTest {
                 val marked =
                     Evidence(
@@ -3193,7 +3193,7 @@ class AppFlowUiTest {
 
     @Test
     fun aFindingBackedOnlyByAnUnclearPhotoSaysSoInTheListAndTheReport() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             saveBeforeLaunch(crackedWallHouse("unclear-house", "Unclear photo house", EvidenceQuality.UNCLEAR))
             saveBeforeLaunch(crackedWallHouse("clear-house", "Clear photo house", EvidenceQuality.SUFFICIENT))
             launchApp()
@@ -3223,7 +3223,7 @@ class AppFlowUiTest {
 
     @Test
     fun theUnclearPhotoMarkerIsAlsoShownOnTheFindingOpenedOnAPhone() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             saveBeforeLaunch(crackedWallHouse("unclear-house", "Unclear photo house", EvidenceQuality.UNCLEAR))
             launchApp(NARROW_WIDTH)
             awaitText(WELCOME_TITLE)
@@ -3242,7 +3242,7 @@ class AppFlowUiTest {
 
     @Test
     fun aSentenceStoredAsTheRegionIsNotShownInTheListOrTheReport() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             runTest {
                 FileAssessmentRepository(dataDirectory).save(
                     BuildingAssessment(
@@ -3272,7 +3272,7 @@ class AppFlowUiTest {
 
     @Test
     fun theProfileIsReadOnlyWhileAnActionOfItsAssessmentRuns() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             val agent = SlowAgent()
             startASlowTurn(agent)
 
@@ -3294,7 +3294,7 @@ class AppFlowUiTest {
 
     @Test
     fun deletingAssessmentsIsDisabledWhileAnActionRuns() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             val agent = SlowAgent()
             startASlowTurn(agent)
 

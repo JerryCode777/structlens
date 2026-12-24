@@ -34,6 +34,7 @@ import io.github.jerrycode777.structlens.features.game.gameColors
 import io.github.jerrycode777.structlens.features.game.scene3d.GameSceneFixtures.BAY
 import io.github.jerrycode777.structlens.features.game.scene3d.GameSceneFixtures.columnId
 import io.github.jerrycode777.structlens.features.settings.AppLanguage
+import io.github.jerrycode777.structlens.ui.UI_TEST_TIMEOUT
 import io.github.jerrycode777.structlens.ui.setContentIn
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -122,7 +123,7 @@ class GameView3DTest {
         val bitmap = ImageBitmap(width.toInt(), height.toInt())
         val painter = GamePainter()
         val view = Viewpoint().also { place(it, largest, GameCamera(), width, height) }
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             setContentIn(AppLanguage.ENGLISH) {
                 StructLensTheme {
                     val colors = gameColors()
@@ -147,7 +148,7 @@ class GameView3DTest {
 
     @Test
     fun aTapOnTheViewSelectsThePartAndHandsItOn() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             val chosen = mutableListOf<String?>()
             var camera by mutableStateOf(front)
             setContentIn(AppLanguage.ENGLISH) {
@@ -175,7 +176,7 @@ class GameView3DTest {
 
     @Test
     fun theBuildingIsBroughtNearerAndFartherByItsButtonsAndFitShowsItWholeAgain() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             val rooms = BuildingLevels.byId("two-rooms")!!
             val build = BuildingFixtures.twoRoomsThatStand(rooms)
             val run = simulateBuilding(rooms, build)

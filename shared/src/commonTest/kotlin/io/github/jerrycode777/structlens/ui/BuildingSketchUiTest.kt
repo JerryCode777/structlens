@@ -43,7 +43,7 @@ class BuildingSketchUiTest {
 
     @Test
     fun theSketchShowsItsCaptionItsLegendAndOnePinPerFinding() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             val demo = DemoAssessments.unverifiedExpansion
             val result = engine.evaluate(demo)
             setContentIn {
@@ -70,7 +70,7 @@ class BuildingSketchUiTest {
 
     @Test
     fun theSketchDescribesItselfInWords() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             val demo = DemoAssessments.unverifiedExpansion
             setContentIn { StructLensTheme { BuildingSketch(demo, engine.evaluate(demo), animated = false) } }
 
@@ -88,7 +88,7 @@ class BuildingSketchUiTest {
 
     @Test
     fun tappingAPinReportsItsFinding() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             val demo = DemoAssessments.unverifiedExpansion
             val result = engine.evaluate(demo)
             val tapped = mutableListOf<String>()
@@ -110,7 +110,7 @@ class BuildingSketchUiTest {
 
     @Test
     fun anUnknownBuildingSaysSoAndANewAnswerChangesTheSketch() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             val unknown = BuildingAssessment(id = "a1", title = "Unknown")
             val answered =
                 unknown.copy(
@@ -149,7 +149,7 @@ class BuildingSketchUiTest {
 
     @Test
     fun theStoreysCanBeLiftedApartAndJoinedAgainAndTheViewReset() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             val demo = DemoAssessments.unverifiedExpansion
             val result = engine.evaluate(demo)
             setContentIn { StructLensTheme { BuildingSketch(demo, result, animated = false) } }
@@ -170,7 +170,7 @@ class BuildingSketchUiTest {
 
     @Test
     fun aSingleStoreyHasNothingToLiftApartAndControlsCanBeLeftOut() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             val oneStorey = BuildingAssessment(id = "a1", title = "One", profile = BuildingProfile(storeys = 1))
             var controls by mutableStateOf(true)
             setContentIn {
@@ -188,7 +188,7 @@ class BuildingSketchUiTest {
 
     @Test
     fun anIllustrationShowsAKindOfHomeAndSaysNothingAboutEvidence() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             val demo = DemoAssessments.unverifiedExpansion
             val result = engine.evaluate(demo)
             setContentIn {
@@ -213,7 +213,7 @@ class BuildingSketchUiTest {
 
     @Test
     fun theCaptionCanBeLeftOutAndTheDescriptionSuppressed() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             val demo = DemoAssessments.unverifiedExpansion
             val result = engine.evaluate(demo)
             setContentIn {

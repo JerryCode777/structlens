@@ -33,6 +33,7 @@ import io.github.jerrycode777.structlens.features.game.building.PLAN_STAGE_TAG
 import io.github.jerrycode777.structlens.features.game.building.PlanViewKey
 import io.github.jerrycode777.structlens.features.game.cell
 import io.github.jerrycode777.structlens.features.settings.AppLanguage
+import io.github.jerrycode777.structlens.ui.UI_TEST_TIMEOUT
 import io.github.jerrycode777.structlens.ui.setContentIn
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -78,7 +79,7 @@ class FreeBuildingUiTest {
 
     @Test
     fun theSiteAsksWhatToBuildThenWhatTheTestBringsAndSaysWhatThatAsks() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             show()
             assertEquals(1, count("What do you want to build?"))
             assertEquals(1, count("Tell me what to build and how we test it, Sam."))
@@ -115,7 +116,7 @@ class FreeBuildingUiTest {
 
     @Test
     fun aPlayerWhoLeavesForTheTownFindsTheirBuildingWhereTheyLeftIt() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             val draft = FreeSiteDraft()
             var onSite by mutableStateOf(true)
             setContentIn(AppLanguage.ENGLISH) {
@@ -141,7 +142,7 @@ class FreeBuildingUiTest {
 
     @Test
     fun theBuildIsKeptWhereItStillFitsAndThePlayerIsAskedBeforePartsAreTakenAway() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             show()
             tap(FREE_NEXT_TAG)
             tap(FREE_START_TAG)
@@ -185,7 +186,7 @@ class FreeBuildingUiTest {
 
     @Test
     fun onAPhoneEveryUseFitsAndTheSetUpReachesTheSite() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             show(width = 400)
             for (use in FreeSiteUse.entries) onNodeWithTag(FREE_USE_TAG + use.name).assertExists()
             tap(FREE_NEXT_TAG)

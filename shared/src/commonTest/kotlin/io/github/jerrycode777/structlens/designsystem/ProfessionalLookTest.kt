@@ -11,6 +11,7 @@ import io.github.jerrycode777.structlens.Screen
 import io.github.jerrycode777.structlens.duskIn
 import io.github.jerrycode777.structlens.features.game.GameColors
 import io.github.jerrycode777.structlens.features.game.gameColors
+import io.github.jerrycode777.structlens.ui.UI_TEST_TIMEOUT
 import io.github.jerrycode777.structlens.ui.setContentIn
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -33,7 +34,7 @@ class ProfessionalLookTest {
 
     private fun lookIn(dark: Boolean): Look {
         var look: Look? = null
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             setContentIn {
                 StructLensTheme(darkTheme = dark) {
                     look = Look(MaterialTheme.colorScheme, StructLensTheme.palette, gameColors())

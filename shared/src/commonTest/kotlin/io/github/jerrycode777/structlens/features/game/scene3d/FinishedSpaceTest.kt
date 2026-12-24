@@ -22,6 +22,7 @@ import io.github.jerrycode777.structlens.designsystem.StructLensTheme
 import io.github.jerrycode777.structlens.features.building.scene3d.Viewpoint
 import io.github.jerrycode777.structlens.features.game.clientLookOf
 import io.github.jerrycode777.structlens.features.settings.AppLanguage
+import io.github.jerrycode777.structlens.ui.UI_TEST_TIMEOUT
 import io.github.jerrycode777.structlens.ui.setContentIn
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -276,7 +277,7 @@ class FinishedSpaceTest {
 
     @Test
     fun aPassedBuildingIsShownFinishedAndSaysItIsOnlyForShow() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             val finished = mutableStateOf(false)
             setContentIn(AppLanguage.ENGLISH) {
                 StructLensTheme {
@@ -307,7 +308,7 @@ class FinishedSpaceTest {
 
     @Test
     fun aFinishedBuildingKeepsTurningAllTheWayThroughADrag() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             setContentIn(AppLanguage.ENGLISH) {
                 StructLensTheme {
                     Box(Modifier.requiredSize(400.dp, 300.dp)) {

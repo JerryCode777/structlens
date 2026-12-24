@@ -232,7 +232,7 @@ class InspectionActionsUiTest {
     @Test
     fun withEveryPartPhotographedAPhoneStillOffersToAddAPhotoAndToManageTheOnesThere() {
         for (language in AppLanguage.entries) {
-            runComposeUiTest {
+            runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
                 save(complete)
                 val w = words.getValue(language)
                 openInspectionOnAPhone(language, "Complete house")
@@ -246,7 +246,7 @@ class InspectionActionsUiTest {
 
     @Test
     fun aPhotoIsRemovedOnlyAfterConfirmingAndWhatWasSeenOnlyInItGoesWithIt() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             save(complete)
             openInspectionOnAPhone(AppLanguage.ENGLISH, "Complete house")
             find("YOUR PHOTOS")
@@ -305,7 +305,7 @@ class InspectionActionsUiTest {
     fun beforeTheFirstPhotoThePhotosStepIsOnlyThePhotoToTake() {
         for (language in AppLanguage.entries) {
             for (width in listOf(NARROW_WIDTH, TWO_PANE_WIDTH, 1000.dp, 1280.dp)) {
-                runComposeUiTest {
+                runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
                     save(BuildingAssessment(id = "empty", title = "Empty house"))
                     val english = language == AppLanguage.ENGLISH
                     launch(width, language)
@@ -360,7 +360,7 @@ class InspectionActionsUiTest {
     fun afterTheFirstPhotoTheRestOfThePhotosStepAppears() {
         for (language in AppLanguage.entries) {
             for (width in listOf(NARROW_WIDTH, TWO_PANE_WIDTH)) {
-                runComposeUiTest {
+                runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
                     save(
                         BuildingAssessment(
                             id = "one",
@@ -393,7 +393,7 @@ class InspectionActionsUiTest {
     @Test
     fun withoutAKeyTheAskActionIsShownSwitchedOffAndThePhotosSayItInOneLine() {
         for (language in AppLanguage.entries) {
-            runComposeUiTest {
+            runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
                 save(complete)
                 val w = words.getValue(language)
                 launch(NARROW_WIDTH, language)
@@ -423,7 +423,7 @@ class InspectionActionsUiTest {
     fun theFindingsLeaveTheWayToTheReportToTheStepThatFollows() {
         for (language in AppLanguage.entries) {
             for (width in listOf(NARROW_WIDTH, TWO_PANE_WIDTH)) {
-                runComposeUiTest {
+                runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
                     save(complete)
                     val w = words.getValue(language)
                     launch(width, language)

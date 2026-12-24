@@ -53,6 +53,7 @@ import io.github.jerrycode777.structlens.features.game.scene3d.GameBuilding3D
 import io.github.jerrycode777.structlens.features.game.scene3d.buildingExaggeration
 import io.github.jerrycode777.structlens.features.game.townDrawn
 import io.github.jerrycode777.structlens.features.settings.AppLanguage
+import io.github.jerrycode777.structlens.ui.UI_TEST_TIMEOUT
 import io.github.jerrycode777.structlens.ui.setContentIn
 import java.io.File
 import kotlin.test.Test
@@ -99,7 +100,7 @@ class GameFramePerfTest {
         screen: Screen,
         content: @Composable () -> Unit,
         script: ComposeUiTest.() -> Unit,
-    ) = runDesktopComposeUiTest(screen.width, screen.height) {
+    ) = runDesktopComposeUiTest(screen.width, screen.height, testTimeout = UI_TEST_TIMEOUT) {
         mainClock.autoAdvance = false
         showIn(screen, content)
         mainClock.advanceTimeBy(FRAME)

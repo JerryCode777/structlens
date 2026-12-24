@@ -35,6 +35,7 @@ import io.github.jerrycode777.structlens.features.plan.freehand.PlanFixtures.dra
 import io.github.jerrycode777.structlens.features.plan.freehand.PlanFixtures.p
 import io.github.jerrycode777.structlens.features.plan.freehand.PlanFixtures.proposal
 import io.github.jerrycode777.structlens.features.settings.AppLanguage
+import io.github.jerrycode777.structlens.ui.UI_TEST_TIMEOUT
 import io.github.jerrycode777.structlens.ui.setContentIn
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -115,7 +116,7 @@ class FreehandPlanTest {
 
     @Test
     fun theModelsProposalIsShownOverTheDrawingAndConfirmedAsItIs() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             show()
 
             press("Interpret my drawing")
@@ -135,7 +136,7 @@ class FreehandPlanTest {
 
     @Test
     fun theOwnerFixesTheProposalBeforeConfirmingAndThatIsRecordedAsTheirEdit() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             show()
             press("Interpret my drawing")
 
@@ -164,7 +165,7 @@ class FreehandPlanTest {
 
     @Test
     fun anEndOfTheSelectedWallIsDraggedAndADragOutOfTheBuildingIsRefused() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             show()
             press("Interpret my drawing")
             tapPlan(p(0.5, 0.25))
@@ -188,7 +189,7 @@ class FreehandPlanTest {
 
     @Test
     fun theOwnerMarksAnOpeningTheInkDidNotShowAndSaysWhatItIs() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             show()
             press("Interpret my drawing")
 
@@ -214,7 +215,7 @@ class FreehandPlanTest {
 
     @Test
     fun anExampleShowsItsDrawingAndItsReadingAndOffersNothingToChange() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             plan = confirmedPlanOf(drawing, proposal, PlanProposer.AI_INFERENCE)
             setContentIn(AppLanguage.ENGLISH) {
                 StructLensTheme {
@@ -240,7 +241,7 @@ class FreehandPlanTest {
 
     @Test
     fun aDrawingWithoutTheStreetMarkedGetsANudgeNotAWall() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             ink = drawing.copy(frontMarker = null)
             show()
 
@@ -266,7 +267,7 @@ class FreehandPlanTest {
 
     @Test
     fun aWallTheReadingMissedIsDrawnInTheReviewAndLandsOnTheOutline() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             show()
             press("Interpret my drawing")
 
@@ -292,7 +293,7 @@ class FreehandPlanTest {
 
     @Test
     fun aColumnIsAddedWithATapAndOneOutsideTheBuildingIsRefused() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             show()
             press("Interpret my drawing")
 
@@ -317,7 +318,7 @@ class FreehandPlanTest {
 
     @Test
     fun aCornerOfTheOutlineIsDraggedAndItsWallsFollow() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             show()
             press("Interpret my drawing")
 
@@ -334,7 +335,7 @@ class FreehandPlanTest {
 
     @Test
     fun aConfirmedPlanIsOpenedAgainForASmallFixWithoutReadingTheDrawingAgain() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             plan = confirmedPlanOf(drawing, proposal, PlanProposer.AI_INFERENCE)
             show()
 
@@ -355,7 +356,7 @@ class FreehandPlanTest {
 
     @Test
     fun aConfirmedPlanOpenedAndLeftAsItIsKeepsWhoProposedIt() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             plan = confirmedPlanOf(drawing, proposal, PlanProposer.LOCAL_TIDY)
             show()
 
@@ -367,7 +368,7 @@ class FreehandPlanTest {
 
     @Test
     fun aProposalThatIsNotRightIsAskedForAgainOrLeftForTheDrawing() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             val second = assertNotNull(proposal.withoutColumn(0))
             modelAnswers =
                 mutableListOf(
@@ -391,7 +392,7 @@ class FreehandPlanTest {
 
     @Test
     fun withoutAModelTheBoardAlsoOffersToSeeAnExampleBeingRead() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             var examplesOpened = 0
             setContentIn(AppLanguage.ENGLISH) {
                 StructLensTheme {
@@ -420,7 +421,7 @@ class FreehandPlanTest {
 
     @Test
     fun withAModelTheExampleIsNotOfferedOnTheBoard() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             setContentIn(AppLanguage.ENGLISH) {
                 StructLensTheme {
                     Box(Modifier.requiredSize(BOARD.dp, BOARD.dp)) {
@@ -443,7 +444,7 @@ class FreehandPlanTest {
 
     @Test
     fun withoutAModelTheBoardSaysThatReadingNeedsTheAiAndKeepsTheDrawing() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             show(withModel = false)
 
             assertEquals(0, onAllNodes(hasText("Interpret my drawing")).fetchSemanticsNodes().size)
@@ -459,7 +460,7 @@ class FreehandPlanTest {
 
     @Test
     fun aConfirmedPlanIsStillCorrectedWithoutAModel() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             plan = confirmedPlanOf(drawing, proposal, PlanProposer.LOCAL_TIDY)
             show(withModel = false)
 
@@ -473,7 +474,7 @@ class FreehandPlanTest {
 
     @Test
     fun aModelThatCannotReadTheDrawingOrCannotBeReachedSaysSoAndTheDrawingStays() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             modelAnswers = mutableListOf(PlanReadOutcome.Unreadable, PlanReadOutcome.Failed(AgentFailure.NETWORK))
             show(sendsToProvider = true)
             assertTrue(
@@ -494,7 +495,7 @@ class FreehandPlanTest {
 
     @Test
     fun nothingCanBeReadFromAnEmptyPageAndAStalePlanSaysSo() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             ink = null
             show()
             onNode(hasText("Interpret my drawing")).assertIsNotEnabled()
@@ -502,7 +503,7 @@ class FreehandPlanTest {
 
     @Test
     fun aPlanWhoseDrawingChangedOffersToInterpretAgain() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             plan = confirmedPlanOf(drawing, proposal, PlanProposer.AI_INFERENCE)
             show(stale = true)
 
@@ -511,7 +512,7 @@ class FreehandPlanTest {
 
     @Test
     fun theWholeFlowInSpanish() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             show(language = AppLanguage.SPANISH, sendsToProvider = true)
 
             assertTrue(
@@ -536,7 +537,7 @@ class FreehandPlanTest {
 
     @Test
     fun withAConfirmedPlanTheBoardSaysWhatAppliesNowAndDoesNotAskForTheAiItNoLongerNeeds() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             plan = confirmedPlanOf(drawing, proposal, PlanProposer.AI_INFERENCE)
             show(withModel = false)
 
@@ -551,7 +552,7 @@ class FreehandPlanTest {
 
     @Test
     fun onceTheDrawingChangedAfterThePlanTheBoardAsksForTheAiAgain() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             plan = confirmedPlanOf(drawing, proposal, PlanProposer.AI_INFERENCE)
             show(withModel = false, stale = true)
 

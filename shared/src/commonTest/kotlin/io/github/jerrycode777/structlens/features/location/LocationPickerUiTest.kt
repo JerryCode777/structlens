@@ -36,6 +36,7 @@ import io.github.jerrycode777.structlens.core.location.PeruMap
 import io.github.jerrycode777.structlens.core.location.PeruMapProjection
 import io.github.jerrycode777.structlens.designsystem.StructLensTheme
 import io.github.jerrycode777.structlens.features.settings.AppLanguage
+import io.github.jerrycode777.structlens.ui.UI_TEST_TIMEOUT
 import io.github.jerrycode777.structlens.ui.setContentIn
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -120,7 +121,7 @@ class LocationPickerUiTest {
 
     @Test
     fun thePickerSaysThatNoAddressIsNeeded() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             showPicker()
 
             onNode(hasText("No address needed", substring = true)).assertExists()
@@ -128,7 +129,7 @@ class LocationPickerUiTest {
 
     @Test
     fun aCountryIsFoundBySearchingAndPeruShowsItsMap() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             showPicker()
             onNode(hasTestTag(LOCATION_MAP_TAG)).assertDoesNotExist()
 
@@ -142,7 +143,7 @@ class LocationPickerUiTest {
 
     @Test
     fun tappingADepartmentOnTheMapSelectsItAndOffersItsProvinces() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             location = peru
             showPicker()
 
@@ -161,7 +162,7 @@ class LocationPickerUiTest {
 
     @Test
     fun tappingAnotherDepartmentForgetsTheProvinceOfThePreviousOne() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             location = peru.copy(division = "Arequipa", subdivision = "Caylloma")
             showPicker()
             // A place that is already chosen is one line; the map opens on request.
@@ -190,7 +191,7 @@ class LocationPickerUiTest {
 
     @Test
     fun theListChoosesADepartmentWithoutTheMapIncludingOneTooSmallToTap() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             location = peru
             showPicker()
 
@@ -203,7 +204,7 @@ class LocationPickerUiTest {
 
     @Test
     fun theKindOfLandAndTownOrCountrysideAreChosenWithoutAnyPlace() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             showPicker()
 
             tap("Rainforest")
@@ -216,7 +217,7 @@ class LocationPickerUiTest {
 
     @Test
     fun anotherCountryAsksForATypedRegionAndShowsNoMap() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             location = peru.copy(division = "Arequipa", setting = GeographicSetting.COAST)
             showPicker()
 
@@ -237,7 +238,7 @@ class LocationPickerUiTest {
 
     @Test
     fun aDisabledPickerChangesNothing() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             location = peru
             showPicker(enabled = false)
 
@@ -251,7 +252,7 @@ class LocationPickerUiTest {
 
     @Test
     fun theSamePickerWorksInSpanishOnATabletInTheDarkTheme() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             location = BuildingLocation(countryCode = "PE", countryName = "Perú")
             showPicker(width = 900, language = AppLanguage.SPANISH, darkTheme = true)
 
@@ -273,7 +274,7 @@ class LocationPickerUiTest {
 
     @Test
     fun onAPhoneTheMapFitsTheWidthAndTheListComesBelowIt() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             location = peru
             showPicker(width = 360)
 
@@ -287,7 +288,7 @@ class LocationPickerUiTest {
 
     @Test
     fun theChosenPlaceIsOneLineWithAButtonThatOpensAndClosesTheMap() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             location =
                 peru.copy(
                     division = "Arequipa",
@@ -314,7 +315,7 @@ class LocationPickerUiTest {
 
     @Test
     fun aDepartmentIsStillFoundUnderTheFingerAfterTheMapClosedInOnIt() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             location = peru
             showPicker()
             tapMapAt(arequipaCity)
@@ -328,7 +329,7 @@ class LocationPickerUiTest {
 
     @Test
     fun callaoIsChosenWithItsMarkerOnTheMap() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             location = peru
             showPicker()
             val anchor = PeruMap.labelSpots.getValue("CAL").anchor
@@ -344,7 +345,7 @@ class LocationPickerUiTest {
 
     @Test
     fun theZoomButtonsWorkWithoutGesturesAndAreNamedForAScreenReader() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             location = peru
             showPicker()
             val before = onMap(iquitos)
@@ -369,7 +370,7 @@ class LocationPickerUiTest {
 
     @Test
     fun theMapIsABandOnAPhoneAndTheListStartsOnTheFirstScreen() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             location = peru
             showPicker(width = 360)
 
@@ -383,7 +384,7 @@ class LocationPickerUiTest {
 
     @Test
     fun fromTabletPortraitWidthTheListStandsBesideTheMap() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             location = peru
             // A form column on a tablet held upright leaves about this much for the picker.
             showPicker(width = 560)

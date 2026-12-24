@@ -34,6 +34,7 @@ import io.github.jerrycode777.structlens.core.game.buildingLevelText
 import io.github.jerrycode777.structlens.core.game.requiredXp
 import io.github.jerrycode777.structlens.designsystem.StructLensTheme
 import io.github.jerrycode777.structlens.features.settings.AppLanguage
+import io.github.jerrycode777.structlens.ui.UI_TEST_TIMEOUT
 import io.github.jerrycode777.structlens.ui.setContentIn
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -130,7 +131,7 @@ class GameFrontTest {
 
     @Test
     fun theTitleHasOneBigPlayNoModeSignsAndSaysItIsAGame() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             showTitle(standing())
 
             assertTrue(shown("Build it, test it"))
@@ -154,7 +155,7 @@ class GameFrontTest {
 
     @Test
     fun aTutorialCanBeReplayedWhereThereIsOne() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             showTitle(standing(next = 5, stars = 9), tutorial = true)
 
             assertTrue(shown("Level 5 · 9 stars"))
@@ -164,7 +165,7 @@ class GameFrontTest {
 
     @Test
     fun theTitleSpeaksSpanishAndFitsAWindowThatLiesDown() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             showTitle(standing(next = 2, stars = 1), width = 1000, height = 700, shownIn = AppLanguage.SPANISH)
 
             assertTrue(shown("Constrúyelo"))
@@ -177,7 +178,7 @@ class GameFrontTest {
 
     @Test
     fun theMapIsAPathOfPlotsWithStarsOnSignsFencedOnesAndTheOneThePlayerReached() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             val levels = BuildingLevels.all
             // One star in each of the first two levels: twenty experience, enough for the third.
             showMap(open = 3, stars = mapOf(1 to 1, 2 to 1))
@@ -209,7 +210,7 @@ class GameFrontTest {
 
     @Test
     fun theMapIsAStreetInAWindowThatLiesDownAndSpeaksSpanish() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             val levels = BuildingLevels.all
             showMap(open = 1, width = 1000, height = 700, shownIn = AppLanguage.SPANISH)
 
@@ -228,7 +229,7 @@ class GameFrontTest {
 
     @Test
     fun aNewPlayerIsToldPlayLeadsToTheTrainingSite() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             showTitle(standing().copy(training = true))
 
             assertTrue(shown("First: your first day"))
@@ -239,7 +240,7 @@ class GameFrontTest {
 
     @Test
     fun onAPhoneHeldUprightTheTitleFitsOneScreen() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             showTitle(
                 standing(),
                 width = 400,
@@ -256,7 +257,7 @@ class GameFrontTest {
 
     @Test
     fun theTitleSaysWhoThePlayerIsAndTheirNameIsChangedFromThere() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             showTitle(standing(), player = GamePlayer("Ana", "Junior engineer"))
 
             assertTrue(shown("Ana"))
@@ -268,7 +269,7 @@ class GameFrontTest {
 
     @Test
     fun aPlayerWithoutANameIsCalledColleague() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             showTitle(standing(), shownIn = AppLanguage.SPANISH, player = GamePlayer(null, "Junior del estudio"))
 
             assertTrue(shown("Colega"))
@@ -296,7 +297,7 @@ class GameFrontTest {
 
     @Test
     fun theFirstTimeTheNameIsAskedItCanBeGivenOrSkippedAndItSaysItStaysHere() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             showNameCard(firstTime = true)
 
             assertTrue(shown("What's your name?"))
@@ -311,7 +312,7 @@ class GameFrontTest {
 
     @Test
     fun laterTheNameIsChangedOrLeftAsItWas() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             showNameCard(firstTime = false, initial = "Ana", shownIn = AppLanguage.SPANISH)
 
             assertTrue(shown("¿Cómo te llamas?"))
@@ -325,7 +326,7 @@ class GameFrontTest {
 
     @Test
     fun theMapReadsAsTheChaptersOfTheStory() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             val levels = BuildingLevels.all
             setContentIn(AppLanguage.ENGLISH) {
                 StructLensTheme {
@@ -372,7 +373,7 @@ class GameFrontTest {
 
     @Test
     fun theCampaignOfWholeBuildingsStandsUnderItsChaptersLockedUntilReachedAndHoldingTheTitleSkipsAhead() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             var skipped = false
             var skipping by mutableStateOf(false)
             setContentIn(AppLanguage.ENGLISH) {

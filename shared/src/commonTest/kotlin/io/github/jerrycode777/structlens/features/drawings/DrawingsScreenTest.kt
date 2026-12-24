@@ -26,6 +26,7 @@ import io.github.jerrycode777.structlens.core.domain.DrawingSheet
 import io.github.jerrycode777.structlens.core.evidence.PhotoPicker
 import io.github.jerrycode777.structlens.designsystem.StructLensTheme
 import io.github.jerrycode777.structlens.features.settings.AppLanguage
+import io.github.jerrycode777.structlens.ui.UI_TEST_TIMEOUT
 import io.github.jerrycode777.structlens.ui.setContentIn
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -116,7 +117,7 @@ class DrawingsScreenTest {
 
     @Test
     fun theScreenSaysWhatDrawingsAreAndThatPdfIsNotAccepted() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             show()
 
             assertShown(
@@ -132,7 +133,7 @@ class DrawingsScreenTest {
 
     @Test
     fun theSameScreenInSpanish() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             show(language = AppLanguage.SPANISH, sendsToProvider = true)
 
             assertShown(
@@ -155,7 +156,7 @@ class DrawingsScreenTest {
 
     @Test
     fun aSheetIsAddedWithTheCameraOrThePickerWhicheverTheDeviceHas() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             show()
             click("Photograph a sheet")
             click("Choose an image")
@@ -165,7 +166,7 @@ class DrawingsScreenTest {
 
     @Test
     fun withoutACameraOnlyThePickerIsOffered() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             show(canTakePhoto = false)
 
             assertEquals(0, count(hasText("Photograph a sheet")))
@@ -175,7 +176,7 @@ class DrawingsScreenTest {
 
     @Test
     fun theOwnerChoosesTheKindWritesANoteAndRemovesASheet() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             show()
 
             // The second sheet has no kind yet: its "Architectural" pill is the second one on screen.
@@ -192,7 +193,7 @@ class DrawingsScreenTest {
 
     @Test
     fun aReadingIsShownAsAiVisualAnalysisWithWhatItDoesNotDo() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             show()
 
             assertShown(
@@ -206,7 +207,7 @@ class DrawingsScreenTest {
 
     @Test
     fun anIllegibleReadingAsksForTheSheetToBePhotographedAgain() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             sheets = listOf(unread.copy(reading = DrawingReading(DrawingKind.UNKNOWN, isLegible = false)))
             show()
 
@@ -216,7 +217,7 @@ class DrawingsScreenTest {
 
     @Test
     fun askingTheAiIsOfferedOnlyWhenThereIsOneAndSaysWhenItSendsTheImage() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             show(canRead = true, sendsToProvider = false)
             click("Have the AI look at this sheet", index = 1)
             assertEquals(listOf("read s2"), events)
@@ -225,7 +226,7 @@ class DrawingsScreenTest {
 
     @Test
     fun withoutAnAiThereIsNoButtonToAskIt() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             show(canRead = false)
 
             assertEquals(0, count(hasText("Have the AI look at this sheet")))
@@ -235,7 +236,7 @@ class DrawingsScreenTest {
 
     @Test
     fun whileASheetIsBeingReadItSaysSo() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             show(readingSheetId = "s2")
 
             assertShown("Looking at the sheet…")
@@ -243,7 +244,7 @@ class DrawingsScreenTest {
 
     @Test
     fun aRefusedFileIsExplainedWithTheWayToAddTheSheet() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             show(notice = DrawingsNotice.UnsupportedImage)
 
             assertShown("That file is not a JPEG, PNG or WebP image. Photograph the sheet instead")
@@ -251,7 +252,7 @@ class DrawingsScreenTest {
 
     @Test
     fun tappingASheetOpensItInTheViewerAndBackReturnsToTheList() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             show()
 
             onNode(hasContentDescription("Open sheet 2") and hasClickAction()).performScrollTo().performClick()

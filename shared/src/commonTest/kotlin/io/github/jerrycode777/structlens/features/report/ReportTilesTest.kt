@@ -14,6 +14,7 @@ import io.github.jerrycode777.structlens.core.domain.BuildingAssessment
 import io.github.jerrycode777.structlens.designsystem.StructLensTheme
 import io.github.jerrycode777.structlens.designsystem.WideLayoutMinWidth
 import io.github.jerrycode777.structlens.features.settings.AppLanguage
+import io.github.jerrycode777.structlens.ui.UI_TEST_TIMEOUT
 import io.github.jerrycode777.structlens.ui.setContentIn
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -47,7 +48,7 @@ class ReportTilesTest {
             val labels = if (language == AppLanguage.SPANISH) SPANISH_LABELS else ENGLISH_LABELS
             // The widths the report itself gets: a phone, and wide windows less their rail.
             for (width in listOf(320, 400, 620, 700, 780, 900, 1080, 1300)) {
-                runComposeUiTest {
+                runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
                     setContentIn(language) {
                         StructLensTheme {
                             Box(Modifier.requiredSize(width.dp, 700.dp)) {

@@ -31,6 +31,7 @@ import io.github.jerrycode777.structlens.features.game.LocalGameSounds
 import io.github.jerrycode777.structlens.features.game.SwitchableGameSounds
 import io.github.jerrycode777.structlens.features.game.cell
 import io.github.jerrycode777.structlens.features.settings.AppLanguage
+import io.github.jerrycode777.structlens.ui.UI_TEST_TIMEOUT
 import io.github.jerrycode777.structlens.ui.setContentIn
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -77,7 +78,7 @@ class BuildingSoundsUiTest {
 
     @Test
     fun aPartPutInPlaceKnocks() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             show()
             val stage = onNode(hasTestTag(PLAN_STAGE_TAG))
             val point =
@@ -92,7 +93,7 @@ class BuildingSoundsUiTest {
 
     @Test
     fun aTestStartsAndEndsInAThudWhenTheBuildingFalls() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             val build = BuildingFixtures.frame(site)
             assertEquals(RunOutcome.COLLAPSES, simulateBuilding(site, build).outcome)
             show(build)
@@ -103,7 +104,7 @@ class BuildingSoundsUiTest {
 
     @Test
     fun whileATestPlaysTheWindAndTheShakingAreHeardNowAndThenAndTheFallOnce() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             val build = BuildingFixtures.frame(site)
             val run = simulateBuilding(site, build)
             show(build, still = false)
@@ -122,7 +123,7 @@ class BuildingSoundsUiTest {
 
     @Test
     fun aBuildingThatStandsChimesAndEachStarPops() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             val build = shopThatStands()
             val run = simulateBuilding(site, build)
             assertEquals(RunOutcome.STANDS, run.outcome)

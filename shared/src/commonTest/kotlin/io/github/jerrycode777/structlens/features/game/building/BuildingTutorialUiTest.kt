@@ -18,6 +18,7 @@ import io.github.jerrycode777.structlens.core.game.BuildingTutorial
 import io.github.jerrycode777.structlens.features.game.TUTORIAL_LINE_TAG
 import io.github.jerrycode777.structlens.features.game.TUTORIAL_SKIP_TAG
 import io.github.jerrycode777.structlens.features.settings.AppLanguage
+import io.github.jerrycode777.structlens.ui.UI_TEST_TIMEOUT
 import io.github.jerrycode777.structlens.ui.setContentIn
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -53,7 +54,7 @@ class BuildingTutorialUiTest {
 
     @Test
     fun coresFirstDayIsPlayedThroughByTapsToAStandingBuildingSeenIn3d() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             show()
             playTheTutorial(
                 guide,
@@ -66,7 +67,7 @@ class BuildingTutorialUiTest {
 
     @Test
     fun theBeamsAreDrawnBothWaysFirstByADragOnThePlanThenOnTopInTheirFrames() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             show()
             val core = BuildingTutorial.steps
             val inPlan = BuildingTutorial.text(core.first { it.id == "plan-beams" }, Language.ENGLISH).ask
@@ -94,7 +95,7 @@ class BuildingTutorialUiTest {
 
     @Test
     fun theWindAndTheEarthquakeAreMetByABraceInEachSideFrameAndAWallInEachEndFrameWithTheHandAndItsNudge() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             show()
             val core = BuildingTutorial.steps
 
@@ -134,7 +135,7 @@ class BuildingTutorialUiTest {
 
     @Test
     fun theTutorialCanBeLeftAtAnyStep() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             show()
             onNode(hasTestTag(TUTORIAL_SKIP_TAG)).performClick()
             waitForIdle()

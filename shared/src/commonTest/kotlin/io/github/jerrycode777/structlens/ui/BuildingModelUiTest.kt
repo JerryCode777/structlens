@@ -107,7 +107,7 @@ class BuildingModelUiTest {
         val cases =
             DemoAssessments.all + ModelFixtures.all.map { it.second } + BuildingAssessment(id = "empty", title = "Home")
         for (assessment in cases) {
-            runComposeUiTest {
+            runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
                 setContentIn { Model(assessment) }
 
                 await(model)
@@ -126,7 +126,7 @@ class BuildingModelUiTest {
 
     @Test
     fun aHomeNobodyDrewIsCalledAPlaceholderAndNothingOnItIsCalledDeclared() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             setContentIn { Model(BuildingAssessment(id = "empty", title = "Home")) }
 
             await(hasText("No plan has been drawn yet", substring = true))
@@ -144,7 +144,7 @@ class BuildingModelUiTest {
 
     @Test
     fun aConfirmedPlanIsAModelOfWhatWasDrawnWithWhatIsStillUnknownNamed() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             setContentIn { Model(ModelFixtures.familyHome) }
 
             await(hasText(schematic))
@@ -157,7 +157,7 @@ class BuildingModelUiTest {
 
     @Test
     fun onlyAPlanWithDeclaredLengthsIsSaidToFollowThem() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             var home by mutableStateOf(ModelFixtures.adobeHouse)
             setContentIn { Model(home) }
 
@@ -173,7 +173,7 @@ class BuildingModelUiTest {
 
     @Test
     fun theModelSpeaksSpanish() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             setContentIn(AppLanguage.SPANISH) { Model(ModelFixtures.familyHome) }
 
             await(hasText("Modelo esquemático armado con tu dibujo y tus respuestas.", substring = true))
@@ -192,7 +192,7 @@ class BuildingModelUiTest {
 
     @Test
     fun onAPhoneTheLegendIsFoldedIntoOneHonestLineAndOpensOnATap() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             setContentIn {
                 StructLensTheme {
                     Box(Modifier.requiredSize(380.dp, 640.dp)) {
@@ -222,7 +222,7 @@ class BuildingModelUiTest {
 
     @Test
     fun aModelKeptByItsHostIsBuiltUpOnlyTheFirstTime() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             val state = ModelViewState()
             var shown by mutableStateOf(true)
             setContentIn { if (shown) Model(ModelFixtures.familyHome, state) }
@@ -242,7 +242,7 @@ class BuildingModelUiTest {
 
     @Test
     fun whenTheOwnerSaidTheStoreysAreAlikeTheLegendSaysTheyAreRepeatedNotUnknown() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             val home = DemoAssessments.unverifiedExpansion(Language.ENGLISH)
             setContentIn { Model(home) }
 
@@ -252,7 +252,7 @@ class BuildingModelUiTest {
 
     @Test
     fun theLegendSaysWhichThicknessesAreTheOwnersAndWhichAreSchematic() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             val home = ModelFixtures.familyHome
             var shown by mutableStateOf(home)
             setContentIn { Model(shown) }
@@ -285,7 +285,7 @@ class BuildingModelUiTest {
 
     @Test
     fun beamsOfThePlanAreNamedInTheStructureView() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             val home = ModelFixtures.familyHome
             val plan = assertNotNull(home.confirmedPlan)
             val beam = ProposedBeam(PlanPoint(0.0, 0.4), PlanPoint(0.62, 0.4))
@@ -304,7 +304,7 @@ class BuildingModelUiTest {
 
     @Test
     fun theDashedBandUnderTheWallsIsExplainedWhileTheFoundationIsNotDeclared() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             val home = ModelFixtures.familyHome
             val unknown = home.copy(profile = home.profile.copy(hasFoundationInformation = Answer.UNKNOWN))
             var shown by mutableStateOf(unknown)
@@ -320,7 +320,7 @@ class BuildingModelUiTest {
 
     @Test
     fun theViewsAreSwitchedWithTheirButtons() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             val state = ModelViewState()
             setContentIn { Model(ModelFixtures.overAShop, state) }
 
@@ -347,7 +347,7 @@ class BuildingModelUiTest {
 
     @Test
     fun fullScreenIsAskedOfTheHostAndOnlyOfferedWhenItCanAnswer() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             var asked: Boolean? = null
             var offered by mutableStateOf(false)
             setContentIn {
@@ -370,7 +370,7 @@ class BuildingModelUiTest {
 
     @Test
     fun aFindingWithAPlaceIsSelectedByItsNumberAndOpenedFromThere() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             val shop = DemoAssessments.all.first { it.id == "demo-open-ground-floor" }
             val result = engine.evaluate(shop)
             val openSide = result.findings.indexOfFirst { it.id == PlanSketchRule.OPEN_SIDE_ID } + 1
@@ -395,7 +395,7 @@ class BuildingModelUiTest {
 
     @Test
     fun findingsWithoutAPlaceAreCountedAndNotPinned() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             val demo = DemoAssessments.unverifiedExpansion
             val result = engine.evaluate(demo)
             setContentIn { Model(demo) }
@@ -410,7 +410,7 @@ class BuildingModelUiTest {
 
     @Test
     fun paintingIsOnlyOfferedWhenTheColourCanBeSaved() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             setContentIn { Model(ModelFixtures.adobeHouse) }
 
             await(model)
@@ -419,7 +419,7 @@ class BuildingModelUiTest {
 
     @Test
     fun aTapIsReadOnTheModelThatIsShownNowNotOnTheOneShownBefore() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             var home by mutableStateOf(ModelFixtures.adobeHouse)
             // With the legend folded the model stands in the middle of the picture.
             val folded = ModelViewState().apply { legendChosen = false }
@@ -443,7 +443,7 @@ class BuildingModelUiTest {
 
     @Test
     fun aTappedSurfaceIsPaintedWithTheChosenColourAndReportedAsTheOwnersChoice() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             var appearance by mutableStateOf<BuildingAppearance?>(null)
             // With the legend folded the model stands in the middle of the picture.
             val folded = ModelViewState().apply { legendChosen = false }
@@ -477,7 +477,7 @@ class BuildingModelUiTest {
 
     @Test
     fun aDragTurnsTheModelAPinchZoomsItAndADoubleTapBringsItBack() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             val state = ModelViewState()
             setContentIn { Model(ModelFixtures.familyHome, state) }
             await(model)
@@ -508,7 +508,7 @@ class BuildingModelUiTest {
 
     @Test
     fun theViewNeverGoesBelowTheGroundOrStraightOverhead() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             val state = ModelViewState()
             setContentIn { Model(ModelFixtures.familyHome, state) }
             await(model)
@@ -528,7 +528,7 @@ class BuildingModelUiTest {
 
     @Test
     fun aModelThatMovesBuildsItselfUpTurnsForAWhileAndThenRests() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             val state = ModelViewState()
             setContentIn { Model(ModelFixtures.overAShop, state, animated = true) }
 
@@ -544,7 +544,7 @@ class BuildingModelUiTest {
 
     @Test
     fun aModelThatIsNotInteractiveTakesNoTouchAndShowsNoButtons() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             val state = ModelViewState()
             setContentIn {
                 StructLensTheme {
@@ -575,7 +575,7 @@ class BuildingModelUiTest {
 
     @Test
     fun confirmingAPlanShowsTheModelWithTheWayOn() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             var continued = false
             val home = ModelFixtures.familyHome
             setContentIn {

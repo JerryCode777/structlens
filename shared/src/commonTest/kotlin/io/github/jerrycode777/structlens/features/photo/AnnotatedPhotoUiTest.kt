@@ -24,6 +24,7 @@ import io.github.jerrycode777.structlens.core.domain.InspectionPriority
 import io.github.jerrycode777.structlens.core.domain.PhotoRegion
 import io.github.jerrycode777.structlens.designsystem.StructLensTheme
 import io.github.jerrycode777.structlens.features.settings.AppLanguage
+import io.github.jerrycode777.structlens.ui.UI_TEST_TIMEOUT
 import io.github.jerrycode777.structlens.ui.setContentIn
 import kotlin.math.abs
 import kotlin.test.Test
@@ -93,7 +94,7 @@ class AnnotatedPhotoUiTest {
 
     @Test
     fun bothMarksAreThereAndAClickReportsItsMark() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             val clicked = mutableListOf<PhotoPin>()
             show(listOf(crack, column), onPinClick = { clicked += it })
 
@@ -108,7 +109,7 @@ class AnnotatedPhotoUiTest {
 
     @Test
     fun aMarkSitsOnItsPlaceInsideTheLetterboxedPicture() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             show(listOf(crack, column))
 
             // Centre of the crack box: x = 0.25 * 400, y = 100 + 0.5 * 200.
@@ -118,7 +119,7 @@ class AnnotatedPhotoUiTest {
 
     @Test
     fun aMarkIsAtLeastAsLargeAsATouchTarget() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             show(listOf(crack, stain))
 
             listOf(CRACK_MARK, UNLINKED_MARK).forEach {
@@ -130,7 +131,7 @@ class AnnotatedPhotoUiTest {
 
     @Test
     fun anObservationWithoutAFindingIsStillAMarkThatReportsItself() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             val clicked = mutableListOf<PhotoPin>()
             show(listOf(stain), onPinClick = { clicked += it })
 
@@ -143,7 +144,7 @@ class AnnotatedPhotoUiTest {
 
     @Test
     fun theMarkOfTheSelectedFindingSaysSo() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             show(listOf(crack, column), selectedFindingId = "f-crack")
 
             onNodeWithContentDescription(CRACK_MARK).assertIsSelected()
@@ -152,7 +153,7 @@ class AnnotatedPhotoUiTest {
 
     @Test
     fun aPhotoWithoutMarksSaysSo() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             show(emptyList())
 
             onNodeWithContentDescription("No places are marked in this photo").assertExists()
@@ -160,7 +161,7 @@ class AnnotatedPhotoUiTest {
 
     @Test
     fun theMarksAreDescribedInSpanish() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             show(listOf(crack, stain), language = AppLanguage.SPANISH, titles = emptyMap())
 
             onNodeWithContentDescription("2 lugares están marcados en esta foto").assertExists()
@@ -170,7 +171,7 @@ class AnnotatedPhotoUiTest {
 
     @Test
     fun whileThePhotoIsBeingReadTheComponentSaysSoAndWithoutAnimationShowsItsMarks() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             show(listOf(crack, column), isReading = true)
 
             onNodeWithContentDescription("The assistant is reading this photo").assertExists()
@@ -179,7 +180,7 @@ class AnnotatedPhotoUiTest {
 
     @Test
     fun aPinchZoomsAroundTheFingersAndADoubleTapShowsTheWholePictureAgain() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             val clicked = mutableListOf<PhotoPin>()
             show(listOf(crack, column), onPinClick = { clicked += it })
             val photo = onNodeWithContentDescription("2 places are marked in this photo")
@@ -204,7 +205,7 @@ class AnnotatedPhotoUiTest {
 
     @Test
     fun animatedMarksArriveSettleOnTheirPlacesAndCanBeClicked() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             val clicked = mutableListOf<PhotoPin>()
             show(listOf(crack, column), animated = true, onPinClick = { clicked += it })
 

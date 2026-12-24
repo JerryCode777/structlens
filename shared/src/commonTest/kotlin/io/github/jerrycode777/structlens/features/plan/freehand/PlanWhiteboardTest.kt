@@ -31,6 +31,7 @@ import io.github.jerrycode777.structlens.core.domain.PlanStrokeTool
 import io.github.jerrycode777.structlens.core.domain.PlanSymbolKind
 import io.github.jerrycode777.structlens.designsystem.StructLensTheme
 import io.github.jerrycode777.structlens.features.settings.AppLanguage
+import io.github.jerrycode777.structlens.ui.UI_TEST_TIMEOUT
 import io.github.jerrycode777.structlens.ui.setContentIn
 import kotlin.math.abs
 import kotlin.test.Test
@@ -111,7 +112,7 @@ class PlanWhiteboardTest {
 
     @Test
     fun aFingerStrokeBecomesOnePenStrokeFromWhereItStartedToWhereItEnded() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             showBoard()
             onNode(hasText("Draw the outline of your home", substring = true)).assertExists()
 
@@ -128,7 +129,7 @@ class PlanWhiteboardTest {
 
     @Test
     fun aTapWithThePenLeavesNoDot() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             showBoard()
 
             onNode(hasTestTag(BOARD_TAG)).performTouchInput { click(at(200, 300)) }
@@ -140,7 +141,7 @@ class PlanWhiteboardTest {
 
     @Test
     fun holdingStillAtTheEndStraightensAStrokeAndNotHoldingLeavesItFreehand() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             showBoard()
             // A wobbly, nearly level stroke.
             val wobbly = List(21) { step -> at(100 + step * 15, 300 + if (step % 2 == 0) 4 else -4) }
@@ -158,7 +159,7 @@ class PlanWhiteboardTest {
 
     @Test
     fun aHeldClosedStrokeBecomesARectangle() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             showBoard()
             val box =
                 run(at(150, 250), at(450, 255)) + run(at(450, 255), at(455, 450)) +
@@ -174,7 +175,7 @@ class PlanWhiteboardTest {
 
     @Test
     fun theLineAndRectangleToolsDrawExactShapes() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             showBoard()
 
             pick("Straight line")
@@ -205,7 +206,7 @@ class PlanWhiteboardTest {
 
     @Test
     fun theEraserRemovesTheStrokesItPassesOverAsOneStep() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             showBoard()
             pick("Straight line")
             stroke(run(at(100, 200), at(500, 200)))
@@ -232,7 +233,7 @@ class PlanWhiteboardTest {
 
     @Test
     fun undoRedoAndClearWalkTheHistory() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             showBoard()
             onNode(hasText("Undo")).assertIsNotEnabled()
             onNode(hasText("Redo")).assertIsNotEnabled()
@@ -266,7 +267,7 @@ class PlanWhiteboardTest {
 
     @Test
     fun aWordIsWrittenWhereTheBoardIsTappedAndTheStreetIsMarkedWithATap() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             showBoard()
 
             pick("Write a word")
@@ -297,7 +298,7 @@ class PlanWhiteboardTest {
 
     @Test
     fun aRoomNameIsWrittenWithOneTapAndNoTyping() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             showBoard()
 
             pick("Write a word")
@@ -311,7 +312,7 @@ class PlanWhiteboardTest {
 
     @Test
     fun theMoveToolPicksUpAStrokeToMoveCopyOrDeleteIt() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             showBoard()
             pick("Straight line")
             stroke(run(at(100, 200), at(300, 200)))
@@ -369,7 +370,7 @@ class PlanWhiteboardTest {
 
     @Test
     fun theMoveToolAlsoMovesAWord() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             drawing = InkDrawing(labels = listOf(InkLabel("kitchen", InkPoint(300f, 300f))))
             showBoard()
 
@@ -387,7 +388,7 @@ class PlanWhiteboardTest {
 
     @Test
     fun theEmptyBoardCanDrawAnExampleThatIsNeverInkAndSaysItsOwnInvitation() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             setContentIn(AppLanguage.ENGLISH) {
                 StructLensTheme {
                     Box(Modifier.requiredSize(700.dp, 700.dp)) {
@@ -411,7 +412,7 @@ class PlanWhiteboardTest {
 
     @Test
     fun aStampIsPlacedWithATapAndStoredAsWhatItStandsFor() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             showBoard()
 
             pick("Stamp")
@@ -439,7 +440,7 @@ class PlanWhiteboardTest {
 
     @Test
     fun aMeasureLineAsksForItsLengthAndTakesOnlyOneThatCanBeRead() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             showBoard()
 
             pick("Measure")
@@ -483,7 +484,7 @@ class PlanWhiteboardTest {
 
     @Test
     fun aSecondFingerMovesThePageAndDrawsNothing() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             showBoard()
             pick("Straight line")
             stroke(run(at(200, 300), at(400, 300)))
@@ -519,7 +520,7 @@ class PlanWhiteboardTest {
 
     @Test
     fun aDisabledBoardTakesNoInk() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             showBoard(enabled = false)
 
             stroke(run(at(100, 300), at(400, 300)))
@@ -530,7 +531,7 @@ class PlanWhiteboardTest {
 
     @Test
     fun aDrawingPastWhatCanBeStoredIsRefusedAloud() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             // Already at the limit of strokes.
             val line = straightLine(InkPoint(0f, 0f), InkPoint(10f, 0f))
             drawing = InkDrawing(List(PlanDrawing.MAX_STROKES) { line })
@@ -553,7 +554,7 @@ class PlanWhiteboardTest {
 
     @Test
     fun theBoardSpeaksSpanishAndItsToolsSayWhatTheyAre() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             showBoard(AppLanguage.SPANISH)
 
             onNode(hasText("Dibuja el contorno de tu casa y luego sus muros", substring = true)).assertExists()
@@ -567,7 +568,7 @@ class PlanWhiteboardTest {
 
     @Test
     fun withPencilOnlyAFingerMovesThePageInsteadOfDrawing() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             showBoard(pencilOnly = true)
             onNode(hasText("Pencil only: fingers move the page") and hasClickAction()).assertIsSelected()
 
@@ -591,7 +592,7 @@ class PlanWhiteboardTest {
 
     @Test
     fun theSwitchIsNotOfferedUntilAStylusHasBeenSeen() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             showBoard()
 
             onNode(hasText("Pencil only: fingers move the page")).assertDoesNotExist()
@@ -608,7 +609,7 @@ class PlanWhiteboardTest {
 
     @Test
     fun theZoomButtonsMagnifyAboutTheMiddleOfTheBoardAndSayByHowMuch() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             showBoard()
             assertEquals("100%", zoomShown())
 
@@ -634,7 +635,7 @@ class PlanWhiteboardTest {
 
     @Test
     fun aZoomButtonIsOffAtItsEndOfTheRange() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             showBoard()
 
             repeat(12) { onNode(hasTestTag(BOARD_ZOOM_IN_TAG)).performClick() }
@@ -649,7 +650,7 @@ class PlanWhiteboardTest {
 
     @Test
     fun theWheelOfAMouseZoomsAndASidewaysSlideDoesNot() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             showBoard()
 
             onNode(hasTestTag(BOARD_TAG)).performMouseInput { scroll(-1f) }
@@ -667,7 +668,7 @@ class PlanWhiteboardTest {
 
     @Test
     fun theZoomButtonsAreNamedInSpanish() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             showBoard(AppLanguage.SPANISH)
 
             pick("Acercar")

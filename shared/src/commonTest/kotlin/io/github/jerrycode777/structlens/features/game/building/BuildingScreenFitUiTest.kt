@@ -18,6 +18,7 @@ import io.github.jerrycode777.structlens.core.game.BuildingFixtures
 import io.github.jerrycode777.structlens.core.game.BuildingLevels
 import io.github.jerrycode777.structlens.core.game.buildingLevelText
 import io.github.jerrycode777.structlens.features.settings.AppLanguage
+import io.github.jerrycode777.structlens.ui.UI_TEST_TIMEOUT
 import io.github.jerrycode777.structlens.ui.setContentIn
 import kotlin.test.Test
 import kotlin.test.assertTrue
@@ -70,7 +71,7 @@ class BuildingScreenFitUiTest {
         width: Int,
         height: Int,
         language: AppLanguage,
-    ) = runComposeUiTest {
+    ) = runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
         showAt(width, height, language)
         assertInside(BUILDING_BUDGET_TAG)
         assertInside(BUILDING_HISTORY_TAG)

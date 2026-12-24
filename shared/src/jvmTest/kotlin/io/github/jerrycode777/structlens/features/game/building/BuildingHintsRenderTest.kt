@@ -30,6 +30,7 @@ import io.github.jerrycode777.structlens.designsystem.StructLensTheme
 import io.github.jerrycode777.structlens.features.game.GAME_TEST_TAG
 import io.github.jerrycode777.structlens.features.game.LESSON_GOT_IT_TAG
 import io.github.jerrycode777.structlens.features.settings.AppLanguage
+import io.github.jerrycode777.structlens.ui.UI_TEST_TIMEOUT
 import io.github.jerrycode777.structlens.ui.setContentIn
 import java.io.File
 import javax.imageio.ImageIO
@@ -50,7 +51,7 @@ class BuildingHintsRenderTest {
         build: BuildingBuild,
         language: AppLanguage = AppLanguage.ENGLISH,
         script: ComposeUiTest.() -> Unit,
-    ) = runDesktopComposeUiTest(WIDE, LOW) {
+    ) = runDesktopComposeUiTest(WIDE, LOW, testTimeout = UI_TEST_TIMEOUT) {
         val words = buildingLevelText(level, language.content)
         setContentIn(language) {
             CompositionLocalProvider(LocalDensity provides Density(1f), LocalSystemTheme provides SystemTheme.Light) {

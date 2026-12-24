@@ -16,6 +16,7 @@ import io.github.jerrycode777.structlens.core.assessment.StructuralRuleEngine
 import io.github.jerrycode777.structlens.core.domain.BuildingAssessment
 import io.github.jerrycode777.structlens.designsystem.StructLensTheme
 import io.github.jerrycode777.structlens.features.settings.AppLanguage
+import io.github.jerrycode777.structlens.ui.UI_TEST_TIMEOUT
 import io.github.jerrycode777.structlens.ui.setContentIn
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -104,7 +105,7 @@ class StepBarTest {
             val names = if (language == AppLanguage.SPANISH) SPANISH_NAMES else ENGLISH_NAMES
             // From the window of 840 dp less its rail up to a desktop.
             for (width in listOf(620, 700, 780, 900, 1060, 1300)) {
-                runComposeUiTest {
+                runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
                     showBar(this, language, width)
                     val shown = assertNoNameIsBroken(names)
                     if (width >= 700) assertTrue(shown >= 1, "The step on screen keeps its name at $width dp")
@@ -116,7 +117,7 @@ class StepBarTest {
 
     @Test
     fun aStepShownOnlyByItsNumberIsStillNamedForAScreenReaderAndCanBeChosen() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             showBar(this, AppLanguage.SPANISH, 700)
 
             onNode(hasText("Hallazgos")).assertExists()

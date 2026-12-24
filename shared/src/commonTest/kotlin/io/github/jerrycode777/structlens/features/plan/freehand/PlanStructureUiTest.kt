@@ -42,6 +42,7 @@ import io.github.jerrycode777.structlens.features.plan.freehand.PlanFixtures.dra
 import io.github.jerrycode777.structlens.features.plan.freehand.PlanFixtures.p
 import io.github.jerrycode777.structlens.features.plan.freehand.PlanFixtures.proposal
 import io.github.jerrycode777.structlens.features.settings.AppLanguage
+import io.github.jerrycode777.structlens.ui.UI_TEST_TIMEOUT
 import io.github.jerrycode777.structlens.ui.setContentIn
 import kotlinx.coroutines.launch
 import kotlin.test.Test
@@ -149,7 +150,7 @@ class PlanStructureUiTest {
 
     @Test
     fun afterTheProposalTheAppAsksOneSizeForEachKindOfMemberThePlanShowsAndKeepsWhatTheOwnerSays() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             show(framed)
             press("Interpret my drawing")
 
@@ -211,7 +212,7 @@ class PlanStructureUiTest {
 
     @Test
     fun aSizeTheDetailsAlreadyHoldIsNotAskedAndAPlanWithoutBeamsIsNotAskedAboutBeams() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             stored = stored.copy(profile = stored.profile.copy(memberSizes = MemberSizes(column = SectionCm(25, 25))))
             show(proposal, AppLanguage.SPANISH)
             press("Interpretar mi dibujo")
@@ -236,7 +237,7 @@ class PlanStructureUiTest {
 
     @Test
     fun aSizeThatDiffersFromTheDetailsIsSaidInTheReviewAndTheDetailsStay() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             show(proposal)
             press("Interpret my drawing")
             type("25")
@@ -260,7 +261,7 @@ class PlanStructureUiTest {
 
     @Test
     fun beamsAreShownCountedSelectedApartFromTheWallUnderThemAddedByDraggingAndRemoved() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             show(framed, askSizes = false)
             press("Interpret my drawing")
 
@@ -303,7 +304,7 @@ class PlanStructureUiTest {
 
     @Test
     fun theReplayOfAConfirmedPlanShowsTheSizesTheAppAskedAfterTheModelsQuestions() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             val asked =
                 assertNotNull(
                     PlanInterview()

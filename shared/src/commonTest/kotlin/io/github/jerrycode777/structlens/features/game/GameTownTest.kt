@@ -36,6 +36,7 @@ import io.github.jerrycode777.structlens.core.game.StoryCard
 import io.github.jerrycode777.structlens.designsystem.StructLensTheme
 import io.github.jerrycode777.structlens.features.game.scene3d.RoomUse
 import io.github.jerrycode777.structlens.features.settings.AppLanguage
+import io.github.jerrycode777.structlens.ui.UI_TEST_TIMEOUT
 import io.github.jerrycode777.structlens.ui.setContentIn
 import kotlin.math.abs
 import kotlin.test.Test
@@ -55,7 +56,7 @@ class GameTownTest {
 
     @Test
     fun theEngineerStandsByThePlotReachedAndThePlotsStillOpenTheirLevels() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             val opened = mutableListOf<String>()
             showTown(passed = 3, opened)
             val reached = BuildingLevels.all[3].id
@@ -80,7 +81,7 @@ class GameTownTest {
 
     @Test
     fun tappingAPlotWalksTheEngineerThereAndOnlyThenOpensIt() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             val opened = mutableListOf<String>()
             val left = mutableListOf<TownWalker>()
             val (first, second, third) = BuildingLevels.all
@@ -105,7 +106,7 @@ class GameTownTest {
 
     @Test
     fun afterALevelIsPassedTheEngineerWalksOnToThePlotItOpened() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             val left = mutableListOf<TownWalker>()
             val (_, second, third) = BuildingLevels.all
             // Left at the second, when it was the one reached; now the third is open.
@@ -133,7 +134,7 @@ class GameTownTest {
 
     @Test
     fun withNothingPassedSinceTheEngineerStaysWhereTheyWereLeft() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             val (first, _, third) = BuildingLevels.all
             // The clock moves only as the test says, from the first frame.
             mainClock.autoAdvance = false
@@ -144,7 +145,7 @@ class GameTownTest {
 
     @Test
     fun withLessMotionTheEngineerDoesNotWalkAndThePlotOpensAtOnce() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             val opened = mutableListOf<String>()
             val (first, second, third) = BuildingLevels.all
             mainClock.autoAdvance = false
@@ -164,7 +165,7 @@ class GameTownTest {
 
     @Test
     fun theRealHomeAndTheFreeSiteStandDownTheSideStreetAndOpenAfterTheWalkTheFreeSiteOnlyOnceOpen() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             val opened = mutableListOf<String>()
             mainClock.autoAdvance = false
             showTown(passed = 0, opened, animated = true, places = true, freeSiteXp = 30)
@@ -202,7 +203,7 @@ class GameTownTest {
 
     @Test
     fun theHopAndTheWalkMoveOnlyThemselvesAndTheTownIsNotDrawnAgain() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             val opened = mutableListOf<String>()
             mainClock.autoAdvance = false
             showTown(passed = 2, opened, animated = true)
@@ -220,7 +221,7 @@ class GameTownTest {
 
     @Test
     fun afterTheTutorialTheEngineerWalksFromHomeToTheFirstLevelAndItOpens() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             val opened = mutableListOf<String>()
             var arrived = 0
             val first = BuildingLevels.all.first()
@@ -246,7 +247,7 @@ class GameTownTest {
 
     @Test
     fun nextLevelWalksFromThePassedPlotToTheNextAndOpensItAtOnceWithLessMotion() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             val opened = mutableListOf<String>()
             val (first, second) = BuildingLevels.all
             mainClock.autoAdvance = false
@@ -264,7 +265,7 @@ class GameTownTest {
 
     @Test
     fun aLevelNotOpenIsNotOpenedOnArrival() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             val opened = mutableListOf<String>()
             showTown(passed = 0, opened, opensOnArrival = BuildingLevels.all[3].id)
             assertEquals(emptyList(), opened)
@@ -272,7 +273,7 @@ class GameTownTest {
 
     @Test
     fun everyUseHasASignOfItsOwn() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             setContentIn(AppLanguage.ENGLISH) {
                 StructLensTheme {
                     val colors = gameColors()
@@ -300,7 +301,7 @@ class GameTownTest {
 
     @Test
     fun thePlotJustPassedBuildsUpOnceAndThenTheEngineerWalksOn() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             val (_, second, third) = BuildingLevels.all
             mainClock.autoAdvance = false
             showTown(passed = 2, mutableListOf(), animated = true, walker = TownWalker(second.id, second.id))
@@ -317,7 +318,7 @@ class GameTownTest {
 
     @Test
     fun withLessMotionNothingBuildsUp() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             val (_, second) = BuildingLevels.all
             mainClock.autoAdvance = false
             showTown(
@@ -333,7 +334,7 @@ class GameTownTest {
 
     @Test
     fun aFreshTownOpensAtTheCrossroadsWithTheFirstLevelInViewAndTheHomeDownTheSideStreet() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             showTown(passed = 0, mutableListOf(), places = true, freeSiteXp = 30, chapters = true)
             val window = onNodeWithTag(GAME_MAP_TAG).fetchSemanticsNode().boundsInRoot
             for (tag in listOf(GAME_MAP_CROSSROADS_TAG, GAME_LEVEL_CARD_TAG + BuildingLevels.all.first().id)) {
@@ -353,7 +354,7 @@ class GameTownTest {
 
     @Test
     fun anOpenFreeSiteOpensAndOnlyPassedPlotsSayTheirLesson() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             val opened = mutableListOf<String>()
             showTown(passed = 2, opened, places = true)
             onNodeWithTag(GAME_MAP_PLACE_TAG + "free-site").performScrollTo().performClick()
@@ -366,7 +367,7 @@ class GameTownTest {
 
     @Test
     fun theArrowsWalkTheEngineerOneStopPastTheChapterSignsAndEnterOpensOnlyWhatIsOpen() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             val opened = mutableListOf<String>()
             val left = mutableListOf<TownWalker>()
             val first = BuildingLevels.all.first()
@@ -440,7 +441,7 @@ class GameTownTest {
 
     @Test
     fun aLockedPlotSaysTheExperienceItNeedsAndATapWalksThereToSayItAgain() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             val opened = mutableListOf<String>()
             val left = mutableListOf<TownWalker>()
             // Two levels passed with two stars each: forty experience, and the header says so.
@@ -473,7 +474,7 @@ class GameTownTest {
 
     @Test
     fun theArrowKeysWalkAndEnterOpensWithoutAClickFirst() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             val opened = mutableListOf<String>()
             val left = mutableListOf<TownWalker>()
             val (first, second, third) = BuildingLevels.all
@@ -499,7 +500,7 @@ class GameTownTest {
 
     @Test
     fun theArrowKeysTakeTheSideStreetDownFromTheCrossroadsAndBackUp() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             val opened = mutableListOf<String>()
             val left = mutableListOf<TownWalker>()
             val first = BuildingLevels.all.first()
@@ -527,7 +528,7 @@ class GameTownTest {
 
     @Test
     fun upAClimbTheSideStreetGoesToTheRightAndItsArrowsPointThatWay() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             val left = mutableListOf<TownWalker>()
             showTown(
                 passed = 0,
@@ -562,7 +563,7 @@ class GameTownTest {
 
     @Test
     fun aWalkFromTheHomeToALevelGoesUpTheSideStreetThroughTheCrossroadsAndAlongTheMainRoad() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             val opened = mutableListOf<String>()
             val third = BuildingLevels.all[2]
             mainClock.autoAdvance = false
@@ -594,7 +595,7 @@ class GameTownTest {
 
     @Test
     fun theEngineerLeftDownTheSideStreetIsFoundThereAgain() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             val left = mutableListOf<TownWalker>()
             val first = BuildingLevels.all.first()
             showTown(
@@ -620,7 +621,7 @@ class GameTownTest {
 
     @Test
     fun whileTheEngineerWalksTheArrowsDoNothingAndTheMapFollowsThem() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             val left = mutableListOf<TownWalker>()
             val passed = 8
             mainClock.autoAdvance = false
@@ -644,7 +645,7 @@ class GameTownTest {
 
     @Test
     fun goToListsThePlacesAndALockedFreeSiteSaysWhatItNeeds() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             // Seventeen levels passed with two stars each: level 18 is reached, with 340 XP.
             showTown(passed = 17, mutableListOf(), places = true, training = true, freeSiteXp = 500)
             onNodeWithTag(GAME_MAP_GO_TO_TAG).performClick()
@@ -670,7 +671,7 @@ class GameTownTest {
 
     @Test
     fun goingHomeFromLevel18TakesUnderASecondAndOnlyShowsTheWayIn() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             val opened = mutableListOf<String>()
             val left = mutableListOf<TownWalker>()
             val reached = BuildingLevels.all[17].id
@@ -703,7 +704,7 @@ class GameTownTest {
 
     @Test
     fun withLessMotionGoToIsAtOnceAndHGoesHomeFromTheKeyboard() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             val opened = mutableListOf<String>()
             val left = mutableListOf<TownWalker>()
             val reached = BuildingLevels.all[17].id
@@ -724,7 +725,7 @@ class GameTownTest {
 
     @Test
     fun theLongestWalkFromTheHomeToLevel18EndsWithinTheCap() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             val opened = mutableListOf<String>()
             val reached = BuildingLevels.all[17].id
             mainClock.autoAdvance = false

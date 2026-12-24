@@ -17,6 +17,7 @@ import io.github.jerrycode777.structlens.core.voice.FakeSpeechOutput
 import io.github.jerrycode777.structlens.core.voice.SpeechInput
 import io.github.jerrycode777.structlens.core.voice.SpeechResult
 import io.github.jerrycode777.structlens.designsystem.StructLensTheme
+import io.github.jerrycode777.structlens.ui.UI_TEST_TIMEOUT
 import io.github.jerrycode777.structlens.ui.setContentIn
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -52,7 +53,7 @@ class VoiceTest {
 
     @Test
     fun dictatedTextGoesIntoTheFieldAndIsNotSentByItself() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             val speech = FakeSpeechInput(true, SpeechResult.Recognised("three floors"))
             showAnswerField(speech)
             await(hasContentDescription(MICROPHONE))
@@ -69,7 +70,7 @@ class VoiceTest {
 
     @Test
     fun aDictationThatHeardNothingSaysSoAndChangesNothing() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             showAnswerField(FakeSpeechInput(true, SpeechResult.NothingHeard))
             await(hasContentDescription(MICROPHONE))
 
@@ -81,7 +82,7 @@ class VoiceTest {
 
     @Test
     fun thereIsNoMicrophoneWhereThePlatformCannotDictate() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             showAnswerField(FakeSpeechInput(isAvailable = false))
             await(hasText("Send"))
 

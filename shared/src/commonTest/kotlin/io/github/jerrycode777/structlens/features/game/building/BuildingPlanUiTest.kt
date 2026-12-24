@@ -55,6 +55,7 @@ import io.github.jerrycode777.structlens.features.game.LESSON_HIDE_TAG
 import io.github.jerrycode777.structlens.features.game.LESSON_PILL_TAG
 import io.github.jerrycode777.structlens.features.game.cell
 import io.github.jerrycode777.structlens.features.settings.AppLanguage
+import io.github.jerrycode777.structlens.ui.UI_TEST_TIMEOUT
 import io.github.jerrycode777.structlens.ui.setContentIn
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -191,7 +192,7 @@ class BuildingPlanUiTest {
 
     @Test
     fun aPartTheCoinsDoNotReachSaysHowManyMoreItNeeds() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             val column = BuildingTool.Column(PartType.LIGHT_COLUMN)
             val first = BuildingBuild(listOf(partFor(column, PlanTarget.Node(PlanNode(0, 0)), 0)!!))
             val second = partFor(column, PlanTarget.Node(PlanNode(1, 0)), 0)!!
@@ -213,7 +214,7 @@ class BuildingPlanUiTest {
 
     @Test
     fun onFloorsOnFloorsTheCounterShowsTheCoinsLeftAndATooDearSlabSaysItsPriceAgainstThem() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             // As the owner saw it: every frame up, the two lower storeys on heavy columns, the first floor without its slab.
             val level = assertNotNull(BuildingLevels.byId("two-storeys"))
             val frame = BuildingFixtures.frame(level)
@@ -260,7 +261,7 @@ class BuildingPlanUiTest {
 
     @Test
     fun onlyWhatIsMissingBlinksSoAnIdleStageIsNotRedrawnEveryFrame() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             val blinks = mutableMapOf<Pair<Boolean, Boolean>, Boolean>()
             setContentIn(AppLanguage.ENGLISH) {
                 for (still in listOf(false, true)) {
@@ -283,7 +284,7 @@ class BuildingPlanUiTest {
 
     @Test
     fun aTapOnACrossingBuildsAColumnAndASecondTapChoosesItInsteadOfBuildingAgain() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             show()
             planSays(0)
             tap(at(PlanNode(1, 0)))
@@ -294,7 +295,7 @@ class BuildingPlanUiTest {
 
     @Test
     fun aBeamIsBuiltByTwoTapsAlongALineOneForEachBay() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             val columns =
                 grid.xs.indices.map {
                     partFor(BuildingTool.Column(PartType.LIGHT_COLUMN), PlanTarget.Node(PlanNode(it, 0)), 0)!!
@@ -309,7 +310,7 @@ class BuildingPlanUiTest {
 
     @Test
     fun aBeamIsBuiltByADragAlongALineToo() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             val columns =
                 grid.ys.indices.map {
                     partFor(BuildingTool.Column(PartType.LIGHT_COLUMN), PlanTarget.Node(PlanNode(0, it)), 0)!!
@@ -332,7 +333,7 @@ class BuildingPlanUiTest {
 
     @Test
     fun eachStoreyHasItsOwnPlan() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             show()
             tap(at(PlanNode(0, 0)))
             planSays(1)
@@ -345,7 +346,7 @@ class BuildingPlanUiTest {
 
     @Test
     fun aTestOfAnUnfinishedBuildingSaysInCoresWordsWhatIsMissingAndGivesNoResult() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             show()
             onNode(hasTestTag(GAME_TEST_TAG)).performClick()
             waitForIdle()
@@ -356,7 +357,7 @@ class BuildingPlanUiTest {
 
     @Test
     fun aCompleteBuildingIsTestedAndItsOutcomeToldInCoresWords() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             val build = complete()
             val run = simulateBuilding(site, build)
             assertNotEquals(RunOutcome.NOT_READY, run.outcome)
@@ -377,7 +378,7 @@ class BuildingPlanUiTest {
 
     @Test
     fun theOutcomeIsToldInSpanishToo() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             val build = complete()
             show(build, AppLanguage.SPANISH)
             onNode(hasTestTag(GAME_TEST_TAG)).performClick()
@@ -389,7 +390,7 @@ class BuildingPlanUiTest {
 
     @Test
     fun theLinesAreNamedAsOnADrawing() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             show()
             // Core's labels, not the ids: the plan's description still counts parts, and no id is written.
             assertEquals(0, count("X0") + count("Y1"))
@@ -397,7 +398,7 @@ class BuildingPlanUiTest {
 
     @Test
     fun theClientsJobComesFirstAndBuildingStartsWhenItIsTaken() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             show(takeTheJob = false)
             val story = assertNotNull(GameStory.commission(site.id)).text(Language.ENGLISH, null)
             onNode(hasTestTag(CLIENT_DIALOGUE_TAG)).assertExists()
@@ -410,7 +411,7 @@ class BuildingPlanUiTest {
 
     @Test
     fun theShopFrontTheLevelKeepsOpenRefusesAWall() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             val front = site.keepOpen.first()
             val columns =
                 grid.xs.indices.map {
@@ -427,7 +428,7 @@ class BuildingPlanUiTest {
 
     @Test
     fun everyOutcomeIsHeardOnceAndTheReadingWaitsBehindWhy() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             val build = complete()
             val run = simulateBuilding(site, build)
             show(build)
@@ -472,7 +473,7 @@ class BuildingPlanUiTest {
 
     @Test
     fun aColumnSetInThePlanIsInTheFrameOfItsLineAndOneSetInTheFrameIsInThePlan() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             show()
             frameSays(front, 0)
             tap(at(PlanNode(0, 0)))
@@ -485,7 +486,7 @@ class BuildingPlanUiTest {
 
     @Test
     fun aWallIsBuiltInTheFrameALinesSignOpens() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             val back = FrameLine(Axis.X, 1)
             val columns =
                 grid.xs.indices.map {
@@ -503,7 +504,7 @@ class BuildingPlanUiTest {
 
     @Test
     fun theFramesAreNamedAsOnADrawingAndChosenByTheirName() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             show()
             val side = FrameLine(Axis.Y, 1)
             assertEquals("B", lineLabel(side))
@@ -514,7 +515,7 @@ class BuildingPlanUiTest {
 
     @Test
     fun onAPhoneThePlanTheFrameAndThe3dViewAreTabs() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             show(width = 420, view3d = { _, _, _, _, m, _, _ -> Box(m.testTag("fake-3d")) })
             onNode(hasTestTag(PLAN_STAGE_TAG)).assertExists()
             onNode(hasTestTag(ELEVATION_STAGE_TAG)).assertDoesNotExist()
@@ -529,7 +530,7 @@ class BuildingPlanUiTest {
 
     @Test
     fun aPartChosenIn3dIsChosenInThePlanAndTheFrame() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             val column = partFor(BuildingTool.Column(PartType.LIGHT_COLUMN), PlanTarget.Node(PlanNode(2, 1)), 0)!!
             var shown: String? = null
             show(
@@ -552,7 +553,7 @@ class BuildingPlanUiTest {
 
     @Test
     fun aTestPlaysInTheFrameThatMattersBeforeItsResultAndCanBeSkipped() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             val build = complete()
             show(build, still = false)
             mainClock.autoAdvance = false
@@ -570,7 +571,7 @@ class BuildingPlanUiTest {
 
     @Test
     fun whileATestPlaysTheScreenIsComposedOnceAStepNotEveryFrame() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             var composed = 0
             show(
                 complete(),
@@ -594,7 +595,7 @@ class BuildingPlanUiTest {
 
     @Test
     fun aTestDrawnAsSolvedDoesNotSayItIsDrawnLarger() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             // A plain frame that sways too far: it moves enough to be drawn as solved.
             val sway = assertNotNull(BuildingLevels.byId("too-much-sway"))
             val build = BuildingFixtures.frame(sway)
@@ -611,7 +612,7 @@ class BuildingPlanUiTest {
 
     @Test
     fun whileTheGroundShakesFrontToBackTheFrameShownRunsFrontToBack() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             val build = shopThatStands()
             val run = simulateBuilding(site, build)
             val firstAlongY = run.steps.indexOfFirst { it.direction == Axis.Y }
@@ -633,7 +634,7 @@ class BuildingPlanUiTest {
 
     @Test
     fun whileATestPlaysItsLoadsAreShownAsPicturesWithTheOneUnderWayInWords() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             val build = shopThatStands()
             val run = simulateBuilding(site, build)
             val firstAlongY = run.steps.indexOfFirst { it.direction == Axis.Y }
@@ -655,7 +656,7 @@ class BuildingPlanUiTest {
 
     @Test
     fun theHeaderShowsTheLevelItsGoalAndTheCoinsAgainstTheBudget() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             show()
             assertEquals(1, count("Level ${site.number}"))
             // The corner shop is shaken and keeps its front open: its goal says so in pictures and words.
@@ -681,7 +682,7 @@ class BuildingPlanUiTest {
 
     @Test
     fun aBuildingThatFallsComesDownBeforeItsResultIsTold() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             val build = BuildingFixtures.frame(site)
             val run = simulateBuilding(site, build)
             assertEquals(RunOutcome.COLLAPSES, run.outcome)
@@ -698,7 +699,7 @@ class BuildingPlanUiTest {
 
     @Test
     fun aPassTellsWhatTheLevelTaughtFirstAndGotItShowsTheResult() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             val build = shopThatStands()
             assertEquals(RunOutcome.STANDS, simulateBuilding(site, build).outcome)
             show(build)
@@ -726,7 +727,7 @@ class BuildingPlanUiTest {
 
     @Test
     fun theLessonFoldsIntoAPillToShowTheBuildingAndOpensAgain() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             show(shopThatStands())
             onNode(hasTestTag(GAME_TEST_TAG)).performClick()
             waitForIdle()
@@ -752,7 +753,7 @@ class BuildingPlanUiTest {
 
     @Test
     fun theLessonFoldsAndOpensInSpanishToo() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             show(shopThatStands(), AppLanguage.SPANISH)
             onNode(hasTestTag(GAME_TEST_TAG)).performClick()
             waitForIdle()
@@ -767,7 +768,7 @@ class BuildingPlanUiTest {
 
     @Test
     fun afterTheLastLevelTheWayOnSaysItLeadsBackToTheTown() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             var went = 0
             show(shopThatStands(), onNext = { went++ }, nextLabel = "Back to the town")
             onNode(hasTestTag(GAME_TEST_TAG)).performClick()
@@ -782,7 +783,7 @@ class BuildingPlanUiTest {
 
     @Test
     fun theTraySaysEachPriceIsForACell() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             show()
             // Every part on the tray of a scored level shows its price for each cell it covers, in words.
             val parts = onAllNodes(hasContentDescription("Build with:", substring = true)).fetchSemanticsNodes().size
@@ -792,7 +793,7 @@ class BuildingPlanUiTest {
 
     @Test
     fun theLessonCardIsInSpanishToo() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             show(shopThatStands(), AppLanguage.SPANISH)
             onNode(hasTestTag(GAME_TEST_TAG)).performClick()
             waitForIdle()
@@ -805,7 +806,7 @@ class BuildingPlanUiTest {
 
     @Test
     fun aCollapseTellsNoLesson() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             val build = BuildingFixtures.frame(site)
             assertEquals(RunOutcome.COLLAPSES, simulateBuilding(site, build).outcome)
             show(build)
@@ -818,7 +819,7 @@ class BuildingPlanUiTest {
 
     @Test
     fun theFreeSiteHasNoLessonToTellWhenItsBuildingStands() =
-        runComposeUiTest {
+        runComposeUiTest(testTimeout = UI_TEST_TIMEOUT) {
             val free = BuildingLevels.freeSite(FreeSiteSpec())
             val build = BuildingFixtures.frame(free, PartType.HEAVY_COLUMN, PartType.HEAVY_BEAM)
             assertEquals(RunOutcome.STANDS, simulateBuilding(free, build).outcome)
