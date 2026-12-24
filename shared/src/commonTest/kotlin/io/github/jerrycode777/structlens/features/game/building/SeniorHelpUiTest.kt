@@ -2,6 +2,7 @@ package io.github.jerrycode777.structlens.features.game.building
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -56,20 +57,22 @@ class SeniorHelpUiTest {
     ) {
         val words = buildingLevelText(on, language.content)
         setContentIn(language) {
-            Box(Modifier.requiredSize(1000.dp, 760.dp)) {
-                BuildingPlanScreen(
-                    on,
-                    words.title,
-                    onBack = {},
-                    lesson = words.lesson.takeIf { on.scored },
-                    onResult = { results += it },
-                    initialBuild = build,
-                    reducedMotion = true,
-                    coach = { tried, run, onHighlight ->
-                        GameBuildingCoachPanel(on, tried, run, coach, onHighlight, collapsed = true)
-                    },
-                    coachAnswers = coach != null,
-                )
+            CompositionLocalProvider(LocalHelpWaits provides TEST_HELP_WAITS) {
+                Box(Modifier.requiredSize(1000.dp, 760.dp)) {
+                    BuildingPlanScreen(
+                        on,
+                        words.title,
+                        onBack = {},
+                        lesson = words.lesson.takeIf { on.scored },
+                        onResult = { results += it },
+                        initialBuild = build,
+                        reducedMotion = true,
+                        coach = { tried, run, onHighlight ->
+                            GameBuildingCoachPanel(on, tried, run, coach, onHighlight, collapsed = true)
+                        },
+                        coachAnswers = coach != null,
+                    )
+                }
             }
         }
         waitForIdle()
@@ -126,8 +129,10 @@ class SeniorHelpUiTest {
     fun theTutorialHasNoQuestionMarkButShowsAStepAgainAfterAWhile() =
         runComposeUiTest {
             setContentIn(AppLanguage.ENGLISH) {
-                Box(Modifier.requiredSize(1000.dp, 720.dp)) {
-                    BuildingTutorialScreen(onDone = {}, onSkip = {}, reducedMotion = true, playerName = "Ana")
+                CompositionLocalProvider(LocalHelpWaits provides TEST_HELP_WAITS) {
+                    Box(Modifier.requiredSize(1000.dp, 720.dp)) {
+                        BuildingTutorialScreen(onDone = {}, onSkip = {}, reducedMotion = true, playerName = "Ana")
+                    }
                 }
             }
             waitForIdle()
@@ -135,14 +140,14 @@ class SeniorHelpUiTest {
             waitForIdle()
             assertEquals(false, has(HELP_BUTTON_TAG))
             onNode(hasTestTag(TUTORIAL_LINE_TAG)).assertExists()
-            mainClock.advanceTimeBy(TUTORIAL_NUDGE_MILLIS - 1_000)
+            mainClock.advanceTimeBy(TEST_TUTORIAL_NUDGE_MILLIS - 1_000)
             assertEquals(false, has(TUTORIAL_NUDGE_TAG), "not before the step has waited")
             assertEquals(false, has(GUIDE_NUDGE_TAG))
             mainClock.advanceTimeBy(2_000)
             onNode(hasTestTag(TUTORIAL_NUDGE_TAG) and hasText("Try this:")).assertExists()
             onNode(hasTestTag(GUIDE_NUDGE_TAG)).assertExists()
             // The senior's offer is not the tutorial's: the guide does the guiding.
-            mainClock.advanceTimeBy(IDLE_HELP_MILLIS)
+            mainClock.advanceTimeBy(TEST_IDLE_HELP_MILLIS)
             assertEquals(false, has(HELP_IDLE_TAG))
         }
 
@@ -208,10 +213,15 @@ class SeniorHelpUiTest {
         }
 
     @Test
+    fun theGameWaitsLongerThanTheseTestsDo() {
+        assertEquals(HelpWaits(idleHelpMillis = 45_000, tutorialNudgeMillis = 15_000), HelpWaits())
+    }
+
+    @Test
     fun theSeniorOffersHelpOnceAfterAWhileWithoutBuildingOrTesting() =
         runComposeUiTest {
             show()
-            mainClock.advanceTimeBy(IDLE_HELP_MILLIS - 1_000)
+            mainClock.advanceTimeBy(TEST_IDLE_HELP_MILLIS - 1_000)
             assertEquals(false, has(HELP_IDLE_TAG), "not before the player has been idle a while")
             mainClock.advanceTimeBy(2_000)
             onNode(
@@ -220,7 +230,7 @@ class SeniorHelpUiTest {
             // Dismissed, it does not come back on this visit.
             press(HELP_IDLE_DISMISS_TAG)
             assertEquals(false, has(HELP_IDLE_TAG))
-            mainClock.advanceTimeBy(IDLE_HELP_MILLIS * 2)
+            mainClock.advanceTimeBy(TEST_IDLE_HELP_MILLIS * 2)
             assertEquals(false, has(HELP_IDLE_TAG))
         }
 
@@ -228,14 +238,14 @@ class SeniorHelpUiTest {
     fun theOfferOpensTheHelpAndATestStartsTheWaitAgain() =
         runComposeUiTest {
             show(BuildingFixtures.frame(level))
-            mainClock.advanceTimeBy(IDLE_HELP_MILLIS - 5_000)
+            mainClock.advanceTimeBy(TEST_IDLE_HELP_MILLIS - 5_000)
             // A test, and its result on the screen, keep the senior quiet.
             press(GAME_TEST_TAG)
-            mainClock.advanceTimeBy(IDLE_HELP_MILLIS * 2)
+            mainClock.advanceTimeBy(TEST_IDLE_HELP_MILLIS * 2)
             assertEquals(false, has(HELP_IDLE_TAG), "not while a result is shown")
             onNode(hasText("Keep building")).performScrollTo().performClick()
             waitForIdle()
-            mainClock.advanceTimeBy(IDLE_HELP_MILLIS + 1_000)
+            mainClock.advanceTimeBy(TEST_IDLE_HELP_MILLIS + 1_000)
             press(HELP_IDLE_OPEN_TAG)
             onNode(hasTestTag(HELP_PANEL_TAG)).assertExists()
             assertEquals(false, has(HELP_IDLE_TAG))
@@ -247,7 +257,7 @@ class SeniorHelpUiTest {
             show(language = AppLanguage.SPANISH)
             onNode(hasTestTag(HELP_BUTTON_TAG) and hasContentDescription("Pídele una pista al sénior del estudio"))
                 .assertExists()
-            mainClock.advanceTimeBy(IDLE_HELP_MILLIS + 1_000)
+            mainClock.advanceTimeBy(TEST_IDLE_HELP_MILLIS + 1_000)
             onNode(hasText("¿Atascado? Te puedo dar una pista.")).assertExists()
             press(HELP_IDLE_OPEN_TAG)
             onNode(hasText("La ayuda del sénior")).assertExists()

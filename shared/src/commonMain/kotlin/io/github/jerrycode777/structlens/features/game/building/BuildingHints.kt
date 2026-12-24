@@ -26,6 +26,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -499,6 +500,17 @@ internal fun SeniorIdleBubble(
 
 /** How long a player may go without building or testing before the senior offers help, once a visit. */
 internal const val IDLE_HELP_MILLIS = 45_000L
+
+/**
+ * How long the senior and the tutorial wait for a player who does nothing. The game uses the defaults;
+ * a test provides shorter waits, so that it does not have to play a minute of frames to see them.
+ */
+internal data class HelpWaits(
+    val idleHelpMillis: Long = IDLE_HELP_MILLIS,
+    val tutorialNudgeMillis: Long = TUTORIAL_NUDGE_MILLIS,
+)
+
+internal val LocalHelpWaits = staticCompositionLocalOf { HelpWaits() }
 
 private val HELP_BUTTON = 40.dp
 private val HELP_WIDTH = 420.dp

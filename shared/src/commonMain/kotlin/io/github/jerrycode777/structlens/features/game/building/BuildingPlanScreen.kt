@@ -367,12 +367,13 @@ internal fun BuildingPlanScreen(
                 )
         }
     }
+    val helpWaits = LocalHelpWaits.current
     // The senior offers help when nothing was built or tested for a while, and no card or test is in the way.
     val idleWatch =
         helps && taken && !idleOffered && !helpOpen && !playing && (run == null || run?.outcome == RunOutcome.NOT_READY)
     LaunchedEffect(idleWatch, build, run) {
         if (idleWatch) {
-            delay(IDLE_HELP_MILLIS)
+            delay(helpWaits.idleHelpMillis)
             idleOffered = true
             idleShown = true
         }
@@ -389,7 +390,7 @@ internal fun BuildingPlanScreen(
     LaunchedEffect(guideStep, build, tool, pane, line, playing) {
         nudged = false
         if (waitsForBuilding && !playing) {
-            delay(TUTORIAL_NUDGE_MILLIS)
+            delay(helpWaits.tutorialNudgeMillis)
             nudged = true
         }
     }

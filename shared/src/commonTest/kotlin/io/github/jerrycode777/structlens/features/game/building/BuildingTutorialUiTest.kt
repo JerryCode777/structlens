@@ -2,6 +2,7 @@ package io.github.jerrycode777.structlens.features.game.building
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -29,13 +30,15 @@ class BuildingTutorialUiTest {
 
     private fun ComposeUiTest.show() {
         setContentIn(AppLanguage.ENGLISH) {
-            Box(Modifier.requiredSize(1000.dp, 720.dp)) {
-                BuildingTutorialScreen(
-                    onDone = { done++ },
-                    onSkip = { skipped++ },
-                    reducedMotion = true,
-                    playerName = "Ana",
-                )
+            CompositionLocalProvider(LocalHelpWaits provides TEST_HELP_WAITS) {
+                Box(Modifier.requiredSize(1000.dp, 720.dp)) {
+                    BuildingTutorialScreen(
+                        onDone = { done++ },
+                        onSkip = { skipped++ },
+                        reducedMotion = true,
+                        playerName = "Ana",
+                    )
+                }
             }
         }
         waitForIdle()
@@ -118,12 +121,12 @@ class BuildingTutorialUiTest {
             onNode(hasTestTag(GUIDE_DRAG_TAG)).assertDoesNotExist()
             onNode(hasTestTag(BUILDING_LINE_TAG + "Y0")).assertExists()
             // Left waiting, the step is shown again with the hand ringed.
-            mainClock.advanceTimeBy(TUTORIAL_NUDGE_MILLIS + 1_000)
+            mainClock.advanceTimeBy(TEST_TUTORIAL_NUDGE_MILLIS + 1_000)
             onNode(hasTestTag(GUIDE_NUDGE_TAG)).assertExists()
             // Both braces, the earthquake test that falls, and the walls in the front and back frames.
             playTheTutorial(guide, stopAt = firstWall, skipUntil = firstBrace)
             says(ask("walls"))
-            mainClock.advanceTimeBy(TUTORIAL_NUDGE_MILLIS + 1_000)
+            mainClock.advanceTimeBy(TEST_TUTORIAL_NUDGE_MILLIS + 1_000)
             onNode(hasTestTag(GUIDE_NUDGE_TAG)).assertExists()
             playTheTutorial(guide, skipUntil = firstWall, finish = { onNode(hasText("Next level")).performClick() })
             assertEquals(1, done)
